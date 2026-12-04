@@ -1,0 +1,12 @@
+<Project Sdk="Godot.NET.Sdk/4.4.0">
+  <!-- Präsentation: liest den Simulationskern, verändert ihn nur über dessen öffentliche API. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <RootNamespace>Kringelheim.Game</RootNamespace>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\sim\Kringelheim.Sim\Kringelheim.Sim.csproj" />
+  </ItemGroup>
+</Project>
