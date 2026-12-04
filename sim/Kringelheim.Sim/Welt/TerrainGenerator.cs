@@ -5,9 +5,12 @@ namespace Kringelheim.Sim.Welt;
 /// <summary>Einfaches, deterministisches Value-Noise-Gelände (mehrere Oktaven).</summary>
 public static class TerrainGenerator
 {
-    public static TerrainGrid Generate(int width, int height, SimRandom rng)
+    /// <summary>Rohhöhe, unter der eine Kachel unter Wasser liegt.</summary>
+    public const float SeaHeight = 0.38f;
+
+    public static TerrainGrid Generate(int width, int height, SimRandom rng, int levelCount = 6)
     {
-        var grid = new TerrainGrid(width, height);
+        var grid = new TerrainGrid(width, height, levelCount);
         const int lattice = 33;
         var octaves = new float[4][];
         for (int o = 0; o < octaves.Length; o++)
@@ -29,7 +32,23 @@ public static class TerrainGenerator
             }
             grid[x, y] = sum / norm;
         }
+        Quantize(grid);
         return grid;
+    }
+
+    /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LevelCount-1.</summary>
+    private static void Quantize(TerrainGrid g)
+    {
+        // Das Rauschen liegt meist in [0.25, 0.75]; den Landanteil darauf strecken.
+        const float landTop = 0.72f;
+        int landLevels = g.LevelCount - 1;
+        for (int i = 0; i < g.Heights.Length; i++)
+        {
+            float h = g.Heights[i];
+            if (h < SeaHeight) { g.Levels[i] = TerrainGrid.WaterLevel; continue; }
+            float t = (h - SeaHeight) / (landTop - SeaHeight);
+            g.Levels[i] = 1 + Math.Clamp((int)(t * landLevels), 0, landLevels - 1);
+        }
     }
 
     private static float Sample(float[] lat, int n, float fx, float fy)

@@ -25,6 +25,7 @@ public sealed class World
         Mix((ulong)Tick);
         Mix(Random.State);
         foreach (var v in Terrain.Heights) Mix((ulong)BitConverter.SingleToInt32Bits(v));
+        foreach (var l in Terrain.Levels) Mix((ulong)l);
         return h;
     }
 }

@@ -27,7 +27,7 @@ script = ExtResource("1_host")
 
 [node name="Presentation" type="Node3D" parent="."]
 
-[node name="TerrainView" type="MeshInstance3D" parent="Presentation"]
+[node name="TerrainView" type="Node3D" parent="Presentation"]
 script = ExtResource("2_terrain")
 HostPath = NodePath("../../SimulationHost")
 

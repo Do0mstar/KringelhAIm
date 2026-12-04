@@ -12,7 +12,7 @@ Kringelheim.sln
 sim/
   Kringelheim.Sim/        Simulationskern, reines C# (net8.0), KEINE Godot-Abhängigkeit
     Core/                 World, Simulation (fester Zeitschritt), ISimSystem, SimRandom
-    Welt/                 Gelände (Höhenfeld + Generator)
+    Welt/                 Gelände (Höhenfeld + diskrete Höhenschichten, 0 = Wasser)
   Kringelheim.Sim.Tests/  xUnit-Tests (Determinismus usw.)
 game/                     Godot-Projekt = Präsentation
   project.godot
