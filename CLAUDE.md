@@ -9,3 +9,4 @@
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`.
 - Sechseck-Raster: Spitze oben, axial (Q, R), gespeichert im odd-r-Versatz; Nachbarmitten liegen 1 auseinander.
+- Das Git-Repo ist SHA-256 (wie das GitHub-Repo). `Directory.Build.props` schaltet deshalb die Git-Auswertung von MSBuild ab.

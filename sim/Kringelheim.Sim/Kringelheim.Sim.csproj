@@ -7,6 +7,9 @@
     <RootNamespace>Kringelheim.Sim</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Kringelheim.Sim.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Artendefinitionen: datengetrieben, im Kern eingebettet als Standardkatalog. -->
     <EmbeddedResource Include="Daten\*.json" LogicalName="Kringelheim.Daten.%(Filename)%(Extension)" />
   </ItemGroup>

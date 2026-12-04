@@ -1,0 +1,148 @@
+using System.Collections.Generic;
+using Godot;
+using Kringelheim.Sim.Lebewesen;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Game.Views;
+
+/// <summary>
+/// Zeigt jedes Tier als kleine Low-Poly-Figur. Position wird zwischen altem und neuem Feld
+/// weich überblendet, Blickrichtung folgt der Bewegung, schlafende Tiere liegen flach.
+/// Eine MultiMesh je Art.
+/// </summary>
+public partial class CreatureView : Node3D
+{
+    [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
+    [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
+
+    private SimulationHost _host = null!;
+    private TerrainGrid _t = null!;
+    private readonly Dictionary<CreatureSpecies, MultiMesh> _meshes = new();
+    private readonly Dictionary<int, float> _heading = new();
+
+    public override void _Ready()
+    {
+        _host = GetNode<SimulationHost>(HostPath);
+        _t = _host.Sim.World.Terrain;
+        Position = GetNode<Node3D>(TerrainPath).Position;
+        foreach (var s in _host.Sim.World.Creatures.All) EnsureSpecies(s.Species);
+    }
+
+    private MultiMesh EnsureSpecies(CreatureSpecies s)
+    {
+        if (_meshes.TryGetValue(s, out var mm)) return mm;
+        mm = new MultiMesh
+        {
+            TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+            UseColors = true,
+            Mesh = BuildBody(s.Look?.Shape ?? "Deer", s.Look?.Size ?? 0.2f),
+            InstanceCount = 64,
+            VisibleInstanceCount = 0,
+        };
+        AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = mm,
+            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f },
+        });
+        _meshes[s] = mm;
+        return mm;
+    }
+
+    /// <summary>Weltposition eines Lebewesens (ohne den Versatz dieser Ansicht).</summary>
+    public Vector3 LocalPositionOf(Creature c)
+    {
+        var a = HexMetrics.Center(_t, c.PreviousField, _t.Layers[c.PreviousField]);
+        var b = HexMetrics.Center(_t, c.Field, _t.Layers[c.Field]);
+        float k = Mathf.Clamp(c.MoveProgress, 0, 1);
+        var p = a.Lerp(b, k);
+        // kleiner Bogen beim Schichtwechsel, leichter Versatz je Tier, damit Gruppen nicht ineinander stehen
+        p.Y = Mathf.Lerp(a.Y, b.Y, Mathf.SmoothStep(0, 1, k)) + Mathf.Sin(k * Mathf.Pi) * 0.08f;
+        float ang = c.Id * 2.399f;
+        p += new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.18f;
+        return p;
+    }
+
+    public override void _Process(double delta)
+    {
+        var all = _host.Sim.World.Creatures.All;
+        var counts = new Dictionary<CreatureSpecies, int>();
+        foreach (var c in all)
+        {
+            var mm = EnsureSpecies(c.Species);
+            int n = counts.GetValueOrDefault(c.Species);
+            if (n >= mm.InstanceCount)
+            {
+                mm.InstanceCount *= 2; // wächst mit der Population
+                mm.VisibleInstanceCount = 0;
+            }
+            counts[c.Species] = n + 1;
+
+            var pos = LocalPositionOf(c);
+            if (c.PreviousField != c.Field)
+            {
+                var from = HexMetrics.Center(_t, c.PreviousField, 0);
+                var to = HexMetrics.Center(_t, c.Field, 0);
+                _heading[c.Id] = Mathf.Atan2(-(to.X - from.X), -(to.Z - from.Z));
+            }
+            float yaw = _heading.GetValueOrDefault(c.Id, c.Id * 0.7f);
+            float grow = c.IsAdult ? 1f : 0.55f + 0.45f * c.Age / c.Species.Maturity;
+            var scale = c.Action == ActionKind.Sleep ? new Vector3(grow, grow * 0.55f, grow) : new Vector3(grow, grow, grow);
+            var basis = new Basis(Vector3.Up, yaw).Scaled(scale);
+            mm.SetInstanceTransform(n, new Transform3D(basis, pos));
+            mm.SetInstanceColor(n, new Color(c.Species.Look?.Color ?? "#888888"));
+        }
+        foreach (var (s, mm) in _meshes) mm.VisibleInstanceCount = counts.GetValueOrDefault(s);
+        if (_heading.Count > all.Count * 2 + 100) _heading.Clear();
+    }
+
+    /// <summary>Einfacher Körper aus Grundformen, je nach Gestalt der Art; nach -Z blickend.</summary>
+    private static Mesh BuildBody(string shape, float size)
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        void Add(PrimitiveMesh m, Vector3 at, Vector3 scale)
+        {
+            var xf = new Transform3D(Basis.Identity.Scaled(scale), at);
+            var tmp = new SurfaceTool();
+            tmp.CreateFrom(m, 0);
+            st.AppendFrom(tmp.Commit(), 0, xf);
+        }
+        var box = new BoxMesh { Size = Vector3.One };
+        var ball = new SphereMesh { Radius = 0.5f, Height = 1f, RadialSegments = 6, Rings = 3 };
+        float s = size;
+        switch (shape)
+        {
+            case "Hopper": // rundlicher Körper, langer Kopf mit Ohren
+                Add(ball, new(0, s * 0.45f, 0), new(s * 0.7f, s * 0.6f, s));
+                Add(ball, new(0, s * 0.8f, -s * 0.45f), new(s * 0.4f, s * 0.4f, s * 0.45f));
+                Add(box, new(-s * 0.08f, s * 1.15f, -s * 0.4f), new(s * 0.08f, s * 0.45f, s * 0.12f));
+                Add(box, new(s * 0.08f, s * 1.15f, -s * 0.4f), new(s * 0.08f, s * 0.45f, s * 0.12f));
+                break;
+            case "Fox": // flach, spitze Schnauze, Schwanz
+                Add(box, new(0, s * 0.5f, 0), new(s * 0.45f, s * 0.4f, s * 1.1f));
+                Add(box, new(0, s * 0.7f, -s * 0.65f), new(s * 0.35f, s * 0.35f, s * 0.45f));
+                Add(box, new(0, s * 0.55f, s * 0.75f), new(s * 0.2f, s * 0.2f, s * 0.6f));
+                for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
+                    Add(box, new(i * s * 0.15f, s * 0.15f, j * s * 0.35f), new(s * 0.1f, s * 0.3f, s * 0.1f));
+                break;
+            case "Boar": // massig, tief
+                Add(box, new(0, s * 0.45f, 0), new(s * 0.7f, s * 0.6f, s * 1.1f));
+                Add(box, new(0, s * 0.45f, -s * 0.7f), new(s * 0.45f, s * 0.45f, s * 0.4f));
+                for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
+                    Add(box, new(i * s * 0.22f, s * 0.08f, j * s * 0.35f), new(s * 0.15f, s * 0.2f, s * 0.15f));
+                break;
+            default: // "Deer", "Wolf": Körper auf langen Beinen, Hals und Kopf
+                bool wolf = shape == "Wolf";
+                float leg = wolf ? 0.45f : 0.65f;
+                Add(box, new(0, s * (leg + 0.2f), 0), new(s * 0.4f, s * 0.4f, s * 1.0f));
+                Add(box, new(0, s * (leg + 0.45f), -s * 0.5f), new(s * 0.22f, s * 0.45f, s * 0.22f));
+                Add(box, new(0, s * (leg + 0.65f), -s * 0.65f), new(s * 0.28f, s * 0.25f, s * 0.4f));
+                if (wolf) Add(box, new(0, s * (leg + 0.15f), s * 0.6f), new(s * 0.15f, s * 0.15f, s * 0.45f));
+                for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
+                    Add(box, new(i * s * 0.14f, s * leg * 0.5f, j * s * 0.38f), new(s * 0.09f, s * leg, s * 0.09f));
+                break;
+        }
+        st.GenerateNormals();
+        return st.Commit();
+    }
+}

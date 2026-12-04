@@ -1,7 +1,7 @@
 namespace Kringelheim.Sim.Lebewesen;
 
 /// <summary>Was ein Lebewesen beim Entscheiden in seiner Umgebung wahrnimmt.</summary>
-public struct Perception
+public record struct Perception
 {
     public int FoodField;        // bestes Feld mit Pflanzennahrung, -1 keins
     public float FoodScore;      // Vorliebe × Dichte, abgeschwächt mit dem Abstand

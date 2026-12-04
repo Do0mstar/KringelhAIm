@@ -3,7 +3,7 @@
 PC-Spiel in Godot 4.4 (.NET/C#): emergenter Simulationskern, darüber eine 2,5D-Darstellung.
 Genre und Kern-Loop sind noch offen.
 
-![Sommer](docs/stand-sommer.png)
+![Beobachter](docs/stand-beobachter.png)
 
 ## Struktur
 
@@ -13,8 +13,9 @@ sim/
   Kringelheim.Sim/        Simulationskern, reines C# (net8.0), KEINE Godot-Abhängigkeit
     Core/                 World, Simulation (fester Zeitschritt), ISimSystem, SimRandom
     Welt/                 Insel aus Sechseck-Feldern (HexCoord), 20 Landschichten, 0 = Meer
-    Oekosystem/           Wetter, Wasser, Bodenfeuchte, Pflanzen (Systeme + Zustand)
-    Daten/                Artendefinitionen als JSON (pflanzen.json)
+    Oekosystem/           Wetter, Temperatur, Wasser, Erosion, Feuchtigkeit, Bewuchs
+    Lebewesen/            Lebewesen-Modell: Bedürfnisse, Wahrnehmung, Nutzen-Entscheidungen
+    Daten/                Arten als JSON (pflanzen.json, tiere.json)
   Kringelheim.Sim.Tests/  xUnit-Tests (Determinismus usw.)
 game/                     Godot-Projekt = Präsentation
   project.godot
@@ -32,6 +33,7 @@ docs/
 - Tests: `dotnet test sim/Kringelheim.Sim.Tests`
 - Bauen: `dotnet build Kringelheim.sln`
 
-Steuerung: WASD schwenken, Mausrad zoomen, Q/E um 90° drehen, Leertaste Pause, 1–4 Tempo (x1, x3, x10, x40).
+Steuerung: WASD schwenken, Mausrad zoomen, Q/E drehen, Linksklick Infos zu Feld oder Tier, Rechtsklick abwählen,
+F Kamera folgt dem Tier, C Populationskurven (Tiere / Bewuchs / aus), Leertaste Pause, 1–4 Tempo (x1, x3, x10, x100).
 
 Siehe [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), das Glossar [CONTEXT.md](CONTEXT.md) und die Entscheidungen in [docs/adr/](docs/adr/).

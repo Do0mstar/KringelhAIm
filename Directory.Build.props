@@ -1,0 +1,8 @@
+<Project>
+  <!-- Das Git-Repo nutzt SHA-256; die eingebaute Git-Auswertung von MSBuild (SourceLink) kann das nicht lesen. -->
+  <PropertyGroup>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
+  </PropertyGroup>
+</Project>

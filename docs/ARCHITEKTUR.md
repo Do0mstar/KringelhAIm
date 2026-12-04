@@ -52,3 +52,21 @@ einen Eintrag. `look` darin ist nur für die Darstellung. Tiere kommen als einze
 
 Zeit: 1 Tag = 20 Ticks (2 s bei x1), 1 Jahreszeit = 10 Tage. `SimulationHost.WarmupDays` lässt die Welt
 vor dem ersten Bild schon ein Jahr laufen.
+
+### Ergänzungen (Meilenstein 1, Stand 04.12.2026)
+
+- **TemperatureSystem**: Temperatur je Feld aus Lufttemperatur, Tageslauf, Höhe und Wärmequellen
+  (`EcologyState.HeatSources`, später Feuer). Wasser reagiert träger als Land. Pflanzen richten sich nach
+  der geglätteten Tagesmitteltemperatur.
+- **ErosionSystem**: abfließendes Wasser trägt nach Gefälle Erde ab (Bewuchs bremst), Sediment setzt sich in
+  ruhigem Wasser ab. Bei ±1 Schicht ändert sich die Schicht; `TerrainGrid.Version` meldet das den Ansichten.
+- **CreatureSystem** (ADR 0006/0007): jedes Tier ist ein `Creature` mit Hunger, Durst, Müdigkeit, Gesundheit.
+  Alle ~10 Ticks nimmt es seine Umgebung wahr (`Perception`) und wählt per `IActionEvaluator` die Handlung mit dem
+  höchsten Nutzen: umherziehen, fressen, trinken, schlafen, fliehen, jagen, Partner suchen. Arten in `Daten/tiere.json`.
+  Allgemeine Regeln mit stabilisierender Wirkung: Junge nur gut genährt, mit genug Futter und ohne zu viele
+  Artgenossen in Sicht (Revier); bei Kälte mehr Ruhe; im Winter wird an Gehölzen geknabbert.
+- **Statistics**: Populationskurven je Tierart und Pflanzenart, Speicher halbiert sich bei Bedarf.
+- Kalender: 500 Ticks je Tag, ein Jahr dauert bei 1× ca. 33 Minuten.
+
+Offen beim Feintuning: Raubtiere und Wildschweine sterben in Testläufen nach 1–2 Jahren aus,
+Hasen und Rehe halten über 6 Jahre mit Schwankungen.

@@ -277,7 +277,7 @@ public sealed class CreatureSystem : ISimSystem
                 {
                     if (prey.Field == c.Field)
                     {
-                        if (_rng.NextDouble() < s.HuntSkill * 0.5)
+                        if (_rng.NextDouble() < s.HuntSkill * 0.2)
                         {
                             Kill(world, prey, DeathCause.Eaten);
                             c.Hunger = Math.Max(0f, c.Hunger - prey.Species.PreyNutrition);
