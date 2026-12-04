@@ -1,0 +1,88 @@
+using Godot;
+
+namespace Kringelheim.Game.Views;
+
+/// <summary>
+/// Schnitt-Ansicht: blendet in der inneren Hälfte des Bildes alles oberhalb von Augenhöhe über dem Boden
+/// in der Bildmitte aus (Dächer, obere Wandteile, Baumkronen), damit man in Häuser hineinschaut.
+/// Taste X schaltet den Schnitt an und aus. Materialien dafür kommen aus <see cref="Material"/>.
+/// </summary>
+public partial class Cutaway : Node
+{
+    [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
+    [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
+    [Export] public NodePath CameraPath { get; set; } = "../CameraRig/Camera3D";
+    /// <summary>Radius des Schnitts als Anteil der Bildhöhe (0,25 = Kreis über die halbe Bildhöhe).</summary>
+    [Export] public float Radius { get; set; } = 0.27f;
+    /// <summary>Schnitthöhe über dem Boden in Schichten (1 Schicht ≈ 1 m).</summary>
+    [Export] public float EyeLayers { get; set; } = 1.3f;
+    [Export] public bool Enabled { get; set; } = true;
+
+    private static readonly Shader CutShader = GD.Load<Shader>("res://shaders/cutaway.gdshader");
+    private static bool _globals;
+    private SimulationHost _host = null!;
+    private Node3D _terrain = null!;
+    private Camera3D _cam = null!;
+    private float _cutY = 1000f;
+
+    public override void _EnterTree() => EnsureGlobals();
+
+    public override void _Ready()
+    {
+        _host = GetNode<SimulationHost>(HostPath);
+        _terrain = GetNode<Node3D>(TerrainPath);
+        _cam = GetNode<Camera3D>(CameraPath);
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.X }) Enabled = !Enabled;
+    }
+
+    public override void _Process(double delta)
+    {
+        var size = GetViewport().GetVisibleRect().Size;
+        var t = _host.Sim.World.Terrain;
+        // Boden in der Bildmitte: Strahl abtasten, bis er unter die Oberkante eines Felds fällt
+        var origin = _cam.ProjectRayOrigin(size / 2);
+        var dir = _cam.ProjectRayNormal(size / 2);
+        float target = _cutY;
+        for (float d = 0; d < 400; d += 0.1f)
+        {
+            var p = origin + dir * d - _terrain.Position;
+            int f = HexMetrics.FieldAt(t, p);
+            if (f < 0) continue;
+            float top = t.Layers[f] * HexMetrics.LayerStep;
+            if (p.Y <= top) { target = top + EyeLayers * HexMetrics.LayerStep; break; }
+        }
+        // sanft nachführen, damit der Schnitt beim Schwenken nicht springt
+        _cutY = Mathf.Lerp(_cutY > 999f ? target : _cutY, target, 1f - Mathf.Exp(-8f * (float)delta));
+
+        RenderingServer.GlobalShaderParameterSet("cut_y", _cutY);
+        RenderingServer.GlobalShaderParameterSet("cut_radius", Enabled ? Radius : 0f);
+        RenderingServer.GlobalShaderParameterSet("cut_aspect", size.X / size.Y);
+        var viewProj = _cam.GetCameraProjection() * new Projection(_cam.GlobalTransform.AffineInverse());
+        RenderingServer.GlobalShaderParameterSet("cut_view_proj", viewProj);
+    }
+
+    private static void EnsureGlobals()
+    {
+        if (_globals) return;
+        _globals = true;
+        RenderingServer.GlobalShaderParameterAdd("cut_y", RenderingServer.GlobalShaderParameterType.Float, 1000f);
+        RenderingServer.GlobalShaderParameterAdd("cut_radius", RenderingServer.GlobalShaderParameterType.Float, 0f);
+        RenderingServer.GlobalShaderParameterAdd("cut_aspect", RenderingServer.GlobalShaderParameterType.Float, 1.78f);
+        RenderingServer.GlobalShaderParameterAdd("cut_view_proj", RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
+    }
+
+    /// <summary>Material, das der Schnitt ausblendet.</summary>
+    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f)
+    {
+        EnsureGlobals();
+        var m = new ShaderMaterial { Shader = CutShader };
+        m.SetShaderParameter("albedo", albedo);
+        m.SetShaderParameter("use_vertex_color", vertexColor);
+        m.SetShaderParameter("roughness", roughness);
+        return m;
+    }
+}

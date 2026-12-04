@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3 uid="uid://dld00qt5r6iul"]
+[gd_scene load_steps=14 format=3 uid="uid://dld00qt5r6iul"]
 
 [ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
 [ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://dpw3vppfr1cq5" path="res://src/Views/CreatureView.cs" id="7_creatures"]
 [ext_resource type="Script" uid="uid://iqhhu6vqj0i1" path="res://src/Observer.cs" id="8_observer"]
 [ext_resource type="Script" uid="uid://duhxa0x2qy2o6" path="res://src/Views/BuildingView.cs" id="9_buildings"]
+[ext_resource type="Script" path="res://src/Views/Cutaway.cs" id="10_cut"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.52, 0.6, 0.66, 1)
@@ -53,6 +54,9 @@ script = ExtResource("7_creatures")
 
 [node name="BuildingView" type="Node3D" parent="Presentation"]
 script = ExtResource("9_buildings")
+
+[node name="Cutaway" type="Node" parent="Presentation"]
+script = ExtResource("10_cut")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Presentation"]
 environment = SubResource("env")

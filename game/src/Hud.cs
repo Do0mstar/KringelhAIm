@@ -28,6 +28,6 @@ public partial class Hud : Label
         Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}, {(int)tod:00}:{(int)(tod % 1 * 60):00}   " +
                $"{weather}, {EcologyState.ToCelsius(w.Temperature):0} °C{spell}   " +
                $"Tempo x{s.Speed}{(s.Paused ? " (Pause)" : "")}   Seed {s.World.Seed}\n" +
-               "WASD schwenken · Rad zoomen · Q/E drehen · Klick: Infos · F folgen · C Kurven · H Häuser · Leertaste Pause · 1–4 Tempo (x1, x3, x10, x100)";
+               "WASD schwenken · Rad zoomen · Q/E drehen · Klick: Infos · F folgen · C Kurven · H Häuser · X Schnitt · Leertaste Pause · 1–4 Tempo (x1, x3, x10, x100)";
     }
 }

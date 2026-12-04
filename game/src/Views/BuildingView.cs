@@ -24,10 +24,10 @@ public partial class BuildingView : Node3D
     private int _version = -1;
     private readonly Dictionary<BuildSite, (Node3D Node, int Version)> _sites = new();
 
-    private static readonly StandardMaterial3D FloorMat = Mat("#8a6f52");
-    private static readonly StandardMaterial3D WallMat = Mat("#d9cfbd");
-    private static readonly StandardMaterial3D BeamMat = Mat("#5e4636");
-    private static readonly StandardMaterial3D RoofMat = Mat("#9a5a43");
+    private static readonly Material FloorMat = Mat("#8a6f52");
+    private static readonly Material WallMat = Mat("#d9cfbd");
+    private static readonly Material BeamMat = Mat("#5e4636");
+    private static readonly Material RoofMat = Mat("#9a5a43");
 
     public override void _Ready()
     {
@@ -139,5 +139,5 @@ public partial class BuildingView : Node3D
     private static void AddBox(Node3D parent, Material mat, Vector3 at, Vector3 size) =>
         parent.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, MaterialOverride = mat, Position = at });
 
-    private static StandardMaterial3D Mat(string hex) => new() { AlbedoColor = new Color(hex), Roughness = 0.9f };
+    private static Material Mat(string hex) => Cutaway.Material(new Color(hex));
 }

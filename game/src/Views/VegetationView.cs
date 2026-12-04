@@ -51,8 +51,8 @@ public partial class VegetationView : Node3D
 
             var trunk = NewMultiMesh(trunkMesh, false);
             var crown = NewMultiMesh(crownMesh, true);
-            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = new StandardMaterial3D { AlbedoColor = Palette.Trunk, Roughness = 0.95f } });
-            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f } });
+            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f) });
+            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true) });
             _layers.Add((pop, trunk, crown, pos));
         }
         Refresh();
