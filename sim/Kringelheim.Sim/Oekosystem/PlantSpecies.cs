@@ -68,7 +68,7 @@ public static class SpeciesCatalog
     /// <summary>Der im Kern eingebettete Standardkatalog (Daten/pflanzen.json).</summary>
     public static IReadOnlyList<PlantSpecies> DefaultPlants() => LoadPlants(ReadEmbedded("pflanzen.json"));
 
-    private static string ReadEmbedded(string file)
+    internal static string ReadEmbedded(string file)
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Kringelheim.Daten.{file}")
             ?? throw new FileNotFoundException(file);

@@ -23,6 +23,11 @@ public sealed class Simulation
     /// <summary>Anteil bis zum nächsten Tick (0..1), zum Interpolieren in der Darstellung.</summary>
     public double Alpha => _accumulator * TicksPerSecond;
 
+    /// <summary>Populationskurven (falls aufgezeichnet).</summary>
+    public Statistics? Statistics { get; set; }
+    /// <summary>Das Lebewesen-System (falls vorhanden), z. B. für Wahrnehmung im Beobachter.</summary>
+    public Lebewesen.CreatureSystem? Creatures { get; set; }
+
     public Simulation Add(ISimSystem system) { _systems.Add(system); return this; }
 
     public void Step()

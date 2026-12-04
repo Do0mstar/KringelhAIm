@@ -1,0 +1,44 @@
+namespace Kringelheim.Sim.Core;
+
+/// <summary>Ein Messpunkt der Populationskurven.</summary>
+public sealed record StatSample(long Tick, float Day, float[] Values);
+
+/// <summary>
+/// Zeichnet in festen Abständen Werte auf (Tierzahlen je Art, Bewuchs je Pflanzenart, Wetter).
+/// Ist der Speicher voll, wird jeder zweite Punkt verworfen und der Abstand verdoppelt:
+/// so bleibt die ganze Geschichte erhalten, nur gröber.
+/// </summary>
+public sealed class Statistics : ISimSystem
+{
+    private readonly List<(string Name, string Group, Func<World, float> Read)> _series = new();
+
+    public Statistics(int sampleTicks = 125, int capacity = 512)
+    {
+        SampleTicks = sampleTicks;
+        Capacity = capacity;
+    }
+
+    public int SampleTicks { get; private set; }
+    public int Capacity { get; }
+    public List<StatSample> Samples { get; } = new();
+    public IReadOnlyList<(string Name, string Group, Func<World, float> Read)> Series => _series;
+
+    public Statistics Track(string name, string group, Func<World, float> read)
+    {
+        _series.Add((name, group, read));
+        return this;
+    }
+
+    public void Tick(World world)
+    {
+        if (world.Tick % SampleTicks != 0) return;
+        var values = new float[_series.Count];
+        for (int i = 0; i < values.Length; i++) values[i] = _series[i].Read(world);
+        Samples.Add(new StatSample(world.Tick, (float)world.Tick / world.Calendar.TicksPerDay, values));
+        if (Samples.Count >= Capacity)
+        {
+            for (int i = Samples.Count - 1; i > 0; i -= 2) Samples.RemoveAt(i - 1);
+            SampleTicks *= 2;
+        }
+    }
+}

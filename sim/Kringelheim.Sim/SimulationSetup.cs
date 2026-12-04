@@ -1,4 +1,5 @@
 using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 
 namespace Kringelheim.Sim;
@@ -7,33 +8,54 @@ namespace Kringelheim.Sim;
 public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
-        IReadOnlyList<PlantSpecies>? plants = null)
+        IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
         // Feste Salz-Werte je System: neue Systeme verschieben die Zufallsfolgen alter Systeme nicht.
         VegetationSystem.Seed(world, plants ?? SpeciesCatalog.DefaultPlants(), rng.Fork(10));
         InitMoisture(world);
-        HydrologySystem.PlaceSprings(world, rng.Fork(40), 4);
+        HydrologySystem.PlaceSprings(world, rng.Fork(40), 8);
 
         var temperature = new TemperatureSystem();
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
         temperature.Initialize(world);
 
-        return new Simulation(world, ticksPerSecond)
+        var creatures = new CreatureSystem(rng.Fork(50));
+        var animalSpecies = animals ?? CreatureCatalog.DefaultAnimals();
+        creatures.Populate(world, animalSpecies);
+
+        var stats = new Statistics();
+        foreach (var a in animalSpecies)
+        {
+            string id = a.Id;
+            stats.Track(a.Name, "Tiere", w => w.Creatures.Count(id));
+        }
+        foreach (var p in world.Ecology.Plants)
+        {
+            var density = p.Density;
+            stats.Track(p.Species.Name, "Bewuchs", _ => density.Sum());
+        }
+
+        var sim = new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
             .Add(temperature)
             .Add(new HydrologySystem())
             .Add(new ErosionSystem())
             .Add(new MoistureSystem())
-            .Add(new VegetationSystem(rng.Fork(30)));
+            .Add(new VegetationSystem(rng.Fork(30)))
+            .Add(creatures)
+            .Add(stats);
+        sim.Statistics = stats;
+        sim.Creatures = creatures;
+        return sim;
     }
 
     private static void InitMoisture(World world)
     {
         var t = world.Terrain;
         for (int i = 0; i < t.FieldCount; i++)
-            {
+        {
             world.Ecology.Moisture[i] = t.Layers[i] == 0 ? 1f : Math.Clamp(0.7f - 0.5f * t.Elevation(i), 0.1f, 1f);
             if (t.Layers[i] == 0) world.Ecology.WaterDepth[i] = EcologyState.SeaLevel;
         }

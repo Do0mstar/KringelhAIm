@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
 
@@ -13,6 +14,7 @@ public sealed class World
         Terrain = TerrainGenerator.Generate(width, height, Random.Fork(1));
         Calendar = calendar ?? new Calendar();
         Ecology = new EcologyState(Terrain);
+        Creatures = new CreatureState(Terrain.FieldCount);
     }
 
     public ulong Seed { get; }
@@ -21,6 +23,7 @@ public sealed class World
     public TerrainGrid Terrain { get; }
     public Calendar Calendar { get; }
     public EcologyState Ecology { get; }
+    public CreatureState Creatures { get; }
 
     /// <summary>Datum zum aktuellen Tick.</summary>
     public CalendarDate Date => Calendar.DateAt(Tick);
@@ -40,6 +43,7 @@ public sealed class World
         MixAll(Ecology.WaterDepth);
         MixAll(Ecology.Temperature);
         foreach (var p in Ecology.Plants) MixAll(p.Density);
+        foreach (var c in Creatures.All) { Mix((ulong)c.Id); Mix((ulong)c.Field); Mix((ulong)BitConverter.SingleToInt32Bits(c.Hunger)); }
         Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Temperature));
         Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Precipitation));
         return h;

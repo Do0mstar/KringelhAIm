@@ -1,0 +1,411 @@
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Lebewesen;
+
+/// <summary>
+/// Allgemeine Regeln für alle Lebewesen (ADR 0006/0007): Bedürfnisse wachsen, Wahrnehmung der Umgebung,
+/// Wahl der Handlung mit dem höchsten Nutzen, Ausführen (bewegen, fressen, trinken, schlafen, fliehen,
+/// jagen, paaren), Altern, Geburt und Tod.
+/// </summary>
+public sealed class CreatureSystem : ISimSystem
+{
+    private readonly SimRandom _rng;
+    private readonly List<Creature> _born = new();
+
+    public CreatureSystem(SimRandom rng, IActionEvaluator? evaluator = null)
+    {
+        _rng = rng;
+        Evaluator = evaluator ?? new UtilityEvaluator();
+    }
+
+    public IActionEvaluator Evaluator { get; set; }
+    public int DecisionInterval { get; set; } = 10;
+    /// <summary>Ab diesem Wasserstand ist ein Feld für Nichtschwimmer unpassierbar.</summary>
+    public float WadeDepth { get; set; } = 0.3f;
+    /// <summary>Ab diesem Wasserstand gibt es auf einem Feld etwas zu trinken (Süßwasser, nicht das Meer).</summary>
+    public float DrinkDepth { get; set; } = 0.01f;
+    /// <summary>So viele Schichten kann ein Tier in einem Schritt hinauf oder hinab.</summary>
+    public int MaxClimb { get; set; } = 2;
+
+    private static readonly ActionKind[] Actions = Enum.GetValues<ActionKind>();
+
+    public void Tick(World world)
+    {
+        var cs = world.Creatures;
+        float dt = world.Calendar.DayFraction;
+        float tod = world.Calendar.TimeOfDay(world.Tick);
+        cs.RebuildIndex();
+
+        foreach (var c in cs.All)
+        {
+            if (!c.Alive) continue;
+            UpdateBody(world, c, dt);
+            if (!c.Alive) continue;
+
+            if (--c.DecisionCooldown <= 0)
+            {
+                Decide(world, c, tod);
+                c.DecisionCooldown = DecisionInterval + c.Id % 4;
+            }
+            Act(world, c, dt);
+            AdvanceStep(c);
+        }
+
+        // Tote entfernen, Neugeborene aufnehmen
+        for (int i = cs.All.Count - 1; i >= 0; i--)
+        {
+            var c = cs.All[i];
+            if (c.Alive) continue;
+            cs.All.RemoveAt(i);
+            cs.RecentDeaths.AddFirst(c);
+            var key = (c.Species.Id, c.Cause);
+            cs.DeathCounts[key] = cs.DeathCounts.GetValueOrDefault(key) + 1;
+            if (cs.RecentDeaths.Count > 50) cs.RecentDeaths.RemoveLast();
+        }
+        foreach (var b in _born) cs.BirthCounts[b.Species.Id] = cs.BirthCounts.GetValueOrDefault(b.Species.Id) + 1;
+        cs.All.AddRange(_born);
+        _born.Clear();
+    }
+
+    // ---------- Körper: Bedürfnisse, Gesundheit, Alter, Schwangerschaft ----------
+
+    private void UpdateBody(World world, Creature c, float dt)
+    {
+        var s = c.Species;
+        float temp = world.Ecology.Temperature[c.Field];
+        // Kälte kostet Energie (mehr Hunger); unter der Kältegrenze der Art schadet sie direkt.
+        float chill = Math.Max(0f, 0.3f - temp) * 0.5f;
+        float cold = Math.Max(0f, s.ColdTolerance - temp) * 5f;
+
+        c.Age += dt;
+        c.Hunger = Math.Min(1f, c.Hunger + s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt);
+        c.Thirst = Math.Min(1f, c.Thirst + s.ThirstRate * dt);
+        if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * dt);
+        if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= dt;
+
+        float damage = 0;
+        if (c.Hunger >= 1f) damage += 0.8f;
+        if (c.Thirst >= 1f) damage += 1.2f;
+        damage += cold;
+        c.Health = damage > 0 ? c.Health - damage * dt : Math.Min(1f, c.Health + 0.3f * dt);
+
+        if (c.Health <= 0f)
+        {
+            Kill(world, c, c.Thirst >= 1f ? DeathCause.Thirst : c.Hunger >= 1f ? DeathCause.Hunger : DeathCause.Cold);
+            return;
+        }
+        if (c.Age >= c.LifeSpan) { Kill(world, c, DeathCause.Age); return; }
+
+        if (c.IsPregnant)
+        {
+            c.PregnantDays += dt;
+            if (c.PregnantDays >= s.Gestation)
+            {
+                int n = _rng.Range(s.Litter[0], s.Litter[1] + 1);
+                for (int k = 0; k < n; k++) _born.Add(Spawn(world, s, c.Field, 0f));
+                c.PregnantDays = -1f;
+                c.FatherlessCooldown = s.Gestation; // Erholung nach der Geburt
+            }
+        }
+    }
+
+    private static void Kill(World world, Creature c, DeathCause cause)
+    {
+        c.Cause = cause;
+        c.DiedAtTick = world.Tick;
+    }
+
+    /// <summary>Erzeugt ein Lebewesen; Lebensdauer individuell um ±20 % gestreut.</summary>
+    public Creature Spawn(World world, CreatureSpecies s, int field, float ageDays)
+    {
+        var c = new Creature(world.Creatures.NextId++, s, field, _rng.NextDouble() < 0.5, ageDays)
+        {
+            LifeSpan = s.MaxAge * (0.8f + 0.4f * (float)_rng.NextDouble()),
+            Hunger = 0.2f, Thirst = 0.2f, Tiredness = (float)_rng.NextDouble() * 0.5f,
+            DecisionCooldown = _rng.Range(0, DecisionInterval),
+        };
+        return c;
+    }
+
+    /// <summary>Startbestand gemäß "start" der Arten, auf zufälligen passenden Feldern.</summary>
+    public void Populate(World world, IEnumerable<CreatureSpecies> species)
+    {
+        var t = world.Terrain;
+        foreach (var s in species)
+        {
+            var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i))).ToList();
+            if (fields.Count == 0) continue;
+            for (int k = 0; k < s.Start; k++)
+            {
+                int f = fields[_rng.Range(0, fields.Count)];
+                world.Creatures.All.Add(Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f));
+            }
+        }
+    }
+
+    // ---------- Wahrnehmen und Entscheiden ----------
+
+    public Perception Perceive(World world, Creature c, float timeOfDay)
+    {
+        var t = world.Terrain;
+        var eco = world.Ecology;
+        var s = c.Species;
+        var p = new Perception
+        {
+            FoodField = -1, WaterField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
+            Temperature = eco.Temperature[c.Field],
+            // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
+            Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
+        };
+        var origin = t.CoordOf(c.Field);
+
+        foreach (var h in origin.Spiral(s.Perception))
+        {
+            var (col, row) = h.ToOffset();
+            if (!t.InBounds(col, row)) continue;
+            int j = row * t.Width + col;
+            int dist = origin.DistanceTo(h);
+            if (t.Layers[j] <= TerrainGrid.WaterLayer) continue;
+
+            if (s.Diet.EatsPlants)
+            {
+                float onField = FoodOn(world, s, j);
+                float food = onField > MinFood ? onField / (1f + 0.25f * dist) : 0f;
+                if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
+            }
+            if (p.WaterField < 0 && CanDrinkAt(world, j)) { p.WaterField = j; p.WaterDistance = dist; }
+
+            foreach (var o in world.Creatures.On(j))
+            {
+                if (o == c || !o.Alive) continue;
+                if (o.Species == s) p.Crowding++;
+                if (p.Threat == null && o.Species.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
+                { p.Threat = o; p.ThreatDistance = dist; }
+                if (p.Prey == null && s.Diet.Prey is { } mine && Array.IndexOf(mine, o.Species.Id) >= 0)
+                { p.Prey = o; p.PreyDistance = dist; }
+                if (p.Mate == null && o.Species == s && o.Female != c.Female && o.IsAdult
+                    && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0
+                    && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0)
+                { p.Mate = o; p.MateDistance = dist; }
+            }
+        }
+        return p;
+    }
+
+    private static float FoodOn(World world, CreatureSpecies s, int field)
+    {
+        float sum = 0;
+        foreach (var pop in world.Ecology.Plants)
+            if (s.Diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) sum += pref * pop.Density[field];
+        return sum;
+    }
+
+    private void Decide(World world, Creature c, float tod)
+    {
+        var p = Perceive(world, c, tod);
+        if (p.WaterField >= 0) c.KnownWater = p.WaterField;
+        else if (c.KnownWater >= 0 && !CanDrinkAt(world, c.KnownWater) && c.KnownWater == c.Field) c.KnownWater = -1; // ausgetrocknet
+        var best = ActionKind.Wander;
+        float bestScore = float.MinValue;
+        foreach (var a in Actions)
+        {
+            float score = Evaluator.Score(c, a, p);
+            if (score > bestScore) { bestScore = score; best = a; }
+        }
+        c.Action = best;
+        c.TargetCreature = null;
+        c.TargetField = -1;
+        switch (best)
+        {
+            case ActionKind.Flee: c.TargetCreature = p.Threat; break;
+            case ActionKind.Hunt: c.TargetCreature = p.Prey; break;
+            case ActionKind.Mate: c.TargetCreature = p.Mate; break;
+            case ActionKind.Eat: c.TargetField = p.FoodField; break;
+            case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+        }
+    }
+
+    /// <summary>Süßwasser: offenes Wasser auf einem Landfeld oder sehr nasser Boden (Rinnsal, Pfütze, Quellgrund).</summary>
+    public bool CanDrinkAt(World world, int field) =>
+        world.Terrain.Layers[field] > TerrainGrid.WaterLayer
+        && (world.Ecology.WaterDepth[field] > DrinkDepth || world.Ecology.Moisture[field] >= WetSoil);
+
+    /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit sich Fressen lohnt.</summary>
+    public float MinFood { get; set; } = 0.15f;
+
+    /// <summary>Ab dieser Bodenfeuchte findet ein Tier genug zu trinken.</summary>
+    public float WetSoil { get; set; } = 0.8f;
+
+    // ---------- Handeln ----------
+
+    private void Act(World world, Creature c, float dt)
+    {
+        var s = c.Species;
+        var eco = world.Ecology;
+        switch (c.Action)
+        {
+            case ActionKind.Sleep:
+                c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt);
+                if (c.Tiredness <= 0f) c.DecisionCooldown = 0;
+                break;
+
+            case ActionKind.Drink:
+                if (CanDrinkAt(world, c.Field))
+                {
+                    c.Thirst = Math.Max(0f, c.Thirst - 6f * dt);
+                    if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
+                }
+                else if (c.TargetField >= 0) Step(world, c, c.TargetField, false);
+                else Wander(world, c);
+                break;
+
+            case ActionKind.Eat:
+                if (FoodOn(world, s, c.Field) > MinFood) Graze(world, c, dt);
+                else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, false);
+                else Wander(world, c);
+                break;
+
+            case ActionKind.Flee:
+                if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
+                else c.DecisionCooldown = 0;
+                break;
+
+            case ActionKind.Hunt:
+                if (c.TargetCreature is { Alive: true } prey)
+                {
+                    if (prey.Field == c.Field)
+                    {
+                        if (_rng.NextDouble() < s.HuntSkill * 0.5)
+                        {
+                            Kill(world, prey, DeathCause.Eaten);
+                            c.Hunger = Math.Max(0f, c.Hunger - prey.Species.PreyNutrition);
+                            c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
+                            c.DecisionCooldown = 0;
+                        }
+                    }
+                    else Step(world, c, prey.Field, true);
+                }
+                else Wander(world, c);
+                break;
+
+            case ActionKind.Mate:
+                if (c.TargetCreature is { Alive: true } mate)
+                {
+                    if (mate.Field == c.Field || world.Terrain.CoordOf(mate.Field).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 1)
+                    {
+                        var female = c.Female ? c : mate;
+                        var male = c.Female ? mate : c;
+                        if (!female.IsPregnant && female.FatherlessCooldown <= 0)
+                        {
+                            female.PregnantDays = 0f;
+                            male.FatherlessCooldown = 2f;
+                        }
+                        c.DecisionCooldown = 0;
+                    }
+                    else Step(world, c, mate.Field, false);
+                }
+                else c.DecisionCooldown = 0;
+                break;
+
+            default:
+                Wander(world, c);
+                break;
+        }
+    }
+
+    private void Graze(World world, Creature c, float dt)
+    {
+        var diet = c.Species.Diet;
+        PlantPopulationRef best = default;
+        foreach (var pop in world.Ecology.Plants)
+        {
+            if (!diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) continue;
+            float v = pref * pop.Density[c.Field];
+            if (v > best.Value) best = new PlantPopulationRef(pop.Density, v);
+        }
+        if (best.Density == null) return;
+        // Wurzeln und Reste bleiben stehen, damit der Bewuchs nachwachsen kann
+        float take = Math.Min(Math.Max(0f, best.Density[c.Field] - 0.05f), diet.EatRate * dt);
+        if (take <= 0f) { c.DecisionCooldown = 0; return; }
+        best.Density[c.Field] -= take;
+        float fed = Math.Min(c.Hunger, take * diet.Nutrition);
+        c.Hunger -= fed;
+        c.Thirst = Math.Max(0f, c.Thirst - fed * 0.4f); // frische Pflanzen enthalten etwas Wasser
+        if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
+    }
+
+    private readonly record struct PlantPopulationRef(float[]? Density, float Value);
+
+    // ---------- Bewegung ----------
+
+    private bool CanEnter(World world, Creature c, int from, int to)
+    {
+        var t = world.Terrain;
+        if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
+        if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
+        if (Math.Abs(t.Layers[to] - t.Layers[from]) > MaxClimb) return false;
+        float e = t.Elevation(to);
+        return e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
+    }
+
+    private void Step(World world, Creature c, int target, bool run)
+    {
+        if (c.StepCooldown > 0) return;
+        var t = world.Terrain;
+        var goal = t.CoordOf(target);
+        int best = -1, bestDist = int.MaxValue;
+        int start = _rng.Range(0, 6);
+        for (int k = 0; k < 6; k++)
+        {
+            int d = (start + k) % 6;
+            int j = t.NeighborIndices[c.Field * 6 + d];
+            if (!CanEnter(world, c, c.Field, j)) continue;
+            int dist = t.CoordOf(j).DistanceTo(goal);
+            if (dist < bestDist) { bestDist = dist; best = j; }
+        }
+        if (best >= 0 && bestDist <= t.CoordOf(c.Field).DistanceTo(goal)) MoveTo(c, best, run);
+        else Wander(world, c); // Hindernis: seitlich ausweichen
+    }
+
+    private void StepAway(World world, Creature c, int danger)
+    {
+        if (c.StepCooldown > 0) return;
+        var t = world.Terrain;
+        var threat = t.CoordOf(danger);
+        int best = -1, bestDist = -1;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = t.NeighborIndices[c.Field * 6 + d];
+            if (!CanEnter(world, c, c.Field, j)) continue;
+            int dist = t.CoordOf(j).DistanceTo(threat);
+            if (dist > bestDist) { bestDist = dist; best = j; }
+        }
+        if (best >= 0) MoveTo(c, best, true);
+    }
+
+    private void Wander(World world, Creature c)
+    {
+        if (c.StepCooldown > 0) return;
+        if (_rng.NextDouble() < 0.6) { c.StepCooldown = c.Species.StepTicks; c.LastStepTicks = c.StepCooldown; return; } // verweilen
+        int j = world.Terrain.NeighborIndices[c.Field * 6 + _rng.Range(0, 6)];
+        if (CanEnter(world, c, c.Field, j)) MoveTo(c, j, false);
+    }
+
+    private static void MoveTo(Creature c, int field, bool run)
+    {
+        c.PreviousField = c.Field;
+        c.Field = field;
+        c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;
+        c.LastStepTicks = c.StepCooldown;
+        c.MoveProgress = 0f;
+    }
+
+    private static void AdvanceStep(Creature c)
+    {
+        if (c.StepCooldown > 0) c.StepCooldown--;
+        c.MoveProgress = c.LastStepTicks > 0 ? 1f - (float)c.StepCooldown / c.LastStepTicks : 1f;
+        if (c.MoveProgress >= 1f) c.PreviousField = c.Field;
+    }
+}

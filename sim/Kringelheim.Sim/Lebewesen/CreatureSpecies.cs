@@ -1,0 +1,89 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Kringelheim.Sim.Core;
+
+namespace Kringelheim.Sim.Lebewesen;
+
+public enum ActivityTime { Day, Night, Dusk, Always }
+
+/// <summary>Nahrung einer Art: Pflanzenarten mit Vorliebe und/oder gejagte Tierarten.</summary>
+public sealed record Diet(
+    Dictionary<string, float>? Plants = null,
+    string[]? Prey = null,
+    float EatRate = 1f,     // Bewuchs-Dichte je Tag beim Fressen
+    float Nutrition = 1f)   // Hungerabbau je gefressener Dichte
+{
+    public bool EatsPlants => Plants is { Count: > 0 };
+    public bool Hunts => Prey is { Length: > 0 };
+}
+
+/// <summary>Nur für die Darstellung; der Kern liest diese Werte nicht.</summary>
+public sealed record CreatureLook(string Color = "#888888", float Size = 0.2f, string? Shape = null);
+
+/// <summary>
+/// Datengetriebene Tierart (ADR 0003). Verhalten entsteht aus den allgemeinen Regeln des
+/// Lebewesen-Modells (ADR 0006/0007); die Art ändert nur Werte und Gewichte.
+/// Zeiten in Tagen, Raten pro Tag.
+/// </summary>
+public sealed record CreatureSpecies(
+    string Id,
+    string Name,
+    Diet Diet,
+    float[] Elevation,
+    ActivityTime Activity,
+    int StepTicks,
+    int Perception,
+    float HungerRate,
+    float ThirstRate,
+    float TirednessRate,
+    float ColdTolerance,
+    float MaxAge,
+    float Maturity,
+    float Gestation,
+    int[] Litter,
+    Season[] BreedingSeasons,
+    float PreyNutrition = 0.5f,
+    int Start = 0,
+    float HuntSkill = 0.5f,
+    bool Swims = false,
+    int Territory = 8,
+    Dictionary<string, float>? Weights = null,
+    CreatureLook? Look = null)
+{
+    public bool LivesAt(float elevation) => elevation >= Elevation[0] && elevation <= Elevation[1];
+
+    /// <summary>Gewicht einer Handlung für diese Art (Standard 1).</summary>
+    public float Weight(ActionKind a) => Weights != null && Weights.TryGetValue(a.ToString(), out var w) ? w : 1f;
+
+    /// <summary>0..1: wie wach die Art zur Tageszeit ist.</summary>
+    public float Wakefulness(float timeOfDay)
+    {
+        float sun = MathF.Sin((timeOfDay - 0.25f) * 2 * MathF.PI); // 1 Mittag, -1 Mitternacht
+        return Activity switch
+        {
+            ActivityTime.Day => Math.Clamp(0.5f + sun, 0f, 1f),
+            ActivityTime.Night => Math.Clamp(0.5f - sun, 0f, 1f),
+            ActivityTime.Dusk => Math.Clamp(1.2f - MathF.Abs(sun) * 1.4f, 0f, 1f) * 0.7f + 0.3f,
+            _ => 1f,
+        };
+    }
+}
+
+public static class CreatureCatalog
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private sealed record AnimalFile(List<CreatureSpecies> Animals);
+
+    public static IReadOnlyList<CreatureSpecies> LoadAnimals(string json) =>
+        JsonSerializer.Deserialize<AnimalFile>(json, Options)?.Animals
+        ?? throw new InvalidDataException("Keine Tierarten gefunden.");
+
+    public static IReadOnlyList<CreatureSpecies> DefaultAnimals() =>
+        LoadAnimals(Oekosystem.SpeciesCatalog.ReadEmbedded("tiere.json"));
+}

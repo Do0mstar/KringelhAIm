@@ -103,7 +103,7 @@ public sealed class HydrologySystem : ISimSystem
             int pick = candidates[rng.Range(0, candidates.Count)];
             world.Ecology.Springs.Add(pick);
             var c = t.CoordOf(pick);
-            candidates.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 12);
+            candidates.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 8);
         }
     }
 }

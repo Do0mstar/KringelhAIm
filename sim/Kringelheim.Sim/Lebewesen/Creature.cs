@@ -1,0 +1,65 @@
+namespace Kringelheim.Sim.Lebewesen;
+
+/// <summary>Handlungen, zwischen denen ein Lebewesen nach Nutzen wählt (ADR 0007).</summary>
+public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate }
+
+public enum DeathCause { None, Hunger, Thirst, Age, Cold, Eaten }
+
+/// <summary>
+/// Ein Lebewesen (ADR 0006): Bedürfnisse, Position, aktuelle Handlung. Tiere nutzen es direkt,
+/// Förmlinge erweitern es später um Bauen, Beziehungen und Ämter.
+/// Bedürfnisse laufen von 0 (gestillt) bis 1 (dringend).
+/// </summary>
+public class Creature
+{
+    public Creature(int id, CreatureSpecies species, int field, bool female, float ageDays)
+    {
+        Id = id;
+        Species = species;
+        Field = PreviousField = field;
+        Female = female;
+        Age = ageDays;
+    }
+
+    public int Id { get; }
+    public CreatureSpecies Species { get; }
+    public bool Female { get; }
+
+    /// <summary>Alter in Tagen.</summary>
+    public float Age { get; internal set; }
+    public bool IsAdult => Age >= Species.Maturity;
+
+    // Bedürfnisse
+    public float Hunger { get; internal set; }
+    public float Thirst { get; internal set; }
+    public float Tiredness { get; internal set; }
+    /// <summary>Gesundheit 1..0; leidet unter Hunger, Durst und Kälte, bei 0 stirbt das Lebewesen.</summary>
+    public float Health { get; internal set; } = 1f;
+
+    // Position: Feld, von dem es kommt, und Fortschritt 0..1 dorthin (für weiche Darstellung)
+    public int Field { get; internal set; }
+    public int PreviousField { get; internal set; }
+    public float MoveProgress { get; internal set; } = 1f;
+    internal int StepCooldown;
+    internal int LastStepTicks;
+
+    // Entscheidung
+    public ActionKind Action { get; internal set; } = ActionKind.Wander;
+    public int TargetField { get; internal set; } = -1;
+    /// <summary>Zuletzt gesehenes Feld mit Süßwasser; dorthin geht es, wenn gerade keins in Sicht ist.</summary>
+    public int KnownWater { get; internal set; } = -1;
+    public Creature? TargetCreature { get; internal set; }
+    internal int DecisionCooldown;
+
+    // Fortpflanzung
+    public float PregnantDays { get; internal set; } = -1f;
+    public bool IsPregnant => PregnantDays >= 0;
+    internal float FatherlessCooldown;
+
+    public bool Alive => Cause == DeathCause.None;
+    public DeathCause Cause { get; internal set; }
+    public long DiedAtTick { get; internal set; } = -1;
+
+    /// <summary>Wie viel Lebenszeit diese Kreatur bekommt (individuell gestreut).</summary>
+    internal float LifeSpan;
+}

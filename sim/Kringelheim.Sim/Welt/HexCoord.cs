@@ -27,6 +27,22 @@ public readonly record struct HexCoord(int Q, int R)
         return (Math.Abs(d.Q) + Math.Abs(d.R) + Math.Abs(d.S)) / 2;
     }
 
+    /// <summary>Alle Felder bis zum Abstand <paramref name="radius"/>, von innen nach außen.</summary>
+    public IEnumerable<HexCoord> Spiral(int radius)
+    {
+        yield return this;
+        for (int r = 1; r <= radius; r++)
+        {
+            var c = this + new HexCoord(Directions[4].Q * r, Directions[4].R * r);
+            for (int side = 0; side < 6; side++)
+            for (int step = 0; step < r; step++)
+            {
+                yield return c;
+                c = c.Neighbor(side);
+            }
+        }
+    }
+
     public static HexCoord FromOffset(int col, int row) => new(col - (row - (row & 1)) / 2, row);
 
     public (int Col, int Row) ToOffset() => (Q + (R - (R & 1)) / 2, R);
