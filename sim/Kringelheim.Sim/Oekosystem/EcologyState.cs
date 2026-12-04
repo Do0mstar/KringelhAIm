@@ -40,12 +40,33 @@ public sealed class EcologyState
         Moisture = new float[n];
         Snow = new float[n];
         WaterDepth = new float[n];
+        Temperature = new float[n];
+        Outflow = new float[n];
+        FlowTarget = new int[n];
+        Array.Fill(FlowTarget, -1);
+        Sediment = new float[n];
+        SoilChange = new float[n];
+        MeanTemperature = new float[n];
     }
 
     public float[] Moisture { get; }
     public float[] Snow { get; }
     /// <summary>Oberflächenwasser je Feld, in Schichthöhen. Meeresfelder halten den Meeresspiegel.</summary>
     public float[] WaterDepth { get; }
+    /// <summary>Im letzten Tick abgeflossenes Wasser je Feld (Schichthöhen).</summary>
+    public float[] Outflow { get; }
+    /// <summary>Nachbarfeld, das im letzten Tick das meiste Wasser bekam; -1 = keins oder Meer.</summary>
+    public int[] FlowTarget { get; }
+    /// <summary>Vom Wasser mitgeführte Erde je Feld (Schichthöhen).</summary>
+    public float[] Sediment { get; }
+    /// <summary>Angesammelter Abtrag (negativ) oder Anlandung (positiv); bei ±1 ändert sich die Schicht.</summary>
+    public float[] SoilChange { get; }
+    /// <summary>Temperatur je Feld (normiert 0..1, siehe <see cref="ToCelsius"/>), mit Tageslauf.</summary>
+    public float[] Temperature { get; }
+    /// <summary>Über etwa einen Tag geglättete Temperatur je Feld; danach richtet sich der Bewuchs.</summary>
+    public float[] MeanTemperature { get; }
+    /// <summary>Wärmequellen (Feld, Stärke 0..1), etwa Feuer. Räume, die Wärme halten, kommen mit dem Dorf.</summary>
+    public List<(int Field, float Strength)> HeatSources { get; } = new();
     /// <summary>Felder, an denen dauerhaft Wasser austritt.</summary>
     public List<int> Springs { get; } = new();
 
@@ -68,7 +89,6 @@ public sealed class EcologyState
         return 1f - 0.75f * t * t * (3 - 2 * t);
     }
 
-    /// <summary>Örtliche Temperatur: je höher, desto kälter.</summary>
-    public static float LocalTemperature(float weatherTemperature, float elevation) =>
-        Math.Clamp(weatherTemperature - 0.3f * elevation, 0f, 1f);
+    /// <summary>Umrechnung der normierten Temperatur in Grad Celsius (nur zur Anzeige).</summary>
+    public static float ToCelsius(float t) => t * 40f - 10f;
 }

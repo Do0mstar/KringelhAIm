@@ -2,10 +2,13 @@ namespace Kringelheim.Sim.Core;
 
 public enum Season { Spring, Summer, Autumn, Winter }
 
-/// <summary>Zeitmaß der Welt. Das Jahr beginnt mit dem Frühling.</summary>
+/// <summary>
+/// Zeitmaß der Welt. Das Jahr beginnt mit dem Frühling, ein Tag um Mitternacht.
+/// Standard: 500 Ticks je Tag, 10 Tage je Jahreszeit, bei 10 Ticks/s also ca. 33 Minuten je Jahr.
+/// </summary>
 public sealed class Calendar
 {
-    public Calendar(int ticksPerDay = 20, int daysPerSeason = 10)
+    public Calendar(int ticksPerDay = 500, int daysPerSeason = 10)
     {
         TicksPerDay = ticksPerDay;
         DaysPerSeason = daysPerSeason;
@@ -18,6 +21,9 @@ public sealed class Calendar
 
     /// <summary>Länge eines Ticks in Tagen; Raten in den Systemen sind "pro Tag" angegeben.</summary>
     public float DayFraction => 1f / TicksPerDay;
+
+    /// <summary>Tageszeit 0..1, 0 = Mitternacht, 0.5 = Mittag.</summary>
+    public float TimeOfDay(long tick) => (float)(tick % TicksPerDay) / TicksPerDay;
 
     public CalendarDate DateAt(long tick)
     {
@@ -35,7 +41,7 @@ public sealed class Calendar
     /// Unter <see cref="FreezingPoint"/> fällt Niederschlag als Schnee.
     /// </summary>
     public static float SeasonalTemperature(float yearFraction) =>
-        0.5f + 0.4f * MathF.Sin(2 * MathF.PI * (yearFraction - 0.05f));
+        0.5f + 0.4f * MathF.Sin(2 * MathF.PI * (yearFraction - 0.1f));
 
     public const float FreezingPoint = 0.25f;
 }

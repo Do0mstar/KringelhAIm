@@ -35,7 +35,7 @@ public sealed class HydrologySystem : ISimSystem
         for (int i = 0; i < n; i++)
         {
             if (t.Layers[i] <= TerrainGrid.WaterLayer) continue;
-            float temp = EcologyState.LocalTemperature(weather.Temperature, t.Elevation(i));
+            float temp = eco.Temperature[i];
 
             if (weather.Precipitation > 0)
             {
@@ -56,6 +56,7 @@ public sealed class HydrologySystem : ISimSystem
 
         // 2. Fließen: jedes Feld gibt an tiefere Wasseroberflächen ab, höchstens sein eigenes Wasser
         Array.Clear(_delta);
+        Array.Clear(eco.Outflow);
         var nb = t.NeighborIndices;
         for (int i = 0; i < n; i++)
         {
@@ -72,10 +73,13 @@ public sealed class HydrologySystem : ISimSystem
             }
             if (total <= 0) continue;
             float scale = Math.Min(1f, w[i] / total);
+            float best = 0; eco.FlowTarget[i] = -1;
             for (int d = 0; d < 6; d++)
             {
                 if (_out[d] <= 0) continue;
                 float f = _out[d] * scale;
+                eco.Outflow[i] += f;
+                if (f > best) { best = f; eco.FlowTarget[i] = nb[i * 6 + d]; }
                 _delta[i] -= f;
                 int j = nb[i * 6 + d];
                 if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer) _delta[j] += f; // ins Meer: verschwindet

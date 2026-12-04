@@ -96,3 +96,58 @@ public class EcologyTests
         Assert.True(eco.Plants.Sum(p => p.Density.Sum()) < before * 0.5f);
     }
 }
+
+public class TemperatureAndErosionTests
+{
+    [Fact]
+    public void Temperatur_IstNachmittagsWaermerAlsNachts_UndObenKaelterAlsUnten()
+    {
+        var sim = SimulationSetup.CreateStandard(48, 48, 11);
+        var w = sim.World; var t = w.Terrain;
+        int tpd = w.Calendar.TicksPerDay;
+        for (int i = 0; i < tpd * 15; i++) sim.Step(); // in den Sommer
+        // auf 4 Uhr und 15 Uhr vorspulen
+        while (w.Calendar.TimeOfDay(w.Tick) < 4f / 24) sim.Step();
+        float night = w.Ecology.Temperature.Where((_, i) => t.Layers[i] > 0).Average();
+        while (w.Calendar.TimeOfDay(w.Tick) < 15f / 24) sim.Step();
+        float day = w.Ecology.Temperature.Where((_, i) => t.Layers[i] > 0).Average();
+        Assert.True(day > night);
+
+        int low = Enumerable.Range(0, t.FieldCount).First(i => t.Layers[i] == 1);
+        int high = Enumerable.Range(0, t.FieldCount).First(i => t.Layers[i] == t.Layers.Max());
+        Assert.True(w.Ecology.MeanTemperature[high] < w.Ecology.MeanTemperature[low]);
+    }
+
+    [Fact]
+    public void Feuer_WaermtDieUmgebung()
+    {
+        ulong seed = 12;
+        var a = SimulationSetup.CreateStandard(32, 32, seed);
+        var b = SimulationSetup.CreateStandard(32, 32, seed);
+        int field = Enumerable.Range(0, a.World.Terrain.FieldCount).First(i => a.World.Terrain.Layers[i] == 3);
+        b.World.Ecology.HeatSources.Add((field, 1f));
+        for (int i = 0; i < 200; i++) { a.Step(); b.Step(); }
+        Assert.True(b.World.Ecology.Temperature[field] > a.World.Ecology.Temperature[field] + 0.05f);
+    }
+
+    [Fact]
+    public void Erosion_TraegtUnterDauerndemAbflussSchichtenAb()
+    {
+        var world = new World(48, 48, 3);
+        var t = world.Terrain;
+        int src = Enumerable.Range(0, t.FieldCount).First(i =>
+            t.Layers[i] >= 3 && Enumerable.Range(0, 6).Any(d => { int j = t.NeighborIndices[i * 6 + d]; return j >= 0 && t.Layers[j] > 0 && t.Layers[j] <= t.Layers[i] - 2; }));
+        int before = t.Layers[src];
+        var hydro = new HydrologySystem { Evaporation = 0 };
+        var erosion = new ErosionSystem();
+        int v0 = t.Version;
+        for (int k = 0; k < 20000 && t.Layers[src] == before; k++)
+        {
+            world.Ecology.WaterDepth[src] += 0.05f; // starke Quelle
+            hydro.Tick(world);
+            erosion.Tick(world);
+        }
+        Assert.True(t.Layers[src] < before);
+        Assert.True(t.Version > v0);
+    }
+}

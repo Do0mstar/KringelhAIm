@@ -15,7 +15,7 @@ public partial class SimulationHost : Node
     [Export] public int WorldHeight { get; set; } = 64;
     [Export] public double TicksPerSecond { get; set; } = 10;
     /// <summary>Tage, die die Welt vor dem ersten Bild schon durchläuft, damit sie eingeschwungen ist.</summary>
-    [Export] public int WarmupDays { get; set; } = 40;
+    [Export] public int WarmupDays { get; set; } = 8;
 
     public Simulation Sim { get; private set; } = null!;
 
@@ -25,7 +25,9 @@ public partial class SimulationHost : Node
     {
         // In _EnterTree, damit die Welt existiert, bevor Views in _Ready darauf zugreifen.
         Sim = SimulationSetup.CreateStandard(WorldWidth, WorldHeight, Seed, TicksPerSecond);
-        for (int i = 0; i < WarmupDays * Sim.World.Calendar.TicksPerDay; i++) Sim.Step();
+        // Vorlauf bis zum Morgen (9 Uhr) des letzten Vorlauftags
+        long warmup = (long)((WarmupDays + 0.375) * Sim.World.Calendar.TicksPerDay);
+        for (long i = 0; i < warmup; i++) Sim.Step();
     }
 
     public override void _Process(double delta)
@@ -42,7 +44,7 @@ public partial class SimulationHost : Node
             case Key.Key1: Sim.Speed = 1; break;
             case Key.Key2: Sim.Speed = 3; break;
             case Key.Key3: Sim.Speed = 10; break;
-            case Key.Key4: Sim.Speed = 40; break;
+            case Key.Key4: Sim.Speed = 100; break;
         }
     }
 }

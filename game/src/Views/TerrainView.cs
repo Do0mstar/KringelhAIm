@@ -22,7 +22,10 @@ public partial class TerrainView : Node3D
     private Godot.Collections.Array _topArrays = null!;
     private Color[] _topColors = null!;
     private Color[] _groundLook = null!, _canopyLook = null!;
-    private long _lastDay = -1, _lastWaterTick = -1;
+    private long _lastColorTick = -1000, _lastWaterTick = -1;
+    private int _version;
+    private MeshInstance3D _walls = null!;
+    [Export] public int ColorRefreshTicks { get; set; } = 50;
 
     public override void _Ready()
     {
@@ -31,7 +34,9 @@ public partial class TerrainView : Node3D
         var size = HexMetrics.WorldSize(_t);
         Position = new Vector3(-size.X / 2f + 0.5f, 0, -size.Y / 2f + HexMetrics.Radius);
 
-        AddChild(new MeshInstance3D { Mesh = BuildWalls(), MaterialOverride = Matte() });
+        _version = _t.Version;
+        _walls = new MeshInstance3D { Mesh = BuildWalls(), MaterialOverride = Matte() };
+        AddChild(_walls);
         _topMesh = new ArrayMesh();
         BuildTops();
         AddChild(new MeshInstance3D { Mesh = _topMesh, MaterialOverride = Matte() });
@@ -58,7 +63,15 @@ public partial class TerrainView : Node3D
     public override void _Process(double delta)
     {
         var w = _host.Sim.World;
-        if (w.Date.Day != _lastDay) RefreshTops();
+        if (_t.Version != _version)
+        {
+            // Schichten haben sich geändert (Erosion): Geometrie neu bauen
+            _version = _t.Version;
+            _walls.Mesh = BuildWalls();
+            BuildTops();
+            RefreshTops();
+        }
+        if (w.Tick - _lastColorTick >= ColorRefreshTicks) RefreshTops();
         if (w.Tick - _lastWaterTick >= WaterRefreshTicks) RefreshWater();
     }
 
@@ -138,7 +151,7 @@ public partial class TerrainView : Node3D
     {
         var w = _host.Sim.World;
         var eco = w.Ecology;
-        _lastDay = w.Date.Day;
+        _lastColorTick = w.Tick;
         bool autumn = w.Date.Season == Sim.Core.Season.Autumn;
 
         for (int i = 0; i < _t.FieldCount; i++)

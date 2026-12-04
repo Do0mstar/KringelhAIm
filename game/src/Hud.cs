@@ -24,9 +24,10 @@ public partial class Hud : Label
             WeatherKind.Rain => "Regen", WeatherKind.Snow => "Schnee", WeatherKind.Cloudy => "bewölkt", _ => "klar",
         };
         string spell = w.IsDrought ? " · Dürre" : w.IsRainySeason ? " · Regenzeit" : "";
-        Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}   " +
-               $"{weather}, {w.Temperature * 40 - 10:0} °C{spell}   " +
+        float tod = s.World.Calendar.TimeOfDay(s.World.Tick) * 24f;
+        Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}, {(int)tod:00}:{(int)(tod % 1 * 60):00}   " +
+               $"{weather}, {EcologyState.ToCelsius(w.Temperature):0} °C{spell}   " +
                $"Tempo x{s.Speed}{(s.Paused ? " (Pause)" : "")}   Seed {s.World.Seed}\n" +
-               "WASD schwenken · Rad zoomen · Q/E drehen · Leertaste Pause · 1–4 Tempo";
+               "WASD schwenken · Rad zoomen · Q/E drehen · Leertaste Pause · 1–4 Tempo (x1, x3, x10, x100)";
     }
 }

@@ -16,9 +16,15 @@ public static class SimulationSetup
         InitMoisture(world);
         HydrologySystem.PlaceSprings(world, rng.Fork(40), 4);
 
+        var temperature = new TemperatureSystem();
+        new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
+        temperature.Initialize(world);
+
         return new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
+            .Add(temperature)
             .Add(new HydrologySystem())
+            .Add(new ErosionSystem())
             .Add(new MoistureSystem())
             .Add(new VegetationSystem(rng.Fork(30)));
     }

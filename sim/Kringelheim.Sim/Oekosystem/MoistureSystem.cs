@@ -35,7 +35,7 @@ public sealed class MoistureSystem : ISimSystem
             m[i] += soak * 4f; // wenig Oberflächenwasser macht den Boden schon spürbar feucht
 
             // Verdunstung und Wasserverbrauch der Pflanzen
-            float temp = EcologyState.LocalTemperature(eco.Weather.Temperature, t.Elevation(i));
+            float temp = eco.Temperature[i];
             float use = 0;
             foreach (var p in eco.Plants) use += p.Density[i] * p.Species.WaterUse;
             m[i] -= (m[i] * Evaporation * temp + use) * dt;

@@ -18,7 +18,8 @@ public partial class VegetationView : Node3D
     private SimulationHost _host = null!;
     private TerrainGrid _t = null!;
     private readonly List<(PlantPopulation Pop, MultiMesh Trunk, MultiMesh Crown, Vector3[] Pos)> _layers = new();
-    private long _lastDay = -1;
+    private long _lastRefreshTick = -1000;
+    [Export] public int RefreshTicks { get; set; } = 100;
 
     public override void _Ready()
     {
@@ -59,7 +60,7 @@ public partial class VegetationView : Node3D
 
     public override void _Process(double delta)
     {
-        if (_host.Sim.World.Date.Day != _lastDay) Refresh();
+        if (_host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) Refresh();
     }
 
     private MultiMesh NewMultiMesh(Mesh mesh, bool colors) => new()
@@ -73,7 +74,7 @@ public partial class VegetationView : Node3D
     private void Refresh()
     {
         var w = _host.Sim.World;
-        _lastDay = w.Date.Day;
+        _lastRefreshTick = w.Tick;
         var season = w.Date.Season;
         foreach (var (pop, trunk, crown, pos) in _layers)
         {
@@ -93,7 +94,8 @@ public partial class VegetationView : Node3D
                     int k = i * Slots + s;
                     if (s >= count) { trunk.SetInstanceTransform(k, hidden); crown.SetInstanceTransform(k, hidden); continue; }
                     float sv = scale * (0.85f + 0.1f * s);
-                    var xf = new Transform3D(Basis.Identity.Scaled(new Vector3(sv, sv, sv)).Rotated(Vector3.Up, k * 1.7f), pos[k]);
+                    var p = pos[k]; p.Y = _t.Layers[i] * HexMetrics.LayerStep; // Schicht kann sich durch Erosion ändern
+                    var xf = new Transform3D(Basis.Identity.Scaled(new Vector3(sv, sv, sv)).Rotated(Vector3.Up, k * 1.7f), p);
                     trunk.SetInstanceTransform(k, xf);
                     crown.SetInstanceTransform(k, bare ? hidden : xf);
                     crown.SetInstanceColor(k, col.Darkened(((k * 7) % 5) * 0.03f));

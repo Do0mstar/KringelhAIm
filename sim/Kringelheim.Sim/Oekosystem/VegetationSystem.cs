@@ -76,7 +76,7 @@ public sealed class VegetationSystem : ISimSystem
                 float elev = t.Elevation(i);
                 if (!s.LivesAt(layer, elev)) { d[i] = 0; continue; }
 
-                float localTemp = EcologyState.LocalTemperature(temp, elev);
+                float localTemp = eco.MeanTemperature[i];
                 float warmth = Math.Clamp((localTemp - s.MinTemp) / 0.3f, 0f, 1f);
                 float frost = localTemp < Calendar.FreezingPoint + 0.05f ? s.FrostDieback : 0f;
                 float light = s.Stratum == Stratum.Ground
@@ -113,7 +113,7 @@ public sealed class VegetationSystem : ISimSystem
             for (int i = 0; i < n; i++)
             {
                 if (d[i] < s.Spread.Maturity) continue;
-                if (EcologyState.LocalTemperature(temp, t.Elevation(i)) < s.MinTemp) continue;
+                if (eco.MeanTemperature[i] < s.MinTemp) continue;
                 if (_rng.NextDouble() >= s.Spread.Chance * d[i]) continue;
                 int j = nb[i * 6 + _rng.Range(0, 6)];
                 if (j < 0 || !s.LivesAt(t.Layers[j], t.Elevation(j)) || _canopyTotal[j] > 0.8f) continue;

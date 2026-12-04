@@ -44,6 +44,19 @@ public sealed class TerrainGrid
 
     private int[]? _neighborIndices;
 
+    /// <summary>Zählt jede Änderung der Schichten hoch (Erosion, später Terraforming), damit Ansichten neu bauen.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>Ändert die Schicht eines Felds um <paramref name="delta"/>, begrenzt auf Land (1..LayerCount-1).</summary>
+    public bool ChangeLayer(int index, int delta)
+    {
+        int target = Math.Clamp(Layers[index] + delta, 1, LayerCount - 1);
+        if (Layers[index] <= WaterLayer || target == Layers[index]) return false;
+        Layers[index] = target;
+        Version++;
+        return true;
+    }
+
     /// <summary>
     /// Für Systeme, die viel rechnen: je Feld sechs Nachbar-Indizes (Richtung wie <see cref="HexCoord.Directions"/>),
     /// -1 außerhalb der Welt. Index des Felds i, Richtung d: <c>NeighborIndices[i * 6 + d]</c>.
