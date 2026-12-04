@@ -1,4 +1,5 @@
 using Godot;
+using Kringelheim.Sim;
 using Kringelheim.Sim.Core;
 
 namespace Kringelheim.Game;
@@ -13,6 +14,8 @@ public partial class SimulationHost : Node
     [Export] public int WorldWidth { get; set; } = 64;
     [Export] public int WorldHeight { get; set; } = 64;
     [Export] public double TicksPerSecond { get; set; } = 10;
+    /// <summary>Tage, die die Welt vor dem ersten Bild schon durchläuft, damit sie eingeschwungen ist.</summary>
+    [Export] public int WarmupDays { get; set; } = 40;
 
     public Simulation Sim { get; private set; } = null!;
 
@@ -21,13 +24,13 @@ public partial class SimulationHost : Node
     public override void _EnterTree()
     {
         // In _EnterTree, damit die Welt existiert, bevor Views in _Ready darauf zugreifen.
-        Sim = new Simulation(new World(WorldWidth, WorldHeight, Seed), TicksPerSecond);
-        // Hier später Systeme registrieren: Sim.Add(new ...System());
+        Sim = SimulationSetup.CreateStandard(WorldWidth, WorldHeight, Seed, TicksPerSecond);
+        for (int i = 0; i < WarmupDays * Sim.World.Calendar.TicksPerDay; i++) Sim.Step();
     }
 
     public override void _Process(double delta)
     {
-        if (Sim.Advance(delta) > 0) EmitSignal(SignalName.Ticked, Sim.World.Tick);
+        if (Sim.Advance(delta, maxTicksPerCall: 64) > 0) EmitSignal(SignalName.Ticked, Sim.World.Tick);
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -39,6 +42,7 @@ public partial class SimulationHost : Node
             case Key.Key1: Sim.Speed = 1; break;
             case Key.Key2: Sim.Speed = 3; break;
             case Key.Key3: Sim.Speed = 10; break;
+            case Key.Key4: Sim.Speed = 40; break;
         }
     }
 }

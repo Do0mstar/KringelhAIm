@@ -29,7 +29,26 @@
 | Modelle, Texturen, Sounds        | `game/assets/`                        |
 | Test für eine Regel              | `sim/Kringelheim.Sim.Tests/`          |
 
-## Offene Entscheidungen
+## Entscheidungen
 
-Genre, Kern-Loop, Spielerrolle und Art der 2,5D-Optik werden im Plan-Thread geklärt.
-Das Gerüst legt sich bewusst auf nichts davon fest (Kamera und Gelände sind austauschbar).
+Siehe `docs/adr/` und das Glossar `CONTEXT.md` (Quelle: Projektordner kringelheim im Projekt).
+
+## Ökosystem (Meilenstein 1: lebendige Welt ohne Dorf)
+
+Systeme laufen je Tick in dieser Reihenfolge (`SimulationSetup.CreateStandard`):
+
+1. **WeatherSystem**: würfelt jeden Morgen das Tageswetter. Regenwahrscheinlichkeit je Jahreszeit,
+   verschoben durch eine träge Großwetterlage (`Spell`), aus der Dürren und Regenzeiten entstehen.
+   Temperatur folgt der Jahreszeit; örtlich wird es je Schicht kälter (`EcologyState.LocalTemperature`).
+2. **HydrologySystem**: Oberflächenwasser je Feld in Schichthöhen. Regen, Quellen und Schneeschmelze
+   geben Wasser dazu; es fließt zum Nachbarn mit tieferer Wasseroberfläche, staut sich in Senken
+   (Seen), überflutet und verdunstet. Das Meer nimmt alles auf. Terraforming ändert später nur Schichten.
+3. **MoistureSystem**: Oberflächenwasser versickert in die Bodenfeuchte; Wärme und Pflanzen entziehen sie.
+4. **VegetationSystem**: Bewuchs je Feld als Dichte je Art. Wenige allgemeine Regeln (Eignung,
+   logistisches Wachstum mit Konkurrenz, Ausbreitung, Absterben durch Trockenheit, Überflutung, Frost).
+
+Pflanzenarten sind **Daten** (`sim/Kringelheim.Sim/Daten/pflanzen.json`): eine neue Art braucht nur
+einen Eintrag. `look` darin ist nur für die Darstellung. Tiere kommen als einzelne Individuen dazu.
+
+Zeit: 1 Tag = 20 Ticks (2 s bei x1), 1 Jahreszeit = 10 Tage. `SimulationHost.WarmupDays` lässt die Welt
+vor dem ersten Bild schon ein Jahr laufen.

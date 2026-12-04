@@ -39,6 +39,37 @@ public sealed class TerrainGrid
     public int LayerAt(HexCoord c) { var (col, row) = c.ToOffset(); return LayerAt(col, row); }
     public bool IsWater(int col, int row) => LayerAt(col, row) <= WaterLayer;
 
+    /// <summary>Relative Höhe 0..1 (0 = Meeresspiegel, 1 = höchste Schicht).</summary>
+    public float Elevation(int index) => (float)Layers[index] / (LayerCount - 1);
+
+    private int[]? _neighborIndices;
+
+    /// <summary>
+    /// Für Systeme, die viel rechnen: je Feld sechs Nachbar-Indizes (Richtung wie <see cref="HexCoord.Directions"/>),
+    /// -1 außerhalb der Welt. Index des Felds i, Richtung d: <c>NeighborIndices[i * 6 + d]</c>.
+    /// </summary>
+    public int[] NeighborIndices => _neighborIndices ??= BuildNeighborIndices();
+
+    public int FieldCount => Width * Height;
+
+    public HexCoord CoordOf(int index) => HexCoord.FromOffset(index % Width, index / Width);
+
+    private int[] BuildNeighborIndices()
+    {
+        var result = new int[FieldCount * 6];
+        for (int i = 0; i < FieldCount; i++)
+        {
+            var c = CoordOf(i);
+            for (int d = 0; d < 6; d++)
+            {
+                var n = c.Neighbor(d);
+                var (col, row) = n.ToOffset();
+                result[i * 6 + d] = InBounds(col, row) ? row * Width + col : -1;
+            }
+        }
+        return result;
+    }
+
     /// <summary>Alle vorhandenen Nachbarfelder (bis zu sechs).</summary>
     public IEnumerable<HexCoord> Neighbors(HexCoord c)
     {

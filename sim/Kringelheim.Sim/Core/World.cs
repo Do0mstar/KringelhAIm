@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Sim.Core;
@@ -5,27 +6,41 @@ namespace Kringelheim.Sim.Core;
 /// <summary>Kompletter Simulationszustand. Die Präsentation liest ihn nur.</summary>
 public sealed class World
 {
-    public World(int width, int height, ulong seed)
+    public World(int width, int height, ulong seed, Calendar? calendar = null)
     {
         Seed = seed;
         Random = new SimRandom(seed);
         Terrain = TerrainGenerator.Generate(width, height, Random.Fork(1));
+        Calendar = calendar ?? new Calendar();
+        Ecology = new EcologyState(Terrain);
     }
 
     public ulong Seed { get; }
     public long Tick { get; internal set; }
     public SimRandom Random { get; }
     public TerrainGrid Terrain { get; }
+    public Calendar Calendar { get; }
+    public EcologyState Ecology { get; }
+
+    /// <summary>Datum zum aktuellen Tick.</summary>
+    public CalendarDate Date => Calendar.DateAt(Tick);
 
     /// <summary>Prüfsumme über den Zustand, für Determinismus-Tests und später Replays.</summary>
     public ulong Checksum()
     {
         ulong h = 1469598103934665603UL;
         void Mix(ulong v) { h ^= v; h *= 1099511628211UL; }
+        void MixAll(float[] a) { foreach (var v in a) Mix((ulong)BitConverter.SingleToInt32Bits(v)); }
         Mix((ulong)Tick);
         Mix(Random.State);
-        foreach (var v in Terrain.Heights) Mix((ulong)BitConverter.SingleToInt32Bits(v));
+        MixAll(Terrain.Heights);
         foreach (var l in Terrain.Layers) Mix((ulong)l);
+        MixAll(Ecology.Moisture);
+        MixAll(Ecology.Snow);
+        MixAll(Ecology.WaterDepth);
+        foreach (var p in Ecology.Plants) MixAll(p.Density);
+        Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Temperature));
+        Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Precipitation));
         return h;
     }
 }

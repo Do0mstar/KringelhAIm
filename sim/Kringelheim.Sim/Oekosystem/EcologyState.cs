@@ -1,0 +1,74 @@
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Oekosystem;
+
+public enum WeatherKind { Clear, Cloudy, Rain, Snow }
+
+/// <summary>Wetter, vorerst für die ganze Welt gleich.</summary>
+public sealed class WeatherState
+{
+    public WeatherKind Kind { get; internal set; } = WeatherKind.Clear;
+    /// <summary>Normierte Temperatur 0..1 (siehe Calendar.SeasonalTemperature).</summary>
+    public float Temperature { get; internal set; } = 0.5f;
+    /// <summary>Niederschlag 0..1 (Regen oder Schnee).</summary>
+    public float Precipitation { get; internal set; }
+    /// <summary>Großwetterlage -1..1: stark negativ = Dürre, stark positiv = Regenzeit.</summary>
+    public float Spell { get; internal set; }
+    public bool IsDrought => Spell < -0.5f;
+    public bool IsRainySeason => Spell > 0.5f;
+}
+
+/// <summary>Dichte einer Pflanzenart je Feld, 0..1.</summary>
+public sealed class PlantPopulation
+{
+    public PlantPopulation(PlantSpecies species, int fieldCount)
+    {
+        Species = species;
+        Density = new float[fieldCount];
+    }
+
+    public PlantSpecies Species { get; }
+    public float[] Density { get; }
+}
+
+/// <summary>Zustand des Ökosystems je Feld. Index wie <see cref="TerrainGrid"/>.</summary>
+public sealed class EcologyState
+{
+    public EcologyState(TerrainGrid terrain)
+    {
+        int n = terrain.FieldCount;
+        Moisture = new float[n];
+        Snow = new float[n];
+        WaterDepth = new float[n];
+    }
+
+    public float[] Moisture { get; }
+    public float[] Snow { get; }
+    /// <summary>Oberflächenwasser je Feld, in Schichthöhen. Meeresfelder halten den Meeresspiegel.</summary>
+    public float[] WaterDepth { get; }
+    /// <summary>Felder, an denen dauerhaft Wasser austritt.</summary>
+    public List<int> Springs { get; } = new();
+
+    /// <summary>Höhe des Meeresspiegels in Schichten.</summary>
+    public const float SeaLevel = 0.5f;
+
+    /// <summary>Ab dieser Wassertiefe gilt ein Feld als überflutet.</summary>
+    public const float FloodDepth = 0.2f;
+    public WeatherState Weather { get; } = new();
+    public List<PlantPopulation> Plants { get; } = new();
+
+    public PlantPopulation? Plant(string id) => Plants.Find(p => p.Species.Id == id);
+
+    /// <summary>Bodenfruchtbarkeit nach relativer Höhe: Küste mager, Tiefland satt, Gipfel karg.</summary>
+    public static float Fertility(float elevation)
+    {
+        if (elevation <= 0f) return 0f;
+        if (elevation < 0.06f) return 0.5f;
+        float t = Math.Clamp((elevation - 0.45f) / 0.55f, 0f, 1f);
+        return 1f - 0.75f * t * t * (3 - 2 * t);
+    }
+
+    /// <summary>Örtliche Temperatur: je höher, desto kälter.</summary>
+    public static float LocalTemperature(float weatherTemperature, float elevation) =>
+        Math.Clamp(weatherTemperature - 0.3f * elevation, 0f, 1f);
+}

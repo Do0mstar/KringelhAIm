@@ -5,10 +5,16 @@ namespace Kringelheim.Sim.Welt;
 /// <summary>Einfaches, deterministisches Value-Noise-Gelände (mehrere Oktaven).</summary>
 public static class TerrainGenerator
 {
-    /// <summary>Rohhöhe, unter der eine Kachel unter Wasser liegt.</summary>
+    /// <summary>Rohhöhe, unter der ein Feld unter Wasser liegt.</summary>
     public const float SeaHeight = 0.38f;
 
-    public static TerrainGrid Generate(int width, int height, SimRandom rng, int layerCount = 6)
+    /// <summary>Standard: Wasser (Schicht 0) plus 20 Landschichten.</summary>
+    public const int DefaultLayerCount = 21;
+
+    /// <summary>
+    /// Erzeugt eine begrenzte Insel: Rauschen plus eine zur Mitte ansteigende Maske, am Rand immer Meer.
+    /// </summary>
+    public static TerrainGrid Generate(int width, int height, SimRandom rng, int layerCount = DefaultLayerCount)
     {
         var grid = new TerrainGrid(width, height, layerCount);
         const int lattice = 33;
@@ -32,7 +38,13 @@ public static class TerrainGenerator
                 amp *= 0.5f;
                 freq *= 2f;
             }
-            grid[x, y] = sum / norm;
+            float noise = sum / norm;
+
+            // Inselmaske: Abstand zur Mitte, 0 in der Mitte, 1 am Rand
+            float nx = (x + 0.5f) / width * 2 - 1, ny = (y + 0.5f) / height * 2 - 1;
+            float r = MathF.Sqrt(nx * nx + ny * ny);
+            float mask = 1 - SmoothStep(0.45f, 1.0f, r);
+            grid[x, y] = Math.Clamp(noise * 0.6f + mask * 0.55f - 0.12f, 0f, 1f);
         }
         Quantize(grid);
         return grid;
@@ -41,14 +53,14 @@ public static class TerrainGenerator
     /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LayerCount-1.</summary>
     private static void Quantize(TerrainGrid g)
     {
-        // Das Rauschen liegt meist in [0.25, 0.75]; den Landanteil darauf strecken.
-        const float landTop = 0.72f;
+        // Den Landanteil auf alle Schichten strecken; Exponent > 1 macht das Tiefland breiter.
+        float landTop = Math.Max(SeaHeight + 0.01f, g.Heights.Max());
         int landLayers = g.LayerCount - 1;
         for (int i = 0; i < g.Heights.Length; i++)
         {
             float h = g.Heights[i];
             if (h < SeaHeight) { g.Layers[i] = TerrainGrid.WaterLayer; continue; }
-            float t = (h - SeaHeight) / (landTop - SeaHeight);
+            float t = MathF.Pow((h - SeaHeight) / (landTop - SeaHeight), 1.4f);
             g.Layers[i] = 1 + Math.Clamp((int)(t * landLayers), 0, landLayers - 1);
         }
     }
@@ -63,6 +75,7 @@ public static class TerrainGenerator
         return Lerp(a, b, ty);
     }
 
+    private static float SmoothStep(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0f, 1f); return t * t * (3 - 2 * t); }
     private static float Smooth(float t) => t * t * (3 - 2 * t);
     private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 }

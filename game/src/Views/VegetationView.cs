@@ -1,0 +1,131 @@
+using System.Collections.Generic;
+using Godot;
+using Kringelheim.Sim.Oekosystem;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Game.Views;
+
+/// <summary>
+/// Zeigt Gehölze einzeln: je Feld bis zu drei Bäume oder Büsche pro Art, Anzahl und Größe nach Dichte.
+/// Eine MultiMesh je Art und Bauteil (Stamm, Krone). Aktualisiert einmal am Tag.
+/// </summary>
+public partial class VegetationView : Node3D
+{
+    [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
+    [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
+
+    private const int Slots = 3;
+    private SimulationHost _host = null!;
+    private TerrainGrid _t = null!;
+    private readonly List<(PlantPopulation Pop, MultiMesh Trunk, MultiMesh Crown, Vector3[] Pos)> _layers = new();
+    private long _lastDay = -1;
+
+    public override void _Ready()
+    {
+        _host = GetNode<SimulationHost>(HostPath);
+        _t = _host.Sim.World.Terrain;
+        Position = GetNode<Node3D>(TerrainPath).Position;
+
+        int speciesIndex = 0;
+        foreach (var pop in _host.Sim.World.Ecology.Plants)
+        {
+            speciesIndex++;
+            if (pop.Species.Stratum != Stratum.Canopy) continue;
+            var shape = pop.Species.Look?.Shape ?? "Round";
+            var (trunkMesh, crownMesh) = BuildShape(shape);
+
+            var pos = new Vector3[_t.FieldCount * Slots];
+            for (int i = 0; i < _t.FieldCount; i++)
+            {
+                var c = HexMetrics.Center(_t, i, _t.Layers[i]);
+                for (int s = 0; s < Slots; s++)
+                {
+                    // feste Pseudo-Zufallsposition je Feld, Slot und Art
+                    uint h = (uint)(i * 73856093 ^ s * 19349663 ^ speciesIndex * 83492791);
+                    h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                    float a = (h & 0xffff) / 65535f * Mathf.Tau, r = ((h >> 16) & 0xff) / 255f * 0.32f;
+                    pos[i * Slots + s] = c + new Vector3(Mathf.Cos(a) * r, 0, Mathf.Sin(a) * r);
+                }
+            }
+
+            var trunk = NewMultiMesh(trunkMesh, false);
+            var crown = NewMultiMesh(crownMesh, true);
+            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = new StandardMaterial3D { AlbedoColor = Palette.Trunk, Roughness = 0.95f } });
+            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.9f } });
+            _layers.Add((pop, trunk, crown, pos));
+        }
+        Refresh();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_host.Sim.World.Date.Day != _lastDay) Refresh();
+    }
+
+    private MultiMesh NewMultiMesh(Mesh mesh, bool colors) => new()
+    {
+        TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
+        UseColors = colors,
+        Mesh = mesh,
+        InstanceCount = _t.FieldCount * Slots,
+    };
+
+    private void Refresh()
+    {
+        var w = _host.Sim.World;
+        _lastDay = w.Date.Day;
+        var season = w.Date.Season;
+        foreach (var (pop, trunk, crown, pos) in _layers)
+        {
+            var look = pop.Species.Look;
+            var baseCol = new Color(look?.Color ?? "#4c6f38");
+            var col = season == Sim.Core.Season.Autumn && look?.AutumnColor is { } ac ? new Color(ac) : baseCol;
+            bool bare = season == Sim.Core.Season.Winter && look?.AutumnColor != null; // Laub fällt im Winter
+            var hidden = new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero);
+
+            for (int i = 0; i < _t.FieldCount; i++)
+            {
+                float d = pop.Density[i];
+                int count = d < 0.05f ? 0 : Mathf.Clamp(Mathf.CeilToInt(d * Slots), 1, Slots);
+                float scale = 0.55f + 0.6f * Mathf.Clamp(d, 0, 1);
+                for (int s = 0; s < Slots; s++)
+                {
+                    int k = i * Slots + s;
+                    if (s >= count) { trunk.SetInstanceTransform(k, hidden); crown.SetInstanceTransform(k, hidden); continue; }
+                    float sv = scale * (0.85f + 0.1f * s);
+                    var xf = new Transform3D(Basis.Identity.Scaled(new Vector3(sv, sv, sv)).Rotated(Vector3.Up, k * 1.7f), pos[k]);
+                    trunk.SetInstanceTransform(k, xf);
+                    crown.SetInstanceTransform(k, bare ? hidden : xf);
+                    crown.SetInstanceColor(k, col.Darkened(((k * 7) % 5) * 0.03f));
+                }
+            }
+        }
+    }
+
+    private static (Mesh Trunk, Mesh Crown) BuildShape(string shape)
+    {
+        var trunk = new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.05f, Height = 0.3f, RadialSegments = 5, Rings = 1 };
+        Mesh crown = shape switch
+        {
+            "Cone" => new CylinderMesh { TopRadius = 0f, BottomRadius = 0.22f, Height = 0.75f, RadialSegments = 6, Rings = 1 },
+            "Bush" => new SphereMesh { Radius = 0.16f, Height = 0.22f, RadialSegments = 6, Rings = 3 },
+            _ => new SphereMesh { Radius = 0.22f, Height = 0.42f, RadialSegments = 6, Rings = 3 },
+        };
+        // Meshes um die Fußpunkte verschieben: Stamm steht auf dem Feld, Krone sitzt oben drauf
+        float crownY = shape switch { "Cone" => 0.5f, "Bush" => 0.1f, _ => 0.48f };
+        return (Offset(trunk, 0.15f), Offset(crown, crownY));
+    }
+
+    private static Mesh Offset(Mesh m, float y)
+    {
+        var st = new SurfaceTool();
+        st.CreateFrom(m, 0);
+        var mesh = st.Commit();
+        var mdt = new MeshDataTool();
+        mdt.CreateFromSurface(mesh, 0);
+        for (int v = 0; v < mdt.GetVertexCount(); v++) mdt.SetVertex(v, mdt.GetVertex(v) + new Vector3(0, y, 0));
+        var result = new ArrayMesh();
+        mdt.CommitToSurface(result);
+        return result;
+    }
+}

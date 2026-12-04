@@ -1,19 +1,32 @@
 using Godot;
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Oekosystem;
 
 namespace Kringelheim.Game;
 
-/// <summary>Minimales Debug-HUD.</summary>
+/// <summary>Beobachter-HUD: Datum, Jahreszeit, Wetter, Tempo.</summary>
 public partial class Hud : Label
 {
     [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
     private SimulationHost _host = null!;
+
+    private static readonly string[] SeasonNames = { "Frühling", "Sommer", "Herbst", "Winter" };
 
     public override void _Ready() => _host = GetNode<SimulationHost>(HostPath);
 
     public override void _Process(double delta)
     {
         var s = _host.Sim;
-        Text = $"Tick {s.World.Tick}   Tempo x{s.Speed}{(s.Paused ? "  (Pause)" : "")}   Seed {s.World.Seed}\n" +
-               "WASD schwenken · Rad zoomen · Q/E drehen · Leertaste Pause · 1/2/3 Tempo";
+        var d = s.World.Date;
+        var w = s.World.Ecology.Weather;
+        string weather = w.Kind switch
+        {
+            WeatherKind.Rain => "Regen", WeatherKind.Snow => "Schnee", WeatherKind.Cloudy => "bewölkt", _ => "klar",
+        };
+        string spell = w.IsDrought ? " · Dürre" : w.IsRainySeason ? " · Regenzeit" : "";
+        Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}   " +
+               $"{weather}, {w.Temperature * 40 - 10:0} °C{spell}   " +
+               $"Tempo x{s.Speed}{(s.Paused ? " (Pause)" : "")}   Seed {s.World.Seed}\n" +
+               "WASD schwenken · Rad zoomen · Q/E drehen · Leertaste Pause · 1–4 Tempo";
     }
 }

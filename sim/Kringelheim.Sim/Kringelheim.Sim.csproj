@@ -1,9 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Reiner Simulationskern: KEINE Abhängigkeit zu Godot. -->
+  <!-- Reiner Simulationskern: KEINE Abhängigkeit zu Godot (ADR 0002). -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Kringelheim.Sim</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Artendefinitionen: datengetrieben, im Kern eingebettet als Standardkatalog. -->
+    <EmbeddedResource Include="Daten\*.json" LogicalName="Kringelheim.Daten.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>
