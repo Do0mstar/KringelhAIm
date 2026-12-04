@@ -96,7 +96,8 @@ vor dem ersten Bild schon ein Jahr laufen.
 - `BuildingState` (in `World.Building`) legt Bauplätze an, ebnet die Felder darunter auf eine Schicht ein
   und merkt sich belegte Felder; dort wachsen keine Gehölze.
 - `DemoBuildings` setzt zum Ansehen ein paar rechteckige Häuser (`SimulationHost.DemoBuildings`).
-  Im Spiel springt die Taste H von Haus zu Haus. Die Darstellung zeichnet ein Geschoss vorerst
-  drei Schichten hoch (`BuildingView.StoreyLayers`), damit die Häuser nicht gedrungen wirken.
+  Im Spiel springt die Taste H von Haus zu Haus.
+- Maßstab: Schicht etwa 1 m (`HexMetrics.LayerStep` = 1/3 Einheit), Feld etwa 3 m (1 Einheit), Bauzelle 1,5 m,
+  Geschoss zwei Schichten (`BuildSite.StoreyLayers`).
 - Offen: Tiere laufen noch durch Häuser (Wege zwischen Feld- und Bauraster), verschieden gedrehte
   Bauplätze stoßen noch nicht aneinander.

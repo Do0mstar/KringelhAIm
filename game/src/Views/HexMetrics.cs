@@ -7,7 +7,7 @@ namespace Kringelheim.Game.Views;
 public static class HexMetrics
 {
     public const float Radius = 0.57735027f; // Mitte–Ecke
-    public const float LayerStep = 0.35f;    // Höhe einer Schicht
+    public const float LayerStep = 1f / 3f;  // Höhe einer Schicht (1 m) bei 1 Einheit = Feldbreite (3 m)
 
     public static readonly Vector3[] Corners = BuildCorners();
 

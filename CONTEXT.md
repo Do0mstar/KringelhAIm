@@ -11,11 +11,11 @@ Die simulierte, begrenzte Insel mit Pflanzen, Tieren, Wetter und Jahreszeiten, i
 _Vermeiden_: Map, Level, Umgebung, Karte
 
 **Feld**:
-Eine sechseckige Säule der Welt; jedes Feld hat eine Höhe in Schichten.
+Eine sechseckige Säule der Welt, etwa 3 m breit; jedes Feld hat eine Höhe in Schichten.
 _Vermeiden_: Tile, Kachel, Zelle, Hex
 
 **Schicht**:
-Eine diskrete Höhenstufe der Welt; Gelände und Bauwerke stehen immer auf einer ganzen Schicht.
+Eine diskrete Höhenstufe der Welt, etwa 1 m hoch; Gelände und Bauwerke stehen immer auf einer ganzen Schicht.
 _Vermeiden_: Ebene, Level, Stockwerk
 
 **Wasserstand**:
@@ -113,7 +113,7 @@ Ein feines Quadrat-Raster, auf dem Bauteile stehen; es liegt unabhängig vom Sec
 _Vermeiden_: Grid, Gitter, Baugitter
 
 **Bauzelle**:
-Ein Quadrat des Baurasters, eine halbe Feldbreite groß; Böden und Decken gehören zu Bauzellen.
+Ein Quadrat des Baurasters, eine halbe Feldbreite (etwa 1,5 m) groß; Böden und Decken gehören zu Bauzellen.
 _Vermeiden_: Kachel, Tile, Zelle, Kästchen
 
 **Bauplatz**:
@@ -129,7 +129,7 @@ Ein Bauteil, das auf der Kante zwischen zwei Bauzellen steht.
 _Vermeiden_: Mauer, Block
 
 **Geschoss**:
-Eine Etage eines Bauwerks, genau eine Schicht hoch; die Decke eines Geschosses ist der Boden des nächsten.
+Eine Etage eines Bauwerks, genau zwei Schichten (etwa 2 m) hoch; die Decke eines Geschosses ist der Boden des nächsten.
 _Vermeiden_: Stockwerk, Etage, Ebene
 
 **Raum**:

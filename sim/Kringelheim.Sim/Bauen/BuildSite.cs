@@ -21,6 +21,9 @@ public sealed class BuildSite
     /// <summary>Kantenlänge einer Bauzelle: eine halbe Feldbreite.</summary>
     public const float CellSize = 0.5f;
 
+    /// <summary>Ein Geschoss ist zwei Schichten hoch (etwa 2 m, Schicht etwa 1 m).</summary>
+    public const int StoreyLayers = 2;
+
     public BuildSite(int id, float originX, float originY, float angle, int width, int depth, int layer)
     {
         Id = id;

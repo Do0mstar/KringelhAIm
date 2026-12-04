@@ -8,7 +8,7 @@
       "hungerRate": 0.7, "thirstRate": 0.3, "tirednessRate": 1.2, "coldTolerance": 0.0,
       "maxAge": 80, "maturity": 10, "gestation": 5, "litter": [2, 4], "breedingSeasons": ["Spring", "Summer"],
       "preyNutrition": 0.6, "start": 60, "territory": 3,
-      "look": { "color": "#9a8468", "size": 0.32, "shape": "Hopper" }
+      "look": { "color": "#9a8468", "size": 0.22, "shape": "Hopper" }
     },
     {
       "id": "reh", "name": "Reh",
@@ -35,7 +35,7 @@
       "hungerRate": 0.9, "thirstRate": 0.2, "tirednessRate": 1.2, "coldTolerance": 0.0,
       "maxAge": 50, "maturity": 5, "gestation": 3, "litter": [2, 5], "breedingSeasons": ["Spring", "Summer", "Autumn"],
       "preyNutrition": 0.3, "start": 80, "territory": 3,
-      "look": { "color": "#7d7265", "size": 0.16, "shape": "Mouse" }
+      "look": { "color": "#7d7265", "size": 0.11, "shape": "Mouse" }
     },
     {
       "id": "eichhoernchen", "name": "Eichhörnchen",
@@ -44,7 +44,7 @@
       "hungerRate": 0.7, "thirstRate": 0.25, "tirednessRate": 1.1, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 10, "gestation": 4, "litter": [2, 4], "breedingSeasons": ["Spring", "Summer"],
       "preyNutrition": 0.35, "start": 24, "territory": 3,
-      "look": { "color": "#a5542a", "size": 0.2, "shape": "Squirrel" }
+      "look": { "color": "#a5542a", "size": 0.15, "shape": "Squirrel" }
     },
     {
       "id": "ente", "name": "Stockente",
@@ -53,7 +53,7 @@
       "hungerRate": 0.6, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 12, "gestation": 4, "litter": [3, 6], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.5, "start": 16, "swims": true, "territory": 4,
-      "look": { "color": "#5b6b4a", "size": 0.24, "shape": "Bird" }
+      "look": { "color": "#5b6b4a", "size": 0.2, "shape": "Bird" }
     },
     {
       "id": "dachs", "name": "Dachs",
@@ -62,7 +62,7 @@
       "hungerRate": 0.35, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 220, "maturity": 25, "gestation": 7, "litter": [2, 4], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.8, "start": 8, "huntSkill": 0.3, "territory": 3, "reserveDays": 10,
-      "look": { "color": "#55524e", "size": 0.36, "shape": "Badger" }
+      "look": { "color": "#55524e", "size": 0.3, "shape": "Badger" }
     },
     {
       "id": "eule", "name": "Waldkauz",
@@ -71,7 +71,7 @@
       "hungerRate": 0.25, "thirstRate": 0.15, "tirednessRate": 0.9, "coldTolerance": 0.0,
       "maxAge": 200, "maturity": 20, "gestation": 5, "litter": [1, 3], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.3, "start": 6, "huntSkill": 0.5, "territory": 2, "reserveDays": 10,
-      "look": { "color": "#8a7660", "size": 0.26, "shape": "Owl" }
+      "look": { "color": "#8a7660", "size": 0.2, "shape": "Owl" }
     },
     {
       "id": "marder", "name": "Baummarder",
@@ -80,7 +80,7 @@
       "hungerRate": 0.22, "thirstRate": 0.25, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 160, "maturity": 20, "gestation": 6, "litter": [2, 4], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.4, "start": 5, "huntSkill": 0.35, "territory": 2, "reserveDays": 10,
-      "look": { "color": "#5e4030", "size": 0.3, "shape": "Fox" }
+      "look": { "color": "#5e4030", "size": 0.25, "shape": "Fox" }
     },
     {
       "id": "fuchs", "name": "Fuchs",

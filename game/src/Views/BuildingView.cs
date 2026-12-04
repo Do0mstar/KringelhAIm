@@ -14,8 +14,6 @@ public partial class BuildingView : Node3D
 {
     [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
     [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
-    /// <summary>Höhe eines Geschosses in Schichten (Darstellung).</summary>
-    [Export] public float StoreyLayers { get; set; } = 3f;
     [Export] public NodePath CameraRigPath { get; set; } = "../CameraRig";
     private int _focus = -1;
 
@@ -85,7 +83,7 @@ public partial class BuildingView : Node3D
         AddChild(node);
 
         float cs = BuildSite.CellSize;
-        float h = StoreyLayers * HexMetrics.LayerStep;
+        float h = BuildSite.StoreyLayers * HexMetrics.LayerStep;
 
         // Böden
         for (int z = 0; z < s.Depth; z++)
