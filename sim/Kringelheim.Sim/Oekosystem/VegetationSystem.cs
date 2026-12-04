@@ -50,6 +50,7 @@ public sealed class VegetationSystem : ISimSystem
         float temp = eco.Weather.Temperature;
         bool newDay = world.Date.IsNewDay;
         var nb = t.NeighborIndices;
+        var occupied = world.Building.Occupied;
 
         if (_groundTotal.Length != n) { _groundTotal = new float[n]; _canopyTotal = new float[n]; _shade = new float[n]; }
         Array.Clear(_groundTotal); Array.Clear(_canopyTotal); Array.Clear(_shade);
@@ -75,6 +76,7 @@ public sealed class VegetationSystem : ISimSystem
                 int layer = t.Layers[i];
                 float elev = t.Elevation(i);
                 if (!s.LivesAt(layer, elev)) { d[i] = 0; continue; }
+                if (s.Stratum == Stratum.Canopy && occupied[i]) { d[i] = 0; continue; } // bebaut
 
                 float localTemp = eco.MeanTemperature[i];
                 float warmth = Math.Clamp((localTemp - s.MinTemp) / 0.3f, 0f, 1f);

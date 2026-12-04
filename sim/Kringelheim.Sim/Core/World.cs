@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
@@ -15,6 +16,7 @@ public sealed class World
         Calendar = calendar ?? new Calendar();
         Ecology = new EcologyState(Terrain);
         Creatures = new CreatureState(Terrain.FieldCount);
+        Building = new BuildingState(Terrain.FieldCount);
     }
 
     public ulong Seed { get; }
@@ -24,6 +26,7 @@ public sealed class World
     public Calendar Calendar { get; }
     public EcologyState Ecology { get; }
     public CreatureState Creatures { get; }
+    public BuildingState Building { get; }
 
     /// <summary>Datum zum aktuellen Tick.</summary>
     public CalendarDate Date => Calendar.DateAt(Tick);

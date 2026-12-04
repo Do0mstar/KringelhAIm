@@ -56,4 +56,17 @@ public readonly record struct HexCoord(int Q, int R)
         const float rowStep = 0.8660254f; // sqrt(3)/2
         return (Q + R * 0.5f, R * rowStep);
     }
+
+    /// <summary>Das Feld, in dem ein Punkt der Ebene liegt (Umkehrung von <see cref="Center"/>).</summary>
+    public static HexCoord FromPoint(float x, float y)
+    {
+        float r = y / 0.8660254f;
+        float q = x - r * 0.5f;
+        float s = -q - r;
+        int rq = (int)MathF.Round(q), rr = (int)MathF.Round(r), rs = (int)MathF.Round(s);
+        float dq = MathF.Abs(rq - q), dr = MathF.Abs(rr - r), ds = MathF.Abs(rs - s);
+        if (dq > dr && dq > ds) rq = -rr - rs;
+        else if (dr > ds) rr = -rq - rs;
+        return new HexCoord(rq, rr);
+    }
 }

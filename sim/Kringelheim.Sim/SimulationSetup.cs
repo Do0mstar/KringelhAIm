@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
@@ -8,12 +9,14 @@ namespace Kringelheim.Sim;
 public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
-        IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null)
+        IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null,
+        bool demoBuildings = false)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
         // Feste Salz-Werte je System: neue Systeme verschieben die Zufallsfolgen alter Systeme nicht.
         HydrologySystem.DigPonds(world, rng.Fork(60), Math.Max(2, world.Terrain.FieldCount / 700));
+        if (demoBuildings) DemoBuildings.Build(world, rng.Fork(80)); // Versuch zu ADR 0010
         VegetationSystem.Seed(world, plants ?? SpeciesCatalog.DefaultPlants(), rng.Fork(10));
         InitMoisture(world);
         HydrologySystem.PlaceSprings(world, rng.Fork(40), Math.Max(4, world.Terrain.FieldCount / 512)); // 8 Quellen auf 64x64

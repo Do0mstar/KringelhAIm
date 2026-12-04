@@ -108,8 +108,24 @@ _Vermeiden_: Quest, Auftrag, Ziel, Mission
 Ein einzelnes baubares Element wie Wand, Decke, Boden oder Deko (etwa eine Fackel); Bauwerke entstehen aus Bauteilen statt als fertige Gebäude.
 _Vermeiden_: Gebäude, Modul, Block, Piece
 
+**Bauraster**:
+Ein feines Quadrat-Raster, auf dem Bauteile stehen; es liegt unabhängig vom Sechseck-Gelände und wird je Bauplatz frei gedreht.
+_Vermeiden_: Grid, Gitter, Baugitter
+
+**Bauzelle**:
+Ein Quadrat des Baurasters, eine halbe Feldbreite groß; Böden und Decken gehören zu Bauzellen.
+_Vermeiden_: Kachel, Tile, Zelle, Kästchen
+
+**Bauplatz**:
+Ein rechteckiger, beliebig gedrehter Ausschnitt des Baurasters, auf dem gebaut wird; alle Felder darunter liegen auf derselben Schicht.
+_Vermeiden_: Grundstück, Parzelle, Baustelle
+
+**Einebnen**:
+Das Angleichen aller Felder unter einem Bauplatz auf eine Schicht, bevor dort gebaut werden kann.
+_Vermeiden_: Planieren, Glätten, Flatten
+
 **Wand**:
-Ein Bauteil, das auf der Kante zwischen zwei Feldern steht.
+Ein Bauteil, das auf der Kante zwischen zwei Bauzellen steht.
 _Vermeiden_: Mauer, Block
 
 **Geschoss**:
@@ -117,7 +133,7 @@ Eine Etage eines Bauwerks, genau eine Schicht hoch; die Decke eines Geschosses i
 _Vermeiden_: Stockwerk, Etage, Ebene
 
 **Raum**:
-Eine Gruppe von Feldern, rundum von Wänden umschlossen und überdacht, die Förmlinge als Ganzes wahrnehmen und bewerten.
+Eine Gruppe von Bauzellen, rundum von Wänden umschlossen und überdacht, die Förmlinge als Ganzes wahrnehmen und bewerten.
 _Vermeiden_: Zimmer, Gebäude, Haus
 
 **Acker**:

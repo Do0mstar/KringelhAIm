@@ -87,3 +87,16 @@ vor dem ersten Bild schon ein Jahr laufen.
     Gruppe vom Festland an. Zusammenbrüche werden so zu Zyklen statt zum Aussterben.
 - Testläufe über 8 Jahre (Seeds 1337 und 42): Räuber-Beute-Zyklen, die meisten Arten dauerhaft da;
   Eichhörnchen und Marder bleiben selten. Rechenzeit ca. 1,5 ms je Tick, x100 läuft daher langsamer.
+
+## Bauen (Versuch zu ADR 0010, Stand 04.12.2026)
+
+- `sim/Kringelheim.Sim/Bauen/`: `BuildSite` ist ein Bauplatz, ein gedrehtes Quadrat-Raster mit Bauzellen
+  von halber Feldbreite. Böden und Decken je Bauzelle, Wände und Türen auf `GridEdge`-Kanten,
+  `FindRooms` erkennt Räume (rundum Wand oder Tür, alles überdacht).
+- `BuildingState` (in `World.Building`) legt Bauplätze an, ebnet die Felder darunter auf eine Schicht ein
+  und merkt sich belegte Felder; dort wachsen keine Gehölze.
+- `DemoBuildings` setzt zum Ansehen ein paar rechteckige Häuser (`SimulationHost.DemoBuildings`).
+  Im Spiel springt die Taste H von Haus zu Haus. Die Darstellung zeichnet ein Geschoss vorerst
+  drei Schichten hoch (`BuildingView.StoreyLayers`), damit die Häuser nicht gedrungen wirken.
+- Offen: Tiere laufen noch durch Häuser (Wege zwischen Feld- und Bauraster), verschieden gedrehte
+  Bauplätze stoßen noch nicht aneinander.
