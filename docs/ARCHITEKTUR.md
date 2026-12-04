@@ -102,6 +102,6 @@ vor dem ersten Bild schon ein Jahr laufen.
 - Offen: Tiere laufen noch durch Häuser (Wege zwischen Feld- und Bauraster), verschieden gedrehte
   Bauplätze stoßen noch nicht aneinander.
 - Schnitt-Ansicht (`game/src/Views/Cutaway.cs`, `game/shaders/cutaway.gdshader`): In der inneren Hälfte des
-  Bildes wird alles oberhalb von 1,3 Schichten über dem Boden in der Bildmitte ausgeblendet (Dächer, obere
+  Bildes (Oval, 50 % breiter als hoch, `Cutaway.Widen`) wird alles oberhalb von 1,3 Schichten über dem Boden in der Bildmitte ausgeblendet (Dächer, obere
   Wandteile, Baumkronen), mit weichem Rand. Taste X schaltet ihn ab. Häuser und Gehölze nutzen dafür
   `Cutaway.Material`; das Gelände selbst wird nicht geschnitten.

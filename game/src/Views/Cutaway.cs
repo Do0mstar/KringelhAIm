@@ -14,6 +14,8 @@ public partial class Cutaway : Node
     [Export] public NodePath CameraPath { get; set; } = "../CameraRig/Camera3D";
     /// <summary>Radius des Schnitts als Anteil der Bildhöhe (0,25 = Kreis über die halbe Bildhöhe).</summary>
     [Export] public float Radius { get; set; } = 0.27f;
+    /// <summary>Der Bereich ist so viel breiter als hoch (1,5 = Oval, 50 % breiter).</summary>
+    [Export] public float Widen { get; set; } = 1.5f;
     /// <summary>Schnitthöhe über dem Boden in Schichten (1 Schicht ≈ 1 m).</summary>
     [Export] public float EyeLayers { get; set; } = 1.3f;
     [Export] public bool Enabled { get; set; } = true;
@@ -61,6 +63,7 @@ public partial class Cutaway : Node
         RenderingServer.GlobalShaderParameterSet("cut_y", _cutY);
         RenderingServer.GlobalShaderParameterSet("cut_radius", Enabled ? Radius : 0f);
         RenderingServer.GlobalShaderParameterSet("cut_aspect", size.X / size.Y);
+        RenderingServer.GlobalShaderParameterSet("cut_widen", Widen);
         var viewProj = _cam.GetCameraProjection() * new Projection(_cam.GlobalTransform.AffineInverse());
         RenderingServer.GlobalShaderParameterSet("cut_view_proj", viewProj);
     }
@@ -72,6 +75,7 @@ public partial class Cutaway : Node
         RenderingServer.GlobalShaderParameterAdd("cut_y", RenderingServer.GlobalShaderParameterType.Float, 1000f);
         RenderingServer.GlobalShaderParameterAdd("cut_radius", RenderingServer.GlobalShaderParameterType.Float, 0f);
         RenderingServer.GlobalShaderParameterAdd("cut_aspect", RenderingServer.GlobalShaderParameterType.Float, 1.78f);
+        RenderingServer.GlobalShaderParameterAdd("cut_widen", RenderingServer.GlobalShaderParameterType.Float, 1.5f);
         RenderingServer.GlobalShaderParameterAdd("cut_view_proj", RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
     }
 
