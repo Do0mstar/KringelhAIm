@@ -1,0 +1,43 @@
+namespace Kringelheim.Sim.Welt;
+
+/// <summary>
+/// Position eines Felds im Sechseck-Raster, axiale Koordinaten (Q, R), Sechsecke mit Spitze oben.
+/// Gespeichert wird rechteckig in "odd-r"-Versatz (Spalte, Zeile): ungerade Zeilen sind um ein
+/// halbes Feld nach rechts versetzt. Siehe docs/adr/0001.
+/// </summary>
+public readonly record struct HexCoord(int Q, int R)
+{
+    /// <summary>Die sechs Richtungen, im Uhrzeigersinn ab Osten (Ost, Südost, Südwest, West, Nordwest, Nordost).</summary>
+    public static readonly HexCoord[] Directions =
+    {
+        new(1, 0), new(0, 1), new(-1, 1), new(-1, 0), new(0, -1), new(1, -1),
+    };
+
+    public int S => -Q - R;
+
+    public HexCoord Neighbor(int direction) => this + Directions[direction];
+
+    public static HexCoord operator +(HexCoord a, HexCoord b) => new(a.Q + b.Q, a.R + b.R);
+    public static HexCoord operator -(HexCoord a, HexCoord b) => new(a.Q - b.Q, a.R - b.R);
+
+    /// <summary>Anzahl Schritte zwischen zwei Feldern.</summary>
+    public int DistanceTo(HexCoord o)
+    {
+        var d = this - o;
+        return (Math.Abs(d.Q) + Math.Abs(d.R) + Math.Abs(d.S)) / 2;
+    }
+
+    public static HexCoord FromOffset(int col, int row) => new(col - (row - (row & 1)) / 2, row);
+
+    public (int Col, int Row) ToOffset() => (Q + (R - (R & 1)) / 2, R);
+
+    /// <summary>
+    /// Mittelpunkt in der Ebene, Abstand benachbarter Mittelpunkte = 1.
+    /// X nach Osten, Y nach Süden (in Godot: Z).
+    /// </summary>
+    public (float X, float Y) Center()
+    {
+        const float rowStep = 0.8660254f; // sqrt(3)/2
+        return (Q + R * 0.5f, R * rowStep);
+    }
+}

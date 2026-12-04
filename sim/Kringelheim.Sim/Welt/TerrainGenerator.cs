@@ -8,9 +8,9 @@ public static class TerrainGenerator
     /// <summary>Rohhöhe, unter der eine Kachel unter Wasser liegt.</summary>
     public const float SeaHeight = 0.38f;
 
-    public static TerrainGrid Generate(int width, int height, SimRandom rng, int levelCount = 6)
+    public static TerrainGrid Generate(int width, int height, SimRandom rng, int layerCount = 6)
     {
-        var grid = new TerrainGrid(width, height, levelCount);
+        var grid = new TerrainGrid(width, height, layerCount);
         const int lattice = 33;
         var octaves = new float[4][];
         for (int o = 0; o < octaves.Length; o++)
@@ -22,10 +22,12 @@ public static class TerrainGenerator
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
         {
+            // Rauschen an der echten Feldmitte abtasten, damit das Sechseck-Raster nicht verzerrt.
+            var (px, py) = HexCoord.FromOffset(x, y).Center();
             float sum = 0, amp = 1, norm = 0, freq = 4f / Math.Max(width, height);
             for (int o = 0; o < octaves.Length; o++)
             {
-                sum += amp * Sample(octaves[o], lattice, x * freq, y * freq);
+                sum += amp * Sample(octaves[o], lattice, px * freq, py * freq);
                 norm += amp;
                 amp *= 0.5f;
                 freq *= 2f;
@@ -36,18 +38,18 @@ public static class TerrainGenerator
         return grid;
     }
 
-    /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LevelCount-1.</summary>
+    /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LayerCount-1.</summary>
     private static void Quantize(TerrainGrid g)
     {
         // Das Rauschen liegt meist in [0.25, 0.75]; den Landanteil darauf strecken.
         const float landTop = 0.72f;
-        int landLevels = g.LevelCount - 1;
+        int landLayers = g.LayerCount - 1;
         for (int i = 0; i < g.Heights.Length; i++)
         {
             float h = g.Heights[i];
-            if (h < SeaHeight) { g.Levels[i] = TerrainGrid.WaterLevel; continue; }
+            if (h < SeaHeight) { g.Layers[i] = TerrainGrid.WaterLayer; continue; }
             float t = (h - SeaHeight) / (landTop - SeaHeight);
-            g.Levels[i] = 1 + Math.Clamp((int)(t * landLevels), 0, landLevels - 1);
+            g.Layers[i] = 1 + Math.Clamp((int)(t * landLayers), 0, landLayers - 1);
         }
     }
 

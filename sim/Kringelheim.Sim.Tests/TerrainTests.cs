@@ -9,9 +9,9 @@ public class TerrainTests
     public void Schichten_LiegenImGueltigenBereich_UndEnthaltenWasserUndLand()
     {
         var t = new World(64, 64, 1337).Terrain;
-        Assert.All(t.Levels, l => Assert.InRange(l, 0, t.LevelCount - 1));
-        Assert.Contains(t.Levels, l => l == TerrainGrid.WaterLevel);
-        Assert.Contains(t.Levels, l => l >= 2);
+        Assert.All(t.Layers, l => Assert.InRange(l, 0, t.LayerCount - 1));
+        Assert.Contains(t.Layers, l => l == TerrainGrid.WaterLayer);
+        Assert.Contains(t.Layers, l => l >= 2);
     }
 
     [Fact]

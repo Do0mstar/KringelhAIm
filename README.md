@@ -12,7 +12,7 @@ Kringelheim.sln
 sim/
   Kringelheim.Sim/        Simulationskern, reines C# (net8.0), KEINE Godot-Abhängigkeit
     Core/                 World, Simulation (fester Zeitschritt), ISimSystem, SimRandom
-    Welt/                 Gelände (Höhenfeld + diskrete Höhenschichten, 0 = Wasser)
+    Welt/                 Gelände: Sechseck-Felder (HexCoord) mit Höhe in Schichten, 0 = Wasser
   Kringelheim.Sim.Tests/  xUnit-Tests (Determinismus usw.)
 game/                     Godot-Projekt = Präsentation
   project.godot
@@ -31,4 +31,4 @@ docs/
 
 Steuerung: WASD schwenken, Mausrad zoomen, Q/E um 90° drehen, Leertaste Pause, 1/2/3 Tempo.
 
-Siehe [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md).
+Siehe [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), das Glossar [CONTEXT.md](CONTEXT.md) und die Entscheidungen in [docs/adr/](docs/adr/).

@@ -4,13 +4,16 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Low-Poly-Terrassen aus den Höhenschichten des Kerns: flache Kacheln, senkrechte
-/// Klippen zwischen den Schichten, dazu eine Wasserfläche. Rein lesend.
+/// Stellt die Felder des Kerns als Low-Poly-Sechseck-Säulen dar: flache Deckfläche auf ihrer
+/// Schicht, senkrechte Klippen zu tieferen Nachbarn, dazu eine Wasserfläche. Rein lesend.
 /// </summary>
 public partial class TerrainView : Node3D
 {
     [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
-    [Export] public float LevelStep { get; set; } = 1.0f;
+    [Export] public float LayerStep { get; set; } = 0.8f;
+
+    /// <summary>Abstand Mitte–Ecke, so dass benachbarte Mittelpunkte 1 auseinanderliegen.</summary>
+    private const float HexRadius = 0.57735027f;
 
     private static readonly Color[] TopColors =
     {
@@ -21,37 +24,36 @@ public partial class TerrainView : Node3D
         new("4f8a45"), // 4 Wald
         new("9a9384"), // 5 Fels
     };
-    private static readonly Color CliffColor = new("8a6f55");
+    private static readonly Color CliffEarth = new("8a6f55");
     private static readonly Color CliffRock = new("7a7468");
 
     public override void _Ready()
     {
         var t = GetNode<SimulationHost>(HostPath).Sim.World.Terrain;
 
-        var ground = new MeshInstance3D
+        AddChild(new MeshInstance3D
         {
             Mesh = BuildTerrain(t),
             MaterialOverride = new StandardMaterial3D
             {
                 VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.95f,
             },
-        };
-        AddChild(ground);
+        });
 
-        var water = new MeshInstance3D
+        float worldW = t.Width + 0.5f, worldD = (t.Height - 1) * 0.8660254f + 2 * HexRadius;
+        AddChild(new MeshInstance3D
         {
-            Mesh = new PlaneMesh { Size = new Vector2(t.Width, t.Height) },
-            Position = new Vector3(t.Width / 2f, LevelStep * 0.7f, t.Height / 2f),
+            Mesh = new PlaneMesh { Size = new Vector2(worldW, worldD) },
+            Position = new Vector3(worldW / 2f - 0.5f, LayerStep * 0.7f, worldD / 2f - HexRadius),
             MaterialOverride = new StandardMaterial3D
             {
                 AlbedoColor = new Color(0.25f, 0.55f, 0.75f, 0.72f),
                 Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 Roughness = 0.1f, Metallic = 0.1f,
             },
-        };
-        AddChild(water);
+        });
 
-        Position = new Vector3(-t.Width / 2f, 0, -t.Height / 2f);
+        Position = new Vector3(-worldW / 2f, 0, -worldD / 2f);
     }
 
     private ArrayMesh BuildTerrain(TerrainGrid t)
@@ -59,33 +61,52 @@ public partial class TerrainView : Node3D
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
 
-        void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 n, Color col)
+        // Ecke k liegt bei 60°·k − 30° (Spitze oben); Kante i zwischen Ecke i und i+1 zeigt in Richtung i.
+        var corner = new Vector3[6];
+        var edgeNormal = new Vector3[6];
+        for (int k = 0; k < 6; k++)
         {
-            st.SetNormal(n); st.SetColor(col);
-            st.AddVertex(a); st.AddVertex(b); st.AddVertex(d);
-            st.AddVertex(b); st.AddVertex(c); st.AddVertex(d);
+            float a = Mathf.DegToRad(60 * k - 30);
+            corner[k] = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * HexRadius;
+            float e = Mathf.DegToRad(60 * k);
+            edgeNormal[k] = new Vector3(Mathf.Cos(e), 0, Mathf.Sin(e));
         }
 
-        int Lvl(int x, int y) => t.InBounds(x, y) ? t.LevelAt(x, y) : -1;
-
-        for (int y = 0; y < t.Height; y++)
-        for (int x = 0; x < t.Width; x++)
+        void Tri(Vector3 a, Vector3 b, Vector3 c, Vector3 n, Color col)
         {
-            int l = t.LevelAt(x, y);
-            float h = l * LevelStep;
-            var top = TopColors[System.Math.Min(l, TopColors.Length - 1)];
-            // leichte Variation pro Kachel gegen Fliesenlook
-            float v = ((x * 73856093) ^ (y * 19349663)) % 7 / 100f;
-            top = top.Lightened(v);
-            Quad(new(x, h, y), new(x + 1, h, y), new(x + 1, h, y + 1), new(x, h, y + 1), Vector3.Up, top);
+            st.SetNormal(n); st.SetColor(col);
+            st.AddVertex(a); st.AddVertex(b); st.AddVertex(c);
+        }
 
-            var wall = l >= 5 ? CliffRock : CliffColor;
-            // Klippen zu tieferen Nachbarn (Rand der Welt fällt eine Schicht unter 0 ab)
-            float Low(int nx, int ny) => Lvl(nx, ny) * LevelStep;
-            if (Lvl(x, y - 1) < l) { float b = Low(x, y - 1); Quad(new(x + 1, h, y), new(x, h, y), new(x, b, y), new(x + 1, b, y), Vector3.Back * -1, wall); }
-            if (Lvl(x, y + 1) < l) { float b = Low(x, y + 1); Quad(new(x, h, y + 1), new(x + 1, h, y + 1), new(x + 1, b, y + 1), new(x, b, y + 1), Vector3.Back, wall); }
-            if (Lvl(x - 1, y) < l) { float b = Low(x - 1, y); Quad(new(x, h, y), new(x, h, y + 1), new(x, b, y + 1), new(x, b, y), Vector3.Left, wall); }
-            if (Lvl(x + 1, y) < l) { float b = Low(x + 1, y); Quad(new(x + 1, h, y + 1), new(x + 1, h, y), new(x + 1, b, y), new(x + 1, b, y + 1), Vector3.Right, wall); }
+        for (int row = 0; row < t.Height; row++)
+        for (int col = 0; col < t.Width; col++)
+        {
+            var hex = HexCoord.FromOffset(col, row);
+            int layer = t.LayerAt(col, row);
+            float h = layer * LayerStep;
+            var (cx, cz) = hex.Center();
+            var center = new Vector3(cx, h, cz);
+
+            // leichte Farbvariation pro Feld gegen den Fliesenlook
+            float v = ((col * 73856093) ^ (row * 19349663)) % 7 / 100f;
+            var top = TopColors[System.Math.Min(layer, TopColors.Length - 1)].Lightened(v);
+            for (int k = 0; k < 6; k++)
+                Tri(center, center + corner[k], center + corner[(k + 1) % 6], Vector3.Up, top);
+
+            var wall = layer >= 5 ? CliffRock : CliffEarth;
+            for (int i = 0; i < 6; i++)
+            {
+                var n = hex.Neighbor(i);
+                int nLayer = t.InBounds(n) ? t.LayerAt(n) : -1; // Weltrand fällt unter Schicht 0 ab
+                if (nLayer >= layer) continue;
+                float low = nLayer * LayerStep;
+                var c0 = center + corner[i];
+                var c1 = center + corner[(i + 1) % 6];
+                var b0 = new Vector3(c0.X, low, c0.Z);
+                var b1 = new Vector3(c1.X, low, c1.Z);
+                Tri(c1, c0, b1, edgeNormal[i], wall);
+                Tri(c0, b0, b1, edgeNormal[i], wall);
+            }
         }
         return st.Commit();
     }

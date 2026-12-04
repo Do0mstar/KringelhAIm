@@ -1,37 +1,51 @@
 namespace Kringelheim.Sim.Welt;
 
 /// <summary>
-/// Gelände der Welt. <see cref="Heights"/> ist das rohe Höhenfeld in [0, 1],
-/// <see cref="Levels"/> die spielrelevante Höhe in diskreten Schichten (0 = unter Wasser).
-/// Zeilenweise gespeichert.
+/// Gelände der Welt als Sechseck-Raster aus Feldern (rechteckig im odd-r-Versatz gespeichert).
+/// <see cref="Heights"/> ist das rohe Höhenfeld in [0, 1], <see cref="Layers"/> die spielrelevante
+/// Höhe in ganzen Schichten (0 = unter Wasser). Index = Zeile * Width + Spalte.
 /// </summary>
 public sealed class TerrainGrid
 {
-    public const int WaterLevel = 0;
+    public const int WaterLayer = 0;
 
-    public TerrainGrid(int width, int height, int levelCount)
+    public TerrainGrid(int width, int height, int layerCount)
     {
         Width = width;
         Height = height;
-        LevelCount = levelCount;
+        LayerCount = layerCount;
         Heights = new float[width * height];
-        Levels = new int[width * height];
+        Layers = new int[width * height];
     }
 
+    /// <summary>Anzahl Spalten.</summary>
     public int Width { get; }
+    /// <summary>Anzahl Zeilen.</summary>
     public int Height { get; }
-    public int LevelCount { get; }
+    public int LayerCount { get; }
     public float[] Heights { get; }
-    public int[] Levels { get; }
+    public int[] Layers { get; }
 
-    public bool InBounds(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height;
+    public bool InBounds(int col, int row) => col >= 0 && row >= 0 && col < Width && row < Height;
+    public bool InBounds(HexCoord c) { var (col, row) = c.ToOffset(); return InBounds(col, row); }
 
-    public float this[int x, int y]
+    public float this[int col, int row]
     {
-        get => Heights[y * Width + x];
-        set => Heights[y * Width + x] = value;
+        get => Heights[row * Width + col];
+        set => Heights[row * Width + col] = value;
     }
 
-    public int LevelAt(int x, int y) => Levels[y * Width + x];
-    public bool IsWater(int x, int y) => LevelAt(x, y) <= WaterLevel;
+    public int LayerAt(int col, int row) => Layers[row * Width + col];
+    public int LayerAt(HexCoord c) { var (col, row) = c.ToOffset(); return LayerAt(col, row); }
+    public bool IsWater(int col, int row) => LayerAt(col, row) <= WaterLayer;
+
+    /// <summary>Alle vorhandenen Nachbarfelder (bis zu sechs).</summary>
+    public IEnumerable<HexCoord> Neighbors(HexCoord c)
+    {
+        foreach (var d in HexCoord.Directions)
+        {
+            var n = c + d;
+            if (InBounds(n)) yield return n;
+        }
+    }
 }
