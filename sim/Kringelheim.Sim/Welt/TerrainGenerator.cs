@@ -8,8 +8,8 @@ public static class TerrainGenerator
     /// <summary>Rohhöhe, unter der ein Feld unter Wasser liegt.</summary>
     public const float SeaHeight = 0.38f;
 
-    /// <summary>Standard: Wasser (Schicht 0) plus 20 Landschichten.</summary>
-    public const int DefaultLayerCount = 21;
+    /// <summary>Standard: Wasser (Schicht 0) plus 12 Landschichten; flach genug zum Bauen.</summary>
+    public const int DefaultLayerCount = 13;
 
     /// <summary>
     /// Erzeugt eine begrenzte Insel: Rauschen plus eine zur Mitte ansteigende Maske, am Rand immer Meer.
@@ -35,7 +35,7 @@ public static class TerrainGenerator
             {
                 sum += amp * Sample(octaves[o], lattice, px * freq, py * freq);
                 norm += amp;
-                amp *= 0.5f;
+                amp *= 0.4f;
                 freq *= 2f;
             }
             float noise = sum / norm;
@@ -43,12 +43,32 @@ public static class TerrainGenerator
             // Inselmaske: Abstand zur Mitte, 0 in der Mitte, 1 am Rand
             float nx = (x + 0.5f) / width * 2 - 1, ny = (y + 0.5f) / height * 2 - 1;
             float r = MathF.Sqrt(nx * nx + ny * ny);
-            float mask = 1 - SmoothStep(0.45f, 1.0f, r);
+            float mask = 1 - SmoothStep(0.6f, 1.0f, r);
             grid[x, y] = Math.Clamp(noise * 0.6f + mask * 0.55f - 0.12f, 0f, 1f);
         }
+        Smooth(grid, 2);
         Quantize(grid);
         return grid;
     }
+
+    /// <summary>Glättet die Rohhöhen mit den Nachbarfeldern: weniger Einzelbuckel, breitere Ebenen.</summary>
+    private static void Smooth(TerrainGrid g, int passes)
+    {
+        var tmp = new float[g.Heights.Length];
+        for (int p = 0; p < passes; p++)
+        {
+            for (int i = 0; i < tmp.Length; i++)
+            {
+                float sum = g.Heights[i] * 2; int n = 2;
+                for (int d = 0; d < 6; d++) { int j = g.NeighborIndices[i * 6 + d]; if (j >= 0) { sum += g.Heights[j]; n++; } }
+                tmp[i] = sum / n;
+            }
+            Array.Copy(tmp, g.Heights, tmp.Length);
+        }
+    }
+
+    /// <summary>Exponent der Höhenkurve: je größer, desto breiter und flacher das Tiefland, Berge bleiben steil.</summary>
+    public const float Flatness = 2.2f;
 
     /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LayerCount-1.</summary>
     private static void Quantize(TerrainGrid g)
@@ -60,7 +80,7 @@ public static class TerrainGenerator
         {
             float h = g.Heights[i];
             if (h < SeaHeight) { g.Layers[i] = TerrainGrid.WaterLayer; continue; }
-            float t = MathF.Pow((h - SeaHeight) / (landTop - SeaHeight), 1.4f);
+            float t = MathF.Pow((h - SeaHeight) / (landTop - SeaHeight), Flatness);
             g.Layers[i] = 1 + Math.Clamp((int)(t * landLayers), 0, landLayers - 1);
         }
     }

@@ -10,7 +10,7 @@ public partial class CameraRig : Node3D
     [Export] public float PanSpeed { get; set; } = 25f;
     [Export] public float Pitch { get; set; } = -35.264f; // klassischer Isometrie-Winkel
     [Export] public float MinSize { get; set; } = 10f;
-    [Export] public float MaxSize { get; set; } = 90f;
+    [Export] public float MaxSize { get; set; } = 130f;
 
     private Camera3D _cam = null!;
     private float _yaw = 45f, _targetYaw = 45f;

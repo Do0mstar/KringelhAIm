@@ -13,9 +13,10 @@ public static class SimulationSetup
         var world = new World(width, height, seed);
         var rng = world.Random;
         // Feste Salz-Werte je System: neue Systeme verschieben die Zufallsfolgen alter Systeme nicht.
+        HydrologySystem.DigPonds(world, rng.Fork(60), Math.Max(2, world.Terrain.FieldCount / 700));
         VegetationSystem.Seed(world, plants ?? SpeciesCatalog.DefaultPlants(), rng.Fork(10));
         InitMoisture(world);
-        HydrologySystem.PlaceSprings(world, rng.Fork(40), 8);
+        HydrologySystem.PlaceSprings(world, rng.Fork(40), Math.Max(4, world.Terrain.FieldCount / 512)); // 8 Quellen auf 64x64
 
         var temperature = new TemperatureSystem();
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
@@ -45,6 +46,7 @@ public static class SimulationSetup
             .Add(new MoistureSystem())
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(creatures)
+            .Add(new MigrationSystem(rng.Fork(70), creatures, animalSpecies))
             .Add(stats);
         sim.Statistics = stats;
         sim.Creatures = creatures;
@@ -58,6 +60,7 @@ public static class SimulationSetup
         {
             world.Ecology.Moisture[i] = t.Layers[i] == 0 ? 1f : Math.Clamp(0.7f - 0.5f * t.Elevation(i), 0.1f, 1f);
             if (t.Layers[i] == 0) world.Ecology.WaterDepth[i] = EcologyState.SeaLevel;
+            else if (world.Ecology.WaterDepth[i] > 0) world.Ecology.Moisture[i] = 1f; // Teich
         }
     }
 }

@@ -35,6 +35,8 @@ public class Creature
     public float Tiredness { get; internal set; }
     /// <summary>Gesundheit 1..0; leidet unter Hunger, Durst und Kälte, bei 0 stirbt das Lebewesen.</summary>
     public float Health { get; internal set; } = 1f;
+    /// <summary>Fettreserve 0..1; 1 deckt <see cref="CreatureSpecies.ReserveDays"/> Tage ohne Nahrung.</summary>
+    public float Reserve { get; internal set; }
 
     // Position: Feld, von dem es kommt, und Fortschritt 0..1 dorthin (für weiche Darstellung)
     public int Field { get; internal set; }
@@ -55,6 +57,9 @@ public class Creature
     public float PregnantDays { get; internal set; } = -1f;
     public bool IsPregnant => PregnantDays >= 0;
     internal float FatherlessCooldown;
+
+    /// <summary>Tage bis zum nächsten Jagdversuch (nach einem Fehlschlag).</summary>
+    public float HuntCooldown { get; internal set; }
 
     public bool Alive => Cause == DeathCause.None;
     public DeathCause Cause { get; internal set; }

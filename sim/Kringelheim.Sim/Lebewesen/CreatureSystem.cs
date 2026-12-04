@@ -79,10 +79,19 @@ public sealed class CreatureSystem : ISimSystem
         float cold = Math.Max(0f, s.ColdTolerance - temp) * 5f;
 
         c.Age += dt;
-        c.Hunger = Math.Min(1f, c.Hunger + s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt);
+        float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt;
+        // Fettreserve: ist das Tier hungrig, zehrt es zuerst von ihr (über magere Zeiten wie den Spätwinter)
+        if (c.Hunger >= ReserveUseFrom && c.Reserve > 0f)
+        {
+            float use = Math.Min(c.Reserve, burn / (s.HungerRate * s.ReserveDays));
+            c.Reserve -= use;
+            burn -= use * s.HungerRate * s.ReserveDays;
+        }
+        c.Hunger = Math.Min(1f, c.Hunger + burn);
         c.Thirst = Math.Min(1f, c.Thirst + s.ThirstRate * dt);
         if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * dt);
         if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= dt;
+        if (c.HuntCooldown > 0) c.HuntCooldown -= dt;
 
         float damage = 0;
         if (c.Hunger >= 1f) damage += 0.8f;
@@ -122,21 +131,22 @@ public sealed class CreatureSystem : ISimSystem
         var c = new Creature(world.Creatures.NextId++, s, field, _rng.NextDouble() < 0.5, ageDays)
         {
             LifeSpan = s.MaxAge * (0.8f + 0.4f * (float)_rng.NextDouble()),
-            Hunger = 0.2f, Thirst = 0.2f, Tiredness = (float)_rng.NextDouble() * 0.5f,
+            Hunger = 0.2f, Thirst = 0.2f, Reserve = 0.5f, Tiredness = (float)_rng.NextDouble() * 0.5f,
             DecisionCooldown = _rng.Range(0, DecisionInterval),
         };
         return c;
     }
 
-    /// <summary>Startbestand gemäß "start" der Arten, auf zufälligen passenden Feldern.</summary>
+    /// <summary>Startbestand gemäß "start" der Arten (Anzahl je 2000 Landfelder), auf zufälligen passenden Feldern.</summary>
     public void Populate(World world, IEnumerable<CreatureSpecies> species)
     {
         var t = world.Terrain;
+        float area = Enumerable.Range(0, t.FieldCount).Count(i => t.Layers[i] > 0) / 2000f;
         foreach (var s in species)
         {
             var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i))).ToList();
             if (fields.Count == 0) continue;
-            for (int k = 0; k < s.Start; k++)
+            for (int k = 0, count = (int)MathF.Round(s.Start * area); k < count; k++)
             {
                 int f = fields[_rng.Range(0, fields.Count)];
                 world.Creatures.All.Add(Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f));
@@ -172,10 +182,11 @@ public sealed class CreatureSystem : ISimSystem
             if (s.Diet.EatsPlants)
             {
                 float onField = FoodOn(world, s, j);
+                p.FoodSupply += onField * s.Diet.Nutrition;
                 float food = onField > MinFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
-            if (p.WaterField < 0 && CanDrinkAt(world, j)) { p.WaterField = j; p.WaterDistance = dist; }
+            if (p.WaterField < 0 && (s.Swims || eco.WaterDepth[j] <= WadeDepth) && CanDrinkAt(world, j)) { p.WaterField = j; p.WaterDistance = dist; }
 
             foreach (var o in world.Creatures.On(j))
             {
@@ -185,6 +196,7 @@ public sealed class CreatureSystem : ISimSystem
                 { p.Threat = o; p.ThreatDistance = dist; }
                 if (p.Prey == null && s.Diet.Prey is { } mine && Array.IndexOf(mine, o.Species.Id) >= 0)
                 { p.Prey = o; p.PreyDistance = dist; }
+                if (s.Diet.Prey is { } eats && Array.IndexOf(eats, o.Species.Id) >= 0) p.FoodSupply += o.Species.PreyNutrition * PreyRenewal;
                 if (p.Mate == null && o.Species == s && o.Female != c.Female && o.IsAdult
                     && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0
                     && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0)
@@ -198,7 +210,7 @@ public sealed class CreatureSystem : ISimSystem
     {
         float sum = 0;
         foreach (var pop in world.Ecology.Plants)
-            if (s.Diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) sum += pref * pop.Density[field];
+            if (s.Diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) sum += pref * Math.Max(0f, pop.Density[field] - pop.Species.GrazeFloor);
         return sum;
     }
 
@@ -227,13 +239,45 @@ public sealed class CreatureSystem : ISimSystem
         }
     }
 
-    /// <summary>Süßwasser: offenes Wasser auf einem Landfeld oder sehr nasser Boden (Rinnsal, Pfütze, Quellgrund).</summary>
-    public bool CanDrinkAt(World world, int field) =>
-        world.Terrain.Layers[field] > TerrainGrid.WaterLayer
-        && (world.Ecology.WaterDepth[field] > DrinkDepth || world.Ecology.Moisture[field] >= WetSoil);
+    /// <summary>
+    /// Süßwasser auf oder neben dem Feld: offenes Wasser auf Land (Rinnsal, Teich), oder sehr nasser Boden
+    /// (Pfütze, Quellgrund). Am Teichufer trinkt ein Tier, ohne hineinzuwaten.
+    /// </summary>
+    public bool CanDrinkAt(World world, int field)
+    {
+        var t = world.Terrain;
+        if (t.Layers[field] <= TerrainGrid.WaterLayer) return false;
+        if (HasFreshWater(world, field) || world.Ecology.Moisture[field] >= WetSoil) return true;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = t.NeighborIndices[field * 6 + d];
+            if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer && HasFreshWater(world, j)) return true;
+        }
+        return false;
+    }
+
+    private bool HasFreshWater(World world, int field) => world.Ecology.WaterDepth[field] > DrinkDepth;
 
     /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit sich Fressen lohnt.</summary>
     public float MinFood { get; set; } = 0.15f;
+
+    /// <summary>Beutetiere vermehren sich nach: ein gesehenes Beutetier zählt so oft als Nahrung.</summary>
+    public float PreyRenewal { get; set; } = 3f;
+
+    /// <summary>Tage, die ein Jäger nach einem misslungenen Zugriff braucht, bevor er es wieder versucht.</summary>
+    public float HuntRecovery { get; set; } = 0.15f;
+
+    /// <summary>So stark senkt volle Deckung (dichtes Gehölz) die Erfolgschance eines Zugriffs.</summary>
+    public float CoverHide { get; set; } = 0.6f;
+
+    /// <summary>Deckung eines Feldes 0..1: Dichte der Gehölze (Bäume, Sträucher).</summary>
+    public static float Cover(World world, int field)
+    {
+        float sum = 0;
+        foreach (var pop in world.Ecology.Plants)
+            if (pop.Species.Stratum == Oekosystem.Stratum.Canopy) sum += pop.Density[field];
+        return Math.Min(1f, sum);
+    }
 
     /// <summary>Ab dieser Bodenfeuchte findet ein Tier genug zu trinken.</summary>
     public float WetSoil { get; set; } = 0.8f;
@@ -277,13 +321,22 @@ public sealed class CreatureSystem : ISimSystem
                 {
                     if (prey.Field == c.Field)
                     {
-                        if (_rng.NextDouble() < s.HuntSkill * 0.2)
+                        // Ein Zugriff pro Anlauf; Gehölz gibt der Beute Deckung. Misslingt er,
+                        // entkommt die Beute und der Jäger muss sich erst erholen.
+                        double chance = s.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
+                        if (_rng.NextDouble() < chance)
                         {
                             Kill(world, prey, DeathCause.Eaten);
-                            c.Hunger = Math.Max(0f, c.Hunger - prey.Species.PreyNutrition);
+                            Feed(c, prey.Species.PreyNutrition);
                             c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
-                            c.DecisionCooldown = 0;
                         }
+                        else
+                        {
+                            c.HuntCooldown = HuntRecovery;
+                            c.Tiredness = Math.Min(1f, c.Tiredness + 0.1f);
+                            prey.DecisionCooldown = 0;
+                        }
+                        c.DecisionCooldown = 0;
                     }
                     else Step(world, c, prey.Field, true);
                 }
@@ -318,25 +371,40 @@ public sealed class CreatureSystem : ISimSystem
     private void Graze(World world, Creature c, float dt)
     {
         var diet = c.Species.Diet;
-        PlantPopulationRef best = default;
+        Oekosystem.PlantPopulation? best = null;
+        float bestValue = 0;
         foreach (var pop in world.Ecology.Plants)
         {
             if (!diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) continue;
-            float v = pref * pop.Density[c.Field];
-            if (v > best.Value) best = new PlantPopulationRef(pop.Density, v);
+            float v = pref * (pop.Density[c.Field] - pop.Species.GrazeFloor);
+            if (v > bestValue) { bestValue = v; best = pop; }
         }
-        if (best.Density == null) return;
-        // Wurzeln und Reste bleiben stehen, damit der Bewuchs nachwachsen kann
-        float take = Math.Min(Math.Max(0f, best.Density[c.Field] - 0.05f), diet.EatRate * dt);
+        if (best == null) { c.DecisionCooldown = 0; return; }
+        // Wurzeln, Stämme und Reste bleiben stehen, damit der Bewuchs nachwachsen kann
+        var density = best.Density;
+        float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor), diet.EatRate * dt);
         if (take <= 0f) { c.DecisionCooldown = 0; return; }
-        best.Density[c.Field] -= take;
-        float fed = Math.Min(c.Hunger, take * diet.Nutrition);
-        c.Hunger -= fed;
+        density[c.Field] -= take;
+        float fed = Feed(c, take * diet.Nutrition);
         c.Thirst = Math.Max(0f, c.Thirst - fed * 0.4f); // frische Pflanzen enthalten etwas Wasser
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
     }
 
-    private readonly record struct PlantPopulationRef(float[]? Density, float Value);
+    /// <summary>Ab diesem Hunger zehrt ein Tier von seiner Fettreserve.</summary>
+    public float ReserveUseFrom { get; set; } = 0.5f;
+
+    /// <summary>Anteil überschüssiger Nahrung, der als Fett angesetzt wird.</summary>
+    public float ReserveGain { get; set; } = 0.5f;
+
+    /// <summary>Stillt Hunger; was darüber hinausgeht, wird zum Teil als Fettreserve angesetzt. Gibt den gestillten Hunger zurück.</summary>
+    private float Feed(Creature c, float amount)
+    {
+        float fed = Math.Min(c.Hunger, amount);
+        c.Hunger -= fed;
+        float extra = (amount - fed) * ReserveGain;
+        if (extra > 0) c.Reserve = Math.Min(1f, c.Reserve + extra / (c.Species.HungerRate * c.Species.ReserveDays));
+        return fed;
+    }
 
     // ---------- Bewegung ----------
 

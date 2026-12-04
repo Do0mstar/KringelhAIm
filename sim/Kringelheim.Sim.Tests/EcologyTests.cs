@@ -27,10 +27,10 @@ public class EcologyTests
     }
 
     [Fact]
-    public void Insel_IstVonMeerUmgeben_UndHat20Landschichten()
+    public void Insel_IstVonMeerUmgeben_UndNutztAlleLandschichten()
     {
         var t = new World(64, 64, 5).Terrain;
-        Assert.Equal(20, t.Layers.Max());
+        Assert.Equal(t.LayerCount - 1, t.Layers.Max());
         for (int c = 0; c < t.Width; c++) { Assert.True(t.IsWater(c, 0)); Assert.True(t.IsWater(c, t.Height - 1)); }
         for (int r = 0; r < t.Height; r++) { Assert.True(t.IsWater(0, r)); Assert.True(t.IsWater(t.Width - 1, r)); }
     }

@@ -92,6 +92,47 @@ public sealed class HydrologySystem : ISimSystem
     private static float SurfaceOf(TerrainGrid t, float[] w, int j) =>
         t.Layers[j] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : t.Layers[j] + w[j];
 
+    /// <summary>
+    /// Gräbt Mulden ins Tief- und Hügelland, in denen sich Wasser zu Teichen sammelt, und füllt sie
+    /// zu Beginn bis zum Rand. Teiche überdauern Trockenzeiten länger als Rinnsale.
+    /// </summary>
+    public static List<int> DigPonds(World world, SimRandom rng, int count)
+    {
+        var t = world.Terrain;
+        var ponds = new List<int>();
+        var candidates = Enumerable.Range(0, t.FieldCount)
+            .Where(i => t.Elevation(i) is > 0.1f and < 0.6f && t.CoordOf(i).Spiral(3).All(h => IsLand(t, h))).ToList();
+        for (int k = 0; k < count && candidates.Count > 0; k++)
+        {
+            int center = candidates[rng.Range(0, candidates.Count)];
+            var c = t.CoordOf(center);
+            candidates.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 12);
+
+            int rim = c.Spiral(3).Where(h => c.DistanceTo(h) == 3).Min(h => t.Layers[Index(t, h)]);
+            foreach (var h in c.Spiral(2))
+            {
+                int i = Index(t, h);
+                int target = Math.Max(1, rim - (c.DistanceTo(h) <= 1 ? 2 : 1));
+                if (t.Layers[i] > target) t.ChangeLayer(i, target - t.Layers[i]);
+                world.Ecology.WaterDepth[i] = Math.Max(0f, rim - t.Layers[i]);
+            }
+            ponds.Add(center);
+        }
+        return ponds;
+    }
+
+    private static bool IsLand(TerrainGrid t, HexCoord h)
+    {
+        var (col, row) = h.ToOffset();
+        return t.InBounds(col, row) && t.Layers[row * t.Width + col] > TerrainGrid.WaterLayer;
+    }
+
+    private static int Index(TerrainGrid t, HexCoord h)
+    {
+        var (col, row) = h.ToOffset();
+        return row * t.Width + col;
+    }
+
     /// <summary>Wählt Quellen im Bergland: hohe Felder, die nicht direkt nebeneinander liegen.</summary>
     public static void PlaceSprings(World world, SimRandom rng, int count)
     {

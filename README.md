@@ -12,7 +12,7 @@ Kringelheim.sln
 sim/
   Kringelheim.Sim/        Simulationskern, reines C# (net8.0), KEINE Godot-Abhängigkeit
     Core/                 World, Simulation (fester Zeitschritt), ISimSystem, SimRandom
-    Welt/                 Insel aus Sechseck-Feldern (HexCoord), 20 Landschichten, 0 = Meer
+    Welt/                 Insel aus Sechseck-Feldern (HexCoord), 12 Landschichten, 0 = Meer
     Oekosystem/           Wetter, Temperatur, Wasser, Erosion, Feuchtigkeit, Bewuchs
     Lebewesen/            Lebewesen-Modell: Bedürfnisse, Wahrnehmung, Nutzen-Entscheidungen
     Daten/                Arten als JSON (pflanzen.json, tiere.json)

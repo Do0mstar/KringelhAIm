@@ -106,16 +106,18 @@ public partial class VegetationView : Node3D
 
     private static (Mesh Trunk, Mesh Crown) BuildShape(string shape)
     {
-        var trunk = new CylinderMesh { TopRadius = 0.035f, BottomRadius = 0.05f, Height = 0.3f, RadialSegments = 5, Rings = 1 };
+        // Bäume deutlich größer als ein Busch: sie überragen das Feld und bilden zusammen ein Kronendach
+        float k = shape switch { "Bush" => 1.5f, _ => 2.2f };
+        var trunk = new CylinderMesh { TopRadius = 0.035f * k, BottomRadius = 0.05f * k, Height = 0.3f * k, RadialSegments = 5, Rings = 1 };
         Mesh crown = shape switch
         {
-            "Cone" => new CylinderMesh { TopRadius = 0f, BottomRadius = 0.22f, Height = 0.75f, RadialSegments = 6, Rings = 1 },
-            "Bush" => new SphereMesh { Radius = 0.16f, Height = 0.22f, RadialSegments = 6, Rings = 3 },
-            _ => new SphereMesh { Radius = 0.22f, Height = 0.42f, RadialSegments = 6, Rings = 3 },
+            "Cone" => new CylinderMesh { TopRadius = 0f, BottomRadius = 0.22f * k, Height = 0.75f * k, RadialSegments = 6, Rings = 1 },
+            "Bush" => new SphereMesh { Radius = 0.16f * k, Height = 0.22f * k, RadialSegments = 6, Rings = 3 },
+            _ => new SphereMesh { Radius = 0.22f * k, Height = 0.42f * k, RadialSegments = 6, Rings = 3 },
         };
         // Meshes um die Fußpunkte verschieben: Stamm steht auf dem Feld, Krone sitzt oben drauf
-        float crownY = shape switch { "Cone" => 0.5f, "Bush" => 0.1f, _ => 0.48f };
-        return (Offset(trunk, 0.15f), Offset(crown, crownY));
+        float crownY = shape switch { "Cone" => 0.5f, "Bush" => 0.1f, _ => 0.48f } * k;
+        return (Offset(trunk, 0.15f * k), Offset(crown, crownY));
     }
 
     private static Mesh Offset(Mesh m, float y)

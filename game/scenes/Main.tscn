@@ -1,13 +1,13 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=12 format=3 uid="uid://dld00qt5r6iul"]
 
-[ext_resource type="Script" path="res://src/SimulationHost.cs" id="1_host"]
-[ext_resource type="Script" path="res://src/Views/TerrainView.cs" id="2_terrain"]
-[ext_resource type="Script" path="res://src/CameraRig.cs" id="3_cam"]
-[ext_resource type="Script" path="res://src/Hud.cs" id="4_hud"]
-[ext_resource type="Script" path="res://src/Views/VegetationView.cs" id="5_veg"]
-[ext_resource type="Script" path="res://src/Views/DayNightLight.cs" id="6_sun"]
-[ext_resource type="Script" path="res://src/Views/CreatureView.cs" id="7_creatures"]
-[ext_resource type="Script" path="res://src/Observer.cs" id="8_observer"]
+[ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
+[ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
+[ext_resource type="Script" uid="uid://duks5ex3hagj5" path="res://src/CameraRig.cs" id="3_cam"]
+[ext_resource type="Script" uid="uid://dy31qu4fwcee6" path="res://src/Hud.cs" id="4_hud"]
+[ext_resource type="Script" uid="uid://bjs5070k0x7g7" path="res://src/Views/VegetationView.cs" id="5_veg"]
+[ext_resource type="Script" uid="uid://byyhbl7vhb8rh" path="res://src/Views/DayNightLight.cs" id="6_sun"]
+[ext_resource type="Script" uid="uid://dpw3vppfr1cq5" path="res://src/Views/CreatureView.cs" id="7_creatures"]
+[ext_resource type="Script" uid="uid://iqhhu6vqj0i1" path="res://src/Observer.cs" id="8_observer"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.52, 0.6, 0.66, 1)
@@ -43,23 +43,17 @@ script = ExtResource("1_host")
 
 [node name="TerrainView" type="Node3D" parent="Presentation"]
 script = ExtResource("2_terrain")
-HostPath = NodePath("../../SimulationHost")
 
 [node name="VegetationView" type="Node3D" parent="Presentation"]
 script = ExtResource("5_veg")
-HostPath = NodePath("../../SimulationHost")
-TerrainPath = NodePath("../TerrainView")
 
 [node name="CreatureView" type="Node3D" parent="Presentation"]
 script = ExtResource("7_creatures")
-HostPath = NodePath("../../SimulationHost")
-TerrainPath = NodePath("../TerrainView")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="Presentation"]
 environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="Presentation"]
-script = ExtResource("6_sun")
 transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 20, 0)
 light_color = Color(1, 0.96, 0.9, 1)
 light_energy = 1.1
@@ -68,6 +62,7 @@ shadow_bias = 0.08
 shadow_normal_bias = 2.5
 shadow_blur = 2.0
 directional_shadow_max_distance = 200.0
+script = ExtResource("6_sun")
 
 [node name="CameraRig" type="Node3D" parent="Presentation"]
 script = ExtResource("3_cam")
@@ -75,7 +70,7 @@ script = ExtResource("3_cam")
 [node name="Camera3D" type="Camera3D" parent="Presentation/CameraRig"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 80)
 projection = 1
-size = 52.0
+size = 72.0
 far = 300.0
 
 [node name="Observer" type="Node" parent="."]
@@ -87,4 +82,3 @@ script = ExtResource("8_observer")
 offset_left = 12.0
 offset_top = 10.0
 script = ExtResource("4_hud")
-HostPath = NodePath("../../SimulationHost")

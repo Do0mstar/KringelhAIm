@@ -68,5 +68,22 @@ vor dem ersten Bild schon ein Jahr laufen.
 - **Statistics**: Populationskurven je Tierart und Pflanzenart, Speicher halbiert sich bei Bedarf.
 - Kalender: 500 Ticks je Tag, ein Jahr dauert bei 1× ca. 33 Minuten.
 
-Offen beim Feintuning: Raubtiere und Wildschweine sterben in Testläufen nach 1–2 Jahren aus,
-Hasen und Rehe halten über 6 Jahre mit Schwankungen.
+### Vielfalt und Stabilität (Stand 04.12.2026, abends)
+
+- Gelände: Insel 96×96 mit 12 Landschichten (`TerrainGenerator.Flatness`, Glättung), breite Ebenen zum Bauen.
+  `HydrologySystem.DigPonds` gräbt Teiche (etwa einer je 700 Felder), Quellen wachsen mit der Fläche mit.
+- 11 Tierarten: Feldhase, Reh, Wildschwein, Feldmaus, Eichhörnchen, Stockente (schwimmt), Dachs (Allesfresser),
+  Waldkauz, Baummarder, Fuchs, Wolf. `start` zählt je 2000 Landfelder.
+- Regeln, die Zusammenbrüche abfedern:
+  - **Fettreserve** (`Creature.Reserve`, `reserveDays`): satte Tiere fressen sich Vorrat an und zehren in mageren
+    Zeiten davon.
+  - **Fraßgrenze** (`grazeFloor` je Pflanzenart): Bäume und Sträucher werden nur angeknabbert, nicht kahlgefressen.
+  - **Jagd mit Fehlschlägen**: ein Zugriff je Anlauf, Gehölz gibt der Beute Deckung (`CreatureSystem.Cover`),
+    danach muss der Jäger sich erholen (`HuntCooldown`).
+  - **Tragfähigkeit**: Junge nur, wenn die Nahrung in Sicht (`Perception.FoodSupply`) jeden Artgenossen
+    ringsum `BreedFoodDays` Tage satt macht.
+  - **Trinken am Ufer**: neben offenem Süßwasser kann ein Tier trinken, ohne hineinzuwaten.
+  - **MigrationSystem**: ist eine Art fast verschwunden, kommt je Jahreszeit mit 50 % Chance eine kleine
+    Gruppe vom Festland an. Zusammenbrüche werden so zu Zyklen statt zum Aussterben.
+- Testläufe über 8 Jahre (Seeds 1337 und 42): Räuber-Beute-Zyklen, die meisten Arten dauerhaft da;
+  Eichhörnchen und Marder bleiben selten. Rechenzeit ca. 1,5 ms je Tick, x100 läuft daher langsamer.

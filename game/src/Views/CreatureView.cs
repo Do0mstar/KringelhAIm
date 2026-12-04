@@ -131,6 +131,34 @@ public partial class CreatureView : Node3D
                 for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
                     Add(box, new(i * s * 0.22f, s * 0.08f, j * s * 0.35f), new(s * 0.15f, s * 0.2f, s * 0.15f));
                 break;
+            case "Mouse": // kleiner Tropfen mit dünnem Schwanz
+                Add(ball, new(0, s * 0.35f, 0), new(s * 0.6f, s * 0.55f, s));
+                Add(ball, new(0, s * 0.45f, -s * 0.5f), new(s * 0.4f, s * 0.4f, s * 0.45f));
+                Add(box, new(0, s * 0.2f, s * 0.8f), new(s * 0.06f, s * 0.06f, s * 0.7f));
+                break;
+            case "Squirrel": // aufrecht, buschiger Schwanz nach oben gebogen
+                Add(ball, new(0, s * 0.5f, 0), new(s * 0.5f, s * 0.75f, s * 0.6f));
+                Add(ball, new(0, s * 1.0f, -s * 0.15f), new(s * 0.4f, s * 0.38f, s * 0.42f));
+                Add(ball, new(0, s * 0.9f, s * 0.45f), new(s * 0.45f, s * 1.2f, s * 0.4f));
+                break;
+            case "Bird": // Ente: flacher Rumpf, Kopf auf kurzem Hals, Schnabel
+                Add(ball, new(0, s * 0.3f, 0), new(s * 0.6f, s * 0.45f, s * 1.0f));
+                Add(ball, new(0, s * 0.7f, -s * 0.4f), new(s * 0.32f, s * 0.32f, s * 0.36f));
+                Add(box, new(0, s * 0.66f, -s * 0.66f), new(s * 0.14f, s * 0.07f, s * 0.24f));
+                Add(box, new(0, s * 0.38f, s * 0.5f), new(s * 0.28f, s * 0.08f, s * 0.2f));
+                break;
+            case "Owl": // aufrechter Körper, runder Kopf mit Federohren
+                Add(ball, new(0, s * 0.45f, 0), new(s * 0.6f, s * 0.9f, s * 0.55f));
+                Add(ball, new(0, s * 1.05f, 0), new(s * 0.55f, s * 0.48f, s * 0.5f));
+                Add(box, new(-s * 0.16f, s * 1.3f, 0), new(s * 0.08f, s * 0.16f, s * 0.08f));
+                Add(box, new(s * 0.16f, s * 1.3f, 0), new(s * 0.08f, s * 0.16f, s * 0.08f));
+                break;
+            case "Badger": // breit und tief, keilförmiger Kopf
+                Add(box, new(0, s * 0.32f, 0), new(s * 0.65f, s * 0.42f, s * 1.0f));
+                Add(box, new(0, s * 0.3f, -s * 0.62f), new(s * 0.36f, s * 0.28f, s * 0.38f));
+                for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
+                    Add(box, new(i * s * 0.24f, s * 0.06f, j * s * 0.32f), new(s * 0.13f, s * 0.14f, s * 0.13f));
+                break;
             default: // "Deer", "Wolf": Körper auf langen Beinen, Hals und Kopf
                 bool wolf = shape == "Wolf";
                 float leg = wolf ? 0.45f : 0.65f;

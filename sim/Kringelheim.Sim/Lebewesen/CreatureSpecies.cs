@@ -47,6 +47,7 @@ public sealed record CreatureSpecies(
     float HuntSkill = 0.5f,
     bool Swims = false,
     int Territory = 8,
+    float ReserveDays = 5f,
     Dictionary<string, float>? Weights = null,
     CreatureLook? Look = null)
 {

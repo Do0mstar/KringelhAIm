@@ -4,14 +4,14 @@
     {
       "id": "wiesengras", "name": "Wiesengras", "stratum": "Ground",
       "growth": 0.7, "spread": { "mode": "Diffuse", "rate": 0.25 },
-      "moisture": [0.12, 0.45, 0.95], "minTemp": 0.3, "frostDieback": 0.03, "mortality": 0.01,
+      "moisture": [0.12, 0.45, 0.95], "minTemp": 0.3, "frostDieback": 0.01, "mortality": 0.01,
       "elevation": [0.0, 0.75], "waterUse": 0.05, "shade": 0.0, "shadeTolerance": 0.35, "initial": 0.4,
       "look": { "color": "#6f8f4a" }
     },
     {
       "id": "wildblumen", "name": "Wildblumen", "stratum": "Ground",
       "growth": 0.8, "spread": { "mode": "Diffuse", "rate": 0.25 },
-      "moisture": [0.25, 0.5, 0.8], "minTemp": 0.38, "frostDieback": 0.05, "mortality": 0.03,
+      "moisture": [0.25, 0.5, 0.8], "minTemp": 0.38, "frostDieback": 0.02, "mortality": 0.03,
       "elevation": [0.04, 0.5], "waterUse": 0.04, "shade": 0.0, "shadeTolerance": 0.2, "initial": 0.1,
       "look": { "color": "#a48a9c" }
     },
@@ -26,21 +26,21 @@
       "id": "beerenstrauch", "name": "Beerenstrauch", "stratum": "Canopy",
       "growth": 0.4, "spread": { "mode": "Seed", "maturity": 0.4, "chance": 0.3 },
       "moisture": [0.25, 0.55, 0.9], "minTemp": 0.35, "frostDieback": 0.02, "mortality": 0.008,
-      "elevation": [0.0, 0.5], "waterUse": 0.06, "shade": 0.3, "shadeTolerance": 0.5, "initial": 0.0, "initialChance": 0.03,
+      "elevation": [0.0, 0.5], "waterUse": 0.06, "shade": 0.3, "shadeTolerance": 0.5, "initial": 0.0, "initialChance": 0.08, "grazeFloor": 0.25,
       "look": { "color": "#566f3e", "shape": "Bush" }
     },
     {
       "id": "laubbaum", "name": "Laubbaum", "stratum": "Canopy",
       "growth": 0.35, "spread": { "mode": "Seed", "maturity": 0.5, "chance": 0.2 },
       "moisture": [0.3, 0.6, 0.95], "minTemp": 0.35, "frostDieback": 0.0, "mortality": 0.004,
-      "elevation": [0.04, 0.6], "waterUse": 0.1, "shade": 0.7, "shadeTolerance": 0.6, "initial": 0.0, "initialChance": 0.07,
+      "elevation": [0.04, 0.6], "waterUse": 0.1, "shade": 0.7, "shadeTolerance": 0.6, "initial": 0.0, "initialChance": 0.2, "grazeFloor": 0.3,
       "look": { "color": "#4c6f38", "autumnColor": "#a8753a", "shape": "Round" }
     },
     {
       "id": "nadelbaum", "name": "Nadelbaum", "stratum": "Canopy",
       "growth": 0.3, "spread": { "mode": "Seed", "maturity": 0.5, "chance": 0.2 },
       "moisture": [0.2, 0.5, 0.85], "minTemp": 0.25, "frostDieback": 0.0, "mortality": 0.003,
-      "elevation": [0.35, 0.95], "waterUse": 0.07, "shade": 0.6, "shadeTolerance": 0.7, "initial": 0.0, "initialChance": 0.07,
+      "elevation": [0.35, 0.95], "waterUse": 0.07, "shade": 0.6, "shadeTolerance": 0.7, "initial": 0.0, "initialChance": 0.2, "grazeFloor": 0.3,
       "look": { "color": "#34573f", "shape": "Cone" }
     }
   ]

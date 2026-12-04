@@ -11,8 +11,8 @@ namespace Kringelheim.Game;
 public partial class SimulationHost : Node
 {
     [Export] public ulong Seed { get; set; } = 1337;
-    [Export] public int WorldWidth { get; set; } = 64;
-    [Export] public int WorldHeight { get; set; } = 64;
+    [Export] public int WorldWidth { get; set; } = 96;
+    [Export] public int WorldHeight { get; set; } = 96;
     [Export] public double TicksPerSecond { get; set; } = 10;
     /// <summary>Tage, die die Welt vor dem ersten Bild schon durchläuft, damit sie eingeschwungen ist.</summary>
     [Export] public int WarmupDays { get; set; } = 8;
