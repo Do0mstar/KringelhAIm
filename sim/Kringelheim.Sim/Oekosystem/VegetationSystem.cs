@@ -41,12 +41,18 @@ public sealed class VegetationSystem : ISimSystem
         }
     }
 
+    /// <summary>Läuft nur jeden n-ten Tick (mit n-fachem Zeitschritt): Boden und Pflanzen ändern sich langsam.</summary>
+    public int Interval { get; set; } = 5;
+    /// <summary>Versatz innerhalb des Intervalls, damit sich teure Systeme auf verschiedene Ticks verteilen.</summary>
+    public int Phase { get; set; }
+
     public void Tick(World world)
     {
+        if (world.Tick % Interval != Phase) return;
         var t = world.Terrain;
         var eco = world.Ecology;
         int n = t.FieldCount;
-        float dt = world.Calendar.DayFraction;
+        float dt = world.Calendar.DayFraction * Interval;
         float temp = eco.Weather.Temperature;
         bool newDay = world.Date.IsNewDay;
         var nb = t.NeighborIndices;

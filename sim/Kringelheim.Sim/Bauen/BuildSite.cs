@@ -66,6 +66,16 @@ public sealed class BuildSite
         return (OriginX + u * cos - v * sin, OriginY + u * sin + v * cos);
     }
 
+    /// <summary>Bauzelle unter einem Punkt der Ebene, oder (-1, -1) außerhalb des Bauplatzes.</summary>
+    public (int X, int Z) CellAt(float px, float py)
+    {
+        float cos = MathF.Cos(Angle), sin = MathF.Sin(Angle);
+        float dx = px - OriginX, dy = py - OriginY;
+        int x = (int)MathF.Floor((dx * cos + dy * sin) / CellSize);
+        int z = (int)MathF.Floor((-dx * sin + dy * cos) / CellSize);
+        return InBounds(x, z) ? (x, z) : (-1, -1);
+    }
+
     /// <summary>Alle Felder, die der Bauplatz berührt (Ecken und Mitten der Bauzellen).</summary>
     public HashSet<int> FieldsUnder(TerrainGrid t)
     {

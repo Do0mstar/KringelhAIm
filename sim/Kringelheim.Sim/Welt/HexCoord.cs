@@ -43,6 +43,25 @@ public readonly record struct HexCoord(int Q, int R)
         }
     }
 
+    private static readonly List<(HexCoord Offset, int Distance)[]> SpiralCache = new();
+
+    /// <summary>
+    /// Versätze aller Felder bis <paramref name="radius"/> mit ihrem Abstand, in derselben Reihenfolge wie
+    /// <see cref="Spiral"/>; zwischengespeichert, damit häufige Umgebungssuchen nichts anlegen.
+    /// </summary>
+    public static (HexCoord Offset, int Distance)[] SpiralOffsets(int radius)
+    {
+        lock (SpiralCache)
+        {
+            while (SpiralCache.Count <= radius)
+            {
+                int r = SpiralCache.Count;
+                SpiralCache.Add(new HexCoord(0, 0).Spiral(r).Select(h => (h, h.DistanceTo(new HexCoord(0, 0)))).ToArray());
+            }
+            return SpiralCache[radius];
+        }
+    }
+
     public static HexCoord FromOffset(int col, int row) => new(col - (row - (row & 1)) / 2, row);
 
     public (int Col, int Row) ToOffset() => (Q + (R - (R & 1)) / 2, R);

@@ -34,6 +34,42 @@ public sealed class BuildingState
         return site;
     }
 
+    private bool[] _blocked = Array.Empty<bool>();
+    private long _blockedKey = -1;
+
+    /// <summary>
+    /// Feld, das ein Haus belegt: liegt die Feldmitte oder ein Punkt nahe der Mitte auf einer Bauzelle mit Boden,
+    /// kann kein Tier hinein. Wird neu berechnet, sobald sich ein Bauplatz ändert.
+    /// </summary>
+    public bool IsBlocked(TerrainGrid t, int field)
+    {
+        long key = Sites.Count;
+        foreach (var s in Sites) key = key * 31 + s.Version;
+        if (key != _blockedKey || _blocked.Length != t.FieldCount) RebuildBlocked(t, key);
+        return _blocked[field];
+    }
+
+    private void RebuildBlocked(TerrainGrid t, long key)
+    {
+        _blockedKey = key;
+        if (_blocked.Length != t.FieldCount) _blocked = new bool[t.FieldCount];
+        else Array.Clear(_blocked);
+        const float r = 0.3f; // Probepunkte um die Feldmitte: ein Tier dort stünde sonst halb in der Wand
+        foreach (var s in Sites)
+        foreach (int i in s.FieldsUnder(t))
+        {
+            if (i < 0) continue;
+            var (cx, cy) = t.CoordOf(i).Center();
+            for (int k = -1; k < 6 && !_blocked[i]; k++)
+            {
+                float a = k * MathF.PI / 3f;
+                float px = k < 0 ? cx : cx + r * MathF.Cos(a), py = k < 0 ? cy : cy + r * MathF.Sin(a);
+                var (x, z) = s.CellAt(px, py);
+                if (x >= 0 && s.Floors[s.CellIndex(x, z)]) _blocked[i] = true;
+            }
+        }
+    }
+
     /// <summary>Einebnen: alle Felder auf eine Schicht bringen; Wasser darauf läuft ab.</summary>
     public static void Level(World world, IEnumerable<int> fields, int layer)
     {

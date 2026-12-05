@@ -46,7 +46,7 @@ public static class SimulationSetup
             .Add(temperature)
             .Add(new HydrologySystem())
             .Add(new ErosionSystem())
-            .Add(new MoistureSystem())
+            .Add(new MoistureSystem { Phase = 2 })
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(creatures)
             .Add(new MigrationSystem(rng.Fork(70), creatures, animalSpecies))

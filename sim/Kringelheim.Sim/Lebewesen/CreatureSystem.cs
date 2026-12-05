@@ -36,6 +36,8 @@ public sealed class CreatureSystem : ISimSystem
         float dt = world.Calendar.DayFraction;
         float tod = world.Calendar.TimeOfDay(world.Tick);
         cs.RebuildIndex();
+        // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
+        if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
 
         foreach (var c in cs.All)
         {
@@ -144,7 +146,7 @@ public sealed class CreatureSystem : ISimSystem
         float area = Enumerable.Range(0, t.FieldCount).Count(i => t.Layers[i] > 0) / 2000f;
         foreach (var s in species)
         {
-            var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i))).ToList();
+            var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
             if (fields.Count == 0) continue;
             for (int k = 0, count = (int)MathF.Round(s.Start * area); k < count; k++)
             {
@@ -169,27 +171,30 @@ public sealed class CreatureSystem : ISimSystem
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
             Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
         };
+        if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
+        var foodMap = s.Diet.EatsPlants ? FoodMap(world, s) : null;
         var origin = t.CoordOf(c.Field);
 
-        foreach (var h in origin.Spiral(s.Perception))
+        foreach (var (offset, dist) in HexCoord.SpiralOffsets(s.Perception))
         {
-            var (col, row) = h.ToOffset();
+            var (col, row) = (origin + offset).ToOffset();
             if (!t.InBounds(col, row)) continue;
             int j = row * t.Width + col;
-            int dist = origin.DistanceTo(h);
             if (t.Layers[j] <= TerrainGrid.WaterLayer) continue;
 
             if (s.Diet.EatsPlants)
             {
-                float onField = FoodOn(world, s, j);
+                float onField = foodMap[j];
                 p.FoodSupply += onField * s.Diet.Nutrition;
                 float food = onField > MinFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
-            if (p.WaterField < 0 && (s.Swims || eco.WaterDepth[j] <= WadeDepth) && CanDrinkAt(world, j)) { p.WaterField = j; p.WaterDistance = dist; }
+            if (p.WaterField < 0 && (s.Swims || eco.WaterDepth[j] <= WadeDepth) && _drinkable[j]) { p.WaterField = j; p.WaterDistance = dist; }
 
-            foreach (var o in world.Creatures.On(j))
+            var here = world.Creatures.On(j);
+            for (int oi = 0; oi < here.Count; oi++)
             {
+                var o = here[oi];
                 if (o == c || !o.Alive) continue;
                 if (o.Species == s) p.Crowding++;
                 if (p.Threat == null && o.Species.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
@@ -206,11 +211,47 @@ public sealed class CreatureSystem : ISimSystem
         return p;
     }
 
-    private static float FoodOn(World world, CreatureSpecies s, int field)
+    private readonly Dictionary<CreatureSpecies, float[]> _prefs = new();
+
+    /// <summary>Vorliebe der Art je Pflanzenart, in der Reihenfolge von <c>Ecology.Plants</c> (einmal nachgeschlagen).</summary>
+    private float[] PrefsOf(World world, CreatureSpecies s)
     {
+        var plants = world.Ecology.Plants;
+        if (_prefs.TryGetValue(s, out var a) && a.Length == plants.Count) return a;
+        a = new float[plants.Count];
+        for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Plants!.GetValueOrDefault(plants[k].Species.Id);
+        return _prefs[s] = a;
+    }
+
+    private readonly Dictionary<CreatureSpecies, (float[] Map, long Tick)> _foodMaps = new();
+
+    /// <summary>Wie viel Nahrung jedes Feld für eine Art bietet; alle <see cref="FoodMapTicks"/> Ticks neu berechnet.</summary>
+    private float[] FoodMap(World world, CreatureSpecies s)
+    {
+        int n = world.Terrain.FieldCount;
+        if (_foodMaps.TryGetValue(s, out var e) && e.Map.Length == n && world.Tick - e.Tick < FoodMapTicks && world.Tick >= e.Tick)
+            return e.Map;
+        var map = e.Map?.Length == n ? e.Map : new float[n];
+        for (int i = 0; i < n; i++) map[i] = FoodOn(world, s, i);
+        _foodMaps[s] = (map, world.Tick);
+        return map;
+    }
+
+    /// <summary>So lange gilt eine Nahrungskarte; auf dem eigenen Feld wird beim Fressen genau gerechnet.</summary>
+    public int FoodMapTicks { get; set; } = 25;
+
+    private float FoodOn(World world, CreatureSpecies s, int field)
+    {
+        var plants = world.Ecology.Plants;
+        var prefs = PrefsOf(world, s);
         float sum = 0;
-        foreach (var pop in world.Ecology.Plants)
-            if (s.Diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) sum += pref * Math.Max(0f, pop.Density[field] - pop.Species.GrazeFloor);
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            var pop = plants[k];
+            float above = pop.Density[field] - pop.Species.GrazeFloor;
+            if (above > 0f) sum += prefs[k] * above;
+        }
         return sum;
     }
 
@@ -257,6 +298,15 @@ public sealed class CreatureSystem : ISimSystem
     }
 
     private bool HasFreshWater(World world, int field) => world.Ecology.WaterDepth[field] > DrinkDepth;
+
+    private bool[] _drinkable = Array.Empty<bool>();
+
+    private void UpdateDrinkable(World world)
+    {
+        int n = world.Terrain.FieldCount;
+        if (_drinkable.Length != n) _drinkable = new bool[n];
+        for (int i = 0; i < n; i++) _drinkable[i] = CanDrinkAt(world, i);
+    }
 
     /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit sich Fressen lohnt.</summary>
     public float MinFood { get; set; } = 0.15f;
@@ -412,6 +462,7 @@ public sealed class CreatureSystem : ISimSystem
     {
         var t = world.Terrain;
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
+        if (world.Building.IsBlocked(t, to)) return false; // Häuser: außen herum
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
         if (Math.Abs(t.Layers[to] - t.Layers[from]) > MaxClimb) return false;
         float e = t.Elevation(to);

@@ -99,9 +99,19 @@ vor dem ersten Bild schon ein Jahr laufen.
   Im Spiel springt die Taste H von Haus zu Haus.
 - Maßstab: Schicht etwa 1 m (`HexMetrics.LayerStep` = 1/3 Einheit), Feld etwa 3 m (1 Einheit), Bauzelle 1,5 m,
   Geschoss zwei Schichten (`BuildSite.StoreyLayers`).
-- Offen: Tiere laufen noch durch Häuser (Wege zwischen Feld- und Bauraster), verschieden gedrehte
+- Tiere meiden Häuser: `BuildingState.IsBlocked` sperrt ein Feld, wenn seine Mitte (oder ein Punkt nahe der
+  Mitte) auf einer Bauzelle mit Boden liegt. Gilt für Laufen, Ansiedeln und Zuwanderung.
+- Offen: Tiere gehen noch nicht durch Türen hinein; verschieden gedrehte
   Bauplätze stoßen noch nicht aneinander.
 - Schnitt-Ansicht (`game/src/Views/Cutaway.cs`, `game/shaders/cutaway.gdshader`): In der inneren Hälfte des
   Bildes (Oval, 50 % breiter als hoch, `Cutaway.Widen`) wird alles oberhalb von 1,3 Schichten über dem Boden in der Bildmitte ausgeblendet (Dächer, obere
   Wandteile, Baumkronen), mit weichem Rand. Taste X schaltet ihn ab. Häuser und Gehölze nutzen dafür
   `Cutaway.Material`; das Gelände selbst wird nicht geschnitten.
+
+## Tempo (Stand 05.12.2026)
+
+- 96×96-Insel mit Häusern: etwa 0,7 ms je Tick (vorher 1,5). Bodenfeuchte und Pflanzen rechnen nur jeden
+  5. Tick (mit fünffachem Zeitschritt, versetzt über `Phase`), Tiere nutzen je Art eine Nahrungskarte, die
+  alle 25 Ticks neu entsteht, und eine zwischengespeicherte Liste trinkbarer Felder.
+- `Simulation.Advance` hat ein Zeitbudget (`SimulationHost.FrameBudgetMs`, 10 ms je Bild). Was nicht passt,
+  verfällt; das Bild bleibt flüssig, das Tempo sinkt etwas. Die Kopfzeile zeigt dann „erreicht x…“.
