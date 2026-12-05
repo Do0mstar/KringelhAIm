@@ -25,7 +25,7 @@ public partial class CreatureView : Node3D
         _host = GetNode<SimulationHost>(HostPath);
         _t = _host.Sim.World.Terrain;
         Position = GetNode<Node3D>(TerrainPath).Position;
-        foreach (var s in _host.Sim.World.Creatures.All) EnsureSpecies(s.Species);
+        foreach (var s in _host.Sim.World.Creatures.All) if (s is not Kringelheim.Sim.Dorf.Foermling) EnsureSpecies(s.Species);
     }
 
     private MultiMesh EnsureSpecies(CreatureSpecies s)
@@ -65,9 +65,12 @@ public partial class CreatureView : Node3D
     public override void _Process(double delta)
     {
         var all = _host.Sim.World.Creatures.All;
+        var village = _host.Sim.World.Village;
         var counts = new Dictionary<CreatureSpecies, int>();
         foreach (var c in all)
         {
+            // Förmlinge zeigt VillagerView; Tiere im Nebel bleiben verborgen
+            if (c is Kringelheim.Sim.Dorf.Foermling || !village.IsKnown(c.Field)) continue;
             var mm = EnsureSpecies(c.Species);
             int n = counts.GetValueOrDefault(c.Species);
             if (n >= mm.InstanceCount)

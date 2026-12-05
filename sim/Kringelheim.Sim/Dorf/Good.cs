@@ -1,0 +1,34 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Kringelheim.Sim.Dorf;
+
+/// <summary>Nur für die Darstellung; der Kern liest diese Werte nicht.</summary>
+public sealed record GoodLook(string Color = "#888888");
+
+/// <summary>Ein Gut, das als Stapel in der Welt liegt (ADR 0009), etwa Beeren, Holz oder Stein.</summary>
+public sealed record Good(string Id, string Name, float Nutrition = 0f, int Carry = 5, GoodLook? Look = null)
+{
+    public bool IsFood => Nutrition > 0f;
+}
+
+public static class GoodsCatalog
+{
+    internal static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    private sealed record GoodsFile(List<Good> Goods);
+
+    private static IReadOnlyDictionary<string, Good>? _default;
+
+    /// <summary>Alle Güter aus Daten/gueter.json.</summary>
+    public static IReadOnlyDictionary<string, Good> Default => _default ??=
+        (JsonSerializer.Deserialize<GoodsFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("gueter.json"), Options)?.Goods
+         ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id);
+
+    public static Good Get(string id) => Default.TryGetValue(id, out var g) ? g : throw new KeyNotFoundException($"Unbekanntes Gut '{id}'.");
+}

@@ -17,4 +17,12 @@ public record struct Perception
     public float FoodSupply;     // Nahrung in Sichtweite in Hunger-Einheiten (Pflanzen + Beutetiere)
     public float Temperature;    // auf dem eigenen Feld
     public float Wakefulness;    // 0..1 nach Aktivitätszeit
+
+    // nur Förmlinge
+    public bool IsVillager;
+    public int StorageField;     // nächstes Lager, -1 keins
+    public float StorageFoodPerHead; // Essbares im Lager je Förmling (Einheiten)
+    public int StackFoodField;   // nächster Stapel mit Essbarem, -1 keiner
+    public int LooseStackField;  // nächster Stapel außerhalb eines Lagers, -1 keiner
+    public bool CarriesFood;
 }

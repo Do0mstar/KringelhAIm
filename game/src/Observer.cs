@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Godot;
 using Kringelheim.Game.Views;
+using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 
@@ -28,6 +30,8 @@ public partial class Observer : Node
     private PanelContainer _panel = null!;
     private PopulationChart _chart = null!;
     private MeshInstance3D _marker = null!;
+    private PanelContainer _chronicle = null!;
+    private Label _chronicleText = null!;
 
     private int _field = -1;
     private Creature? _selected;
@@ -37,6 +41,7 @@ public partial class Observer : Node
     {
         [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
+        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet",
     };
     private static readonly Dictionary<DeathCause, string> DeathNames = new()
     {
@@ -54,16 +59,11 @@ public partial class Observer : Node
 
         var layer = new CanvasLayer();
         AddChild(layer);
-        _panel = new PanelContainer { Visible = false };
+        _panel = MakePanel();
+        _panel.Visible = false;
         _panel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         _panel.Position = new Vector2(-330, 70);
         _panel.CustomMinimumSize = new Vector2(310, 0);
-        _panel.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.12f, 0.13f, 0.12f, 0.82f), ContentMarginLeft = 12, ContentMarginRight = 12,
-            ContentMarginTop = 10, ContentMarginBottom = 10, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6,
-        });
         _info = new Label();
         _info.AddThemeFontSizeOverride("font_size", 14);
         _panel.AddChild(_info);
@@ -82,21 +82,59 @@ public partial class Observer : Node
             Visible = false,
         };
         GetNode<Node3D>("../Presentation").AddChild(_marker);
+
+        // Chronik unten rechts (Taste K)
+        _chronicle = MakePanel();
+        _chronicle.CustomMinimumSize = new Vector2(450, 0);
+        _chronicleText = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(426, 0) };
+        _chronicleText.AddThemeFontSizeOverride("font_size", 13);
+        _chronicle.AddChild(_chronicleText);
+        layer.AddChild(_chronicle);
+        _chronicle.Visible = _host.Sim.World.Village.HasArrived;
+
+        // Kamera beginnt bei der Spielfigur
+        if (_host.Sim.World.Village.Player is { } player)
+        {
+            _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
+            _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+        }
     }
+
+    /// <summary>Lager-Modus (Taste L): Linksklick macht ein Feld zum Lager oder hebt das auf.</summary>
+    public bool StorageMode { get; private set; }
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb) Pick(mb.Position);
-        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right }) { _selected = null; _field = -1; _follow = false; }
+        var w = _host.Sim.World;
+        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
+        {
+            if (StorageMode)
+            {
+                int f = PickField(mb.Position, out _);
+                if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
+            }
+            else Pick(mb.Position);
+        }
+        if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } rb)
+        {
+            // Rechtsklick: die Spielfigur geht dorthin
+            int f = PickField(rb.Position, out _);
+            if (f >= 0 && w.Village.Player is { Alive: true }) CreatureSystem.OrderMove(w, f);
+        }
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
+            if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
+            if (k.Keycode == Key.L && w.Village.HasArrived) StorageMode = !StorageMode;
+            if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }
 
-    private void Pick(Vector2 screen)
+    /// <summary>Feld unter dem Mauszeiger, oder -1; <paramref name="hit"/> ist der Punkt auf der Deckfläche.</summary>
+    private int PickField(Vector2 screen, out Vector3 hit)
     {
         var t = _host.Sim.World.Terrain;
         var origin = _cam.ProjectRayOrigin(screen);
@@ -109,23 +147,40 @@ public partial class Observer : Node
             if (f < 0) continue;
             float top = Mathf.Max(t.Layers[f], EcologyState.SeaLevel) * HexMetrics.LayerStep;
             if (p.Y > top) continue;
-
-            _field = f;
-            _selected = null;
-            float best = 0.7f;
-            foreach (var c in _host.Sim.World.Creatures.All)
-            {
-                var cp = _creatures.LocalPositionOf(c);
-                float dist = new Vector2(cp.X - p.X, cp.Z - p.Z).Length();
-                if (dist < best) { best = dist; _selected = c; }
-            }
-            _follow = false;
-            return;
+            hit = p;
+            return f;
         }
+        hit = default;
+        return -1;
+    }
+
+    private void Pick(Vector2 screen)
+    {
+        int f = PickField(screen, out var p);
+        if (f < 0) return;
+        var w = _host.Sim.World;
+        _field = f;
+        _selected = null;
+        float best = 0.7f;
+        foreach (var c in w.Creatures.All)
+        {
+            if (!w.Village.IsKnown(c.Field)) continue; // im Nebel sieht man niemanden
+            var cp = _creatures.LocalPositionOf(c);
+            float dist = new Vector2(cp.X - p.X, cp.Z - p.Z).Length();
+            if (dist < best) { best = dist; _selected = c; }
+        }
+        _follow = false;
     }
 
     public override void _Process(double delta)
     {
+        if (_chronicle.Visible)
+        {
+            UpdateChronicle();
+            // unten rechts verankert, wächst nach oben
+            _chronicle.Size = _chronicle.GetCombinedMinimumSize();
+            _chronicle.Position = GetViewport().GetVisibleRect().Size - _chronicle.Size - new Vector2(12, 12);
+        }
         if (_selected != null && !_selected.Alive && _selected.DiedAtTick >= 0 && _host.Sim.World.Tick - _selected.DiedAtTick > 2000)
             _selected = null;
 
@@ -162,6 +217,9 @@ public partial class Observer : Node
         var (col, row) = (i % t.Width, i / t.Width);
         sb.AppendLine(t.Layers[i] == 0 ? $"Meer  ({col}, {row})" : $"Feld ({col}, {row}), Schicht {t.Layers[i]}");
         if (t.Layers[i] == 0) return sb.ToString();
+        if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
+        if (w.Village.Storage[i]) sb.AppendLine("Lager");
+        foreach (var s in w.Stacks.On(i)) sb.AppendLine($"Stapel: {s.Amount:0} {s.Good.Name}");
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(e.Temperature[i]):0.0} °C");
         sb.AppendLine($"Feuchtigkeit {e.Moisture[i] * 100:0} %");
         if (e.WaterDepth[i] > 0.005f) sb.AppendLine($"Wasserstand {e.WaterDepth[i]:0.00} Schichten");
@@ -178,6 +236,7 @@ public partial class Observer : Node
 
     private string DescribeCreature(Creature c)
     {
+        if (c is Foermling fm) return DescribeFoermling(fm);
         var w = _host.Sim.World;
         int daysPerYear = w.Calendar.DaysPerYear;
         var sb = new StringBuilder();
@@ -194,6 +253,62 @@ public partial class Observer : Node
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[c.Field]):0} °C");
         sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
         return sb.ToString();
+    }
+
+    /// <summary>Infofenster eines Förmlings: Bedürfnisse, Merkmale, Beziehungen, Zuhause, Handlung samt Grund.</summary>
+    private string DescribeFoermling(Foermling f)
+    {
+        var w = _host.Sim.World;
+        int daysPerYear = w.Calendar.DaysPerYear;
+        var sb = new StringBuilder();
+        sb.AppendLine($"{f.Name}{(f.IsPlayer ? " (Spielfigur, Architekt)" : "")}");
+        sb.AppendLine($"Förmling, {Thoughts.ShapeName(f.Shape)}, {(f.Female ? "weiblich" : "männlich")}, {f.Age / daysPerYear:0} Jahre");
+        if (!f.Alive) { sb.AppendLine($"ist {VillageSystem.DeathText(f.Cause)}"); return sb.ToString(); }
+        sb.AppendLine($"{f.Name} {Thoughts.Explain(f, w)}.");
+        sb.AppendLine();
+        sb.AppendLine($"Hunger {Bar(f.Hunger)}");
+        sb.AppendLine($"Durst  {Bar(f.Thirst)}");
+        sb.AppendLine($"Müde   {Bar(f.Tiredness)}");
+        sb.AppendLine($"Gesund {Bar(f.Health)}");
+        sb.AppendLine();
+        sb.AppendLine($"Mut          {Bar(f.Courage)}");
+        sb.AppendLine($"Fleiß        {Bar(f.Diligence)}");
+        sb.AppendLine($"Geselligkeit {Bar(f.Sociability)}");
+        sb.AppendLine();
+        sb.AppendLine(f.Carried != null ? $"Trägt: {f.CarriedAmount:0} {f.Carried.Name}" : "Trägt nichts");
+        sb.AppendLine("Zuhause: noch keins");
+        sb.AppendLine("Beziehungen: noch keine");
+        sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[f.Field]):0} °C");
+        sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
+        return sb.ToString();
+    }
+
+    private static PanelContainer MakePanel()
+    {
+        var p = new PanelContainer();
+        p.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.12f, 0.13f, 0.12f, 0.82f), ContentMarginLeft = 12, ContentMarginRight = 12,
+            ContentMarginTop = 10, ContentMarginBottom = 10, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
+            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6,
+        });
+        return p;
+    }
+
+    private static readonly string[] SeasonShort = { "Frühling", "Sommer", "Herbst", "Winter" };
+
+    private void UpdateChronicle()
+    {
+        var w = _host.Sim.World;
+        var entries = w.Village.Chronicle;
+        var sb = new StringBuilder("Chronik (K)\n");
+        for (int i = Math.Max(0, entries.Count - 11); i < entries.Count; i++)
+        {
+            var e = entries[i];
+            var d = w.Calendar.DateAt(e.Tick);
+            sb.AppendLine($"J{d.Year + 1} {SeasonShort[(int)d.Season]} T{d.DayOfSeason + 1}: {e.Text}");
+        }
+        _chronicleText.Text = sb.ToString().TrimEnd();
     }
 
     private static string Bar(float v)

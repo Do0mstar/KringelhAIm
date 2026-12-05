@@ -77,16 +77,24 @@ public partial class Cutaway : Node
         RenderingServer.GlobalShaderParameterAdd("cut_aspect", RenderingServer.GlobalShaderParameterType.Float, 1.78f);
         RenderingServer.GlobalShaderParameterAdd("cut_widen", RenderingServer.GlobalShaderParameterType.Float, 1.5f);
         RenderingServer.GlobalShaderParameterAdd("cut_view_proj", RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
+        // Nebel (siehe FogView): bis zur Ankunft ist alles bekannt
+        var all = Image.CreateEmpty(1, 1, false, Image.Format.L8);
+        all.Fill(Colors.White);
+        RenderingServer.GlobalShaderParameterAdd("fog_mask", RenderingServer.GlobalShaderParameterType.Sampler2D, ImageTexture.CreateFromImage(all));
+        RenderingServer.GlobalShaderParameterAdd("fog_origin", RenderingServer.GlobalShaderParameterType.Vec3, Vector3.Zero);
+        RenderingServer.GlobalShaderParameterAdd("fog_size", RenderingServer.GlobalShaderParameterType.Vec2, Vector2.One);
+        RenderingServer.GlobalShaderParameterAdd("fog_color", RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0.6f, 0.62f, 0.6f, 0.8f));
     }
 
-    /// <summary>Material, das der Schnitt ausblendet.</summary>
-    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f)
+    /// <summary>Material, das der Schnitt ausblendet (cuttable) und das der Nebel verschleiert.</summary>
+    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f, bool cuttable = true)
     {
         EnsureGlobals();
         var m = new ShaderMaterial { Shader = CutShader };
         m.SetShaderParameter("albedo", albedo);
         m.SetShaderParameter("use_vertex_color", vertexColor);
         m.SetShaderParameter("roughness", roughness);
+        m.SetShaderParameter("cuttable", cuttable);
         return m;
     }
 }

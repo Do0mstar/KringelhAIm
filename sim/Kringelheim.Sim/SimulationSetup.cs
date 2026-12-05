@@ -1,5 +1,6 @@
 using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 
@@ -25,7 +26,7 @@ public static class SimulationSetup
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
         temperature.Initialize(world);
 
-        var creatures = new CreatureSystem(rng.Fork(50));
+        var creatures = new CreatureSystem(rng.Fork(50)) { Villagers = VillagerData.Default() };
         var animalSpecies = animals ?? CreatureCatalog.DefaultAnimals();
         creatures.Populate(world, animalSpecies);
 
@@ -35,6 +36,8 @@ public static class SimulationSetup
             string id = a.Id;
             stats.Track(a.Name, "Tiere", w => w.Creatures.Count(id));
         }
+        stats.Track("Förmlinge", "Dorf", w => w.Village.Members.Count);
+        stats.Track("Beeren im Lager (÷10)", "Dorf", w => w.Village.StorageFood / 10f);
         foreach (var p in world.Ecology.Plants)
         {
             var density = p.Density;
@@ -50,11 +53,15 @@ public static class SimulationSetup
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(creatures)
             .Add(new MigrationSystem(rng.Fork(70), creatures, animalSpecies))
+            .Add(new VillageSystem())
             .Add(stats);
         sim.Statistics = stats;
         sim.Creatures = creatures;
         return sim;
     }
+
+    /// <summary>Ankunft der Förmlinge (Meilenstein 2); vorher sollte die Welt einige Jahre gelaufen sein.</summary>
+    public static void Arrive(Simulation sim) => Arrival.Arrive(sim.World, sim.Creatures!, sim.World.Random.Fork(90));
 
     private static void InitMoisture(World world)
     {

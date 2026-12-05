@@ -75,10 +75,8 @@ public partial class TerrainView : Node3D
         if (w.Tick - _lastWaterTick >= WaterRefreshTicks) RefreshWater();
     }
 
-    private static StandardMaterial3D Matte() => new()
-    {
-        VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.92f,
-    };
+    // Gelände wird nicht geschnitten, aber vom Nebel verschleiert
+    private static Material Matte() => Cutaway.Material(Colors.White, vertexColor: true, roughness: 0.92f, cuttable: false);
 
     private static StandardMaterial3D WaterMaterial() => new()
     {

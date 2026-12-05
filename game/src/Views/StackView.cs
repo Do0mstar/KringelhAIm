@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Kringelheim.Game.Views;
+
+/// <summary>
+/// Zeigt Stapel als kleine Haufen (je Gut eine Farbe, mehr Kisten bei mehr Menge) und Lagerfelder
+/// als sechseckigen Rahmen am Boden.
+/// </summary>
+public partial class StackView : Node3D
+{
+    [Export] public NodePath HostPath { get; set; } = "../../SimulationHost";
+    [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
+
+    private SimulationHost _host = null!;
+    private int _stackVersion = -1, _storageVersion = -1, _knownVersion = -1;
+    private double _wait;
+    private readonly Dictionary<string, StandardMaterial3D> _mats = new();
+    private static readonly StandardMaterial3D FrameMat = new() { AlbedoColor = new Color("#e8d9a8"), Roughness = 0.7f };
+    private static readonly BoxMesh Crate = new() { Size = new Vector3(0.11f, 0.08f, 0.11f) };
+    private static readonly TorusMesh Frame = new() { InnerRadius = 0.5f, OuterRadius = 0.56f, Rings = 6, RingSegments = 4 };
+
+    public override void _Ready()
+    {
+        _host = GetNode<SimulationHost>(HostPath);
+        Position = GetNode<Node3D>(TerrainPath).Position;
+    }
+
+    public override void _Process(double delta)
+    {
+        _wait -= delta;
+        var w = _host.Sim.World;
+        if (_wait > 0 || (w.Stacks.Version == _stackVersion && w.Village.StorageVersion == _storageVersion && w.Village.KnownVersion == _knownVersion)) return;
+        _wait = 0.25;
+        _stackVersion = w.Stacks.Version;
+        _storageVersion = w.Village.StorageVersion;
+        _knownVersion = w.Village.KnownVersion;
+        foreach (var child in GetChildren()) child.QueueFree();
+
+        var t = w.Terrain;
+        foreach (int field in w.Village.StorageFields)
+            AddChild(new MeshInstance3D
+            {
+                Mesh = Frame, MaterialOverride = FrameMat,
+                Position = HexMetrics.Center(t, field, t.Layers[field]) + new Vector3(0, 0.01f, 0),
+                Scale = new Vector3(1, 0.15f, 1),
+            });
+
+        foreach (var group in w.Stacks.All.GroupBy(s => s.Field))
+        {
+            if (!w.Village.IsKnown(group.Key)) continue;
+            var center = HexMetrics.Center(t, group.Key, t.Layers[group.Key]);
+            int g = 0;
+            foreach (var s in group)
+            {
+                var mat = Mat(s.Good.Look?.Color ?? "#888888");
+                // je Gut ein eigener Haufen um die Feldmitte; bis zu 9 Kisten, gestapelt
+                float a = g++ * 2.1f + 0.4f;
+                var at = center + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.22f;
+                int crates = Math.Clamp((int)Math.Ceiling(s.Amount / 25f), 1, 9);
+                for (int k = 0; k < crates; k++)
+                {
+                    int layer = k / 4, slot = k % 4;
+                    var off = new Vector3((slot % 2 - 0.5f) * 0.12f, 0.04f + layer * 0.085f, (slot / 2 - 0.5f) * 0.12f);
+                    AddChild(new MeshInstance3D { Mesh = Crate, MaterialOverride = mat, Position = at + off });
+                }
+            }
+        }
+    }
+
+    private StandardMaterial3D Mat(string color)
+    {
+        if (!_mats.TryGetValue(color, out var m)) _mats[color] = m = new StandardMaterial3D { AlbedoColor = new Color(color), Roughness = 0.85f };
+        return m;
+    }
+}

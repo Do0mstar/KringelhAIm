@@ -115,3 +115,24 @@ vor dem ersten Bild schon ein Jahr laufen.
   alle 25 Ticks neu entsteht, und eine zwischengespeicherte Liste trinkbarer Felder.
 - `Simulation.Advance` hat ein Zeitbudget (`SimulationHost.FrameBudgetMs`, 10 ms je Bild). Was nicht passt,
   verfällt; das Bild bleibt flüssig, das Tempo sinkt etwas. Die Kopfzeile zeigt dann „erreicht x…“.
+
+## Dorf (Meilenstein 2, Schritt 1: Förmlinge kommen an, Stand 05.12.2026)
+
+- `sim/Kringelheim.Sim/Dorf/`: `Foermling` erweitert `Creature` (ADR 0006) um Name, Form, Merkmale (Mut, Fleiß,
+  Geselligkeit), Getragenes und für die Spielfigur einen Gehbefehl. Werte, Namen, Ernte und Startvorräte stehen in
+  `Daten/foermlinge.json`, Güter in `Daten/gueter.json`.
+- `StackState` (`World.Stacks`): Stapel je Feld (ADR 0009). `VillageState` (`World.Village`): Förmlinge, Spielfigur,
+  Lagerfelder, bekanntes Gebiet und Chronik. `VillageSystem` deckt um die Spielfigur auf, zählt die Vorräte im Lager
+  und schreibt die Chronik (Jahreszeiten, Tode, Not, leeres Lager).
+- Verhalten der Förmlinge in `CreatureSystem.Foermlinge.cs`, Nutzen in `UtilityEvaluator`: aus Stapeln essen
+  (lieber frisch vom Strauch nebenan), Beeren sammeln, wenn das Lager knapp ist (Fleiß), herumliegende Stapel ins
+  Lager tragen, im Winter jagen. Eine angefangene Handlung bekommt einen kleinen Bonus, damit niemand zwischen
+  Essen und Trinken hin und her pendelt. Förmlinge suchen Wege mit A* (um Wasser, Steilstufen und Häuser herum).
+- `Arrival`: nach dem Vorlauf (2 Jahre, Ladebildschirm `Boot.tscn` / `WorldBuilder`) kommen Spielfigur und 5 Förmlinge
+  an einem flachen Ort mit Wasser und Beeren an; das Ankunftsfeld wird das erste Lager.
+- Spiel: `VillagerView` (Formen, Getragenes, Gedankenblasen, Rhombus über der Spielfigur), `StackView` (Haufen und
+  Lagerrahmen), `FogView` (Nebel über dem Unbekannten, im gemeinsamen Shader). Rechtsklick schickt die Spielfigur,
+  L setzt Lager, P springt zur Spielfigur, K zeigt die Chronik, Klick auf einen Förmling öffnet das Infofenster.
+- Startoptionen: `-- --schnell` (kurzer Vorlauf), `-- --haus` (Probehäuser), `-- --beobachter` (ohne Ankunft).
+- Offen: Ohne Äcker (Schritt 4) reichen Beeren und Jagd nur knapp über den ersten Winter; im zweiten Jahr verhungern
+  die Förmlinge meist. Jagdbeute wird sofort gegessen, Vorräte verderben noch nicht.
