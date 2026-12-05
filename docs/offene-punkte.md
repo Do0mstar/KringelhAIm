@@ -5,17 +5,16 @@ Neues hier eintragen, Erledigtes streichen. Stand: 05.12.2026.
 ## Ökosystem (Meilenstein 1)
 
 - **Ohne Zuwanderung bricht das Ökosystem im ersten Winter zusammen.** Langzeitlauf über 20 Jahre auf 5 Seeds
-  ([Messung](messungen/2026-12-05-langzeitlauf.md)): Ohne Zuwanderung sind am Ende 0 von 11 Arten übrig
-  (ein Dachs-Bestand in einem Lauf ausgenommen). Die meisten Arten sterben zwischen Jahr 0,7 und 1,1 aus,
+  ([Messung](messungen/2026-12-05-langzeitlauf.md)): Ohne Zuwanderung sind am Ende in allen 5 Läufen 0 von 11 Arten übrig. Die meisten Arten sterben zwischen Jahr 0,7 und 1,1 aus,
   also im Spätwinter. Pflanzenfresser verhungern, obwohl Wiesengras und Bäume reichlich bleiben;
-  Feldmäuse und Hasen werden vor allem gefressen. Mit Zuwanderung (rund 136 Gruppen je Lauf, etwa 7 je Jahr)
+  Feldmäuse und Hasen werden vor allem gefressen. Mit Zuwanderung (rund 140 Gruppen je Lauf, etwa 7 je Jahr)
   stirbt trotzdem jede Art in jedem Lauf mindestens einmal aus.
   Nächste Schritte: Winterfutter für Pflanzenfresser prüfen (was ist im Winter fressbar, wie schnell leert sich
   die Fettreserve), dann Jagderfolg gegen Vermehrung der Beute abgleichen. Ziel: ohne Zuwanderung bleiben
   über 20 Jahre die meisten Arten erhalten; Zuwanderung ist dann nur noch Würze.
-- **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 220 Tage je Lauf ganz weg),
+- **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg),
   sie verhungern fast immer.
-- **Wildblumen und Schilf** gehen auf 8 % und 22 % ihres Startbewuchses zurück, Schilf fällt in 2 von 5 Läufen
+- **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
   zeitweise unter 1 %. Wiesengras, Laub- und Nadelbäume nehmen dagegen zu.
 
 ## Leistung
