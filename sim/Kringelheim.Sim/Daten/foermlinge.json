@@ -2,7 +2,7 @@
   "_hinweis": "Förmlinge: Art auf dem gemeinsamen Lebewesen-Modell (ADR 0006, Werte wie in tiere.json), Namen, was sie von Pflanzen ernten und womit sie ankommen.",
   "species": {
     "id": "foermling", "name": "Förmling",
-    "diet": { "plants": { "beerenstrauch": 1.0 }, "prey": ["feldhase", "reh", "wildschwein", "ente"], "eatRate": 1.0, "nutrition": 6.0 },
+    "diet": { "plants": { "beerenstrauch": 1.0, "wildgetreide": 0.9 }, "prey": ["feldhase", "reh", "wildschwein", "ente"], "eatRate": 1.0, "nutrition": 6.0 },
     "huntSkill": 0.35,
     "elevation": [0.0, 1.0], "activity": "Day", "stepTicks": 9, "perception": 8,
     "hungerRate": 0.4, "thirstRate": 1.0, "tirednessRate": 1.0, "coldTolerance": 0.0,
@@ -14,6 +14,6 @@
     "Ada", "Bero", "Cilla", "Dorn", "Elko", "Fenja", "Gero", "Hella", "Ilm", "Jorna", "Kip", "Lene",
     "Moro", "Nele", "Odo", "Pia", "Quent", "Rike", "Selm", "Tilda", "Ulf", "Vera", "Wido", "Zora"
   ],
-  "harvest": { "beerenstrauch": { "good": "beeren", "perDensity": 60 } },
+  "harvest": { "beerenstrauch": { "good": "beeren", "perDensity": 60 }, "wildgetreide": { "good": "korn", "perDensity": 50 } },
   "arrival": { "foermlinge": 5, "stacks": { "beeren": 500, "holz": 20, "stein": 10 } }
 }

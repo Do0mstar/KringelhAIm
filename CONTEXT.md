@@ -165,7 +165,7 @@ Ein Feld, auf dem Förmlinge gezielt eine Pflanzenart anbauen und ernten.
 _Vermeiden_: Farm, Beet, Plantage
 
 **Saatgut**:
-Samen oder Ableger, die Förmlinge von wilden Pflanzen sammeln, um deren Art auf einem Acker anzubauen.
+Samen oder Ableger, die Förmlinge von wilden Pflanzen sammeln, um deren Art auf einem Acker anzubauen. Auch Erntegut, das Samen ist (Korn), taugt als Saatgut.
 _Vermeiden_: Saat, Seeds, Setzling
 
 **Bauplan**:

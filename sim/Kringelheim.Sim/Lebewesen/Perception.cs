@@ -25,4 +25,6 @@ public record struct Perception
     public int StackFoodField;   // nächster Stapel mit Essbarem, -1 keiner
     public int LooseStackField;  // nächster Stapel außerhalb eines Lagers, -1 keiner
     public bool CarriesFood;
+    public int WorkField;        // Bauplan, an dem es etwas zu tun gibt, -1 keiner
+    public int WorkUrgency;      // seine Dringlichkeit
 }

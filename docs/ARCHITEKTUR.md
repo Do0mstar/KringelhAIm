@@ -147,3 +147,20 @@ vor dem ersten Bild einige Tage laufen.
 - Startoptionen: `-- --schnell` (kurzer Vorlauf), `-- --haus` (Probehäuser), `-- --beobachter` (ohne Ankunft).
 - Offen: Ohne Äcker (Schritt 4) reichen Beeren und Jagd nur knapp über den ersten Winter; im zweiten Jahr verhungern
   die Förmlinge meist. Jagdbeute wird sofort gegessen, Vorräte verderben noch nicht.
+
+## Äcker (Meilenstein 2, vorgezogen, Stand 05.12.2026)
+
+- `Dorf/FarmPlot.cs`: ein Acker ist ein Bauplan auf einem Feld mit Pflanzenart und Dringlichkeit 1–3. Stufen:
+  geplant → gerodet → gesät. `VillageState.PlanFarm/RemoveFarm/CycleUrgency`; nur im bekannten Gebiet, nicht auf
+  Lager, Wasser oder Häusern.
+- Arbeit ist die Handlung `Work` (ADR 0007): bewertet nach Dringlichkeit und Fleiß, kein Befehl. `ChooseWork` wählt
+  den dringlichsten, nahen Acker, an dem noch niemand arbeitet. Roden dauert länger bei Gehölz und lässt Holz liegen.
+  Saatgut kommt aus Stapeln (eigenes Saatgut oder das Erntegut der Art, z. B. Korn) oder von wilden Flecken der Art
+  (ab 25 % Dichte). Gesät wird erst, wenn es warm genug zum Keimen ist; ohne Saatgut wartet der Acker einen Tag.
+- `FarmSystem` jätet gesäte Äcker und lässt die Saat durch Pflege zusätzlich wachsen (Wärme × Feuchte, Pflege hält
+  mindestens 35 %). Geht die Saat ein (Frost, Dürre), wird der Acker wieder „gerodet“ und neu gesät. Geerntet wird
+  wie bei wilden Pflanzen. Neue Pflanze: `wildgetreide` (Korn).
+- Spiel: Taste G (Acker-Modus), Linksklick plant oder hebt auf, Umschalt+Klick Dringlichkeit, Tab Pflanze. Feldinfo
+  zeigt, wie gut die Pflanze dort gedeiht. `FarmView`: Rahmen (geplant), brauner Boden (gerodet), Furchen (gesät),
+  Pflöcke für die Dringlichkeit. Startoption `-- --aecker` legt zum Ansehen zehn Äcker an.
+- Offen: Felder am Wasser sind oft zu nass, im Hochsommer zu trocken; Erträge im ersten Jahr klein.

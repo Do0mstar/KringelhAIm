@@ -25,6 +25,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
             ActionKind.Haul => f != null ? HaulScore(f, p) : 0f,
+            // Baupläne: je dringlicher, desto lieber; fleißige Förmlinge packen eher an
+            ActionKind.Work => f != null && p.WorkField >= 0 ? (0.1f + 0.12f * p.WorkUrgency) * (0.6f + 0.8f * f.Diligence) * p.Wakefulness : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : 0.4f),

@@ -28,6 +28,8 @@ public static class WorldBuilder
     public static bool Houses => OS.GetCmdlineUserArgs().Contains("--haus");
     /// <summary>"-- --beobachter": ohne Ankunft, nur die Welt.</summary>
     public static bool ObserverOnly => OS.GetCmdlineUserArgs().Contains("--beobachter");
+    /// <summary>"-- --aecker": nach der Ankunft ein paar geplante Äcker (zum Ansehen).</summary>
+    public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
 
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
@@ -43,6 +45,16 @@ public static class WorldBuilder
             if (i % 500 == 0) Progress = (float)i / ticks;
         }
         if (!ObserverOnly) SimulationSetup.Arrive(sim);
+        if (DemoFarms && sim.World.Village.HasArrived)
+        {
+            // ein paar Äcker nah am Lager, dann zwei Tage arbeiten lassen
+            var w = sim.World;
+            var store = w.Terrain.CoordOf(w.Village.StorageFields[0]);
+            foreach (int f in Enumerable.Range(0, w.Terrain.FieldCount).Where(i => w.Village.Known[i] && !w.Village.Storage[i])
+                         .OrderBy(i => w.Terrain.CoordOf(i).DistanceTo(store)).Skip(2).Take(10))
+                w.Village.PlanFarm(w, f, "wildgetreide", 3);
+            for (int i = 0; i < 2 * w.Calendar.TicksPerDay; i++) sim.Step();
+        }
         Progress = 1;
         return sim;
     }

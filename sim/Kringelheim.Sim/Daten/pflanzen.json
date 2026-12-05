@@ -16,6 +16,13 @@
       "look": { "color": "#a48a9c" }
     },
     {
+      "id": "wildgetreide", "name": "Wildgetreide", "stratum": "Ground",
+      "growth": 0.6, "spread": { "mode": "Diffuse", "rate": 0.12 },
+      "moisture": [0.2, 0.45, 0.8], "minTemp": 0.38, "frostDieback": 0.04, "mortality": 0.02,
+      "elevation": [0.0, 0.5], "waterUse": 0.05, "shade": 0.0, "shadeTolerance": 0.25, "initial": 0.06, "grazeFloor": 0.1,
+      "look": { "color": "#b9a35c", "autumnColor": "#c8a24a" }
+    },
+    {
       "id": "schilf", "name": "Schilf", "stratum": "Ground",
       "growth": 0.6, "spread": { "mode": "Diffuse", "rate": 0.2 },
       "moisture": [0.45, 0.9, 1.0], "minTemp": 0.35, "frostDieback": 0.03, "mortality": 0.01,

@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Sim.Dorf;
@@ -36,6 +37,39 @@ public sealed class VillageState
 
     public List<ChronicleEntry> Chronicle { get; } = new();
 
+    /// <summary>Äcker je Feld.</summary>
+    public Dictionary<int, FarmPlot> Farms { get; } = new();
+    public int FarmVersion { get; internal set; }
+
+    public const int MaxUrgency = 3;
+
+    /// <summary>Legt einen Acker als Bauplan an. Nur im bekannten Gebiet, auf Land, nicht auf Lager oder Haus.</summary>
+    public FarmPlot? PlanFarm(World world, int field, string crop, int urgency = 2)
+    {
+        var t = world.Terrain;
+        if (field < 0 || t.Layers[field] <= TerrainGrid.WaterLayer || !IsKnown(field) || Storage[field] || Farms.ContainsKey(field)) return null;
+        if (world.Building.IsBlocked(t, field) || world.Ecology.Plant(crop) == null) return null;
+        var plot = new FarmPlot(field, crop, Math.Clamp(urgency, 1, MaxUrgency));
+        Farms[field] = plot;
+        FarmVersion++;
+        return plot;
+    }
+
+    public bool RemoveFarm(int field)
+    {
+        if (!Farms.Remove(field)) return false;
+        FarmVersion++;
+        return true;
+    }
+
+    /// <summary>Dringlichkeit eines Ackers eine Stufe höher, nach der höchsten wieder die niedrigste.</summary>
+    public void CycleUrgency(int field)
+    {
+        if (!Farms.TryGetValue(field, out var p)) return;
+        p.Urgency = p.Urgency % MaxUrgency + 1;
+        FarmVersion++;
+    }
+
     public bool IsKnown(int field) => !HasArrived || Known[field];
 
     public void Record(long tick, string text)
@@ -62,7 +96,7 @@ public sealed class VillageState
     /// <summary>Macht ein Feld zum Lager oder hebt das auf. Nur im bekannten Gebiet und auf Land.</summary>
     public bool SetStorage(TerrainGrid t, int field, bool on)
     {
-        if (field < 0 || t.Layers[field] <= TerrainGrid.WaterLayer || !IsKnown(field) || Storage[field] == on) return false;
+        if (field < 0 || t.Layers[field] <= TerrainGrid.WaterLayer || !IsKnown(field) || Storage[field] == on || (on && Farms.ContainsKey(field))) return false;
         Storage[field] = on;
         if (on) StorageFields.Add(field); else StorageFields.Remove(field);
         StorageVersion++;

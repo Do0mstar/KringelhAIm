@@ -30,5 +30,18 @@ public static class GoodsCatalog
         (JsonSerializer.Deserialize<GoodsFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("gueter.json"), Options)?.Goods
          ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id);
 
+    private static readonly Dictionary<string, Good> Seeds = new();
+
+    /// <summary>Saatgut einer Pflanzenart: Samen oder Ableger, die Förmlinge sammeln, um sie auf einem Acker zu säen.</summary>
+    public static Good SeedOf(Oekosystem.PlantSpecies plant)
+    {
+        lock (Seeds)
+        {
+            if (!Seeds.TryGetValue(plant.Id, out var g))
+                Seeds[plant.Id] = g = new Good("saat_" + plant.Id, "Saatgut " + plant.Name, 0f, 20, new GoodLook(plant.Look?.Color ?? "#8a8a5a"));
+            return g;
+        }
+    }
+
     public static Good Get(string id) => Default.TryGetValue(id, out var g) ? g : throw new KeyNotFoundException($"Unbekanntes Gut '{id}'.");
 }

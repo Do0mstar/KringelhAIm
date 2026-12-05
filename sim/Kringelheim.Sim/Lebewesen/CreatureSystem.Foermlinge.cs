@@ -86,6 +86,8 @@ public sealed partial class CreatureSystem
             if (score > bestFood) { bestFood = score; p.FoodField = j; }
         }
 
+        (p.WorkField, p.WorkUrgency) = ChooseWork(world, f);
+
         // Was im Lager liegt, weiß jeder Förmling, auch wenn er es gerade nicht sieht
         if (p.StackFoodField < 0 && v.StorageFood >= 0.5f)
         {
@@ -112,6 +114,7 @@ public sealed partial class CreatureSystem
                 else Step(world, f, f.MoveOrder, false);
                 return true;
             case ActionKind.Idle: return true;
+            case ActionKind.Work: Work(world, f, dt); return true;
             case ActionKind.Wander: return WanderNearVillage(world, f);
             default: return false;
         }
@@ -156,6 +159,10 @@ public sealed partial class CreatureSystem
     }
 
     private bool IsHarvestGood(Good g) => Villagers != null && Villagers.Harvest.Values.Any(r => r.Good == g.Id);
+
+    /// <summary>Saatgut für eine Art: eigenes Saatgut, oder was die Art bei der Ernte hergibt (Korn, Beeren mit Kernen).</summary>
+    private bool IsSeedFor(Good g, Oekosystem.PlantSpecies crop) =>
+        g == GoodsCatalog.SeedOf(crop) || (Villagers != null && Villagers.Harvest.TryGetValue(crop.Id, out var r) && r.Good == g.Id);
 
     private void Gather(World world, Foermling f, float dt)
     {
@@ -237,6 +244,144 @@ public sealed partial class CreatureSystem
         }
         return false;
     }
+
+    // ---------- Arbeit an Bauplänen (Äcker) ----------
+
+    /// <summary>So viele Tage dauert es, ein Feld zu roden (ohne Gehölz); Gehölz verlängert es.</summary>
+    public float TillDays { get; set; } = 0.25f;
+    /// <summary>Holz je Gehölz-Dichte beim Roden.</summary>
+    public float WoodPerCanopy { get; set; } = 12f;
+    /// <summary>Dichte, mit der eine Saat aufgeht.</summary>
+    public float SownDensity { get; set; } = 0.1f;
+
+    /// <summary>Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; an einem, den schon jemand bearbeitet, nicht.</summary>
+    private (int Field, int Urgency) ChooseWork(World world, Foermling f)
+    {
+        var v = world.Village;
+        if (v.Farms.Count == 0) return (-1, 0);
+        var t = world.Terrain;
+        var here = t.CoordOf(f.Field);
+        int best = -1, bestUrgency = 0;
+        float bestScore = float.MinValue;
+        foreach (var plot in v.Farms.Values)
+        {
+            if (!plot.NeedsWork(world.Tick)) continue;
+            // gesät wird erst, wenn es warm genug zum Keimen ist
+            if (plot.Stage == FarmStage.Tilled && world.Ecology.MeanTemperature[plot.Field] < world.Ecology.Plant(plot.Crop)!.Species.MinTemp) continue;
+            if (plot.Field != f.WorkPlot && v.Members.Exists(m => m != f && m.Alive && m.Action == ActionKind.Work && m.WorkPlot == plot.Field)) continue;
+            float score = plot.Urgency * 10f - here.DistanceTo(t.CoordOf(plot.Field));
+            if (score > bestScore) { bestScore = score; best = plot.Field; bestUrgency = plot.Urgency; }
+        }
+        return (best, bestUrgency);
+    }
+
+    private void Work(World world, Foermling f, float dt)
+    {
+        var v = world.Village;
+        if (f.WorkPlot < 0 || !v.Farms.TryGetValue(f.WorkPlot, out var plot) || !plot.NeedsWork(world.Tick)) { f.DecisionCooldown = 0; return; }
+        var crop = world.Ecology.Plant(plot.Crop)!;
+        switch (plot.Stage)
+        {
+            case FarmStage.Planned:
+                if (f.Field != plot.Field) { Step(world, f, plot.Field, false); return; }
+                float canopy = 0f;
+                foreach (var pop in world.Ecology.Plants)
+                    if (pop.Species.Stratum == Oekosystem.Stratum.Canopy) canopy += pop.Density[plot.Field];
+                f.WorkProgress += dt;
+                if (f.WorkProgress < TillDays * (1f + 2f * canopy)) return;
+                // gerodet: Bewuchs weg, aus Gehölz wird Holz, das liegen bleibt, bis es jemand ins Lager trägt
+                foreach (var pop in world.Ecology.Plants) pop.Density[plot.Field] = 0f;
+                if (canopy > 0.05f) world.Stacks.Put(plot.Field, GoodsCatalog.Get("holz"), MathF.Round(canopy * WoodPerCanopy));
+                plot.Stage = FarmStage.Tilled;
+                v.FarmVersion++;
+                f.WorkProgress = 0f;
+                f.DecisionCooldown = 0;
+                return;
+
+            case FarmStage.Tilled:
+                var seed = GoodsCatalog.SeedOf(crop.Species);
+                if (f.Carried != null && !IsSeedFor(f.Carried, crop.Species)) { Deliver(world, f); return; }
+                if (f.Carried != null && f.CarriedAmount >= 1f)
+                {
+                    if (f.Field != plot.Field) { Step(world, f, plot.Field, false); return; }
+                    f.CarriedAmount -= 1f;
+                    if (f.CarriedAmount < 0.5f) { f.Carried = null; f.CarriedAmount = 0f; }
+                    crop.Density[plot.Field] = Math.Max(crop.Density[plot.Field], SownDensity);
+                    plot.Stage = FarmStage.Sown;
+                    v.FarmVersion++;
+                    f.DecisionCooldown = 0;
+                    return;
+                }
+                FetchSeed(world, f, plot, crop, seed, dt);
+                return;
+        }
+    }
+
+    /// <summary>Saatgut holen: aus einem Stapel, sonst von wilden Pflanzen der Art im bekannten Gebiet.</summary>
+    private void FetchSeed(World world, Foermling f, FarmPlot plot, Oekosystem.PlantPopulation crop, Good seed, float dt)
+    {
+        var v = world.Village;
+        var t = world.Terrain;
+        int needed = Math.Max(1, v.Farms.Values.Count(p => p.Crop == plot.Crop && p.Stage == FarmStage.Tilled));
+        float want = Math.Min(needed, seed.Carry);
+
+        // schon an einer Quelle?
+        var stackSeed = world.Stacks.On(f.Field).FirstOrDefault(s => IsSeedFor(s.Good, crop.Species))?.Good;
+        if (stackSeed != null && (f.Carried == null || f.Carried == stackSeed))
+        {
+            f.CarriedAmount += world.Stacks.Take(f.Field, stackSeed, want - f.CarriedAmount);
+            f.Carried = stackSeed;
+            return;
+        }
+        if ((f.Carried == null || f.Carried == seed) && crop.Density[f.Field] >= SeedSourceDensity && !v.Farms.ContainsKey(f.Field))
+        {
+            f.WorkProgress += dt;
+            if (f.WorkProgress < SeedDays) return;
+            f.WorkProgress = 0f;
+            float units = Math.Min(want, (crop.Density[f.Field] - SeedSourceDensity * 0.5f) / 0.02f);
+            crop.Density[f.Field] -= units * 0.02f;
+            f.Carried = seed;
+            f.CarriedAmount += Math.Max(1f, MathF.Floor(units));
+            return;
+        }
+
+        // nächste Quelle suchen: Stapel mit Saatgut, sonst ein Fleck der Art (nicht auf einem Acker)
+        int source = -1, bestD = int.MaxValue;
+        var here = t.CoordOf(f.Field);
+        foreach (var s in world.Stacks.All)
+        {
+            if (!IsSeedFor(s.Good, crop.Species) || (f.Carried != null && f.Carried != s.Good)) continue;
+            int d = here.DistanceTo(t.CoordOf(s.Field));
+            if (d < bestD) { bestD = d; source = s.Field; }
+        }
+        if (source < 0)
+            foreach (var (offset, dist) in HexCoord.SpiralOffsets(SeedSearchRange))
+            {
+                var (col, row) = (here + offset).ToOffset();
+                if (!t.InBounds(col, row)) continue;
+                int j = row * t.Width + col;
+                if (!v.IsKnown(j) || v.Farms.ContainsKey(j) || crop.Density[j] < SeedSourceDensity) continue;
+                source = j;
+                break;
+            }
+        if (source < 0)
+        {
+            // nirgends Saatgut: der Acker wartet einen Tag
+            plot.NoSeedUntil = world.Tick + world.Calendar.TicksPerDay;
+            v.FarmVersion++;
+            f.DecisionCooldown = 0;
+            return;
+        }
+        f.TargetField = source;
+        Step(world, f, source, false);
+    }
+
+    /// <summary>Ab dieser Dichte gibt ein wilder Fleck Saatgut her.</summary>
+    public float SeedSourceDensity { get; set; } = 0.25f;
+    /// <summary>So lange dauert es, Saatgut zu sammeln (Tage).</summary>
+    public float SeedDays { get; set; } = 0.05f;
+    /// <summary>So weit suchen Förmlinge nach Saatgut (Felder).</summary>
+    public int SeedSearchRange { get; set; } = 25;
 
     // ---------- Wegsuche ----------
 

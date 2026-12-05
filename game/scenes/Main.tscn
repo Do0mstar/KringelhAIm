@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3 uid="uid://dld00qt5r6iul"]
+[gd_scene load_steps=18 format=3 uid="uid://dld00qt5r6iul"]
 
 [ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
 [ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://src/Views/Cutaway.cs" id="10_cut"]
 [ext_resource type="Script" path="res://src/Views/VillagerView.cs" id="11_villagers"]
 [ext_resource type="Script" path="res://src/Views/StackView.cs" id="12_stacks"]
+[ext_resource type="Script" path="res://src/Views/FarmView.cs" id="14_farms"]
 [ext_resource type="Script" path="res://src/Views/FogView.cs" id="13_fog"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
@@ -63,6 +64,9 @@ script = ExtResource("11_villagers")
 
 [node name="StackView" type="Node3D" parent="Presentation"]
 script = ExtResource("12_stacks")
+
+[node name="FarmView" type="Node3D" parent="Presentation"]
+script = ExtResource("14_farms")
 
 [node name="FogView" type="Node" parent="Presentation"]
 script = ExtResource("13_fog")

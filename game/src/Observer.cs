@@ -41,7 +41,7 @@ public partial class Observer : Node
     {
         [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
-        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet",
+        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
     };
     private static readonly Dictionary<DeathCause, string> DeathNames = new()
     {
@@ -103,6 +103,17 @@ public partial class Observer : Node
     /// <summary>Lager-Modus (Taste L): Linksklick macht ein Feld zum Lager oder hebt das auf.</summary>
     public bool StorageMode { get; private set; }
 
+    /// <summary>Acker-Modus (Taste G): Linksklick legt einen Acker an oder hebt ihn auf, Umschalt+Klick ändert die Dringlichkeit, Tab die Pflanze.</summary>
+    public bool FarmMode { get; private set; }
+    /// <summary>Pflanzenart für neue Äcker.</summary>
+    public string FarmCrop { get; private set; } = "wildgetreide";
+
+    /// <summary>Anbaubar ist jede Pflanzenart, die die Förmlinge ernten.</summary>
+    private List<PlantSpecies> Crops() =>
+        _host.Sim.World.Ecology.Plants.Select(p => p.Species).Where(s => _host.Sim.Creatures?.Villagers?.Harvest.ContainsKey(s.Id) == true).ToList();
+
+    public string FarmCropName => _host.Sim.World.Ecology.Plant(FarmCrop)?.Species.Name ?? FarmCrop;
+
     public override void _UnhandledInput(InputEvent e)
     {
         var w = _host.Sim.World;
@@ -112,6 +123,17 @@ public partial class Observer : Node
             {
                 int f = PickField(mb.Position, out _);
                 if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
+            }
+            else if (FarmMode)
+            {
+                int f = PickField(mb.Position, out _);
+                if (f >= 0)
+                {
+                    if (mb.ShiftPressed) w.Village.CycleUrgency(f);
+                    else if (!w.Village.RemoveFarm(f)) w.Village.PlanFarm(w, f, FarmCrop);
+                    _field = f;
+                    _selected = null;
+                }
             }
             else Pick(mb.Position);
         }
@@ -126,9 +148,16 @@ public partial class Observer : Node
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
-            if (k.Keycode == Key.L && w.Village.HasArrived) StorageMode = !StorageMode;
+            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = false; }
+            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = false; }
+            if (k.Keycode == Key.Tab && FarmMode)
+            {
+                var crops = Crops();
+                if (crops.Count > 0) FarmCrop = crops[(crops.FindIndex(c => c.Id == FarmCrop) + 1) % crops.Count].Id;
+                GetViewport().SetInputAsHandled();
+            }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }
@@ -208,6 +237,8 @@ public partial class Observer : Node
         }
     }
 
+    private static string Rate(float x) => x >= 0.7f ? "gut" : x >= 0.35f ? "mäßig" : x > 0.05f ? "schlecht" : "ungeeignet";
+
     private string DescribeField(int i)
     {
         var w = _host.Sim.World;
@@ -219,6 +250,23 @@ public partial class Observer : Node
         if (t.Layers[i] == 0) return sb.ToString();
         if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
         if (w.Village.Storage[i]) sb.AppendLine("Lager");
+        if (w.Village.Farms.TryGetValue(i, out var farm))
+        {
+            string stage = farm.Stage switch
+            {
+                FarmStage.Planned => "geplant, noch zu roden",
+                FarmStage.Tilled => farm.NoSeedUntil > w.Tick ? "gerodet, kein Saatgut zu finden" : "gerodet, wartet auf Saat",
+                _ => "gesät",
+            };
+            sb.AppendLine($"Acker ({e.Plant(farm.Crop)?.Species.Name}): {stage}, Dringlichkeit {farm.Urgency}");
+        }
+        if (FarmMode && e.Plant(FarmCrop) is { } crop)
+        {
+            // wie gut die gewählte Pflanze hier gedeiht: Feuchte und Wärme
+            float fit = crop.Species.MoistureFit(e.Moisture[i]);
+            float warm = Math.Clamp((e.MeanTemperature[i] - crop.Species.MinTemp) / 0.3f, 0f, 1f);
+            sb.AppendLine($"Für {crop.Species.Name}: Feuchte {Rate(fit)}, Wärme {Rate(warm)}");
+        }
         foreach (var s in w.Stacks.On(i)) sb.AppendLine($"Stapel: {s.Amount:0} {s.Good.Name}");
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(e.Temperature[i]):0.0} °C");
         sb.AppendLine($"Feuchtigkeit {e.Moisture[i] * 100:0} %");

@@ -2,6 +2,7 @@
   "_hinweis": "Güter, die als Stapel in der Welt liegen (ADR 0009). nutrition = Hungerabbau je Einheit (0 = nicht essbar), carry = so viele Einheiten trägt ein Förmling auf einmal. look = nur Darstellung.",
   "goods": [
     { "id": "beeren", "name": "Beeren", "nutrition": 0.1, "carry": 10, "look": { "color": "#8a3b4a" } },
+    { "id": "korn", "name": "Korn", "nutrition": 0.12, "carry": 10, "look": { "color": "#d2b456" } },
     { "id": "holz", "name": "Holz", "carry": 4, "look": { "color": "#7a5a3a" } },
     { "id": "stein", "name": "Stein", "carry": 3, "look": { "color": "#8c8a84" } }
   ]

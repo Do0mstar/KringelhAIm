@@ -54,6 +54,7 @@ public static class SimulationSetup
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(creatures)
             .Add(village)
+            .Add(new FarmSystem())
             .Add(stats);
         // Zuwanderung abschaltbar: Langzeitläufe ohne sie zeigen, ob sich das Ökosystem selbst trägt.
         // Der Zufall wird immer abgezweigt, damit Welt und alle anderen Zufallsfolgen in beiden Fällen gleich sind.

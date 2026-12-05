@@ -22,6 +22,14 @@ Neues hier eintragen, Erledigtes streichen. Stand: 05.12.2026.
 - Ein Tick kostet auf 96×96 etwa 1,08 ms (vorher 1,75 ms), das Budget für x100 ist 0,6 ms. Flüssig bis etwa x56.
   Details und Ansätze in [leistung.md](leistung.md). Vor den Förmlingen angehen.
 
+## Dorf und Äcker (Meilenstein 2)
+
+- **Äcker tragen im ersten Jahr kaum.** Probe 96×96, 12 Äcker Wildgetreide nah am Lager: Saatgut zu finden dauert
+  rund 12 Tage, gesät wird erst im Sommer; die Felder am Wasser sind nach dem Roden oft zu nass (Feuchte 100 %) und
+  im Hochsommer zu trocken. Bis zum Winter bleibt fast nichts über der Erntegrenze, das Dorf verhungert weiter im
+  ersten oder zweiten Winter. Ansätze: Saatgut in den Startvorrat, Erntegrenze für Äcker senken, Feuchte nach dem
+  Roden dämpfen, Vorräte länger halten.
+
 ## Bauen (Versuch zu ADR 0010)
 
 - Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen.

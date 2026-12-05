@@ -285,6 +285,10 @@ public sealed partial class CreatureSystem : ISimSystem
             case ActionKind.Gather: c.TargetField = p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
+            case ActionKind.Work:
+                if (villager!.WorkPlot != p.WorkField) villager.WorkProgress = 0f;
+                villager.WorkPlot = c.TargetField = p.WorkField;
+                break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
         }
     }

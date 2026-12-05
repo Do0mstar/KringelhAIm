@@ -38,6 +38,11 @@ public sealed class Foermling : Creature
     /// <summary>Nur Spielfigur: Feld, zu dem der Spieler sie geschickt hat, sonst -1.</summary>
     public int MoveOrder { get; internal set; } = -1;
 
+    /// <summary>Bauplan (Feld), an dem der Förmling gerade arbeitet, sonst -1.</summary>
+    public int WorkPlot { get; internal set; } = -1;
+    /// <summary>Fortschritt der laufenden Arbeit in Tagen.</summary>
+    public float WorkProgress { get; internal set; }
+
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;
