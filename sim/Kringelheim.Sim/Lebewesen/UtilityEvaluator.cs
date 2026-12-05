@@ -16,9 +16,17 @@ public sealed class UtilityEvaluator : IActionEvaluator
     public float Score(Creature c, ActionKind action, in Perception p)
     {
         var s = c.Species;
+        var f = c as Dorf.Foermling;
+        bool player = f is { IsPlayer: true };
+        if (player && action is ActionKind.Wander or ActionKind.Gather or ActionKind.Haul or ActionKind.Mate) return 0f;
         float raw = action switch
         {
-            ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (s.Perception + 1)),
+            ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (s.Perception + 1)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f),
+            ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
+            ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
+            ActionKind.Haul => f != null ? HaulScore(f, p) : 0f,
+            ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
+            ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : 0.4f),
             ActionKind.Eat => s.Diet.EatsPlants
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
@@ -30,7 +38,35 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Wander => 0.08f + 0.05f * p.Wakefulness,
             _ => 0f,
         };
+        // Förmlinge bleiben bei einer angefangenen Handlung, statt zwischen zwei gleich dringenden hin und her zu pendeln
+        if (f != null && raw > 0f && action == c.Action && action is not (ActionKind.Wander or ActionKind.Idle)) raw += Commitment;
         return raw * s.Weight(action);
+    }
+
+    /// <summary>Bonus für die laufende Handlung eines Förmlings.</summary>
+    public float Commitment { get; set; } = 0.2f;
+
+    /// <summary>So viele Einheiten Essbares je Förmling soll im Lager liegen; darunter wird gesammelt.</summary>
+    public float StorageFoodTarget { get; set; } = 100f;
+
+    /// <summary>Beeren sammeln: lohnt sich, wenn das Lager knapp ist; fleißige Förmlinge sammeln eher.</summary>
+    private float GatherScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.StorageField < 0 || p.FoodField < 0) return 0f;
+        if (f.Carried != null && (f.Action != ActionKind.Gather || f.CarriedAmount >= f.Carried.Carry)) return 0f;
+        float shortage = Math.Clamp(1f - p.StorageFoodPerHead / StorageFoodTarget, 0f, 1f);
+        float keepGoing = f.Action == ActionKind.Gather ? 0.1f : 0f;
+        return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) + keepGoing) * p.Wakefulness;
+    }
+
+    /// <summary>Getragenes ins Lager bringen, oder herumliegende Stapel dorthin tragen.</summary>
+    private static float HaulScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.StorageField < 0) return 0f;
+        float diligence = 0.6f + 0.8f * f.Diligence;
+        bool stillGathering = f.Action == ActionKind.Gather && f.Carried != null && f.CarriedAmount < f.Carried.Carry;
+        if (f.Carried != null && f.CarriedAmount > 0f) return (stillGathering ? 0.15f : 0.45f) * diligence * (0.5f + 0.5f * p.Wakefulness);
+        return p.LooseStackField >= 0 ? 0.25f * diligence * p.Wakefulness : 0f;
     }
 
     /// <summary>Bedürfnisse wirken erst spürbar, dann immer dringlicher.</summary>

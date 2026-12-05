@@ -1,0 +1,45 @@
+using Kringelheim.Sim.Lebewesen;
+
+namespace Kringelheim.Sim.Dorf;
+
+/// <summary>Die Form eines Förmlings; rein optisch, ohne Boni.</summary>
+public enum FormShape { Circle, Triangle, Square }
+
+/// <summary>
+/// Ein Förmling (ADR 0006): ein Lebewesen mit Namen, Form und Merkmalen, das zusätzlich Stapel trägt
+/// und für das Dorf arbeitet. Die Spielfigur ist ein Förmling mit <see cref="IsPlayer"/>.
+/// Merkmale laufen von 0 bis 1 und gewichten die Nutzenbewertung.
+/// </summary>
+public sealed class Foermling : Creature
+{
+    public Foermling(int id, CreatureSpecies species, int field, bool female, float ageDays, string name, FormShape shape)
+        : base(id, species, field, female, ageDays)
+    {
+        Name = name;
+        Shape = shape;
+    }
+
+    public string Name { get; }
+    public FormShape Shape { get; }
+    public bool IsPlayer { get; internal set; }
+
+    // Merkmale
+    /// <summary>Mut: flieht später vor Raubtieren.</summary>
+    public float Courage { get; internal set; }
+    /// <summary>Fleiß: sammelt und trägt lieber, statt umherzuziehen.</summary>
+    public float Diligence { get; internal set; }
+    /// <summary>Geselligkeit: zieht beim Umherziehen zu anderen Förmlingen.</summary>
+    public float Sociability { get; internal set; }
+
+    /// <summary>Was der Förmling gerade trägt, oder null.</summary>
+    public Good? Carried { get; internal set; }
+    public float CarriedAmount { get; internal set; }
+
+    /// <summary>Nur Spielfigur: Feld, zu dem der Spieler sie geschickt hat, sonst -1.</summary>
+    public int MoveOrder { get; internal set; } = -1;
+
+    // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
+    internal readonly List<int> Path = new();
+    internal int PathGoal = -1;
+    internal int PathIndex;
+}

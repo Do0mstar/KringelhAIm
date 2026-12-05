@@ -12,7 +12,13 @@ public partial class Hud : Label
 
     private static readonly string[] SeasonNames = { "Frühling", "Sommer", "Herbst", "Winter" };
 
-    public override void _Ready() => _host = GetNode<SimulationHost>(HostPath);
+    private Observer? _observer;
+
+    public override void _Ready()
+    {
+        _host = GetNode<SimulationHost>(HostPath);
+        _observer = GetNodeOrNull<Observer>("../../Observer");
+    }
 
     public override void _Process(double delta)
     {
@@ -28,6 +34,7 @@ public partial class Hud : Label
         Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}, {(int)tod:00}:{(int)(tod % 1 * 60):00}   " +
                $"{weather}, {EcologyState.ToCelsius(w.Temperature):0} °C{spell}   " +
                $"Tempo x{s.Speed}{(!s.Paused && _host.ActualSpeed < s.Speed * 0.9 ? $" (erreicht x{_host.ActualSpeed:0})" : "")}{(s.Paused ? " (Pause)" : "")}   Seed {s.World.Seed}\n" +
-               "WASD schwenken · Rad zoomen · Q/E drehen · Klick: Infos · F folgen · C Kurven · H Häuser · X Schnitt · Leertaste Pause · 1–4 Tempo (x1, x3, x10, x100)";
+               "WASD schwenken · Rad zoomen · Q/E drehen · Klick: Infos · Rechtsklick: Spielfigur hinschicken · P Spielfigur · F folgen · L Lager setzen · K Chronik · C Kurven · X Schnitt · Leertaste Pause · 1–4 Tempo" +
+               (_observer?.StorageMode == true ? "\nLAGER-MODUS: Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet" : "");
     }
 }

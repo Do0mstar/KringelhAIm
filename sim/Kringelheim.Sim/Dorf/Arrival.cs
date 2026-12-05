@@ -1,0 +1,78 @@
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Lebewesen;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Dorf;
+
+/// <summary>
+/// Die Ankunft: Spielfigur und eine Handvoll Förmlinge erreichen mit wenigen Stapeln die schon
+/// eingependelte Welt. Ihr Ankunftsfeld wird das erste Lager; ringsum ist das Gebiet bekannt.
+/// </summary>
+public static class Arrival
+{
+    public static void Arrive(World world, CreatureSystem creatures, SimRandom rng)
+    {
+        var data = creatures.Villagers ?? throw new InvalidOperationException("Keine Förmling-Daten geladen.");
+        var v = world.Village;
+        if (v.HasArrived) return;
+        var t = world.Terrain;
+        int field = ChooseField(world, creatures, rng);
+
+        var names = data.Names.OrderBy(_ => rng.NextDouble()).ToList();
+        var player = creatures.SpawnFoermling(world, field, names[0], player: true);
+        var others = new List<string>();
+        var around = HexCoord.SpiralOffsets(2).Select(o => t.CoordOf(field) + o.Offset)
+            .Where(h => t.InBounds(h.ToOffset().Col, h.ToOffset().Row))
+            .Select(h => h.ToOffset().Row * t.Width + h.ToOffset().Col)
+            .Where(j => j != field && Walkable(world, j)).ToList();
+        for (int k = 0; k < data.Arrival.Foermlinge; k++)
+        {
+            int at = around.Count > 0 ? around[rng.Range(0, around.Count)] : field;
+            others.Add(creatures.SpawnFoermling(world, at, names[(k + 1) % names.Count]).Name);
+        }
+
+        v.HasArrived = true;
+        v.Reveal(t, field, v.SightRadius + 2);
+        v.SetStorage(t, field, true);
+        foreach (var (good, amount) in data.Arrival.Stacks) world.Stacks.Put(field, GoodsCatalog.Get(good), amount);
+        v.StorageFood = world.Stacks.Total(v.StorageFields, g => g.IsFood);
+        v.Record(world.Tick, $"Ankunft: {player.Name} kommt mit {string.Join(", ", others.SkipLast(1))} und {others[^1]} auf die Insel.");
+    }
+
+    private static bool Walkable(World world, int j) =>
+        world.Terrain.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] < 0.05f && !world.Building.IsBlocked(world.Terrain, j);
+
+    /// <summary>
+    /// Ein guter Ankunftsort: flach, mit Süßwasser und Beerensträuchern in der Nähe, nicht zu hoch.
+    /// </summary>
+    public static int ChooseField(World world, CreatureSystem creatures, SimRandom rng)
+    {
+        var t = world.Terrain;
+        var bushes = world.Ecology.Plant("beerenstrauch")?.Density;
+        var candidates = Enumerable.Range(0, t.FieldCount)
+            .Where(i => Walkable(world, i) && t.Elevation(i) <= 0.45f).ToList();
+        if (candidates.Count == 0) throw new InvalidOperationException("Kein Platz für die Ankunft.");
+        int best = candidates[0];
+        float bestScore = float.MinValue;
+        for (int n = 0; n < Math.Min(400, candidates.Count); n++)
+        {
+            int i = candidates[rng.Range(0, candidates.Count)];
+            var origin = t.CoordOf(i);
+            float score = 0;
+            bool water = false;
+            foreach (var (offset, dist) in HexCoord.SpiralOffsets(6))
+            {
+                var (col, row) = (origin + offset).ToOffset();
+                if (!t.InBounds(col, row)) continue;
+                int j = row * t.Width + col;
+                if (dist <= 2 && t.Layers[j] == t.Layers[i] && Walkable(world, j)) score += 1f; // flach
+                if (bushes != null && dist <= 5) score += bushes[j] * 2f;
+                if (!water && creatures.CanDrinkAt(world, j)) water = true;
+            }
+            if (water) score += 12f;
+            score += (float)rng.NextDouble() * 2f;
+            if (score > bestScore) { bestScore = score; best = i; }
+        }
+        return best;
+    }
+}

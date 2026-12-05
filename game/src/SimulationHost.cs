@@ -10,15 +10,6 @@ namespace Kringelheim.Game;
 /// </summary>
 public partial class SimulationHost : Node
 {
-    [Export] public ulong Seed { get; set; } = 1337;
-    [Export] public int WorldWidth { get; set; } = 96;
-    [Export] public int WorldHeight { get; set; } = 96;
-    [Export] public double TicksPerSecond { get; set; } = 10;
-    /// <summary>Tage, die die Welt vor dem ersten Bild schon durchläuft, damit sie eingeschwungen ist.</summary>
-    [Export] public int WarmupDays { get; set; } = 8;
-    /// <summary>Versuch zu ADR 0010: ein paar rechteckige Häuser auf dem Bauraster.</summary>
-    [Export] public bool DemoBuildings { get; set; } = true;
-
     public Simulation Sim { get; private set; } = null!;
 
     [Signal] public delegate void TickedEventHandler(long tick);
@@ -33,10 +24,9 @@ public partial class SimulationHost : Node
     public override void _EnterTree()
     {
         // In _EnterTree, damit die Welt existiert, bevor Views in _Ready darauf zugreifen.
-        Sim = SimulationSetup.CreateStandard(WorldWidth, WorldHeight, Seed, TicksPerSecond, demoBuildings: DemoBuildings);
-        // Vorlauf bis zum Morgen (9 Uhr) des letzten Vorlauftags
-        long warmup = (long)((WarmupDays + 0.375) * Sim.World.Calendar.TicksPerDay);
-        for (long i = 0; i < warmup; i++) Sim.Step();
+        // Normalerweise hat der Ladebildschirm sie schon gebaut; startet man Main.tscn direkt, kurz selbst bauen.
+        Sim = WorldBuilder.Prepared ?? WorldBuilder.Build(warmupDays: 8);
+        WorldBuilder.Prepared = null;
     }
 
     public override void _Process(double delta)

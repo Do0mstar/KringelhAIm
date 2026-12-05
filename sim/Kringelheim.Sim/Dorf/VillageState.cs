@@ -1,0 +1,84 @@
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Dorf;
+
+/// <summary>Ein Eintrag der Chronik: wann und was.</summary>
+public sealed record ChronicleEntry(long Tick, string Text);
+
+/// <summary>
+/// Das Heimatdorf: seine Förmlinge, die Spielfigur, Lager, bekanntes Gebiet und Chronik.
+/// Vor der Ankunft ist es leer; dann gilt die ganze Welt als bekannt (Beobachter).
+/// </summary>
+public sealed class VillageState
+{
+    public VillageState(int fieldCount)
+    {
+        Known = new bool[fieldCount];
+        Storage = new bool[fieldCount];
+    }
+
+    public bool HasArrived { get; internal set; }
+    public Foermling? Player { get; internal set; }
+    public List<Foermling> Members { get; } = new();
+
+    /// <summary>Bekanntes Gebiet: Felder, die die Spielfigur schon gesehen hat.</summary>
+    public bool[] Known { get; }
+    public int KnownVersion { get; private set; }
+    /// <summary>So weit sieht die Spielfigur (in Feldern).</summary>
+    public int SightRadius { get; set; } = 7;
+
+    /// <summary>Lager: Felder, die der Architekt zum Ablegen von Stapeln bestimmt hat.</summary>
+    public bool[] Storage { get; }
+    public List<int> StorageFields { get; } = new();
+    public int StorageVersion { get; private set; }
+    /// <summary>Essbares im Lager (in Einheiten), zuletzt gezählt.</summary>
+    public float StorageFood { get; internal set; }
+
+    public List<ChronicleEntry> Chronicle { get; } = new();
+
+    public bool IsKnown(int field) => !HasArrived || Known[field];
+
+    public void Record(long tick, string text)
+    {
+        Chronicle.Add(new ChronicleEntry(tick, text));
+        if (Chronicle.Count > 500) Chronicle.RemoveAt(0);
+    }
+
+    /// <summary>Deckt alle Felder bis <paramref name="radius"/> um ein Feld auf.</summary>
+    public void Reveal(TerrainGrid t, int field, int radius)
+    {
+        var origin = t.CoordOf(field);
+        bool changed = false;
+        foreach (var (offset, _) in HexCoord.SpiralOffsets(radius))
+        {
+            var (col, row) = (origin + offset).ToOffset();
+            if (!t.InBounds(col, row)) continue;
+            int j = row * t.Width + col;
+            if (!Known[j]) { Known[j] = true; changed = true; }
+        }
+        if (changed) KnownVersion++;
+    }
+
+    /// <summary>Macht ein Feld zum Lager oder hebt das auf. Nur im bekannten Gebiet und auf Land.</summary>
+    public bool SetStorage(TerrainGrid t, int field, bool on)
+    {
+        if (field < 0 || t.Layers[field] <= TerrainGrid.WaterLayer || !IsKnown(field) || Storage[field] == on) return false;
+        Storage[field] = on;
+        if (on) StorageFields.Add(field); else StorageFields.Remove(field);
+        StorageVersion++;
+        return true;
+    }
+
+    /// <summary>Nächstes Lagerfeld, oder -1.</summary>
+    public int NearestStorage(TerrainGrid t, int field)
+    {
+        int best = -1, bestD = int.MaxValue;
+        var from = t.CoordOf(field);
+        foreach (int s in StorageFields)
+        {
+            int d = from.DistanceTo(t.CoordOf(s));
+            if (d < bestD) { bestD = d; best = s; }
+        }
+        return best;
+    }
+}

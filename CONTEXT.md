@@ -100,6 +100,14 @@ _Vermeiden_: Ressource, Item, Inventar, Vorrat
 Ein Raum oder Feld, das der Architekt zum Ablegen von Stapeln bestimmt.
 _Vermeiden_: Speicher, Depot, Lagerhaus
 
+**Zuhause**:
+Das Bett und mit der Zeit der Raum oder das Haus, das ein Förmling für sich beansprucht.
+_Vermeiden_: Wohnung, Unterkunft, Besitz
+
+**Chronik**:
+Das Tagebuch des Dorfs, in dem Geburten, Tode, Streit, Wünsche und andere Ereignisse festgehalten werden.
+_Vermeiden_: Log, Ereignisprotokoll, Verlauf
+
 **Wunsch**:
 Ein Anliegen, das ein Förmling von sich aus äußert (etwa ein größeres Haus oder ein Fest) und dessen Erfüllung seine Stimmung hebt.
 _Vermeiden_: Quest, Auftrag, Ziel, Mission
@@ -107,6 +115,10 @@ _Vermeiden_: Quest, Auftrag, Ziel, Mission
 **Bauteil**:
 Ein einzelnes baubares Element wie Wand, Decke, Boden oder Deko (etwa eine Fackel); Bauwerke entstehen aus Bauteilen statt als fertige Gebäude.
 _Vermeiden_: Gebäude, Modul, Block, Piece
+
+**Material**:
+Der Stoff, aus dem ein Bauteil besteht (etwa Holz, Lehm, Stein), mit eigener Wärme, Haltbarkeit, Brandgefahr und eigenem Arbeitsaufwand.
+_Vermeiden_: Rohstoff, Ressource, Textur
 
 **Bauraster**:
 Ein feines Quadrat-Raster, auf dem Bauteile stehen; es liegt unabhängig vom Sechseck-Gelände und wird je Bauplatz frei gedreht.
@@ -117,7 +129,7 @@ Ein Quadrat des Baurasters, eine halbe Feldbreite (etwa 1,5 m) groß; Böden und
 _Vermeiden_: Kachel, Tile, Zelle, Kästchen
 
 **Bauplatz**:
-Ein rechteckiger, beliebig gedrehter Ausschnitt des Baurasters, auf dem gebaut wird; alle Felder darunter liegen auf derselben Schicht.
+Ein beliebig gedrehter Ausschnitt des Baurasters, auf dem gebaut wird; er entsteht mit der ersten Wand, die seine Lage und Drehung festlegt, und wächst mit jedem weiteren Bauteil. Alle Felder darunter liegen auf derselben Schicht.
 _Vermeiden_: Grundstück, Parzelle, Baustelle
 
 **Einebnen**:
@@ -128,6 +140,10 @@ _Vermeiden_: Planieren, Glätten, Flatten
 Ein Bauteil, das auf der Kante zwischen zwei Bauzellen steht.
 _Vermeiden_: Mauer, Block
 
+**Tür**:
+Ein Bauteil auf einer Kante wie eine Wand, das Förmlinge öffnen und verriegeln können, Tiere aber nicht; offen lässt es Wärme entweichen.
+_Vermeiden_: Durchgang, Öffnung, Tor
+
 **Geschoss**:
 Eine Etage eines Bauwerks, genau zwei Schichten (etwa 2 m) hoch; die Decke eines Geschosses ist der Boden des nächsten.
 _Vermeiden_: Stockwerk, Etage, Ebene
@@ -136,9 +152,21 @@ _Vermeiden_: Stockwerk, Etage, Ebene
 Eine Gruppe von Bauzellen, rundum von Wänden umschlossen und überdacht, die Förmlinge als Ganzes wahrnehmen und bewerten.
 _Vermeiden_: Zimmer, Gebäude, Haus
 
+**Möbel**:
+Ein Bauteil, das in einem Raum steht und ihm einen Zweck gibt, etwa Bett, Ofen oder Hackklotz.
+_Vermeiden_: Einrichtung, Objekt, Deko
+
+**Werkstatt**:
+Ein Raum mit passendem Möbel, in dem Förmlinge ein Material oder eine Nahrung in einem Schritt verarbeiten.
+_Vermeiden_: Fabrik, Produktionsgebäude, Betrieb
+
 **Acker**:
 Ein Feld, auf dem Förmlinge gezielt eine Pflanzenart anbauen und ernten.
 _Vermeiden_: Farm, Beet, Plantage
+
+**Saatgut**:
+Samen oder Ableger, die Förmlinge von wilden Pflanzen sammeln, um deren Art auf einem Acker anzubauen.
+_Vermeiden_: Saat, Seeds, Setzling
 
 **Bauplan**:
 Ein vom Architekten gesetztes, noch nicht fertiges Bauteil, das Förmlinge mit Material errichten.
@@ -146,9 +174,21 @@ _Vermeiden_: Auftrag, Blueprint, Baustelle
 
 ### Spieler
 
+**Ankunft**:
+Der Spielbeginn: Spielfigur und eine Handvoll Förmlinge erreichen mit wenigen Stapeln Vorräten eine bereits eingependelte Welt, ohne ein Bauwerk.
+_Vermeiden_: Spawn, Landung, Neustart
+
+**Dringlichkeit**:
+Die Priorität, die der Architekt einem Bauplan gibt; sie fließt in die Nutzenbewertung der Förmlinge ein, ist aber kein Befehl.
+_Vermeiden_: Befehl, Auftrag, Job-Priorität
+
 **Spielfigur**:
 Der Förmling, den der Spieler selbst steuert und der frei durch die Welt läuft; er kann wie jeder Förmling sterben.
 _Vermeiden_: Avatar, Held, Charakter
+
+**Bekanntes Gebiet**:
+Alle Felder, die die Spielfigur schon einmal gesehen hat; nur dort darf der Architekt Baupläne setzen, der Rest liegt im Nebel.
+_Vermeiden_: Fog of War, erkundete Zone, Sichtbereich
 
 **Architekt**:
 Das Amt im Dorf, das Baupläne setzen darf; zu Spielbeginn hat es die Spielfigur inne.

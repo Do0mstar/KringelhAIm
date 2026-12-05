@@ -8,14 +8,14 @@ namespace Kringelheim.Game;
 public partial class PopulationChart : Control
 {
     public Simulation Sim { get; set; } = null!;
-    private int _mode; // 0 Tiere, 1 Bewuchs, 2 aus
-    private static readonly string[] Groups = { "Tiere", "Bewuchs" };
+    private int _mode; // 0 Tiere, 1 Bewuchs, 2 Dorf, 3 aus
+    private static readonly string[] Groups = { "Tiere", "Bewuchs", "Dorf" };
     private double _redraw;
 
     public void Cycle()
     {
-        _mode = (_mode + 1) % 3;
-        Visible = _mode < 2;
+        _mode = (_mode + 1) % (Groups.Length + 1);
+        Visible = _mode < Groups.Length;
         QueueRedraw();
     }
 

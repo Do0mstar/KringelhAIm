@@ -1,4 +1,5 @@
 using Kringelheim.Sim.Bauen;
+using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
@@ -17,6 +18,8 @@ public sealed class World
         Ecology = new EcologyState(Terrain);
         Creatures = new CreatureState(Terrain.FieldCount);
         Building = new BuildingState(Terrain.FieldCount);
+        Stacks = new StackState();
+        Village = new VillageState(Terrain.FieldCount);
     }
 
     public ulong Seed { get; }
@@ -27,6 +30,9 @@ public sealed class World
     public EcologyState Ecology { get; }
     public CreatureState Creatures { get; }
     public BuildingState Building { get; }
+    /// <summary>Stapel von Gütern, die in der Welt liegen (ADR 0009).</summary>
+    public StackState Stacks { get; }
+    public VillageState Village { get; }
 
     /// <summary>Datum zum aktuellen Tick.</summary>
     public CalendarDate Date => Calendar.DateAt(Tick);

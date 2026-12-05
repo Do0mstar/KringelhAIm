@@ -43,8 +43,29 @@ Laufende Mitschrift; Begriffe siehe ../CONTEXT.md, schwer umkehrbare Entscheidun
 ## Erster Meilenstein
 - Lebendige Welt ohne Dorf; Beobachter-Kamera mit Zeitraffer, Infos per Klick und Populationskurven. Spielfigur kommt mit dem Dorf.
 
-## Plan (Entwurf, wartet auf Adrians Änderungen)
+## Plan (von Adrian bestätigt am 04.12.2026)
 1. Lebendige Welt: Sechseck-Insel aus Seed mit Schichten, Wasserkreislauf, Temperatur, Erosion, Bewuchs und Tiere auf dem gemeinsamen Lebewesen-Modell; Beobachter-Kamera, Zeitraffer, Infos per Klick, Populationskurven.
 2. Das Heimatdorf: Förmlinge und Spielfigur als Architekt, Bauen aus Bauteilen mit Räumen und Geschossen, Stapel und Lager, Acker, Terraforming per Bauplan.
 3. Gesellschaft: Merkmale und Vererbung, Beziehungen, Wünsche, Abwahl und Herausforderer, Krankheiten.
 4. Nachbardörfer: weitere Dörfer mit Handel, Freundschaft und Raub, Vertreibung der Spielfigur.
+
+## Meilenstein 2: Heimatdorf (Grill-Session ab 04.12.2026, 23:55)
+- Spielfigur per Klick steuern: Ziel anklicken, sie läuft selbst hin; Kamera bleibt frei.
+- Baupläne nur im bekannten Gebiet (wo die Spielfigur schon war); Unerkundetes liegt im Nebel.
+- Bauen ganz einzeln: Wände Kante für Kante ziehen, Böden und Decken Zelle für Zelle malen; kein automatisches Raum-Werkzeug.
+- Bauplatz entsteht von selbst: die erste Wand legt Lage und Drehung fest, der Bauplatz wächst beim Weiterbauen mit, Einebnen wird bei Bedarf als Bauplan ergänzt.
+- Bauplätze berühren sich nie: mindestens eine Bauzelle Abstand (Nachtrag in ADR 0010).
+- Arbeit wird nur über Dringlichkeit von Bauplänen gelenkt; keine Berufe, keine direkten Befehle. Förmlinge entscheiden nach Nutzen, Beziehung zum Architekten beeinflusst den Einsatz.
+- Spielbeginn als Ankunft: Spielfigur plus 4 bis 6 Förmlinge mit ein paar Stapeln, keine Bauwerke; die Welt ist vorher einige Jahre gelaufen.
+- Saatgut kommt aus der Natur: jede wilde Pflanzenart ist anbaubar, Ertrag hängt von Feuchtigkeit und Temperatur ab; Kultivierung über Generationen denkbar.
+- Förmlinge beanspruchen selbst ein Zuhause (Bett, später Raum oder Haus); ohne Platz schlafen sie schlecht und äußern Wünsche; Familien und Freunde wollen zusammen wohnen.
+- Bauteile gibt es aus mehreren Materialien (Holz, Lehm, Stein …) mit eigener Wärme, Haltbarkeit, Brandgefahr, Optik und Arbeitsaufwand; Materialien als Daten.
+- Kurze Verarbeitungsketten (ein Schritt, z. B. Stamm zu Brettern, Lehm zu Ziegeln, Beeren zu Marmelade) in Werkstätten = Raum mit passendem Möbel; Ausbau später, wenn es Spaß macht.
+- Jede Öffnung ist eine Tür (Bauteil auf einer Kante): Förmlinge öffnen und verriegeln, Tiere nicht; offene Türen lassen Wärme entweichen. Wände und geschlossene Türen sind für Tiere Hindernisse.
+- Einblick ins Dorf: Infofenster per Klick (Bedürfnisse, Merkmale, Beziehungen, Zuhause, aktuelle Handlung samt Grund), Gedankenblasen über den Köpfen, Chronik.
+
+### Reihenfolge Meilenstein 2 (von Adrian bestätigt am 05.12.2026)
+1. Förmlinge kommen an: Ankunft, Förmlinge auf dem Lebewesen-Modell, Stapel und Lager, Tragen; Spielfigur per Klick, bekanntes Gebiet mit Nebel; Infofenster, Gedankenblasen, Chronik.
+2. Bauen: Baupläne mit Dringlichkeit, Wände, Türen, Böden und Decken einzeln, wachsender Bauplatz mit Abstand, Einebnen, Räume, Geschosse, Materialien.
+3. Wohnen und Arbeiten: Zuhause und Betten, Möbel, Werkstätten mit kurzen Ketten, Wärme in Räumen.
+4. Äcker und Terraforming: Saatgut sammeln, Äcker anlegen, Graben und Aufschütten.

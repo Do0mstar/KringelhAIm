@@ -1,0 +1,59 @@
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Dorf;
+using Kringelheim.Sim.Lebewesen;
+
+namespace Kringelheim.Game;
+
+/// <summary>Was ein Förmling gerade denkt und tut, in Worten: für Gedankenblasen und das Infofenster.</summary>
+public static class Thoughts
+{
+    /// <summary>Kurzer Text für die Gedankenblase, oder null, wenn es nichts zu sagen gibt.</summary>
+    public static string? Bubble(Foermling f, World w)
+    {
+        if (!f.Alive) return null;
+        if (f.Thirst > 0.75f) return "Durst!";
+        if (f.Hunger > 0.75f) return "Hunger!";
+        if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
+        return f.Action switch
+        {
+            ActionKind.Sleep => "Zzz",
+            ActionKind.Flee => "Hilfe!",
+            ActionKind.Hunt => "Jagd!",
+            ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
+            ActionKind.Haul when f.Carried != null => $"{f.Carried.Name} → Lager",
+            ActionKind.Eat when f.Hunger > 0.5f => "Essen …",
+            ActionKind.Drink when f.Thirst > 0.5f => "Wasser …",
+            ActionKind.Wander when f.Tiredness > 0.7f => "Müde …",
+            _ => null,
+        };
+    }
+
+    /// <summary>Die aktuelle Handlung mit ihrem Grund, als ganzer Satz.</summary>
+    public static string Explain(Foermling f, World w)
+    {
+        var v = w.Village;
+        string p = f.Female ? "sie" : "er";
+        string carried = f.Carried != null ? $" ({f.CarriedAmount:0} {f.Carried.Name})" : "";
+        return f.Action switch
+        {
+            ActionKind.Walk => $"geht dorthin, wohin du {p} geschickt hast",
+            ActionKind.Idle => "wartet auf deine Anweisung",
+            ActionKind.Eat when f.Carried is { IsFood: true } => $"isst, was {p} trägt, weil {p} Hunger hat",
+            ActionKind.Eat when f.TargetField >= 0 && v.Storage[f.TargetField] => $"isst aus dem Lager, weil {p} Hunger hat",
+            ActionKind.Eat => $"isst Beeren vom Strauch, weil {p} Hunger hat",
+            ActionKind.Drink => $"trinkt, weil {p} Durst hat",
+            ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
+            ActionKind.Gather => $"sammelt Beeren{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
+            ActionKind.Haul when f.Carried != null => $"trägt {f.Carried.Name}{carried} ins Lager",
+            ActionKind.Haul => "holt einen herumliegenden Stapel ins Lager",
+            ActionKind.Hunt => $"jagt, weil {p} Hunger hat und nichts anderes zu essen findet",
+            ActionKind.Flee => "flieht vor einem Raubtier",
+            _ => "zieht in der Nähe des Dorfs umher",
+        };
+    }
+
+    public static string ShapeName(FormShape s) => s switch
+    {
+        FormShape.Circle => "Kreis", FormShape.Triangle => "Dreieck", _ => "Quadrat",
+    };
+}

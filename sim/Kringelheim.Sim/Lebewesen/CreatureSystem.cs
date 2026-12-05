@@ -8,7 +8,7 @@ namespace Kringelheim.Sim.Lebewesen;
 /// Wahl der Handlung mit dem höchsten Nutzen, Ausführen (bewegen, fressen, trinken, schlafen, fliehen,
 /// jagen, paaren), Altern, Geburt und Tod.
 /// </summary>
-public sealed class CreatureSystem : ISimSystem
+public sealed partial class CreatureSystem : ISimSystem
 {
     private readonly SimRandom _rng;
     private readonly List<Creature> _born = new();
@@ -258,6 +258,8 @@ public sealed class CreatureSystem : ISimSystem
     private void Decide(World world, Creature c, float tod)
     {
         var p = Perceive(world, c, tod);
+        var villager = c as Dorf.Foermling;
+        if (villager != null) PerceiveVillage(world, villager, ref p);
         if (p.WaterField >= 0) c.KnownWater = p.WaterField;
         else if (c.KnownWater >= 0 && !CanDrinkAt(world, c.KnownWater) && c.KnownWater == c.Field) c.KnownWater = -1; // ausgetrocknet
         var best = ActionKind.Wander;
@@ -275,7 +277,14 @@ public sealed class CreatureSystem : ISimSystem
             case ActionKind.Flee: c.TargetCreature = p.Threat; break;
             case ActionKind.Hunt: c.TargetCreature = p.Prey; break;
             case ActionKind.Mate: c.TargetCreature = p.Mate; break;
-            case ActionKind.Eat: c.TargetField = p.FoodField; break;
+            case ActionKind.Eat:
+                // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
+                bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;
+                c.TargetField = p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
+                break;
+            case ActionKind.Gather: c.TargetField = p.FoodField; break;
+            case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
+            case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
         }
     }
@@ -336,6 +345,7 @@ public sealed class CreatureSystem : ISimSystem
 
     private void Act(World world, Creature c, float dt)
     {
+        if (c is Dorf.Foermling f && ActVillager(world, f, dt)) return;
         var s = c.Species;
         var eco = world.Ecology;
         switch (c.Action)
@@ -471,6 +481,7 @@ public sealed class CreatureSystem : ISimSystem
 
     private void Step(World world, Creature c, int target, bool run)
     {
+        if (c is Dorf.Foermling f) { StepOnPath(world, f, target, run); return; } // Förmlinge planen ihren Weg
         if (c.StepCooldown > 0) return;
         var t = world.Terrain;
         var goal = t.CoordOf(target);
