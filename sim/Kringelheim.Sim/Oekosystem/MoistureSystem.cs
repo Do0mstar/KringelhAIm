@@ -15,13 +15,19 @@ public sealed class MoistureSystem : ISimSystem
 
     private float[] _delta = Array.Empty<float>();
 
+    /// <summary>Läuft nur jeden n-ten Tick (mit n-fachem Zeitschritt): Boden und Pflanzen ändern sich langsam.</summary>
+    public int Interval { get; set; } = 5;
+    /// <summary>Versatz innerhalb des Intervalls, damit sich teure Systeme auf verschiedene Ticks verteilen.</summary>
+    public int Phase { get; set; }
+
     public void Tick(World world)
     {
+        if (world.Tick % Interval != Phase) return;
         var t = world.Terrain;
         var eco = world.Ecology;
         var m = eco.Moisture;
         var water = eco.WaterDepth;
-        float dt = world.Calendar.DayFraction;
+        float dt = world.Calendar.DayFraction * Interval;
         int n = t.FieldCount;
         if (_delta.Length != n) _delta = new float[n];
 

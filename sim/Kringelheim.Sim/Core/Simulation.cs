@@ -30,6 +30,7 @@ public sealed class Simulation
 
     public Simulation Add(ISimSystem system) { _systems.Add(system); return this; }
 
+    /// <summary>Die Systeme in Ausführungsreihenfolge (z. B. zum Messen der Rechenzeit).</summary>
     public IReadOnlyList<ISimSystem> Systems => _systems;
 
     public Simulation InsertBefore(ISimSystem anchor, ISimSystem system)
@@ -65,15 +66,25 @@ public sealed class Simulation
         World.Tick++;
     }
 
+    /// <summary>
+    /// Rechnet die fälligen Ticks: höchstens <paramref name="maxTicksPerCall"/> und nur so viele, wie in
+    /// <paramref name="budgetMs"/> Millisekunden passen. Was nicht passt, verfällt, damit das Bild flüssig
+    /// bleibt; das Tempo liegt dann etwas unter dem Sollwert.
+    /// </summary>
     /// <returns>Anzahl ausgeführter Ticks.</returns>
-    public int Advance(double deltaSeconds, int maxTicksPerCall = 8)
+    public int Advance(double deltaSeconds, int maxTicksPerCall = 8, double budgetMs = double.PositiveInfinity)
     {
         if (Paused) return 0;
         _accumulator += deltaSeconds * Speed;
         double dt = 1.0 / TicksPerSecond;
         int n = 0;
-        while (_accumulator >= dt && n < maxTicksPerCall) { Step(); _accumulator -= dt; n++; }
-        if (n == maxTicksPerCall) _accumulator = Math.Min(_accumulator, dt); // Spirale verhindern
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        while (_accumulator >= dt && n < maxTicksPerCall)
+        {
+            Step(); _accumulator -= dt; n++;
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds >= budgetMs) break;
+        }
+        if (_accumulator >= dt) _accumulator = Math.Min(_accumulator, dt); // Spirale verhindern
         return n;
     }
 }

@@ -18,23 +18,28 @@ Optionen: `--groesse 96`, `--seed 1337`, `--tage 4`, `--tempo 100`, `--ausgabe <
 Gemessen wird mit den Demo-Häusern nach einem Tag Vorlauf, auf einem Kern, Zeit je System über `Simulation.EnableTimings()`.
 Werte schwanken je nach Rechner; vergleichen nur auf derselben Maschine.
 
-## Stand 05.12.2026 (Cloud-Rechner, 4 Kerne, .NET 8, Release)
+## Stand 05.12.2026, nach „Tempo x100 flüssiger“ (Cloud-Rechner, 4 Kerne, .NET 8, Release)
+
+Bodenfeuchte und Pflanzen rechnen jetzt nur jeden 5. Tick, Tiere nutzen eine Nahrungskarte je Art.
+Vorher waren es 1,75 ms je Tick (Tiere 0,67, Bewuchs 0,53, Feuchte 0,30).
 
 | System | ms je Tick | Anteil |
 |---|---|---|
-| CreatureSystem | 0,666 | 38 % |
-| VegetationSystem | 0,525 | 30 % |
-| MoistureSystem | 0,295 | 17 % |
-| HydrologySystem | 0,179 | 10 % |
-| TemperatureSystem | 0,056 | 3 % |
-| ErosionSystem | 0,025 | 1 % |
+| CreatureSystem | 0,546 | 51 % |
+| HydrologySystem | 0,195 | 18 % |
+| VegetationSystem | 0,163 | 15 % |
+| MoistureSystem | 0,084 | 8 % |
+| TemperatureSystem | 0,060 | 6 % |
+| ErosionSystem | 0,029 | 3 % |
 | übrige | < 0,01 | 0 % |
-| **gesamt** | **1,75** | 2,9× über Budget, flüssig bis etwa x34 |
+| **gesamt** | **1,08** | 1,8× über Budget, flüssig bis etwa x56 |
+
+`Simulation.Advance` hat zusätzlich ein Zeitbudget je Bild: Das Bild bleibt flüssig, das erreichte Tempo
+liegt dann unter dem Sollwert (Anzeige in der Kopfzeile).
 
 ## Was naheliegt (noch nicht umgesetzt)
 
-- **Bewuchs, Feuchte und Wasser seltener rechnen**: Sie ändern sich in Tagen, nicht in Ticks (500 Ticks je Tag).
-  Jedes Feld nur jeden n-ten Tick bearbeiten (versetzt, mit n-facher Rate) spart dort den größten Teil.
-  Das ändert die Ergebnisse leicht, darum vorher und nachher mit `lauf` vergleichen.
-- **Tiere**: Wahrnehmung ist der teure Teil; sie läuft schon nur alle ~10 Ticks. Nächster Schritt wäre messen,
-  welcher Teil von `CreatureSystem.Tick` (Wahrnehmung, Bewegung, Index) überwiegt.
+- **Tiere** sind jetzt die Hälfte. Als Nächstes messen, welcher Teil von `CreatureSystem.Tick`
+  (Wahrnehmung, Bewegung, Index) überwiegt.
+- **Wasser** wie Feuchte und Bewuchs gestaffelt rechnen. Das ändert die Ergebnisse leicht,
+  darum vorher und nachher mit `lauf` vergleichen.

@@ -45,9 +45,9 @@ public sealed class MigrationSystem : ISimSystem
 
             // Ankunft an einem passenden Küstenfeld; die Gruppe verteilt sich um diesen Punkt
             var coast = Enumerable.Range(0, t.FieldCount)
-                .Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && IsCoast(t, i)).ToList();
+                .Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && IsCoast(t, i) && !world.Building.IsBlocked(t, i)).ToList();
             if (coast.Count == 0) // Art des Hügellands: landet irgendwo, wo sie leben kann
-                coast = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i))).ToList();
+                coast = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
             if (coast.Count == 0) continue;
             int landing = coast[_rng.Range(0, coast.Count)];
             int n = Math.Max(2, (int)MathF.Round(start * GroupShare));

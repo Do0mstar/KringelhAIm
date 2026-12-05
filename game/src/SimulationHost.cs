@@ -23,6 +23,13 @@ public partial class SimulationHost : Node
 
     [Signal] public delegate void TickedEventHandler(long tick);
 
+    /// <summary>So viele Millisekunden darf die Simulation je Bild rechnen.</summary>
+    [Export] public double FrameBudgetMs { get; set; } = 10;
+    /// <summary>Tatsächlich erreichtes Tempo (geglättet); kann bei hohem Tempo unter dem Sollwert liegen.</summary>
+    public double ActualSpeed { get; private set; }
+    private double _measuredSpeed, _windowTime;
+    private int _windowTicks;
+
     public override void _EnterTree()
     {
         // In _EnterTree, damit die Welt existiert, bevor Views in _Ready darauf zugreifen.
@@ -34,7 +41,18 @@ public partial class SimulationHost : Node
 
     public override void _Process(double delta)
     {
-        if (Sim.Advance(delta, maxTicksPerCall: 64) > 0) EmitSignal(SignalName.Ticked, Sim.World.Tick);
+        // Zeitbudget je Bild: bei x100 lieber etwas langsamer als ruckelig
+        int n = Sim.Advance(delta, maxTicksPerCall: 64, budgetMs: FrameBudgetMs);
+        // tatsächlich erreichtes Tempo für die Anzeige, gemessen über halbe Sekunden
+        if (Sim.Paused || Sim.Speed != _measuredSpeed) { _measuredSpeed = Sim.Speed; ActualSpeed = Sim.Speed; _windowTicks = 0; _windowTime = 0; }
+        _windowTicks += n;
+        _windowTime += delta;
+        if (_windowTime >= 0.5)
+        {
+            ActualSpeed = _windowTicks / (_windowTime * Sim.TicksPerSecond);
+            _windowTicks = 0; _windowTime = 0;
+        }
+        if (n > 0) EmitSignal(SignalName.Ticked, Sim.World.Tick);
     }
 
     public override void _UnhandledInput(InputEvent e)

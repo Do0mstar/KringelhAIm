@@ -20,12 +20,11 @@ Neues hier eintragen, Erledigtes streichen. Stand: 05.12.2026.
 
 ## Leistung
 
-- Ein Tick kostet auf 96×96 etwa 1,75 ms, das Budget für x100 ist 0,6 ms. Flüssig bis etwa x34.
+- Ein Tick kostet auf 96×96 etwa 1,08 ms (vorher 1,75 ms), das Budget für x100 ist 0,6 ms. Flüssig bis etwa x56.
   Details und Ansätze in [leistung.md](leistung.md). Vor den Förmlingen angehen.
 
 ## Bauen (Versuch zu ADR 0010)
 
-- Tiere laufen durch Häuser hindurch.
 - Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen.
 - Häuser sind innen leer, man sieht nur den Boden.
 

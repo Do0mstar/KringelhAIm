@@ -78,4 +78,29 @@ public class BuildingTests
         var trees = sim.World.Ecology.Plant("laubbaum")!.Density;
         for (int i = 0; i < trees.Length; i++) if (b.Occupied[i]) Assert.Equal(0f, trees[i]);
     }
+
+    [Fact]
+    public void Tiere_BetretenKeineHaeuser()
+    {
+        var sim = SimulationSetup.CreateStandard(64, 64, 1337, demoBuildings: true);
+        var w = sim.World;
+        var t = w.Terrain;
+        int blocked = Enumerable.Range(0, t.FieldCount).Count(i => w.Building.IsBlocked(t, i));
+        Assert.True(blocked > 0);
+        for (int day = 0; day < 4; day++)
+        {
+            for (int i = 0; i < w.Calendar.TicksPerDay; i++) sim.Step();
+            Assert.All(w.Creatures.All, c => Assert.False(w.Building.IsBlocked(t, c.Field)));
+        }
+    }
+
+    [Fact]
+    public void Advance_HaeltSichAnDasZeitbudget()
+    {
+        var sim = SimulationSetup.CreateStandard(64, 64, 1337);
+        sim.Speed = 100;
+        int n = sim.Advance(1.0, maxTicksPerCall: 1000, budgetMs: 0);
+        Assert.Equal(1, n); // Budget 0: genau ein Tick, der Rest verfällt
+        Assert.True(sim.Advance(0.0) <= 1);
+    }
 }

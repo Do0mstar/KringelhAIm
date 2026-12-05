@@ -7,6 +7,7 @@ render_mode cull_disabled;
 global uniform float cut_y;            // Schnitthöhe (Weltkoordinaten)
 global uniform float cut_radius;       // Radius als Anteil der Bildhöhe; 0 = aus
 global uniform float cut_aspect;       // Breite / Höhe des Bildes
+global uniform float cut_widen;        // Oval: so viel breiter als hoch
 global uniform mat4 cut_view_proj;     // Ansicht × Projektion der Hauptkamera
 
 uniform vec4 albedo : source_color = vec4(1.0);
@@ -27,7 +28,7 @@ void fragment() {
 	if (cut_radius > 0.0 && world_pos.y > cut_y) {
 		vec4 clip = cut_view_proj * vec4(world_pos, 1.0);
 		vec2 ndc = clip.xy / clip.w;                       // -1..1
-		vec2 p = vec2(ndc.x * cut_aspect, ndc.y) * 0.5;    // in Bildhöhen
+		vec2 p = vec2(ndc.x * cut_aspect / cut_widen, ndc.y) * 0.5; // in Bildhöhen, waagrecht gestaucht
 		float d = length(p) / cut_radius;
 		// weicher, gerasterter Rand statt harter Kante
 		float fade = clamp((1.0 - d) / 0.08, 0.0, 1.0);
