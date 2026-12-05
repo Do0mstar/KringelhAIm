@@ -1,0 +1,161 @@
+using System.Globalization;
+using System.Text;
+using Kringelheim.Sim.Auswertung;
+
+// Kringelheim ohne Bildschirm.
+//   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
+//   leistung  Zeit je Tick und je System auf einer Insel, gemessen gegen das Budget für Tempo x100
+// Beispiele:
+//   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
+//   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
+
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+var opts = Args.Parse(args);
+string mode = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "lauf";
+string report = mode switch
+{
+    "lauf" => Balance(opts),
+    "leistung" => Performance(opts),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung."),
+};
+Console.WriteLine(report);
+if (opts.TryGetValue("ausgabe", out var path))
+{
+    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+    File.WriteAllText(path, report);
+    Console.Error.WriteLine($"Bericht gespeichert: {path}");
+}
+
+static string Balance(Dictionary<string, string> o)
+{
+    int years = Args.Int(o, "jahre", 20);
+    int size = Args.Int(o, "groesse", 96);
+    var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-5"));
+    var variants = o.GetValueOrDefault("zuwanderung", "beide") switch
+    {
+        "an" => new[] { true },
+        "aus" => new[] { false },
+        _ => new[] { true, false },
+    };
+
+    var jobs = variants.SelectMany(m => seeds.Select(s => new LongRunOptions(size, size, s, years, m))).ToList();
+    var results = new LongRunResult[jobs.Count];
+    Console.Error.WriteLine($"{jobs.Count} Läufe à {years} Jahre auf {size}×{size} …");
+    Parallel.For(0, jobs.Count, i =>
+    {
+        results[i] = LongRun.Run(jobs[i]);
+        Console.Error.WriteLine($"  fertig: Seed {jobs[i].Seed}, Zuwanderung {(jobs[i].Migration ? "an" : "aus")}, {results[i].Seconds:0} s");
+    });
+
+    var sb = new StringBuilder();
+    sb.AppendLine($"# Langzeitlauf: {years} Jahre, Insel {size}×{size}, Seeds {string.Join(", ", seeds)}");
+    sb.AppendLine();
+    foreach (bool m in variants)
+    {
+        var rs = results.Where(r => r.Options.Migration == m).ToList();
+        sb.AppendLine($"## Zuwanderung {(m ? "an" : "aus")}");
+        sb.AppendLine();
+        if (m) sb.AppendLine($"Zuwanderungen insgesamt: {rs.Sum(r => r.Arrivals)} (je Lauf {string.Join(", ", rs.Select(r => r.Arrivals))})");
+        sb.AppendLine($"Arten am Ende erhalten: {string.Join(", ", rs.Select(r => $"Seed {r.Options.Seed}: {r.Survivors}/{r.Species.Count}"))}");
+        sb.AppendLine();
+        sb.AppendLine("| Art | überlebt | Start Ø | Mittel Ø | Min | Max | Ende Ø | ausgestorben (Läufe, erstes Jahr) | Tage bei 0 Ø | häufigste Todesursache |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
+        var names = rs[0].Species.Select(s => s.Id).ToList();
+        foreach (var id in names)
+        {
+            var sp = rs.Select(r => r.Species.First(s => s.Id == id)).ToList();
+            int extinctRuns = sp.Count(s => s.Extinctions > 0);
+            var first = sp.Where(s => s.FirstExtinctionYear != null).Select(s => s.FirstExtinctionYear!.Value).DefaultIfEmpty().Min();
+            var deaths = sp.SelectMany(s => s.Deaths).GroupBy(d => d.Key).Select(g => (Cause: g.Key, N: g.Sum(x => x.Value)))
+                .OrderByDescending(d => d.N).ToList();
+            int totalDeaths = deaths.Sum(d => d.N);
+            string top = totalDeaths == 0 ? "–" : $"{CauseName(deaths[0].Cause)} {100.0 * deaths[0].N / totalDeaths:0} %";
+            sb.AppendLine($"| {sp[0].Name} | {sp.Count(s => s.Survived)}/{sp.Count} | {sp.Average(s => s.Start):0} | {sp.Average(s => s.Mean):0} | " +
+                          $"{sp.Min(s => s.Min)} | {sp.Max(s => s.Max)} | {sp.Average(s => s.End):0} | " +
+                          $"{(extinctRuns == 0 ? "nie" : $"{extinctRuns}×, ab Jahr {first:0.0}")} | {sp.Average(s => s.DaysExtinct):0} | {top} |");
+        }
+        sb.AppendLine();
+        sb.AppendLine("| Pflanze | Start Ø | Min Ø | Ende Ø | Ende in % vom Start | unter 1 % gefallen (Läufe, erstes Jahr) |");
+        sb.AppendLine("|---|---|---|---|---|---|");
+        foreach (var id in rs[0].Plants.Select(p => p.Id))
+        {
+            var pl = rs.Select(r => r.Plants.First(p => p.Id == id)).ToList();
+            var gone = pl.Where(p => p.GoneYear != null).ToList();
+            sb.AppendLine($"| {pl[0].Name} | {pl.Average(p => p.Start):0} | {pl.Average(p => p.Min):0} | {pl.Average(p => p.End):0} | " +
+                          $"{100 * pl.Average(p => p.Start == 0 ? 0 : p.End / p.Start):0} % | " +
+                          $"{(gone.Count == 0 ? "nie" : $"{gone.Count}×, ab Jahr {gone.Min(p => p.GoneYear)!.Value:0.0}")} |");
+        }
+        sb.AppendLine();
+    }
+    return sb.ToString();
+}
+
+static string Performance(Dictionary<string, string> o)
+{
+    int size = Args.Int(o, "groesse", 96);
+    int days = Args.Int(o, "tage", 4);
+    ulong seed = (ulong)Args.Int(o, "seed", 1337);
+    double speed = Args.Int(o, "tempo", 100);
+    double budgetShare = 0.6; // Anteil der Bildzeit, den die Simulation höchstens nutzen darf; der Rest gehört der Darstellung
+
+    var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(size, size, seed, demoBuildings: true);
+    long ticks = (long)days * sim.World.Calendar.TicksPerDay;
+    // Einen Tag einschwingen (wärmt auch den JIT auf), wie das Spiel mit seinem Vorlauf
+    for (long i = 0; i < sim.World.Calendar.TicksPerDay; i++) sim.Step();
+    sim.EnableTimings();
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    for (long i = 0; i < ticks; i++) sim.Step();
+    watch.Stop();
+    double ms = watch.Elapsed.TotalMilliseconds / ticks;
+    double ticksPerSecond = sim.TicksPerSecond * speed;
+    double budget = 1000.0 / ticksPerSecond * budgetShare;
+
+    var sb = new StringBuilder();
+    sb.AppendLine($"# Leistung: Insel {size}×{size}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende");
+    sb.AppendLine();
+    sb.AppendLine($"- Zeit je Tick: **{ms:0.000} ms**");
+    sb.AppendLine($"- Tempo x{speed:0} braucht {ticksPerSecond:0} Ticks/s. Budget bei {budgetShare:P0} der Bildzeit: **{budget:0.000} ms** je Tick");
+    sb.AppendLine($"- Ergebnis: {(ms <= budget ? "im Budget" : $"**{ms / budget:0.0}× über dem Budget**")}, höchstes flüssiges Tempo etwa x{1000.0 * budgetShare / ms / sim.TicksPerSecond:0}");
+    sb.AppendLine();
+    sb.AppendLine("| System | ms je Tick | Anteil |");
+    sb.AppendLine("|---|---|---|");
+    double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+    var t = sim.SystemTimings!;
+    double sum = t.Sum() * f / ticks;
+    foreach (var (name, v) in sim.Systems.Select((s, i) => (s.GetType().Name, t[i] * f / ticks)).OrderByDescending(x => x.Item2))
+        sb.AppendLine($"| {name} | {v:0.000} | {v / sum:P0} |");
+    return sb.ToString();
+}
+
+static string CauseName(Kringelheim.Sim.Lebewesen.DeathCause c) => c switch
+{
+    Kringelheim.Sim.Lebewesen.DeathCause.Hunger => "Hunger",
+    Kringelheim.Sim.Lebewesen.DeathCause.Thirst => "Durst",
+    Kringelheim.Sim.Lebewesen.DeathCause.Age => "Alter",
+    Kringelheim.Sim.Lebewesen.DeathCause.Cold => "Kälte",
+    Kringelheim.Sim.Lebewesen.DeathCause.Eaten => "gefressen",
+    _ => c.ToString(),
+};
+
+static class Args
+{
+    public static Dictionary<string, string> Parse(string[] args)
+    {
+        var d = new Dictionary<string, string>();
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (!args[i].StartsWith("--")) continue;
+            string key = args[i][2..];
+            d[key] = i + 1 < args.Length && !args[i + 1].StartsWith("--") ? args[++i] : "ja";
+        }
+        return d;
+    }
+
+    public static int Int(Dictionary<string, string> d, string key, int fallback) =>
+        d.TryGetValue(key, out var v) ? int.Parse(v, CultureInfo.InvariantCulture) : fallback;
+
+    /// <summary>"1-5" oder "3,7,11".</summary>
+    public static List<ulong> Seeds(string s) => s.Contains('-')
+        ? Enumerable.Range(int.Parse(s.Split('-')[0]), int.Parse(s.Split('-')[1]) - int.Parse(s.Split('-')[0]) + 1).Select(x => (ulong)x).ToList()
+        : s.Split(',').Select(ulong.Parse).ToList();
+}

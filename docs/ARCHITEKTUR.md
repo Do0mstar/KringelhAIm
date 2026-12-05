@@ -29,6 +29,17 @@
 | Modelle, Texturen, Sounds        | `game/assets/`                        |
 | Test für eine Regel              | `sim/Kringelheim.Sim.Tests/`          |
 
+## Läufe ohne Bildschirm
+
+`tools/Kringelheim.Runner` startet die Standard-Simulation ohne Godot:
+
+- `lauf`: Langzeitlauf über mehrere Seeds, mit und ohne Zuwanderung (`SimulationSetup.CreateStandard(..., migration: false)`).
+  Gibt je Tier- und Pflanzenart Bestand, Aussterben und Todesursachen aus. Die Auswertung steckt in
+  `sim/Kringelheim.Sim/Auswertung/LongRun.cs` und ist getestet.
+- `leistung`: Zeit je Tick und je System gegen das Budget, siehe [leistung.md](leistung.md).
+
+Offene Punkte und Messergebnisse stehen in [offene-punkte.md](offene-punkte.md).
+
 ## Entscheidungen
 
 Siehe `docs/adr/` und das Glossar `CONTEXT.md` (Quelle: Projektordner kringelheim im Projekt).
@@ -50,8 +61,8 @@ Systeme laufen je Tick in dieser Reihenfolge (`SimulationSetup.CreateStandard`):
 Pflanzenarten sind **Daten** (`sim/Kringelheim.Sim/Daten/pflanzen.json`): eine neue Art braucht nur
 einen Eintrag. `look` darin ist nur für die Darstellung. Tiere kommen als einzelne Individuen dazu.
 
-Zeit: 1 Tag = 20 Ticks (2 s bei x1), 1 Jahreszeit = 10 Tage. `SimulationHost.WarmupDays` lässt die Welt
-vor dem ersten Bild schon ein Jahr laufen.
+Zeit: 1 Tag = 500 Ticks (50 s bei x1), 1 Jahreszeit = 10 Tage. `SimulationHost.WarmupDays` lässt die Welt
+vor dem ersten Bild einige Tage laufen.
 
 ### Ergänzungen (Meilenstein 1, Stand 04.12.2026)
 
