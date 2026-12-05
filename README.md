@@ -17,6 +17,8 @@ sim/
     Lebewesen/            Lebewesen-Modell: Bedürfnisse, Wahrnehmung, Nutzen-Entscheidungen
     Daten/                Arten als JSON (pflanzen.json, tiere.json)
   Kringelheim.Sim.Tests/  xUnit-Tests (Determinismus usw.)
+tools/
+  Kringelheim.Runner/     Läufe ohne Bildschirm: Langzeit-Balancing und Leistungsmessung
 game/                     Godot-Projekt = Präsentation
   project.godot
   scenes/Main.tscn
@@ -32,6 +34,8 @@ docs/
   → Projekt `game/project.godot` importieren, F5.
 - Tests: `dotnet test sim/Kringelheim.Sim.Tests`
 - Bauen: `dotnet build Kringelheim.sln`
+- Langzeitlauf: `dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5`
+- Leistung: `dotnet run -c Release --project tools/Kringelheim.Runner -- leistung`
 
 Steuerung: WASD schwenken, Mausrad zoomen, Q/E drehen, Linksklick Infos zu Feld oder Tier, Rechtsklick abwählen,
 F Kamera folgt dem Tier, C Populationskurven (Tiere / Bewuchs / aus), Leertaste Pause, 1–4 Tempo (x1, x3, x10, x100).

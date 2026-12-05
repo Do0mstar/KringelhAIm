@@ -14,3 +14,8 @@
   (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf.
 - Sechseck-Raster: Spitze oben, axial (Q, R), gespeichert im odd-r-Versatz; Nachbarmitten liegen 1 auseinander.
 - Das Git-Repo ist SHA-256 (wie das GitHub-Repo). `Directory.Build.props` schaltet deshalb die Git-Auswertung von MSBuild ab.
+- Balancing und Leistung messen statt schätzen: `tools/Kringelheim.Runner` (`lauf`, `leistung`), Budget in `docs/leistung.md`.
+  Nach Änderungen an Tieren, Pflanzen oder Wasser `lauf` vorher und nachher vergleichen.
+- Offene Punkte stehen in `docs/offene-punkte.md`: Neues dort eintragen, Erledigtes streichen.
+- Entscheidungen gebündelt umsetzen: Erst wenn ein Thema in ADR/`CONTEXT.md` abgeschlossen ist, größer bauen.
+  Fehlt eine Grundgröße (Maßstab, Einheit, Raster), zuerst nachfragen und als ADR festhalten.

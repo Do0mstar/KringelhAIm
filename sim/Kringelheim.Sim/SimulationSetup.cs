@@ -11,7 +11,7 @@ public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
         IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null,
-        bool demoBuildings = false)
+        bool demoBuildings = false, bool migration = true)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
@@ -44,6 +44,7 @@ public static class SimulationSetup
             stats.Track(p.Species.Name, "Bewuchs", _ => density.Sum());
         }
 
+        var village = new VillageSystem();
         var sim = new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
             .Add(temperature)
@@ -52,9 +53,12 @@ public static class SimulationSetup
             .Add(new MoistureSystem { Phase = 2 })
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(creatures)
-            .Add(new MigrationSystem(rng.Fork(70), creatures, animalSpecies))
-            .Add(new VillageSystem())
+            .Add(village)
             .Add(stats);
+        // Zuwanderung abschaltbar: Langzeitläufe ohne sie zeigen, ob sich das Ökosystem selbst trägt.
+        // Der Zufall wird immer abgezweigt, damit Welt und alle anderen Zufallsfolgen in beiden Fällen gleich sind.
+        var migrationRng = rng.Fork(70);
+        if (migration) sim.InsertBefore(village, new MigrationSystem(migrationRng, creatures, animalSpecies));
         sim.Statistics = stats;
         sim.Creatures = creatures;
         return sim;

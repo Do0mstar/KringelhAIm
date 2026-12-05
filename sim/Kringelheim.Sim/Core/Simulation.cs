@@ -33,9 +33,36 @@ public sealed class Simulation
     /// <summary>Die Systeme in Ausführungsreihenfolge (z. B. zum Messen der Rechenzeit).</summary>
     public IReadOnlyList<ISimSystem> Systems => _systems;
 
+    public Simulation InsertBefore(ISimSystem anchor, ISimSystem system)
+    {
+        int i = _systems.IndexOf(anchor);
+        _systems.Insert(i < 0 ? _systems.Count : i, system);
+        return this;
+    }
+
+    /// <summary>
+    /// Optionale Zeitmessung je System (für Leistungsmessungen ohne Bildschirm).
+    /// Ist sie gesetzt, summiert <see cref="Step"/> die verbrauchte Zeit je System in Stopwatch-Ticks.
+    /// </summary>
+    public long[]? SystemTimings { get; private set; }
+
+    public void EnableTimings() => SystemTimings = new long[_systems.Count];
+
     public void Step()
     {
-        foreach (var s in _systems) s.Tick(World);
+        if (SystemTimings is { } timings)
+        {
+            for (int i = 0; i < _systems.Count; i++)
+            {
+                long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+                _systems[i].Tick(World);
+                timings[i] += System.Diagnostics.Stopwatch.GetTimestamp() - t0;
+            }
+        }
+        else
+        {
+            foreach (var s in _systems) s.Tick(World);
+        }
         World.Tick++;
     }
 
