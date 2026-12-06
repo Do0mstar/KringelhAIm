@@ -43,22 +43,62 @@ public readonly record struct HexCoord(int Q, int R)
         }
     }
 
-    private static readonly List<(HexCoord Offset, int Distance)[]> SpiralCache = new();
+    private static (HexCoord Offset, int Distance)[][] _spiralCache = Array.Empty<(HexCoord, int)[]>();
 
     /// <summary>
     /// Versätze aller Felder bis <paramref name="radius"/> mit ihrem Abstand, in derselben Reihenfolge wie
     /// <see cref="Spiral"/>; zwischengespeichert, damit häufige Umgebungssuchen nichts anlegen.
+    /// Lesen ohne Sperre: der Zwischenspeicher wird nur als Ganzes ersetzt.
     /// </summary>
     public static (HexCoord Offset, int Distance)[] SpiralOffsets(int radius)
     {
-        lock (SpiralCache)
+        var cache = Volatile.Read(ref _spiralCache);
+        if (radius < cache.Length) return cache[radius];
+        lock (typeof(HexCoord))
         {
-            while (SpiralCache.Count <= radius)
+            cache = _spiralCache;
+            if (radius < cache.Length) return cache[radius];
+            var grown = new (HexCoord, int)[radius + 1][];
+            Array.Copy(cache, grown, cache.Length);
+            for (int r = cache.Length; r <= radius; r++)
+                grown[r] = new HexCoord(0, 0).Spiral(r).Select(h => (h, h.DistanceTo(new HexCoord(0, 0)))).ToArray();
+            Volatile.Write(ref _spiralCache, grown);
+            return grown[radius];
+        }
+    }
+
+    private static Step[][][] _stepCache = new Step[2][][] { Array.Empty<Step[]>(), Array.Empty<Step[]>() };
+
+    /// <summary>Schritt im gespeicherten Raster: Spalten- und Zeilenversatz sowie Abstand.</summary>
+    public readonly record struct Step(int DCol, int DRow, int Distance);
+
+    /// <summary>
+    /// Wie <see cref="SpiralOffsets"/>, aber gleich als Versatz in Spalte und Zeile des gespeicherten Rasters
+    /// für ein Ausgangsfeld in einer Zeile mit Parität <paramref name="rowParity"/> (0 gerade, 1 ungerade).
+    /// Erspart in heißen Schleifen das Umrechnen jeder Koordinate.
+    /// </summary>
+    public static Step[] SpiralSteps(int radius, int rowParity)
+    {
+        var cache = Volatile.Read(ref _stepCache);
+        if (radius < cache[rowParity].Length) return cache[rowParity][radius];
+        lock (typeof(HexCoord))
+        {
+            cache = _stepCache;
+            if (radius < cache[rowParity].Length) return cache[rowParity][radius];
+            var grown = new Step[2][][];
+            for (int p = 0; p < 2; p++)
             {
-                int r = SpiralCache.Count;
-                SpiralCache.Add(new HexCoord(0, 0).Spiral(r).Select(h => (h, h.DistanceTo(new HexCoord(0, 0)))).ToArray());
+                var origin = FromOffset(0, p);
+                grown[p] = new Step[radius + 1][];
+                for (int r = 0; r <= radius; r++)
+                    grown[p][r] = SpiralOffsets(r).Select(o =>
+                    {
+                        var (col, row) = (origin + o.Offset).ToOffset();
+                        return new Step(col, row - p, o.Distance);
+                    }).ToArray();
             }
-            return SpiralCache[radius];
+            Volatile.Write(ref _stepCache, grown);
+            return grown[rowParity][radius];
         }
     }
 
