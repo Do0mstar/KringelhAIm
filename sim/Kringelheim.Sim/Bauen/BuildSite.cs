@@ -32,6 +32,9 @@ public readonly record struct PartKey(PartKind Kind, int X, int Z, bool AlongX =
 
     /// <summary>Wand und Tür teilen sich eine Kante; Boden und Decke nicht.</summary>
     public PartKey Slot => Kind == PartKind.Door ? this with { Kind = PartKind.Wall } : this;
+
+    // eigene Textform: die abgeleiteten Eigenschaften (Slot) würden sonst endlos mitgedruckt
+    public override string ToString() => OnEdge ? $"{Kind}({X},{Z},{(AlongX ? "x" : "z")})" : $"{Kind}({X},{Z})";
 }
 
 /// <summary>Ein Raum: rundum von Wänden umschlossene, überdachte Bauzellen.</summary>

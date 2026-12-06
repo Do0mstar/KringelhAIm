@@ -8,6 +8,7 @@ using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
+using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Game;
 
@@ -98,6 +99,18 @@ public partial class Observer : Node
         {
             _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
             _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+            // für Bildprüfungen: "-- --vorschau" zeigt ein laufendes Ziehen im Bau-Modus neben der Spielfigur
+            if (OS.GetCmdlineUserArgs().Contains("--vorschau"))
+            {
+                var t = _host.Sim.World.Terrain;
+                var c = t.CoordOf(player.Field);
+                var (x, y) = new HexCoord(c.Q - 2, c.R + 1).Center();
+                int f = HexMetrics.FieldAt(t, new Vector3(x, 0, y));
+                BuildMode = true;
+                _dragStart = new Vector3(x, (f >= 0 ? t.Layers[f] : 0) * HexMetrics.LayerStep, y);
+                _dragEnd = _dragStart.Value + new Vector3(2.2f, 0, 0.9f);
+                CallDeferred(MethodName.UpdatePreview);
+            }
         }
     }
 
@@ -120,7 +133,6 @@ public partial class Observer : Node
     public PartKind BuildKind { get; private set; } = PartKind.Wall;
     public string BuildMaterialId { get; private set; } = "holz";
     public int BuildUrgency { get; private set; } = 2;
-    private Vector3? _dragStart;
 
     public static string PartName(PartKind k) => k switch
     {
@@ -150,63 +162,18 @@ public partial class Observer : Node
         return origin + dir * ((y - origin.Y) / dir.Y);
     }
 
-    private void BuildClick(InputEventMouseButton mb)
-    {
-        var w = _host.Sim.World;
-        var b = w.Building;
-        if (mb.Pressed)
-        {
-            if (PickField(mb.Position, out var hit) < 0) return;
-            if (mb.ShiftPressed || mb.CtrlPressed)
-            {
-                // Umschalt: entfernen, Strg: Dringlichkeit eines Bauplans ändern
-                var found = b.PartAt(hit.X, hit.Z, BuildKind);
-                if (found is { } f)
-                {
-                    if (mb.ShiftPressed) b.Remove(f.Site, f.Key);
-                    else if (f.Site.Plans.Values.FirstOrDefault(p => p.Key.Slot == f.Key.Slot) is { } plan) b.CycleUrgency(plan);
-                }
-                return;
-            }
-            _dragStart = hit;
-            return;
-        }
-        if (_dragStart is not { } start) return;
-        _dragStart = null;
-        var end = RayOnPlane(mb.Position, start.Y);
-        var mat = MaterialCatalog.Get(BuildMaterialId);
-        if (mat == null) return;
-        var a = (start.X, start.Z);
-        var e = (end.X, end.Z);
-        if (BuildKind is PartKind.Wall or PartKind.Door) b.PlanWall(w, a, e, mat, BuildUrgency, BuildKind);
-        else b.PlanCells(w, a, e, BuildKind, mat, BuildUrgency);
-    }
-
     public override void _UnhandledInput(InputEvent e)
     {
         var w = _host.Sim.World;
-        if (BuildMode && e is InputEventMouseButton { ButtonIndex: MouseButton.Left } bm)
-        {
-            BuildClick(bm);
-            return;
-        }
+        // Ziehen ist die Grundsteuerung zum Bauen und für Äcker: Drücken setzt den Start, Ziehen zeigt die Vorschau,
+        // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
+        if ((BuildMode || FarmMode) && HandleDrag(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
             if (StorageMode)
             {
                 int f = PickField(mb.Position, out _);
                 if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
-            }
-            else if (FarmMode)
-            {
-                int f = PickField(mb.Position, out _);
-                if (f >= 0)
-                {
-                    if (mb.ShiftPressed) w.Village.CycleUrgency(f);
-                    else if (!w.Village.RemoveFarm(f)) w.Village.PlanFarm(w, f, FarmCrop);
-                    _field = f;
-                    _selected = null;
-                }
             }
             else Pick(mb.Position);
         }
@@ -222,8 +189,8 @@ public partial class Observer : Node
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
             if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = false; }
-            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = false; }
-            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = false; _dragStart = null; }
+            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = false; CancelDrag(); }
+            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = false; CancelDrag(); }
             if (BuildMode)
             {
                 if (k.Keycode == Key.Tab)
@@ -242,7 +209,7 @@ public partial class Observer : Node
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; _dragStart = null; }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; CancelDrag(); }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }

@@ -2,7 +2,7 @@
 
 Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
-Feedback der Testsession vom 06.12.2026 (Bauen per Ziehen, FPS-Anzeige, Hochwasser, Decken, Flüsse): siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md).
+Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Offen: Hochwasser, Decken automatisch, Flüsse, Pfützen-Krankheit.
 
 ## Ökosystem (Meilenstein 1)
 

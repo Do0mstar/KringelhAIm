@@ -85,17 +85,29 @@ public sealed class BuildingState
     /// Wasser, ein Lager oder einen Acker berührt, das Gelände zu weit abweicht oder es einem anderen Bauplatz zu nahe kommt.
     /// Eine Tür ersetzt eine geplante Wand auf derselben Kante und umgekehrt.
     /// </summary>
-    public BuildPlan? PlanPart(World world, BuildSite site, PartKey k, BuildMaterial material, int urgency = 2)
+    /// <summary>Darf das Bauteil so geplant werden? Ohne Nebenwirkung, auch für die Vorschau beim Ziehen.</summary>
+    public bool CanPlan(World world, BuildSite site, PartKey k, BuildMaterial material)
     {
-        if (!material.Allows(k.Kind) || site.IsBuilt(k)) return null;
+        if (!material.Allows(k.Kind) || site.IsBuilt(k)) return false;
         var v = world.Village;
         foreach (int i in site.FieldsUnder(_t, k))
         {
-            if (i < 0 || _t.Layers[i] <= TerrainGrid.WaterLayer || !v.IsKnown(i)) return null;
-            if (v.Storage[i] || v.Farms.ContainsKey(i)) return null;
-            if (Math.Abs(_t.Layers[i] - site.Layer) > MaxLevelling) return null;
+            if (i < 0 || _t.Layers[i] <= TerrainGrid.WaterLayer || !v.IsKnown(i)) return false;
+            if (v.Storage[i] || v.Farms.ContainsKey(i)) return false;
+            if (Math.Abs(_t.Layers[i] - site.Layer) > MaxLevelling) return false;
         }
-        if (TooCloseToOthers(site, k)) return null;
+        return !TooCloseToOthers(site, k);
+    }
+
+    /// <summary>
+    /// Plant ein Bauteil. Abgelehnt wird es, wenn das Material es nicht erlaubt, es schon steht, es Unbekanntes,
+    /// Wasser, ein Lager oder einen Acker berührt, das Gelände zu weit abweicht oder es einem anderen Bauplatz zu nahe kommt.
+    /// Eine Tür ersetzt eine geplante Wand auf derselben Kante und umgekehrt.
+    /// </summary>
+    public BuildPlan? PlanPart(World world, BuildSite site, PartKey k, BuildMaterial material, int urgency = 2)
+    {
+        if (!CanPlan(world, site, k, material)) return null;
+        if (!Sites.Contains(site)) { Sites.Add(site); Version++; } // Vorschau-Bauplatz wird echt
 
         // was schon auf dem Platz geplant ist, wird ersetzt
         var slot = k.Slot;
@@ -110,53 +122,77 @@ public sealed class BuildingState
         return plan;
     }
 
+    /// <summary>Was ein Ziehen von A nach B planen würde: Bauplatz (bestehend oder neu, noch nicht eingetragen) und Bauteile.</summary>
+    public sealed record DragPreview(BuildSite Site, bool NewSite, List<(PartKey Key, bool Ok)> Parts);
+
     /// <summary>
-    /// Wand von Punkt A nach Punkt B planen. Liegt A an einem Bauplatz, folgt die Wand dessen Raster; sonst entsteht ein
-    /// neuer Bauplatz, dessen Drehung die Wand festlegt (auf 15° gerundet). Gibt die geplanten Bauteile zurück.
+    /// Vorschau für Ziehen: Wände und Türen entlang einer Linie, Böden und Decken im Rechteck. Liegt A an einem Bauplatz,
+    /// folgt alles dessen Raster. Sonst legt eine Wand einen neuen Bauplatz fest, dessen Drehung die Ziehrichtung
+    /// bestimmt (auf 15° gerundet); Böden und Decken brauchen erst eine Wand.
     /// </summary>
-    public List<BuildPlan> PlanWall(World world, (float X, float Y) a, (float X, float Y) b, BuildMaterial material, int urgency = 2, PartKind kind = PartKind.Wall)
+    public DragPreview? Preview(World world, (float X, float Y) a, (float X, float Y) b, PartKind kind, BuildMaterial material)
     {
-        var result = new List<BuildPlan>();
         var site = SiteAt(a.X, a.Y);
         bool created = false;
         if (site == null)
         {
+            if (kind is PartKind.Floor or PartKind.Roof) return null;
             float angle = MathF.Atan2(b.Y - a.Y, b.X - a.X);
             const float step = MathF.PI / 12f;
             angle = MathF.Round(angle / step) * step;
-            site = CreateSite(a.X, a.Y, angle);
-            if (site == null) return result;
+            var (col, row) = HexCoord.FromPoint(a.X, a.Y).ToOffset();
+            if (!_t.InBounds(col, row) || _t.Layers[row * _t.Width + col] <= TerrainGrid.WaterLayer) return null;
+            site = new BuildSite(_nextSiteId, a.X, a.Y, angle, _t.Layers[row * _t.Width + col]);
             created = true;
         }
-        var (u0, v0) = site.ToGrid(a.X, a.Y);
-        var (u1, v1) = site.ToGrid(b.X, b.Y);
-        int x0 = (int)MathF.Round(u0), z0 = (int)MathF.Round(v0), x1 = (int)MathF.Round(u1), z1 = (int)MathF.Round(v1);
-        if (Math.Abs(x1 - x0) >= Math.Abs(z1 - z0))
+        var keys = new List<PartKey>();
+        if (kind is PartKind.Wall or PartKind.Door)
         {
-            if (x1 == x0) x1 = x0 + 1; // ein Klick: eine Wand
-            for (int x = Math.Min(x0, x1); x < Math.Max(x0, x1); x++)
-                if (PlanPart(world, site, new PartKey(kind, x, z0, true), material, urgency) is { } p) result.Add(p);
+            var (u0, v0) = site.ToGrid(a.X, a.Y);
+            var (u1, v1) = site.ToGrid(b.X, b.Y);
+            int x0 = (int)MathF.Round(u0), z0 = (int)MathF.Round(v0), x1 = (int)MathF.Round(u1), z1 = (int)MathF.Round(v1);
+            if (Math.Abs(x1 - x0) >= Math.Abs(z1 - z0))
+            {
+                if (x1 == x0) x1 = x0 + 1; // ein Klick: eine Wand
+                for (int x = Math.Min(x0, x1); x < Math.Max(x0, x1); x++) keys.Add(new PartKey(kind, x, z0, true));
+            }
+            else
+                for (int z = Math.Min(z0, z1); z < Math.Max(z0, z1); z++) keys.Add(new PartKey(kind, x0, z, false));
         }
         else
-            for (int z = Math.Min(z0, z1); z < Math.Max(z0, z1); z++)
-                if (PlanPart(world, site, new PartKey(kind, x0, z, false), material, urgency) is { } p) result.Add(p);
-        if (created) DropIfEmpty(site);
+        {
+            var ca = site.CellAt(a.X, a.Y);
+            var cb = site.CellAt(b.X, b.Y);
+            for (int z = Math.Min(ca.Z, cb.Z); z <= Math.Max(ca.Z, cb.Z); z++)
+            for (int x = Math.Min(ca.X, cb.X); x <= Math.Max(ca.X, cb.X); x++)
+                keys.Add(new PartKey(kind, x, z));
+        }
+        return new DragPreview(site, created, keys.Select(k => (k, CanPlan(world, site, k, material))).ToList());
+    }
+
+    /// <summary>Eine Vorschau umsetzen: alle zulässigen Bauteile werden geplant.</summary>
+    public List<BuildPlan> Commit(World world, DragPreview preview, BuildMaterial material, int urgency = 2)
+    {
+        var result = new List<BuildPlan>();
+        var site = preview.Site;
+        if (preview.NewSite)
+        {
+            if (Sites.Any(s => s.Id == site.Id)) return result; // schon vergeben
+            _nextSiteId++;
+        }
+        foreach (var (k, ok) in preview.Parts)
+            if (ok && PlanPart(world, site, k, material, urgency) is { } p) result.Add(p);
+        if (preview.NewSite && result.Count == 0) { Sites.Remove(site); }
         return result;
     }
 
+    /// <summary>Wand (oder Tür) von Punkt A nach Punkt B planen; siehe <see cref="Preview"/>.</summary>
+    public List<BuildPlan> PlanWall(World world, (float X, float Y) a, (float X, float Y) b, BuildMaterial material, int urgency = 2, PartKind kind = PartKind.Wall) =>
+        Preview(world, a, b, kind, material) is { } p ? Commit(world, p, material, urgency) : new List<BuildPlan>();
+
     /// <summary>Böden oder Decken im Rechteck zwischen zwei Punkten planen; nur auf einem bestehenden Bauplatz.</summary>
-    public List<BuildPlan> PlanCells(World world, (float X, float Y) a, (float X, float Y) b, PartKind kind, BuildMaterial material, int urgency = 2)
-    {
-        var result = new List<BuildPlan>();
-        var site = SiteAt(a.X, a.Y);
-        if (site == null) return result;
-        var ca = site.CellAt(a.X, a.Y);
-        var cb = site.CellAt(b.X, b.Y);
-        for (int z = Math.Min(ca.Z, cb.Z); z <= Math.Max(ca.Z, cb.Z); z++)
-        for (int x = Math.Min(ca.X, cb.X); x <= Math.Max(ca.X, cb.X); x++)
-            if (PlanPart(world, site, new PartKey(kind, x, z), material, urgency) is { } p) result.Add(p);
-        return result;
-    }
+    public List<BuildPlan> PlanCells(World world, (float X, float Y) a, (float X, float Y) b, PartKind kind, BuildMaterial material, int urgency = 2) =>
+        Preview(world, a, b, kind, material) is { } p ? Commit(world, p, material, urgency) : new List<BuildPlan>();
 
     /// <summary>Nächstes Bauteil (gebaut oder geplant) einer Art an einem Punkt: Kante oder Bauzelle.</summary>
     public (BuildSite Site, PartKey Key)? PartAt(float px, float py, PartKind kind)

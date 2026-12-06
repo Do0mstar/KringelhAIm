@@ -185,3 +185,8 @@ vor dem ersten Bild einige Tage laufen.
 - Spiel: Taste B (Bau-Modus): Ziehen plant, Tab Bauteil, M Material, U Dringlichkeit, Umschalt+Klick entfernt,
   Strg+Klick ändert die Dringlichkeit. `BuildingView` zeigt Baupläne durchscheinend; Wände wachsen mit dem
   herangetragenen Material. Startoption `-- --bauen` plant zum Ansehen ein kleines Haus.
+- Ziehen als Grundsteuerung (Testsession 06.12.2026, `Observer.Drag.cs`): Drücken setzt den Start, beim Ziehen zeigt
+  eine Vorschau grün, was geht, und rot, was nicht; Loslassen platziert. Esc, Rücktaste oder Rechtsklick brechen ab,
+  Umschalt+Ziehen entfernt, Strg+Klick ändert die Dringlichkeit. Gilt für Bauteile (B) und Äcker (G).
+  Sim-Seite: `BuildingState.Preview` (ohne Nebenwirkung, auch für neue Bauplätze) und `Commit`.
+  F3 blendet die Bildrate ein. Startoptionen für Bildprüfungen: `-- --vorschau` (laufendes Ziehen), `-- --fps`.
