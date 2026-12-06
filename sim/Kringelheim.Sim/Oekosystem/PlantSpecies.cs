@@ -19,7 +19,8 @@ public sealed record PlantLook(string Color = "#7fb05a", string? AutumnColor = n
 /// Datengetriebene Pflanzenart. Verhalten entsteht aus den allgemeinen Regeln in
 /// <see cref="VegetationSystem"/>; eine neue Art braucht nur einen neuen Eintrag in Daten/pflanzen.json.
 /// </summary>
-/// <remarks>GrazeFloor: bis zu dieser Dichte können Tiere fressen; darunter bleibt die Pflanze stehen (Stamm, Wurzeln).</remarks>
+/// <remarks>Height: Wuchshöhe ausgewachsen in m (Rauigkeit und Windschatten, ADR 0011).
+/// GrazeFloor: bis zu dieser Dichte können Tiere fressen; darunter bleibt die Pflanze stehen (Stamm, Wurzeln).</remarks>
 public sealed record PlantSpecies(
     string Id,
     string Name,
@@ -38,7 +39,8 @@ public sealed record PlantSpecies(
     float InitialChance = 0,
     float FloodTolerance = EcologyState.FloodDepth,
     float GrazeFloor = 0.05f,
-    PlantLook? Look = null)
+    PlantLook? Look = null,
+    float Height = 0.5f)
 {
     /// <summary>Eignung der Feuchte, 0..1: Dreieck über [min, optimum, max].</summary>
     public bool LivesAt(int layer, float elevation) =>

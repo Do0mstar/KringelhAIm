@@ -26,6 +26,14 @@ _Vermeiden_: Wasserlevel, Pegel, Flüssigkeit
 Das im Boden eines Feldes gespeicherte Wasser, aus dem der Bewuchs lebt.
 _Vermeiden_: Nässe, Bodenwasser
 
+**Wind**:
+Die Luftbewegung über einem Feld in 2 m Höhe, in m/s; folgt dem Wetterwind, gebremst durch Bewuchs, Häuser und Windschatten, verstärkt auf Kuppen.
+_Vermeiden_: Luftzug, Brise (als Fachbegriff)
+
+**Windschatten**:
+Der beruhigte Bereich hinter einem Hindernis (Hügel, Gehölz, Haus), etwa bis zur 15-fachen Hindernishöhe.
+_Vermeiden_: Lee-Zone, Windschutzgebiet
+
 **Temperatur**:
 Die Wärme eines Feldes, abhängig von Jahreszeit, Tageszeit, Höhe, nahen Feuern und umschließenden Räumen.
 _Vermeiden_: Hitze, Klima, Kälte

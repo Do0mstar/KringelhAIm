@@ -32,6 +32,15 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
   zeitweise unter 1 %. Wiesengras, Laub- und Nadelbäume nehmen dagegen zu.
 
+## Wind (ADR 0011)
+
+- **Wind je Feld hat noch keine Folgen.** Nächste Schritte: Verdunstung in `MoistureSystem`/`HydrologySystem` mit
+  Penman-Windfaktor (etwa 1 + 0,54 · u₂), Sturmschaden an reifem Getreide und Ästen, Schneewehen im Lee, Samenflug in
+  Windrichtung, gefühlte Kälte für Förmlinge. Danach `lauf` vorher/nachher vergleichen.
+- **Keine Hauptwindrichtung:** Die Richtung wandert zufällig. Für Luv/Lee-Regen (Regenschatten) braucht das Wetter
+  eine Vorzugsrichtung.
+- **Windkarte im Spiel fehlt** (Overlay zum Prüfen von Windschatten und Kuppen).
+
 ## Leistung
 
 - Ein Tick kostet auf 96×96 etwa 1,08 ms (vorher 1,75 ms), das Budget für x100 ist 0,6 ms. Flüssig bis etwa x56.

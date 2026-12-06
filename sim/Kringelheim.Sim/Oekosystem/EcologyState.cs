@@ -18,7 +18,7 @@ public sealed class WeatherState
     public bool IsRainySeason => Spell > 0.5f;
     /// <summary>Windrichtung im Bogenmaß (wohin er weht; 0 = nach Osten, Ebene X/Y wie HexCoord.Center).</summary>
     public float WindDirection { get; internal set; } = 0.6f;
-    /// <summary>Windstärke 0..1 (0 still, 1 Sturm).</summary>
+    /// <summary>Windstärke 0..1 (0 still, 1 Sturm = 25 m/s in 10 m Höhe über Gras, ADR 0011). Wind je Feld: <see cref="EcologyState.Wind"/>.</summary>
     public float WindStrength { get; internal set; } = 0.25f;
     /// <summary>Bodennebel 0..1: in feuchten, windstillen Morgenstunden über Wasser und Senken.</summary>
     public float Mist { get; internal set; }
@@ -53,6 +53,7 @@ public sealed class EcologyState
         Sediment = new float[n];
         SoilChange = new float[n];
         MeanTemperature = new float[n];
+        Wind = new float[n];
         WindExposure = new float[n];
         Array.Fill(WindExposure, 1f);
     }
@@ -73,6 +74,8 @@ public sealed class EcologyState
     public float[] Temperature { get; }
     /// <summary>Über etwa einen Tag geglättete Temperatur je Feld; danach richtet sich der Bewuchs.</summary>
     public float[] MeanTemperature { get; }
+    /// <summary>Wind je Feld in m/s in 2 m Höhe (ADR 0011), stündlich aus dem Wetterwind, siehe <see cref="WindSystem"/>.</summary>
+    public float[] Wind { get; }
     /// <summary>Örtlicher Anteil des Winds je Feld (1 = wie großräumig; Kuppen, Wasser mehr, Lee und Senken weniger), stündlich.</summary>
     public float[] WindExposure { get; }
     /// <summary>Wärmequellen (Feld, Stärke 0..1), etwa Feuer. Räume, die Wärme halten, kommen mit dem Dorf.</summary>

@@ -129,6 +129,6 @@ public partial class DayNightLight : DirectionalLight3D
         float from = Mathf.PosMod(w.WindDirection + Mathf.Pi, Mathf.Tau);
         string[] names = { "Ost", "Südost", "Süd", "Südwest", "West", "Nordwest", "Nord", "Nordost" };
         int i = (int)Mathf.Round(from / (Mathf.Tau / 8)) % 8;
-        return $"{strength} aus {names[i]}";
+        return $"{strength} aus {names[i]} ({w.WindStrength * WindProfile.StormSpeed:0} m/s)";
     }
 }

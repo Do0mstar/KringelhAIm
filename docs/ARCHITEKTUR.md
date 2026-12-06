@@ -207,6 +207,11 @@ vor dem ersten Bild einige Tage laufen.
   Kronen und Stämme im `cutaway`-Shader wiegen lässt; Nebel sind vier dünne Schichten knapp über dem Meer
   (`mist.gdshader`), die am Gelände weich ausblenden, so liegt er nur über Wasser und in Senken.
   Bildprüfung: `--uhr=H` setzt die Startstunde, `--nebel` zeigt den Nebel voll.
+- **WindSystem** (ADR 0011, Stand 06.12.2026): Wind je Feld in m/s in 2 m Höhe (`EcologyState.Wind`), stündlich aus
+  dem Wetterwind (`WindStrength` 1 = 25 m/s in 10 m über Gras). Faktoren: Rauigkeit nach Log-Profil (Bewuchs mit
+  `height` aus `pflanzen.json`, Wasser, Häuser), Windschatten als Schattenlinie 1:15 hinter Gelände, Gehölzen und
+  Häusern, Kuppenfaktor, Tagesgang. Die Faktoren stehen für 12 Richtungen in Tabellen (neu bei Gelände- oder
+  Hausänderung, sonst täglich, etwa 2 ms auf 96×96). Kosten im Mittel etwa 0,007 ms je Tick. Noch liest nichts außer dem Log den Wind je Feld.
 
 ## Ereignis-Log (Stand 06.12.2026)
 
