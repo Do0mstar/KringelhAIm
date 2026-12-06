@@ -6,6 +6,9 @@
 - Prüfen: `dotnet build Kringelheim.sln` und `dotnet test sim/Kringelheim.Sim.Tests`.
 - Godot 4.4 .NET: `C:\Users\leoni\Desktop\Godot_v4.4-stable_mono_win64\Godot_v4.4-stable_mono_win64_console.exe`.
   Bild prüfen: im Ordner `game/` mit `--path . --write-movie <ordner>/f.png --quit-after 20 --resolution 1280x720`.
+- Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
+  hatten sonst schon dieselbe Nummer vergeben (0011/0012).
+- Tasten: F5–F8 gehören dem Godot-Editor (F8 stoppt das laufende Spiel). Spielfunktionen nicht darauf legen.
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,
