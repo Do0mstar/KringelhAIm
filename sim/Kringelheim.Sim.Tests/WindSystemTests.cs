@@ -89,7 +89,8 @@ public class WindSystemTests
     [Fact]
     public void WindJeFeld_InMeterProSekunde_UeberWasser()
     {
-        var world = new World(Size, Size, 7); // Inselrand ist Meer
+        var world = new World(Size, Size, 7);
+        Array.Fill(world.Terrain.Layers, TerrainGrid.WaterLayer); // nur offenes Meer, unabhängig vom Weltgenerator
         var w = world.Ecology.Weather;
         w.WindStrength = 0.4f;  // 10 m/s in 10 m Höhe
         w.WindDirection = 0f;

@@ -96,7 +96,7 @@ public sealed class WindSystem : ISimSystem
         Update(world);
     }
 
-    /// <summary>Mischt die zwei nächsten Richtungstabellen mit Stärke und Tageszeit zum Wind je Feld.</summary>
+    /// <summary>Mischt die zwei nächsten Richtungstabellen mit Stärke und Tageszeit zum Wind je Feld (und zum Anteil für die Darstellung).</summary>
     public void Update(World world)
     {
         EnsureTables(world);
@@ -108,7 +108,14 @@ public sealed class WindSystem : ISimSystem
         var a = _tables![k0];
         var b = _tables[k1];
         var wind = world.Ecology.Wind;
-        for (int i = 0; i < wind.Length; i++) wind[i] = u10 * (a[i] + (b[i] - a[i]) * t);
+        var exposure = world.Ecology.WindExposure;
+        float meadow = 1f / WindProfile.RoughnessFactor(WindProfile.GrassRoughness);
+        for (int i = 0; i < wind.Length; i++)
+        {
+            float f = a[i] + (b[i] - a[i]) * t;
+            wind[i] = u10 * f;
+            exposure[i] = f * meadow;
+        }
     }
 
     private static float Wrap(float angle)
