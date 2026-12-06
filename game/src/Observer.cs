@@ -301,6 +301,8 @@ public partial class Observer : Node
         sb.AppendLine(t.Layers[i] == 0 ? $"Meer  ({col}, {row})" : $"Feld ({col}, {row}), Schicht {t.Layers[i]}");
         if (t.Layers[i] == 0) return sb.ToString();
         if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
+        float windHere = e.WindExposure[i];
+        sb.AppendLine($"Wind hier: {(windHere < 0.6f ? "geschützt" : windHere < 0.9f ? "etwas geschützt" : windHere < 1.15f ? "offen" : "ausgesetzt")} ({windHere * 100:0} %)");
         if (w.Village.Storage[i]) sb.AppendLine("Lager");
         if (w.Village.Farms.TryGetValue(i, out var farm))
         {

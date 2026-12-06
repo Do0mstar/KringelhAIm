@@ -88,7 +88,7 @@ public partial class Cutaway : Node
     }
 
     /// <summary>Material, das der Schnitt ausblendet (cuttable) und das der Nebel verschleiert.</summary>
-    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f, bool cuttable = true, float sway = 0f)
+    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f, bool cuttable = true, float sway = 0f, bool localWind = false)
     {
         EnsureGlobals();
         var m = new ShaderMaterial { Shader = CutShader };
@@ -97,6 +97,7 @@ public partial class Cutaway : Node
         m.SetShaderParameter("roughness", roughness);
         m.SetShaderParameter("cuttable", cuttable);
         m.SetShaderParameter("sway", sway);
+        m.SetShaderParameter("local_wind", localWind);
         return m;
     }
 }

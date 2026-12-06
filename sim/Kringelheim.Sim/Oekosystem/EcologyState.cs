@@ -53,6 +53,8 @@ public sealed class EcologyState
         Sediment = new float[n];
         SoilChange = new float[n];
         MeanTemperature = new float[n];
+        WindExposure = new float[n];
+        Array.Fill(WindExposure, 1f);
     }
 
     public float[] Moisture { get; }
@@ -71,6 +73,8 @@ public sealed class EcologyState
     public float[] Temperature { get; }
     /// <summary>Über etwa einen Tag geglättete Temperatur je Feld; danach richtet sich der Bewuchs.</summary>
     public float[] MeanTemperature { get; }
+    /// <summary>Örtlicher Anteil des Winds je Feld (1 = wie großräumig; Kuppen, Wasser mehr, Lee und Senken weniger), stündlich.</summary>
+    public float[] WindExposure { get; }
     /// <summary>Wärmequellen (Feld, Stärke 0..1), etwa Feuer. Räume, die Wärme halten, kommen mit dem Dorf.</summary>
     public List<(int Field, float Strength)> HeatSources { get; } = new();
     /// <summary>Felder, an denen dauerhaft Wasser austritt.</summary>
