@@ -13,7 +13,7 @@
 - Spiel starten: `Boot.tscn` baut die Welt (2 Jahre Vorlauf). Für Bildprüfungen `res://scenes/Main.tscn` direkt starten
   (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an, `-- --bauen` plant ein Haus,
   `-- --uhr=H` startet zur Stunde H, `-- --nebel` zeigt den Bodennebel voll, `-- --fps` blendet die Bildrate ein,
-  `-- --log=aus` schaltet das Ereignis-Log ab, `-- --zuschauer` startet den Zuschauer-Zugang (sonst F8, siehe `docs/zuschauer.md`).
+  `-- --log=aus` schaltet das Ereignis-Log ab, `-- --zuschauer` startet den Zuschauer-Zugang (sonst F9, siehe `docs/zuschauer.md`).
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse
   nur hinter `Log.On(thema)` formatieren.

@@ -8,9 +8,9 @@ using Godot;
 namespace Kringelheim.Game.Viewer;
 
 /// <summary>
-/// Zuschauer-Zugang (Testversion): F8 oder "-- --zuschauer" startet einen kleinen Webserver im Spiel.
+/// Zuschauer-Zugang (Testversion): F9 oder "-- --zuschauer" startet einen kleinen Webserver im Spiel.
 /// Am Handy öffnet man http://&lt;IP&gt;:8765, gibt die PIN ein und fliegt als Drohne über die Welt, nur zum Ansehen.
-/// Die PIN entsteht bei jedem Start neu; F8 beendet den Zugang und meldet alle Zuschauer ab.
+/// Die PIN entsteht bei jedem Start neu; F9 beendet den Zugang und meldet alle Zuschauer ab.
 /// Port mit "-- --zuschauer-port=N".
 /// </summary>
 public partial class ViewerServer : Node
@@ -48,7 +48,8 @@ public partial class ViewerServer : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.F8 }) return;
+        // nicht F8: Damit beendet Godot jedes Spiel, das aus dem Editor gestartet wurde
+        if (e is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.F9 }) return;
         if (_http == null) Start(); else Stop();
     }
 
