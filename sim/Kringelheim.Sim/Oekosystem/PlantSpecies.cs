@@ -20,7 +20,9 @@ public sealed record PlantLook(string Color = "#7fb05a", string? AutumnColor = n
 /// <see cref="VegetationSystem"/>; eine neue Art braucht nur einen neuen Eintrag in Daten/pflanzen.json.
 /// </summary>
 /// <remarks>Height: Wuchshöhe ausgewachsen in m (Rauigkeit und Windschatten, ADR 0011).
-/// GrazeFloor: bis zu dieser Dichte können Tiere fressen; darunter bleibt die Pflanze stehen (Stamm, Wurzeln).</remarks>
+/// GrazeFloor: bis zu dieser Dichte können Tiere fressen; darunter bleibt die Pflanze stehen (Stamm, Wurzeln).
+/// BrowseLoss: so viel Dichte verliert die Pflanze je gefressener Menge. Gras wird ganz abgefressen (1), Gehölze
+/// geben Knospen, Früchte und Nüsse her und verlieren dabei nur einen Teil ihres Bestands.</remarks>
 public sealed record PlantSpecies(
     string Id,
     string Name,
@@ -40,7 +42,8 @@ public sealed record PlantSpecies(
     float FloodTolerance = EcologyState.FloodDepth,
     float GrazeFloor = 0.05f,
     PlantLook? Look = null,
-    float Height = 0.5f)
+    float Height = 0.5f,
+    float BrowseLoss = 1f)
 {
     /// <summary>Eignung der Feuchte, 0..1: Dreieck über [min, optimum, max].</summary>
     public bool LivesAt(int layer, float elevation) =>

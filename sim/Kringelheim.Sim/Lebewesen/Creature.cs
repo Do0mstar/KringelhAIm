@@ -57,6 +57,8 @@ public class Creature
     public int TargetField { get; internal set; } = -1;
     /// <summary>Zuletzt gesehenes Feld mit Süßwasser; dorthin geht es, wenn gerade keins in Sicht ist.</summary>
     public int KnownWater { get; internal set; } = -1;
+    /// <summary>Richtung (0..5) der Futtersuche, -1 = keine. Ein suchendes Tier hält seine Richtung, statt im Kreis zu tappen.</summary>
+    public int Heading { get; internal set; } = -1;
     public Creature? TargetCreature { get; internal set; }
     internal int DecisionCooldown;
 
