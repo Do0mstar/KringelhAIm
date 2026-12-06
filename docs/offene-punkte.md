@@ -4,6 +4,11 @@ Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Offen: Hochwasser, Decken automatisch, Flüsse, Pfützen-Krankheit.
 
+## Zuschauer-Viewer (Testversion, 06.12.2026)
+
+Siehe [zuschauer.md](zuschauer.md). Offen: Häuser, Äcker und Stapel fehlen im Viewer noch; kein HTTPS (PIN geht
+unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserver statt offenem Port am Router.
+
 ## Ökosystem (Meilenstein 1)
 
 - **Ohne Zuwanderung bricht das Ökosystem im ersten Winter zusammen.** Langzeitlauf über 20 Jahre auf 5 Seeds

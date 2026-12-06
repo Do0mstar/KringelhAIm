@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2a2c2a">
+<title>Kringelheim – Zuschauer</title>
+<style>
+  /* Zuschauer-Viewer: eine Datei, ohne Bibliotheken, damit das Spiel sie selbst ausliefern kann */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a2c2a; color: #eee;
+    font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #login { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 35%, #4a5a46, #232523 70%); z-index: 10; }
+  #login form { width: min(320px, 86vw); text-align: center; }
+  #login h1 { font-weight: 600; font-size: 26px; margin: 0 0 4px; letter-spacing: 0.5px; }
+  #login p { margin: 0 0 22px; opacity: 0.75; }
+  #pin { width: 100%; box-sizing: border-box; font-size: 34px; letter-spacing: 10px; text-align: center; padding: 12px 8px;
+    border-radius: 12px; border: 2px solid #8a9a7a; background: #1d1f1d; color: #fff; outline: none; }
+  #pin:focus { border-color: #d6b25e; }
+  #go { margin-top: 14px; width: 100%; font-size: 19px; padding: 13px; border: 0; border-radius: 12px;
+    background: #d6b25e; color: #222; font-weight: 600; }
+  #go:disabled { opacity: 0.5; }
+  #msg { min-height: 22px; margin-top: 12px; color: #f0a080; }
+  #hud { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; padding: 8px 12px; z-index: 3;
+    background: linear-gradient(#000a, #0000); text-shadow: 0 1px 2px #000; pointer-events: none; font-size: 14px; }
+  #hud .live { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6c6; margin-right: 6px; vertical-align: 1px; }
+  #hud .live.off { background: #c66; }
+  #labels { position: fixed; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+  .name { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-size: 12px; padding: 1px 6px;
+    border-radius: 8px; background: #0008; color: #fff; }
+  .name b { font-weight: 600; }
+  .name i { font-style: normal; opacity: 0.75; }
+  #stick { position: fixed; left: calc(18px + env(safe-area-inset-left, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    width: 132px; height: 132px; border-radius: 50%; background: #fff2; border: 2px solid #fff4; z-index: 4; touch-action: none; }
+  #knob { position: absolute; left: 41px; top: 41px; width: 50px; height: 50px; border-radius: 50%; background: #fff8; }
+  #side { position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 10px; z-index: 4; }
+  #side button, #top button { width: 62px; height: 52px; border-radius: 14px; border: 2px solid #fff4; background: #0005; color: #fff;
+    font-size: 20px; touch-action: none; }
+  #side button.active, #top button.active { background: #d6b25ecc; color: #222; }
+  #top { position: fixed; right: calc(14px + env(safe-area-inset-right, 0px)); top: calc(54px + env(safe-area-inset-top, 0px));
+    display: flex; flex-direction: column; gap: 8px; z-index: 4; }
+  #top button { font-size: 13px; height: 40px; width: 74px; }
+  #help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(380px, 88vw); z-index: 6;
+    background: #1d1f1dee; border-radius: 14px; padding: 16px 18px; display: none; }
+  #help h2 { margin: 0 0 8px; font-size: 18px; }
+  #help ul { margin: 0; padding-left: 18px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="hud" class="hidden"><span id="live" class="live"></span><span id="date">…</span><br><span id="wx"></span></div>
+<div id="stick" class="hidden"><div id="knob"></div></div>
+<div id="side" class="hidden">
+  <button id="up" aria-label="steigen">▲</button>
+  <button id="down" aria-label="sinken">▼</button>
+</div>
+<div id="top" class="hidden">
+  <button id="home">Dorf</button>
+  <button id="follow">Folgen</button>
+  <button id="helpBtn">Hilfe</button>
+</div>
+<div id="help">
+  <h2>Drohne steuern</h2>
+  <ul>
+    <li>Linker Kreis: fliegen</li>
+    <li>Wischen auf dem Bild: umsehen</li>
+    <li>▲ ▼: steigen und sinken</li>
+    <li>Dorf: zurück zum Dorf · Folgen: einem Förmling nachfliegen (nochmal tippen: nächster)</li>
+    <li>Am PC: WASD, Q/E, Maus ziehen</li>
+  </ul>
+  <p style="opacity:.7;margin:10px 0 0">Nur zuschauen: In die Welt eingreifen kann man von hier aus nicht.</p>
+</div>
+<div id="login">
+  <form id="form" autocomplete="off">
+    <h1>Kringelheim</h1>
+    <p>PIN vom Spiel-Bildschirm eingeben</p>
+    <input id="pin" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="······" autofocus>
+    <button id="go" type="submit">Losfliegen</button>
+    <div id="msg"></div>
+  </form>
+</div>
+<script>
+"use strict";
+// ---------- Verbindung ----------
+const $ = id => document.getElementById(id);
+let token = sessionStorage.getItem("kh-token");
+let terrain = null, terrainVersion = -1, state = null, online = false;
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pin = $("pin").value.trim();
+  if (!/^\d{4,6}$/.test(pin)) { $("msg").textContent = "Die PIN hat 6 Ziffern."; return; }
+  $("go").disabled = true; $("msg").textContent = "";
+  try {
+    const r = await fetch("api/login", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "pin=" + encodeURIComponent(pin) });
+    const j = await r.json();
+    if (!r.ok) { $("msg").textContent = j.error || "Hat nicht geklappt."; return; }
+    token = j.token; sessionStorage.setItem("kh-token", token);
+    start();
+  } catch { $("msg").textContent = "Spiel nicht erreichbar."; }
+  finally { $("go").disabled = false; }
+});
+
+function logout(text) {
+  token = null; sessionStorage.removeItem("kh-token");
+  $("login").classList.remove("hidden");
+  $("msg").textContent = text || "";
+}
+
+async function api(path) {
+  const r = await fetch(path, { headers: { "X-Token": token }, cache: "no-store" });
+  if (r.status === 401) { logout("Sitzung beendet. Neue PIN nötig."); throw new Error("401"); }
+  if (r.status === 204) return null;
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+let started = false;
+async function start() {
+  try { await loadTerrain(); } catch (e) { if (e.message !== "401") logout("Spiel nicht erreichbar."); return; }
+  $("login").classList.add("hidden");
+  for (const id of ["hud", "stick", "side", "top"]) $(id).classList.remove("hidden");
+  if (started) return;
+  started = true;
+  pollState();
+  setInterval(() => loadTerrain().catch(() => {}), 10000);
+  requestAnimationFrame(frame);
+}
+
+async function loadTerrain() {
+  if (!token) return;
+  const t = await api("api/terrain?v=" + terrainVersion);
+  if (!t) return;
+  const first = !terrain;
+  terrain = t; terrainVersion = t.v;
+  buildTerrain();
+  if (first) placeDrone();
+}
+
+async function pollState() {
+  while (true) {
+    const t0 = performance.now();
+    if (token) {
+      try { state = await api("api/state"); online = true; ingest(state); }
+      catch { online = false; }
+    }
+    await new Promise(r => setTimeout(r, Math.max(120, 300 - (performance.now() - t0))));
+  }
+}
+
+// ---------- WebGL ----------
+const canvas = $("gl");
+const gl = canvas.getContext("webgl", { antialias: true, alpha: false }) || canvas.getContext("experimental-webgl");
+if (!gl) document.body.innerHTML = "<p style='padding:20px'>Dieses Gerät kann kein WebGL.</p>";
+
+const VS = `
+attribute vec3 aPos; attribute vec3 aNor; attribute vec3 aCol;
+uniform mat4 uMVP; uniform vec3 uCam;
+varying vec3 vNor; varying vec3 vCol; varying float vDist;
+void main() { vNor = aNor; vCol = aCol; vDist = distance(aPos, uCam); gl_Position = uMVP * vec4(aPos, 1.0); }`;
+const FS = `
+precision mediump float;
+uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uAmb; uniform vec3 uFog; uniform vec2 uFogRange; uniform float uAlpha;
+varying vec3 vNor; varying vec3 vCol; varying float vDist;
+void main() {
+  vec3 n = normalize(vNor);
+  float d = max(dot(n, uSun), 0.0);
+  vec3 c = vCol * (uAmb + uSunCol * d);
+  float f = clamp((vDist - uFogRange.x) / (uFogRange.y - uFogRange.x), 0.0, 1.0);
+  gl_FragColor = vec4(mix(c, uFog, f * f), uAlpha);
+}`;
+
+function shader(type, src) {
+  const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+  return s;
+}
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, VS));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FS));
+gl.linkProgram(prog);
+gl.useProgram(prog);
+const A = { pos: gl.getAttribLocation(prog, "aPos"), nor: gl.getAttribLocation(prog, "aNor"), col: gl.getAttribLocation(prog, "aCol") };
+const U = {};
+for (const n of ["uMVP", "uCam", "uSun", "uSunCol", "uAmb", "uFog", "uFogRange", "uAlpha"]) U[n] = gl.getUniformLocation(prog, n);
+gl.enable(gl.DEPTH_TEST);
+
+/** Wachsender Puffer für Dreiecke: Position (float), Normale (byte), Farbe (byte). */
+class Mesh {
+  constructor() { this.cap = 0; this.n = 0; this.grow(4096); this.bufs = null; }
+  grow(cap) {
+    const p = new Float32Array(cap * 3), no = new Int8Array(cap * 3), c = new Uint8Array(cap * 3);
+    if (this.cap) { p.set(this.p); no.set(this.no); c.set(this.c); }
+    this.p = p; this.no = no; this.c = c; this.cap = cap;
+  }
+  reset() { this.n = 0; }
+  v(x, y, z, nx, ny, nz, col) {
+    if (this.n >= this.cap) this.grow(this.cap * 2);
+    const i = this.n * 3;
+    this.p[i] = x; this.p[i + 1] = y; this.p[i + 2] = z;
+    this.no[i] = nx * 127; this.no[i + 1] = ny * 127; this.no[i + 2] = nz * 127;
+    this.c[i] = col[0]; this.c[i + 1] = col[1]; this.c[i + 2] = col[2];
+    this.n++;
+  }
+  tri(a, b, c, n, col) {
+    this.v(a[0], a[1], a[2], n[0], n[1], n[2], col);
+    this.v(b[0], b[1], b[2], n[0], n[1], n[2], col);
+    this.v(c[0], c[1], c[2], n[0], n[1], n[2], col);
+  }
+  upload(usage) {
+    if (!this.bufs) this.bufs = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+    const [bp, bn, bc] = this.bufs, k = this.n * 3;
+    gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.bufferData(gl.ARRAY_BUFFER, this.p.subarray(0, k), usage);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bn); gl.bufferData(gl.ARRAY_BUFFER, this.no.subarray(0, k), usage);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bc); gl.bufferData(gl.ARRAY_BUFFER, this.c.subarray(0, k), usage);
+    this.count = this.n;
+  }
+  draw() {
+    if (!this.bufs || !this.count) return;
+    const [bp, bn, bc] = this.bufs;
+    gl.bindBuffer(gl.ARRAY_BUFFER, bp); gl.enableVertexAttribArray(A.pos); gl.vertexAttribPointer(A.pos, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bn); gl.enableVertexAttribArray(A.nor); gl.vertexAttribPointer(A.nor, 3, gl.BYTE, true, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bc); gl.enableVertexAttribArray(A.col); gl.vertexAttribPointer(A.col, 3, gl.UNSIGNED_BYTE, true, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, this.count);
+  }
+}
+
+// ---------- Welt-Geometrie ----------
+const LS = 1 / 3;             // Höhe einer Schicht (1 m) bei Feldbreite 1 (3 m)
+const R = 0.57735027;         // Mitte–Ecke eines Felds
+const ROW = 0.8660254;
+const CORNERS = [...Array(6)].map((_, k) => { const a = (60 * k - 30) * Math.PI / 180; return [Math.cos(a) * R, Math.sin(a) * R]; });
+const EDGES = [...Array(6)].map((_, e) => { const a = 60 * e * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; });
+const UP = [0, 1, 0];
+const hex = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
+const shade = (c, k) => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
+const WALL_EARTH = hex("#6b5843"), WALL_ROCK = hex("#6d6961"), TRUNK = hex("#5a4632"), WATER = hex("#3a6a7c");
+
+const land = new Mesh(), water = new Mesh(), sea = new Mesh(), live = new Mesh();
+const cx = i => (i % terrain.w) + 0.5 * (Math.floor(i / terrain.w) & 1);
+const cz = i => Math.floor(i / terrain.w) * ROW;
+function fieldAt(x, z) {
+  const row = Math.round(z / ROW), col = Math.round(x - 0.5 * (row & 1));
+  if (row < 0 || col < 0 || row >= terrain.h || col >= terrain.w) return -1;
+  return row * terrain.w + col;
+}
+function groundAt(x, z) {
+  if (!terrain) return 0;
+  const i = fieldAt(x, z);
+  if (i < 0) return terrain.sea * LS;
+  return Math.max(terrain.layers[i], terrain.sea) * LS + terrain.water[i] / 100 * LS;
+}
+
+function hexTop(m, x, y, z, col) {
+  for (let k = 0; k < 6; k++) {
+    const a = CORNERS[k], b = CORNERS[(k + 1) % 6];
+    m.tri([x, y, z], [x + a[0], y, z + a[1]], [x + b[0], y, z + b[1]], UP, col);
+  }
+}
+function quad(m, a, b, c, d, n, col) { m.tri(a, b, d, n, col); m.tri(b, c, d, n, col); }
+
+function hash(i) { let h = (i * 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995) >>> 0; h ^= h >>> 15; return h >>> 0; }
+
+/** Kegel/Doppelpyramide mit n Seiten um (x, y0..y1, z). */
+function spire(m, x, z, y0, y1, r, col, sides, belly) {
+  const ym = belly == null ? y0 : y0 + (y1 - y0) * belly;
+  for (let k = 0; k < sides; k++) {
+    const a0 = k / sides * 2 * Math.PI, a1 = (k + 1) / sides * 2 * Math.PI, am = (a0 + a1) / 2;
+    const p0 = [x + Math.cos(a0) * r, ym, z + Math.sin(a0) * r], p1 = [x + Math.cos(a1) * r, ym, z + Math.sin(a1) * r];
+    const slopeUp = r / (y1 - ym), nu = norm([Math.cos(am), slopeUp, Math.sin(am)]);
+    m.tri(p0, p1, [x, y1, z], nu, col);
+    if (belly != null) {
+      const slopeDn = r / (ym - y0), nd = norm([Math.cos(am), -slopeDn, Math.sin(am)]);
+      m.tri(p1, p0, [x, y0, z], nd, shade(col, 0.85));
+    }
+  }
+}
+function norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+
+function buildTerrain() {
+  const t = terrain, n = t.w * t.h;
+  land.reset(); water.reset(); sea.reset();
+  for (let i = 0; i < n; i++) {
+    const L = t.layers[i], x = cx(i), z = cz(i), y = L * LS;
+    const c = t.colors.substr(i * 6, 6);
+    const col = [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+    hexTop(land, x, y, z, col);
+    // Wände zu tieferen Nachbarn, je Schicht ein Band wie im Spiel
+    for (let e = 0; e < 6; e++) {
+      const j = fieldAt(x + EDGES[e][0], z + EDGES[e][1]);
+      const lower = j < 0 ? -2 : t.layers[j];
+      if (lower >= L) continue;
+      const a = CORNERS[e], b = CORNERS[(e + 1) % 6], nn = [EDGES[e][0], 0, EDGES[e][1]];
+      for (let l = L; l > lower; l--) {
+        const top = l * LS, bot = (l - 1) * LS;
+        const base = Math.max(l, 0) / (t.layerCount - 1) > 0.55 ? WALL_ROCK : WALL_EARTH;
+        let wc = (l & 1) ? shade(base, 0.92) : base;
+        if (l === L) wc = shade(wc, 1.08);
+        quad(land, [x + b[0], top, z + b[1]], [x + a[0], top, z + a[1]], [x + a[0], bot, z + a[1]], [x + b[0], bot, z + b[1]], nn, wc);
+      }
+    }
+    if (t.water[i] > 0) hexTop(water, x, (L + t.water[i] / 100) * LS, z, WATER);
+    // Gehölze: bis zu drei je Feld, Größe nach Dichte
+    const k = t.trees.charCodeAt(i * 2) - 97;
+    if (k >= 0) {
+      const kind = t.treeKinds[k], d = (t.trees.charCodeAt(i * 2 + 1) - 48) / 9;
+      const count = Math.min(3, Math.max(1, Math.ceil(d * 3)));
+      const shape = kind.s, bush = shape === "Bush", K = bush ? 1.5 : 3.2, V = bush ? 1 : 1.4;
+      const crown = kind.c ? hex(kind.c) : null;
+      for (let s = 0; s < count; s++) {
+        const h = hash(i * 73856093 ^ s * 19349663 ^ (k + 1) * 83492791);
+        const ang = (h & 0xffff) / 65535 * 2 * Math.PI, rr = ((h >>> 16) & 0xff) / 255 * 0.32;
+        const px = x + Math.cos(ang) * rr, pz = z + Math.sin(ang) * rr;
+        const sc = (0.55 + 0.6 * d) * (0.85 + 0.1 * s);
+        const trunkH = 0.3 * K * V * sc;
+        spire(land, px, pz, y, y + trunkH * 1.1, 0.045 * K * sc, TRUNK, 3);
+        if (!crown) continue;
+        const cc = shade(crown, 1 - ((i * 3 + s * 7) % 5) * 0.03);
+        if (shape === "Cone") spire(land, px, pz, y + trunkH * 0.6, y + trunkH * 0.6 + 0.75 * K * V * sc, 0.22 * K * sc, cc, 6);
+        else if (bush) spire(land, px, pz, y, y + 0.22 * K * sc, 0.16 * K * sc, cc, 6, 0.4);
+        else spire(land, px, pz, y + trunkH * 0.7, y + trunkH * 0.7 + 0.42 * K * V * sc, 0.22 * K * sc, cc, 6, 0.45);
+      }
+    }
+  }
+  // Meer: ein großes Feld um die Insel herum
+  const W = t.w + 0.5, H = (t.h - 1) * ROW + 2 * R, sy = t.sea * LS, m = 150;
+  quad(sea, [-m, sy, -m], [W + m, sy, -m], [W + m, sy, H + m], [-m, sy, H + m], UP, WATER);
+  land.upload(gl.STATIC_DRAW); water.upload(gl.STATIC_DRAW); sea.upload(gl.STATIC_DRAW);
+}
+
+// ---------- Lebewesen ----------
+const SHAPES = ["Kreis", "Dreieck", "Quadrat"];
+const VCOLORS = ["#c97b5a", "#d6b25e", "#7a9e6b", "#6c8fb0", "#a77bb0", "#c9877f", "#8fb0a5", "#b59a6e"].map(hex);
+const shown = new Map(); // id → {x,y,z,tx,ty,tz,yaw}
+
+function ingest(s) {
+  const seen = new Set();
+  const take = (id, x, y, z) => {
+    seen.add(id);
+    let e = shown.get(id);
+    if (!e || Math.hypot(e.x - x, e.z - z) > 4) { e = { x, y, z, tx: x, ty: y, tz: z, yaw: 0 }; shown.set(id, e); }
+    e.tx = x; e.ty = y; e.tz = z;
+  };
+  for (const a of s.animals) take(a[0], a[2], a[3], a[4]);
+  for (const v of s.villagers) take(v[0], v[1], v[2], v[3]);
+  for (const id of shown.keys()) if (!seen.has(id)) shown.delete(id);
+  $("date").textContent = s.date + (s.speed === 0 ? " · Pause" : s.speed > 1 ? ` · x${s.speed}` : "");
+  $("wx").textContent = s.wx + ` · ${s.villagers.length} Förmlinge · ${s.viewers} zuschauend`;
+}
+
+function box(m, x, y, z, sx, sy, sz, yaw, col) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const P = (a, b, h) => [x + a * c - b * s, y + h, z + a * s + b * c];
+  const hx = sx / 2, hz = sz / 2;
+  const p = [P(-hx, -hz, 0), P(hx, -hz, 0), P(hx, hz, 0), P(-hx, hz, 0), P(-hx, -hz, sy), P(hx, -hz, sy), P(hx, hz, sy), P(-hx, hz, sy)];
+  quad(m, p[4], p[5], p[6], p[7], UP, col);
+  quad(m, p[0], p[1], p[5], p[4], [s, 0, -c], shade(col, 0.9));
+  quad(m, p[1], p[2], p[6], p[5], [c, 0, s], shade(col, 0.9));
+  quad(m, p[2], p[3], p[7], p[6], [-s, 0, c], shade(col, 0.9));
+  quad(m, p[3], p[0], p[4], p[7], [-c, 0, -s], shade(col, 0.9));
+}
+
+function buildLive(dt) {
+  live.reset();
+  if (!state) return;
+  const k = 1 - Math.exp(-dt * 6);
+  for (const e of shown.values()) {
+    const dx = e.tx - e.x, dz = e.tz - e.z;
+    if (dx * dx + dz * dz > 1e-5) e.yaw = Math.atan2(dz, dx);
+    e.x += dx * k; e.y += (e.ty - e.y) * k; e.z += dz * k;
+  }
+  const kinds = state.kinds.map(q => ({ c: hex(q.c), s: q.s }));
+  for (const a of state.animals) {
+    const e = shown.get(a[0]); if (!e) continue;
+    const kd = kinds[a[1]], s = kd.s * 1.4, sleep = a[5] === 1;
+    box(live, e.x, e.y * LS, e.z, s * 1.3, sleep ? s * 0.3 : s * 0.6, s * 0.6, e.yaw, kd.c);
+    if (!sleep) box(live, e.x + Math.cos(e.yaw) * s * 0.65, e.y * LS + s * 0.45, e.z + Math.sin(e.yaw) * s * 0.65, s * 0.35, s * 0.35, s * 0.35, e.yaw, shade(kd.c, 1.1));
+  }
+  const hgt = 0.43; // etwa 1,3 m
+  for (const v of state.villagers) {
+    const e = shown.get(v[0]); if (!e) continue;
+    const col = VCOLORS[v[0] % VCOLORS.length], y = e.y * LS;
+    if (v[4] === 0) spire(live, e.x, e.z, y, y + hgt, hgt * 0.42, col, 10, 0.5);
+    else if (v[4] === 1) spire(live, e.x, e.z, y, y + hgt, hgt * 0.42, col, 3);
+    else box(live, e.x, y, e.z, hgt * 0.7, hgt * 0.8, hgt * 0.7, e.yaw, col);
+    if (v[7] === 1) spire(live, e.x, e.z, y + hgt + 0.15, y + hgt + 0.4, 0.09, [235, 200, 90], 4, 0.5); // Spielfigur
+  }
+  live.upload(gl.DYNAMIC_DRAW);
+}
+
+// ---------- Drohne ----------
+const drone = { x: 48, y: 12, z: 40, yaw: -Math.PI / 2, pitch: -0.55, follow: -1 };
+const input = { mx: 0, mz: 0, up: 0, keys: new Set() };
+
+function villageCenter() {
+  if (!state || !state.villagers.length) return terrain ? [terrain.w / 2, terrain.h * ROW / 2] : [0, 0];
+  let x = 0, z = 0;
+  for (const v of state.villagers) { x += v[1]; z += v[3]; }
+  return [x / state.villagers.length, z / state.villagers.length];
+}
+function placeDrone() {
+  const [x, z] = villageCenter();
+  drone.x = x; drone.z = z + 14; drone.y = groundAt(x, z) + 9; drone.yaw = -Math.PI / 2; drone.pitch = -0.5; drone.follow = -1;
+}
+
+function updateDrone(dt) {
+  let mx = input.mx, mz = input.mz, up = input.up;
+  const K = input.keys;
+  if (K.has("KeyW") || K.has("ArrowUp")) mz += 1;
+  if (K.has("KeyS") || K.has("ArrowDown")) mz -= 1;
+  if (K.has("KeyA") || K.has("ArrowLeft")) mx -= 1;
+  if (K.has("KeyD") || K.has("ArrowRight")) mx += 1;
+  if (K.has("KeyE") || K.has("Space")) up += 1;
+  if (K.has("KeyQ") || K.has("ShiftLeft")) up -= 1;
+  if (mx || mz || up) setFollow(-1);
+
+  const fx = Math.cos(drone.yaw), fz = Math.sin(drone.yaw);
+  const ground = groundAt(drone.x, drone.z);
+  const speed = 3 + Math.max(0, drone.y - ground) * 0.45;
+  drone.x += (fx * mz - fz * mx) * speed * dt;
+  drone.z += (fz * mz + fx * mx) * speed * dt;
+  drone.y += up * (3 + speed * 0.4) * dt;
+
+  if (drone.follow >= 0 && state) {
+    const e = shown.get(drone.follow);
+    if (!e) setFollow(-1);
+    else {
+      // hinter und hoch über dem Förmling (über den Baumkronen), Blick auf ihn
+      const ty = e.y * LS + 6, tx = e.x - Math.cos(drone.yaw) * 6, tz = e.z - Math.sin(drone.yaw) * 6;
+      const k = 1 - Math.exp(-dt * 2.5);
+      drone.x += (tx - drone.x) * k; drone.y += (ty - drone.y) * k; drone.z += (tz - drone.z) * k;
+      const dist = Math.hypot(e.x - drone.x, e.z - drone.z);
+      drone.pitch += (Math.atan2(e.y * LS + 0.3 - drone.y, dist) - drone.pitch) * k;
+    }
+  }
+  if (terrain) {
+    const W = terrain.w, H = terrain.h * ROW;
+    drone.x = Math.min(W + 30, Math.max(-30, drone.x));
+    drone.z = Math.min(H + 30, Math.max(-30, drone.z));
+    drone.y = Math.min(70, Math.max(groundAt(drone.x, drone.z) + 0.6, drone.y));
+  }
+}
+
+function setFollow(id) {
+  drone.follow = id;
+  $("follow").classList.toggle("active", id >= 0);
+}
+$("follow").addEventListener("click", () => {
+  if (!state || !state.villagers.length) return;
+  const vs = state.villagers;
+  const i = vs.findIndex(v => v[0] === drone.follow);
+  const next = vs[(i + 1) % vs.length];
+  setFollow(next[0]);
+  // Blickrichtung behalten, aber den Förmling in die Mitte holen
+  const e = shown.get(next[0]);
+  if (e) drone.yaw = Math.atan2(e.z - drone.z, e.x - drone.x);
+});
+$("home").addEventListener("click", () => { setFollow(-1); placeDrone(); });
+$("helpBtn").addEventListener("click", () => { const h = $("help"); h.style.display = h.style.display === "block" ? "none" : "block"; });
+$("help").addEventListener("click", () => { $("help").style.display = "none"; });
+
+// Joystick
+const stick = $("stick"), knob = $("knob");
+let stickId = null;
+function stickMove(t) {
+  const r = stick.getBoundingClientRect(), cxs = r.left + r.width / 2, czs = r.top + r.height / 2;
+  let dx = t.clientX - cxs, dz = t.clientY - czs;
+  const max = r.width / 2, l = Math.hypot(dx, dz);
+  if (l > max) { dx *= max / l; dz *= max / l; }
+  knob.style.transform = `translate(${dx}px, ${dz}px)`;
+  input.mx = dx / max; input.mz = -dz / max;
+}
+stick.addEventListener("pointerdown", e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); stickMove(e); e.preventDefault(); });
+stick.addEventListener("pointermove", e => { if (e.pointerId === stickId) stickMove(e); });
+const stickEnd = e => { if (e.pointerId !== stickId) return; stickId = null; input.mx = input.mz = 0; knob.style.transform = ""; };
+stick.addEventListener("pointerup", stickEnd); stick.addEventListener("pointercancel", stickEnd);
+
+// Steigen/Sinken (gedrückt halten)
+for (const [id, dir] of [["up", 1], ["down", -1]]) {
+  const b = $(id);
+  b.addEventListener("pointerdown", e => { input.up = dir; b.setPointerCapture(e.pointerId); b.classList.add("active"); e.preventDefault(); });
+  const end = () => { if (input.up === dir) input.up = 0; b.classList.remove("active"); };
+  b.addEventListener("pointerup", end); b.addEventListener("pointercancel", end);
+}
+
+// Umsehen: auf dem Bild ziehen
+const looks = new Map();
+canvas.addEventListener("pointerdown", e => { looks.set(e.pointerId, [e.clientX, e.clientY]); canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", e => {
+  const p = looks.get(e.pointerId); if (!p) return;
+  const s = 4 / Math.max(innerWidth, innerHeight);
+  drone.yaw += (e.clientX - p[0]) * s;
+  if (drone.follow < 0) drone.pitch = Math.max(-1.45, Math.min(0.5, drone.pitch - (e.clientY - p[1]) * s));
+  p[0] = e.clientX; p[1] = e.clientY;
+});
+const lookEnd = e => looks.delete(e.pointerId);
+canvas.addEventListener("pointerup", lookEnd); canvas.addEventListener("pointercancel", lookEnd);
+addEventListener("keydown", e => { if (e.target.tagName !== "INPUT") input.keys.add(e.code); });
+addEventListener("keyup", e => input.keys.delete(e.code));
+addEventListener("blur", () => input.keys.clear());
+
+// ---------- Kamera und Licht ----------
+function perspective(fovy, aspect, near, far) {
+  const f = 1 / Math.tan(fovy / 2), nf = 1 / (near - far);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, 2 * far * near * nf, 0];
+}
+function lookDir(eye, fwd) {
+  const up = [0, 1, 0];
+  const z = norm([-fwd[0], -fwd[1], -fwd[2]]);
+  const x = norm([up[1] * z[2] - up[2] * z[1], up[2] * z[0] - up[0] * z[2], up[0] * z[1] - up[1] * z[0]]);
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0,
+    -(x[0] * eye[0] + x[1] * eye[1] + x[2] * eye[2]), -(y[0] * eye[0] + y[1] * eye[1] + y[2] * eye[2]), -(z[0] * eye[0] + z[1] * eye[1] + z[2] * eye[2]), 1];
+}
+function mul(a, b) {
+  const o = new Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+    o[c * 4 + r] = s;
+  }
+  return o;
+}
+const mix3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+
+/** Himmel, Sonne und Nebel nach Tageszeit und Wetter. */
+function lighting() {
+  const tod = state ? state.tod : 0.4, wk = state ? state.weather : 0, mist = state ? state.mist : 0;
+  const ang = (tod - 0.25) * 2 * Math.PI;          // 6 Uhr Aufgang, 18 Uhr Untergang
+  const elev = Math.sin(ang);
+  const day = Math.min(1, Math.max(0, elev * 3 + 0.25));
+  const dusk = Math.max(0, 1 - Math.abs(elev) * 5) * (elev > -0.2 ? 1 : 0);
+  const cloud = wk === 0 ? 0 : wk === 1 ? 0.35 : 0.6;
+  const sun = norm([Math.cos(ang) * 0.8, Math.max(0.15, elev), 0.45]);
+  let sky = mix3([0.05, 0.07, 0.13], [0.62, 0.72, 0.80], day);
+  sky = mix3(sky, [0.85, 0.55, 0.4], dusk * 0.45);
+  sky = mix3(sky, [0.6, 0.62, 0.62].map(v => v * (0.3 + 0.7 * day)), cloud * 0.6);
+  const sunCol = mix3([1, 0.95, 0.88], [1, 0.6, 0.4], dusk).map(v => v * day * (1 - cloud * 0.7) * 0.85);
+  const amb = mix3([0.13, 0.15, 0.24], [0.5, 0.52, 0.55], day);
+  const far = 110 - mist * 70 - (wk >= 2 ? 25 : 0);
+  return { sun, sunCol, amb, sky, fog: [far * 0.35, far] };
+}
+
+// ---------- Namen über Förmlingen ----------
+const labelPool = [];
+function labels(mvp) {
+  const box = $("labels");
+  let used = 0;
+  if (state) for (const v of state.villagers) {
+    const e = shown.get(v[0]); if (!e) continue;
+    const y = e.y * LS + 0.75;
+    const d = Math.hypot(e.x - drone.x, y - drone.y, e.z - drone.z);
+    if (d > 16) continue;
+    const p = [e.x, y, e.z, 1], c = [0, 0, 0, 0];
+    for (let r = 0; r < 4; r++) c[r] = mvp[r] * p[0] + mvp[4 + r] * p[1] + mvp[8 + r] * p[2] + mvp[12 + r];
+    if (c[3] <= 0.1) continue;
+    const sx = (c[0] / c[3] * 0.5 + 0.5) * innerWidth, sy = (-c[1] / c[3] * 0.5 + 0.5) * innerHeight;
+    if (sx < -50 || sx > innerWidth + 50 || sy < 0 || sy > innerHeight) continue;
+    let el = labelPool[used];
+    if (!el) { el = document.createElement("div"); el.className = "name"; box.appendChild(el); labelPool.push(el); }
+    const html = `${v[7] ? "◆ " : ""}<b></b> <i></i>`;
+    if (el.dataset.k !== v[5] + v[6]) { el.innerHTML = html; el.querySelector("b").textContent = v[5]; el.querySelector("i").textContent = v[6]; el.dataset.k = v[5] + v[6]; }
+    el.style.left = sx + "px"; el.style.top = sy + "px"; el.style.display = "";
+    el.style.opacity = d > 11 ? (16 - d) / 5 : 1;
+    used++;
+  }
+  for (let i = used; i < labelPool.length; i++) labelPool[i].style.display = "none";
+}
+
+// ---------- Bildschleife ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  gl.viewport(0, 0, w, h);
+  $("live").classList.toggle("off", !online);
+
+  updateDrone(dt);
+  buildLive(dt);
+
+  const L = lighting();
+  gl.clearColor(L.sky[0], L.sky[1], L.sky[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const fwd = [Math.cos(drone.yaw) * Math.cos(drone.pitch), Math.sin(drone.pitch), Math.sin(drone.yaw) * Math.cos(drone.pitch)];
+  const eye = [drone.x, drone.y, drone.z];
+  const mvp = mul(perspective(1.1, w / h, 0.1, 260), lookDir(eye, fwd));
+  gl.uniformMatrix4fv(U.uMVP, false, new Float32Array(mvp));
+  gl.uniform3fv(U.uCam, eye);
+  gl.uniform3fv(U.uSun, L.sun); gl.uniform3fv(U.uSunCol, L.sunCol); gl.uniform3fv(U.uAmb, L.amb);
+  gl.uniform3fv(U.uFog, L.sky); gl.uniform2fv(U.uFogRange, L.fog);
+
+  gl.disable(gl.BLEND); gl.uniform1f(U.uAlpha, 1);
+  land.draw(); live.draw();
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+  gl.uniform1f(U.uAlpha, 0.78);
+  sea.draw(); water.draw();
+  gl.depthMask(true);
+
+  labels(mvp);
+  requestAnimationFrame(frame);
+}
+
+if (token) start();
+</script>
+</body>
+</html>

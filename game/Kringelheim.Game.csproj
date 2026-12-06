@@ -7,6 +7,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <!-- Zuschauer-Viewer: die Seite liefert das Spiel selbst aus (siehe src/Viewer) -->
+    <EmbeddedResource Include="viewer/index.html" LogicalName="Kringelheim.Viewer.index.html" />
     <ProjectReference Include="..\sim\Kringelheim.Sim\Kringelheim.Sim.csproj" />
   </ItemGroup>
 </Project>
