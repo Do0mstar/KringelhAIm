@@ -49,7 +49,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Wind (ADR 0011)
 
-- **Wind je Feld hat noch keine Folgen.** Nächste Schritte: Verdunstung in `MoistureSystem`/`HydrologySystem` mit
+- **Wind je Feld hat noch keine Folgen in der Simulation** (nur Darstellung und Feld-Info). Nächste Schritte: Verdunstung in `MoistureSystem`/`HydrologySystem` mit
   Penman-Windfaktor (etwa 1 + 0,54 · u₂), Sturmschaden an reifem Getreide und Ästen, Schneewehen im Lee, Samenflug in
   Windrichtung, gefühlte Kälte für Förmlinge. Danach `lauf` vorher/nachher vergleichen.
 - **Keine Hauptwindrichtung:** Die Richtung wandert zufällig. Für Luv/Lee-Regen (Regenschatten) braucht das Wetter

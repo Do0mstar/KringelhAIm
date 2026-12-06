@@ -211,7 +211,7 @@ vor dem ersten Bild einige Tage laufen.
   dem Wetterwind (`WindStrength` 1 = 25 m/s in 10 m über Gras). Faktoren: Rauigkeit nach Log-Profil (Bewuchs mit
   `height` aus `pflanzen.json`, Wasser, Häuser), Windschatten als Schattenlinie 1:15 hinter Gelände, Gehölzen und
   Häusern, Kuppenfaktor, Tagesgang. Die Faktoren stehen für 12 Richtungen in Tabellen (neu bei Gelände- oder
-  Hausänderung, sonst täglich, etwa 2 ms auf 96×96). Kosten im Mittel etwa 0,007 ms je Tick. Noch liest nichts außer dem Log den Wind je Feld.
+  Hausänderung, sonst täglich, etwa 2 ms auf 96×96). Kosten im Mittel etwa 0,007 ms je Tick. Den Wind in m/s liest bisher nur das Log, den Anteil `WindExposure` die Darstellung.
 
 ## Ereignis-Log (Stand 06.12.2026)
 
@@ -238,7 +238,6 @@ vor dem ersten Bild einige Tage laufen.
   einer Zeitkonstante von etwa zwei Stunden. Böen macht die Darstellung: im `cutaway`-Shader ziehen breite
   Böenfronten mit dem Wind über die Insel, quer dazu unterschiedlich stark; die Schwingfrequenz bleibt fest,
   damit nichts springt.
-- Gelände lenkt den Wind: `WindField` rechnet stündlich `EcologyState.WindExposure` je Feld (Kuppen und Wasser
-  frei, Senken geschützt, Lee hinter höherem Gelände und hinter Wald, bis 5 Felder gegen den Wind). Die Pflanzen
-  bekommen den Wert als `INSTANCE_CUSTOM.x` ihres MultiMesh. Das Feld-Info zeigt "Wind hier". Kosten: etwa 1,2 ms
-  einmal je Spielstunde (im Mittel 0,06 ms je Tick).
+- Gelände lenkt den Wind: `WindSystem` (ADR 0011, siehe oben) füllt stündlich auch `EcologyState.WindExposure`
+  (Anteil je Feld, 1 = offene Wiese; Wasser und Kuppen mehr, Wald, Lee und Senken weniger). Die Pflanzen bekommen
+  den Wert als `INSTANCE_CUSTOM.x` ihres MultiMesh. Das Feld-Info zeigt "Wind hier". Das frühere `WindField` ist entfallen.

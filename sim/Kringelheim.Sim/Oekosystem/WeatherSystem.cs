@@ -45,8 +45,8 @@ public sealed class WeatherSystem : ISimSystem
     /// Wind: stündlich wählt die Großwetterlage ein neues Ziel (Stärke um den Wert der Jahreszeit, Richtung dreht
     /// ein wenig); dazwischen gleitet der Wind jeden Tick dorthin, so frischt er auf und flaut ab statt zu springen.
     /// Herbst und Regen sind windiger. Eigener Zufall aus dem Seed, damit das übrige Wetter davon unberührt bleibt.
-    /// Böen und das Wiegen im Einzelnen sind Sache der Darstellung; der örtliche Anteil je Feld steht in
-    /// <see cref="EcologyState.WindExposure"/>.
+    /// Böen und das Wiegen im Einzelnen sind Sache der Darstellung; den Wind je Feld rechnet
+    /// <see cref="WindSystem"/> (ADR 0011).
     /// </summary>
     private void UpdateWind(World world, WeatherState w)
     {
@@ -58,7 +58,6 @@ public sealed class WeatherSystem : ISimSystem
             float swing = (float)(_windRng.NextDouble() - 0.5) * 0.3f;
             _windTarget = Math.Clamp(_windTarget + (season - _windTarget) * 0.3f + swing, 0f, 1f);
             _windTargetDir += (float)(_windRng.NextDouble() - 0.5) * 0.5f;
-            WindField.Update(world, world.Ecology.WindExposure);
         }
         // Gleiten: Zeitkonstante etwa zwei Stunden für die Stärke, drei für die Richtung
         float k = 1f / (2f * hour);

@@ -36,8 +36,8 @@ public class WindTests
         // ein Querriegel in Spalte 10, Wind weht nach Osten (+X)
         for (int r = 0; r < t.Height; r++) t.Layers[r * t.Width + 10] = 9;
         world.Ecology.Weather.WindDirection = 0f;
-        var exposure = new float[t.FieldCount];
-        WindField.Update(world, exposure);
+        new WindSystem().Update(world);
+        var exposure = world.Ecology.WindExposure;
 
         int row = 12;
         float ridge = exposure[row * t.Width + 10];
