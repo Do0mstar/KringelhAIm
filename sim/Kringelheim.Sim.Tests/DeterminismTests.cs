@@ -12,6 +12,25 @@ public class DeterminismTests
     }
 
     [Fact]
+    public void MehrereKerne_RechnenBitgleichZuEinemKern()
+    {
+        // Groß genug, dass die Feldschleifen tatsächlich verteilt werden (FieldParallel)
+        ulong RunWith(int threads)
+        {
+            int before = FieldParallel.MaxThreads;
+            FieldParallel.MaxThreads = threads;
+            try
+            {
+                var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(96, 64, 7, demoBuildings: true);
+                for (int i = 0; i < 1200; i++) sim.Step();
+                return sim.World.Checksum();
+            }
+            finally { FieldParallel.MaxThreads = before; }
+        }
+        Assert.Equal(RunWith(1), RunWith(4));
+    }
+
+    [Fact]
     public void GleicherSeed_ErgibtGleicheWelt() => Assert.Equal(Run(42, 200), Run(42, 200));
 
     [Fact]

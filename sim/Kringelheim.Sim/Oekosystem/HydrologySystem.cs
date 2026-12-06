@@ -19,79 +19,142 @@ public sealed class HydrologySystem : ISimSystem
     public float SnowFall { get; set; } = 0.25f;      // Schneedecke pro Tag bei vollem Schneefall
     public float MeltRate { get; set; } = 3f;         // pro Tag, voll über dem Gefrierpunkt
 
-    private float[] _delta = Array.Empty<float>();
-    private readonly float[] _out = new float[6];
+    /// <summary>Abfluss je Feld und Richtung im laufenden Tick (Index <c>i * 6 + d</c>).</summary>
+    private float[] _flow = Array.Empty<float>();
+    /// <summary>Gibt das Feld in diesem Tick Wasser ab? Sonst stehen seine Einträge in <see cref="_flow"/> auf 0.</summary>
+    private bool[] _flows = Array.Empty<bool>();
+    /// <summary>Wasseroberfläche je Feld (Boden + Wasser, Meer auf Meereshöhe), einmal je Tick vorab berechnet.</summary>
+    private float[] _surface = Array.Empty<float>();
 
     public void Tick(World world)
     {
         var t = world.Terrain;
         var eco = world.Ecology;
-        var w = eco.WaterDepth;
-        var weather = eco.Weather;
         float dt = world.Calendar.DayFraction;
         int n = t.FieldCount;
-        if (_delta.Length != n) _delta = new float[n];
+        if (_flows.Length != n) { _flow = new float[n * 6]; _flows = new bool[n]; _surface = new float[n]; }
 
-        // 1. Zufluss und Verdunstung
-        for (int i = 0; i < n; i++)
+        // Die Schritte sind je Feld unabhängig; die teuren laufen parallel. Die Schleifen stehen in eigenen
+        // Methoden, damit der JIT die Felder als lokale Variablen optimieren kann.
+        // 1. Zufluss und Verdunstung (billig, verteilen lohnt nicht)
+        Inflow(t, eco, dt, 0, n);
+        var w = eco.WaterDepth;
+        foreach (int s in eco.Springs) w[s] += SpringRate * dt;
+        foreach (int s in eco.Springs) _surface[s] = SurfaceOf(t.Layers, w, s);
+
+        // 2. Fließen: jedes Feld gibt an tiefere Wasseroberflächen ab, höchstens sein eigenes Wasser.
+        // Erst bestimmt jedes Feld seinen Abfluss je Richtung, dann sammelt jedes Feld, was ihm zufließt.
+        // Die Summen laufen in derselben Reihenfolge wie früher die Schleife über alle Felder (GatherOrder), bitgleich.
+        FieldParallel.For(n, (start, end) => Outflows(t, eco, start, end));
+        FieldParallel.For(n, (start, end) => Collect(t, eco, start, end));
+    }
+
+    private void Inflow(TerrainGrid t, EcologyState eco, float dt, int start, int end)
+    {
+        var layers = t.Layers;
+        var w = eco.WaterDepth;
+        var snow = eco.Snow;
+        var temperature = eco.Temperature;
+        float precipitation = eco.Weather.Precipitation;
+        var surface = _surface;
+        float snowFall = SnowFall, rainDepth = RainDepth, meltRate = MeltRate, evaporation = Evaporation;
+        for (int i = start; i < end; i++)
         {
-            if (t.Layers[i] <= TerrainGrid.WaterLayer) continue;
-            float temp = eco.Temperature[i];
+            if (layers[i] <= TerrainGrid.WaterLayer) { surface[i] = EcologyState.SeaLevel; continue; }
+            float temp = temperature[i];
 
-            if (weather.Precipitation > 0)
+            if (precipitation > 0)
             {
-                if (temp < Calendar.FreezingPoint) eco.Snow[i] = Math.Min(1f, eco.Snow[i] + weather.Precipitation * SnowFall * dt);
-                else w[i] += weather.Precipitation * RainDepth * dt;
+                if (temp < Calendar.FreezingPoint) snow[i] = Math.Min(1f, snow[i] + precipitation * snowFall * dt);
+                else w[i] += precipitation * rainDepth * dt;
             }
 
-            if (eco.Snow[i] > 0 && temp > Calendar.FreezingPoint)
+            if (snow[i] > 0 && temp > Calendar.FreezingPoint)
             {
-                float melt = Math.Min(eco.Snow[i], MeltRate * (temp - Calendar.FreezingPoint) * dt);
-                eco.Snow[i] -= melt;
+                float melt = Math.Min(snow[i], meltRate * (temp - Calendar.FreezingPoint) * dt);
+                snow[i] -= melt;
                 w[i] += melt * 0.3f;
             }
 
-            w[i] = Math.Max(0f, w[i] - Evaporation * temp * dt);
+            w[i] = Math.Max(0f, w[i] - evaporation * temp * dt);
+            surface[i] = layers[i] + w[i];
         }
-        foreach (int s in eco.Springs) w[s] += SpringRate * dt;
+    }
 
-        // 2. Fließen: jedes Feld gibt an tiefere Wasseroberflächen ab, höchstens sein eigenes Wasser
-        Array.Clear(_delta);
-        Array.Clear(eco.Outflow);
+    private static float SurfaceOf(int[] layers, float[] w, int i) =>
+        layers[i] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : layers[i] + w[i];
+
+    private void Outflows(TerrainGrid t, EcologyState eco, int start, int end)
+    {
+        var layers = t.Layers;
+        var w = eco.WaterDepth;
         var nb = t.NeighborIndices;
-        for (int i = 0; i < n; i++)
+        var flow = _flow;
+        var flows = _flows;
+        var surface = _surface;
+        var outflow = eco.Outflow;
+        var target = eco.FlowTarget;
+        float flowPerTick = FlowPerTick;
+        Span<float> outs = stackalloc float[6];
+        for (int i = start; i < end; i++)
         {
-            if (w[i] <= 1e-5f || t.Layers[i] <= TerrainGrid.WaterLayer) continue;
-            float si = t.Layers[i] + w[i];
+            outflow[i] = 0f;
+            int o = i * 6;
+            if (flows[i]) { flow[o] = flow[o + 1] = flow[o + 2] = flow[o + 3] = flow[o + 4] = flow[o + 5] = 0f; flows[i] = false; }
+            if (w[i] <= 1e-5f || layers[i] <= TerrainGrid.WaterLayer) continue;
+            float si = surface[i];
             float total = 0;
             for (int d = 0; d < 6; d++)
             {
-                int j = nb[i * 6 + d];
-                float sj = j < 0 ? t.Layers[i] : SurfaceOf(t, w, j); // Landrand: Land gleicher Höhe ohne Wasser
-                float f = si > sj ? (si - sj) * FlowPerTick : 0f;
-                _out[d] = f;
+                int j = nb[o + d];
+                // Landrand: Land gleicher Höhe ohne Wasser
+                float sj = j < 0 ? layers[i] : surface[j];
+                float f = si > sj ? (si - sj) * flowPerTick : 0f;
+                outs[d] = f;
                 total += f;
             }
             if (total <= 0) continue;
+            flows[i] = true;
             float scale = Math.Min(1f, w[i] / total);
-            float best = 0; eco.FlowTarget[i] = -1;
+            float best = 0, sum = 0; int bestTarget = -1;
             for (int d = 0; d < 6; d++)
             {
-                if (_out[d] <= 0) continue;
-                float f = _out[d] * scale;
-                eco.Outflow[i] += f;
-                if (f > best) { best = f; eco.FlowTarget[i] = nb[i * 6 + d]; }
-                _delta[i] -= f;
-                int j = nb[i * 6 + d];
-                if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer) _delta[j] += f; // ins Meer oder über den Rand: verschwindet
+                if (outs[d] <= 0) { flow[o + d] = 0f; continue; }
+                float f = outs[d] * scale;
+                sum += f;
+                if (f > best) { best = f; bestTarget = nb[o + d]; }
+                flow[o + d] = f;
             }
+            outflow[i] = sum;
+            target[i] = bestTarget;
         }
-        for (int i = 0; i < n; i++)
-            w[i] = t.Layers[i] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : Math.Max(0f, w[i] + _delta[i]);
     }
 
-    private static float SurfaceOf(TerrainGrid t, float[] w, int j) =>
-        t.Layers[j] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : t.Layers[j] + w[j];
+    private void Collect(TerrainGrid t, EcologyState eco, int start, int end)
+    {
+        var layers = t.Layers;
+        var w = eco.WaterDepth;
+        var order = t.GatherOrder;
+        var flow = _flow;
+        var flows = _flows;
+        for (int i = start; i < end; i++)
+        {
+            if (layers[i] <= TerrainGrid.WaterLayer) { w[i] = EcologyState.SeaLevel; continue; } // Meer: Wasser verschwindet darin
+            float sum = 0f;
+            for (int k = 0; k < 7; k++)
+            {
+                int code = order[i * 7 + k];
+                if (code == -1) break;
+                if (code >= 0) { float f = flow[code]; if (f > 0) sum += f; }
+                else if (flows[i])
+                {
+                    int o = i * 6;
+                    for (int d = 0; d < 6; d++) { float f = flow[o + d]; if (f > 0) sum -= f; }
+                }
+            }
+            w[i] = Math.Max(0f, w[i] + sum);
+        }
+    }
 
     /// <summary>
     /// Gräbt Mulden ins Tief- und Hügelland, in denen sich Wasser zu Teichen sammelt, und füllt sie

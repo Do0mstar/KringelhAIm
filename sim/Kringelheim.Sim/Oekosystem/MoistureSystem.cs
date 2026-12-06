@@ -26,43 +26,82 @@ public sealed class MoistureSystem : ISimSystem
         var t = world.Terrain;
         var eco = world.Ecology;
         var m = eco.Moisture;
-        var water = eco.WaterDepth;
         float dt = world.Calendar.DayFraction * Interval;
         int n = t.FieldCount;
         if (_delta.Length != n) _delta = new float[n];
 
-        for (int i = 0; i < n; i++)
+        // Jeder Schritt ist je Feld unabhängig und läuft parallel, in eigenen Methoden (lokale Variablen für den JIT)
+        FieldParallel.For(n, (start, end) => SoakAndDry(t, eco, dt, start, end));
+        // Ausgleich mit Nachbarn: von jedem Paar gibt das feuchtere Feld ab. Jedes Feld sammelt seine Beiträge
+        // in der Reihenfolge von GatherOrder, damit das Ergebnis bitgleich zur Schleife über alle Paare bleibt.
+        float k = Diffusion * dt / 6f;
+        FieldParallel.For(n, (start, end) => Exchange(t, m, k, start, end));
+        Apply(t, m, 0, n);
+    }
+
+    private void SoakAndDry(TerrainGrid t, EcologyState eco, float dt, int start, int end)
+    {
+        var layers = t.Layers;
+        var m = eco.Moisture;
+        var water = eco.WaterDepth;
+        var temperature = eco.Temperature;
+        var plants = eco.Plants;
+        float infiltration = Infiltration, evaporation = Evaporation;
+        for (int i = start; i < end; i++)
         {
-            if (t.Layers[i] <= TerrainGrid.WaterLayer) { m[i] = 1f; continue; }
+            if (layers[i] <= TerrainGrid.WaterLayer) { m[i] = 1f; continue; }
 
             // Versickern
-            float soak = Math.Min(water[i], Infiltration * (1f - m[i]) * dt);
+            float soak = Math.Min(water[i], infiltration * (1f - m[i]) * dt);
             water[i] -= soak;
             m[i] += soak * 4f; // wenig Oberflächenwasser macht den Boden schon spürbar feucht
 
             // Verdunstung und Wasserverbrauch der Pflanzen
-            float temp = eco.Temperature[i];
+            float temp = temperature[i];
             float use = 0;
-            foreach (var p in eco.Plants) use += p.Density[i] * p.Species.WaterUse;
-            m[i] -= (m[i] * Evaporation * temp + use) * dt;
+            for (int p = 0; p < plants.Count; p++) use += plants[p].Density[i] * plants[p].Species.WaterUse;
+            m[i] -= (m[i] * evaporation * temp + use) * dt;
             m[i] = Math.Clamp(m[i], 0f, 1f);
             if (water[i] > EcologyState.FloodDepth) m[i] = 1f;
         }
+    }
 
-        // Ausgleich mit Nachbarn, jedes Paar einmal
-        Array.Clear(_delta);
+    private void Exchange(TerrainGrid t, float[] m, float k, int start, int end)
+    {
         var nb = t.NeighborIndices;
-        float k = Diffusion * dt / 6f;
-        for (int i = 0; i < n; i++)
-        for (int d = 0; d < 6; d++)
+        var order = t.GatherOrder;
+        var delta = _delta;
+        for (int i = start; i < end; i++)
         {
-            int j = nb[i * 6 + d];
-            if (j < 0 || m[i] <= m[j]) continue;
-            float f = k * (m[i] - m[j]);
-            _delta[i] -= f;
-            _delta[j] += f;
+            float sum = 0f, mi = m[i];
+            for (int e = 0; e < 7; e++)
+            {
+                int code = order[i * 7 + e];
+                if (code == -1) break;
+                if (code == -2)
+                {
+                    for (int d = 0; d < 6; d++)
+                    {
+                        int j = nb[i * 6 + d];
+                        if (j < 0 || mi <= m[j]) continue;
+                        sum -= k * (mi - m[j]);
+                    }
+                }
+                else
+                {
+                    float mj = m[code / 6];
+                    if (mj > mi) sum += k * (mj - mi);
+                }
+            }
+            delta[i] = sum;
         }
-        for (int i = 0; i < n; i++)
-            m[i] = t.Layers[i] <= TerrainGrid.WaterLayer ? 1f : Math.Clamp(m[i] + _delta[i], 0f, 1f);
+    }
+
+    private void Apply(TerrainGrid t, float[] m, int start, int end)
+    {
+        var layers = t.Layers;
+        var delta = _delta;
+        for (int i = start; i < end; i++)
+            m[i] = layers[i] <= TerrainGrid.WaterLayer ? 1f : Math.Clamp(m[i] + delta[i], 0f, 1f);
     }
 }
