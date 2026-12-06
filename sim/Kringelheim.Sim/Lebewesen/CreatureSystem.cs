@@ -127,11 +127,27 @@ public sealed partial class CreatureSystem : ISimSystem
         }
     }
 
-    private static void Kill(World world, Creature c, DeathCause cause)
+    private static void Kill(World world, Creature c, DeathCause cause, Creature? by = null)
     {
         c.Cause = cause;
         c.DiedAtTick = world.Tick;
+        var topic = c is Dorf.Foermling ? LogTopic.Dorf : LogTopic.Tiere;
+        if (world.Log.On(topic)) world.Log.Write(world, topic, $"{Who(c)} {CauseText(cause)}{(by != null ? $" von {Who(by)}" : "")} · {State(c)}");
     }
+
+    /// <summary>Name und Nummer für das Log, z. B. "Feldhase #812" oder "Förmling Kip #3".</summary>
+    internal static string Who(Creature c) => c is Dorf.Foermling f ? $"Förmling {f.Name} #{c.Id}" : $"{c.Species.Name} #{c.Id}";
+
+    private static string CauseText(DeathCause cause) => cause switch
+    {
+        DeathCause.Hunger => "verhungert", DeathCause.Thirst => "verdurstet", DeathCause.Cold => "erfroren",
+        DeathCause.Age => "an Altersschwäche gestorben", DeathCause.Eaten => "gefressen", _ => "gestorben",
+    };
+
+    /// <summary>Zustand eines Lebewesens in einer Zeile: Alter, Bedürfnisse, Reserve, Ort, Handlung.</summary>
+    internal static string State(Creature c) =>
+        $"Alter {EventLog.Num(c.Age, "0.0")} LT ({(c.Female ? "w" : "m")}), Hunger {EventLog.Num(c.Hunger)}, Durst {EventLog.Num(c.Thirst)}, " +
+        $"Müdigkeit {EventLog.Num(c.Tiredness)}, Reserve {EventLog.Num(c.Reserve)}, Gesundheit {EventLog.Num(c.Health)}, Feld {c.Field}, tat {c.Action}";
 
     /// <summary>Erzeugt ein Lebewesen; Lebensdauer individuell um ±20 % gestreut.</summary>
     public Creature Spawn(World world, CreatureSpecies s, int field, float ageDays)
@@ -261,6 +277,21 @@ public sealed partial class CreatureSystem : ISimSystem
         return sum;
     }
 
+    private readonly float[] _scores = new float[Enum.GetValues<ActionKind>().Length];
+
+    /// <summary>Wechsel der Handlung eines Förmlings mit den drei besten Nutzenwerten und dem, was er wahrnimmt.</summary>
+    private void LogDecision(World world, Dorf.Foermling f, ActionKind best, in Perception p)
+    {
+        var top = Actions.Where(a => _scores[(int)a] > 0f).OrderByDescending(a => _scores[(int)a]).Take(3)
+            .Select(a => $"{a} {EventLog.Num(_scores[(int)a])}");
+        string seen = $"Futter {(p.FoodField >= 0 ? p.FoodField : "-")}, Wasser {(p.WaterField >= 0 ? p.WaterField : "-")}, " +
+                      $"Lager {(p.StorageField >= 0 ? p.StorageField : "-")} ({EventLog.Num(p.StorageFoodPerHead, "0")} je Kopf), " +
+                      $"Arbeit {(p.WorkField >= 0 ? p.WorkField : "-")}{(p.Threat != null ? $", Gefahr {Who(p.Threat)}" : "")}";
+        world.Log.Write(world, LogTopic.Entscheidung,
+            $"{Who(f)}: {f.Action} → {best} ({string.Join(", ", top)}) · Hunger {EventLog.Num(f.Hunger)}, Durst {EventLog.Num(f.Thirst)}, " +
+            $"Müdigkeit {EventLog.Num(f.Tiredness)}, trägt {(f.Carried != null ? $"{EventLog.Num(f.CarriedAmount, "0.#")} {f.Carried.Name}" : "nichts")} · sieht {seen}");
+    }
+
     private void Decide(World world, Creature c, float tod)
     {
         var p = Perceive(world, c, tod);
@@ -270,11 +301,14 @@ public sealed partial class CreatureSystem : ISimSystem
         else if (c.KnownWater >= 0 && !CanDrinkAt(world, c.KnownWater) && c.KnownWater == c.Field) c.KnownWater = -1; // ausgetrocknet
         var best = ActionKind.Wander;
         float bestScore = float.MinValue;
+        bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
         foreach (var a in Actions)
         {
             float score = Evaluator.Score(c, a, p);
+            if (logIt) _scores[(int)a] = score;
             if (score > bestScore) { bestScore = score; best = a; }
         }
+        if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
         c.Action = best;
         c.TargetCreature = null;
         c.TargetField = -1;
@@ -397,7 +431,7 @@ public sealed partial class CreatureSystem : ISimSystem
                         double chance = s.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
                         if (_rng.NextDouble() < chance)
                         {
-                            Kill(world, prey, DeathCause.Eaten);
+                            Kill(world, prey, DeathCause.Eaten, c);
                             Feed(c, prey.Species.PreyNutrition / world.Calendar.LifeScale); // eine Beute reicht für gleich viele Lebenstage
                             c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
                         }

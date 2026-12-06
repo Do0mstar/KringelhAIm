@@ -8,6 +8,7 @@ using Kringelheim.Sim.Auswertung;
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
+//   --log <ordner> schreibt bei "lauf" je Lauf ein Ereignis-Log (rollende Dateien)
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
 var opts = Args.Parse(args);
@@ -38,7 +39,8 @@ static string Balance(Dictionary<string, string> o)
         _ => new[] { true, false },
     };
 
-    var jobs = variants.SelectMany(m => seeds.Select(s => new LongRunOptions(size, size, s, years, m))).ToList();
+    string? logDir = o.GetValueOrDefault("log"); // --log <ordner>: Ereignis-Log je Lauf
+    var jobs = variants.SelectMany(m => seeds.Select(s => new LongRunOptions(size, size, s, years, m, LogDirectory: logDir))).ToList();
     var results = new LongRunResult[jobs.Count];
     Console.Error.WriteLine($"{jobs.Count} Läufe à {years} Jahre auf {size}×{size} …");
     Parallel.For(0, jobs.Count, i =>

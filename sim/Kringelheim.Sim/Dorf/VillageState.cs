@@ -52,6 +52,7 @@ public sealed class VillageState
         var plot = new FarmPlot(field, crop, Math.Clamp(urgency, 1, MaxUrgency));
         Farms[field] = plot;
         FarmVersion++;
+        if (world.Log.On(LogTopic.Acker)) world.Log.Write(world, LogTopic.Acker, $"Acker {field} geplant ({crop}, Dringlichkeit {plot.Urgency})");
         return plot;
     }
 

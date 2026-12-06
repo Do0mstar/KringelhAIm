@@ -183,6 +183,8 @@ public sealed class BuildingState
         foreach (var (k, ok) in preview.Parts)
             if (ok && PlanPart(world, site, k, material, urgency) is { } p) result.Add(p);
         if (preview.NewSite && result.Count == 0) { Sites.Remove(site); }
+        if (result.Count > 0 && world.Log.On(LogTopic.Bau))
+            world.Log.Write(world, LogTopic.Bau, $"{result.Count} × {result[0].Key.Kind} aus {material.Name} geplant (Bauplatz {site.Id}, Dringlichkeit {urgency})");
         return result;
     }
 

@@ -19,6 +19,9 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
   Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
   längere Jahreszeit mehr.
+- **Ereignis-Log auswerten:** Das Log (siehe ARCHITEKTUR, Ereignis-Log) zeigt schon im ersten Jahr, dass Eichhörnchen
+  und Waldkauz zu Winterbeginn verhungern. Nächster Schritt: Log eines Langzeitlaufs gezielt auf Winterfutter auswerten.
+  Später vielleicht als Dorfchronik im Spiel.
 - **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg),
   sie verhungern fast immer.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen

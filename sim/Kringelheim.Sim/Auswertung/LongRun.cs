@@ -10,7 +10,8 @@ public sealed record LongRunOptions(
     ulong Seed = 1,
     int Years = 20,
     bool Migration = true,
-    bool MeasureTimings = false);
+    bool MeasureTimings = false,
+    string? LogDirectory = null); // Ereignis-Log in rollende Dateien dieses Ordners, je Lauf eigene Dateien
 
 /// <summary>Verlauf einer Tierart über den ganzen Lauf, einmal pro Tag gemessen.</summary>
 public sealed record SpeciesRecord(string Id, string Name, int Start, int Min, int Max, double Mean, int End,
@@ -42,6 +43,9 @@ public static class LongRun
     {
         var sim = SimulationSetup.CreateStandard(o.Width, o.Height, o.Seed, migration: o.Migration);
         if (o.MeasureTimings) sim.EnableTimings();
+        using var logFile = o.LogDirectory == null ? null
+            : new RollingFileLog(o.LogDirectory, $"lauf-seed{o.Seed}-zuwanderung-{(o.Migration ? "an" : "aus")}");
+        sim.World.Log.Sink = logFile;
         var w = sim.World;
         var species = Lebewesen.CreatureCatalog.DefaultAnimals().Select(a => (a.Id, a.Name)).ToList();
         int n = species.Count;

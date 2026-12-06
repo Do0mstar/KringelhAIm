@@ -313,6 +313,7 @@ public sealed partial class CreatureSystem
                 // gerodet: Bewuchs weg, aus Gehölz wird Holz, das liegen bleibt, bis es jemand ins Lager trägt
                 foreach (var pop in world.Ecology.Plants) pop.Density[plot.Field] = 0f;
                 if (canopy > 0.05f) world.Stacks.Put(plot.Field, GoodsCatalog.Get("holz"), MathF.Round(canopy * WoodPerCanopy));
+                if (world.Log.On(LogTopic.Acker)) world.Log.Write(world, LogTopic.Acker, $"{Who(f)} hat Acker {plot.Field} gerodet und gepflügt ({plot.Crop})");
                 plot.Stage = FarmStage.Tilled;
                 v.FarmVersion++;
                 f.WorkProgress = 0f;
@@ -329,6 +330,7 @@ public sealed partial class CreatureSystem
                     if (f.CarriedAmount < 0.5f) { f.Carried = null; f.CarriedAmount = 0f; }
                     crop.Density[plot.Field] = Math.Max(crop.Density[plot.Field], SownDensity);
                     plot.Stage = FarmStage.Sown;
+                    if (world.Log.On(LogTopic.Acker)) world.Log.Write(world, LogTopic.Acker, $"{Who(f)} sät {crop.Species.Name} auf Acker {plot.Field}");
                     v.FarmVersion++;
                     f.DecisionCooldown = 0;
                     return;

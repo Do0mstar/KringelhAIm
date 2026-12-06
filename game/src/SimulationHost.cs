@@ -43,6 +43,18 @@ public partial class SimulationHost : Node
             _windowTicks = 0; _windowTime = 0;
         }
         if (n > 0) EmitSignal(SignalName.Ticked, Sim.World.Tick);
+        // Log alle zwei Sekunden auf die Platte, damit bei einem Absturz wenig fehlt
+        _flushTimer -= delta;
+        if (_flushTimer <= 0) { _flushTimer = 2; Sim.World.Log.Flush(); }
+    }
+
+    private double _flushTimer = 2;
+
+    public override void _ExitTree() => WorldBuilder.LogFile?.Flush();
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMCloseRequest || what == NotificationCrash) WorldBuilder.LogFile?.Dispose();
     }
 
     public override void _UnhandledInput(InputEvent e)

@@ -39,10 +39,25 @@ public static class WorldBuilder
 
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
+    /// <summary>
+    /// Ereignis-Log in rollenden Dateien unter user://logs (kringelheim.log, ältere als kringelheim.1.log …;
+    /// höchstens 8 Dateien zu 4 MB). "-- --log=aus" schaltet es ab.
+    /// </summary>
+    public static Sim.Core.RollingFileLog? LogFile { get; private set; }
+
+    private static void AttachLog(Simulation sim)
+    {
+        if (OS.GetCmdlineUserArgs().Contains("--log=aus")) return;
+        LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
+        sim.World.Log.Sink = LogFile;
+        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Insel {Size}×{Size} ===");
+    }
+
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
         var sim = SimulationSetup.CreateStandard(Size, Size, Seed, TicksPerSecond, demoBuildings: Houses);
+        AttachLog(sim);
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
         long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)

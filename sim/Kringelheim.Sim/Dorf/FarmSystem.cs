@@ -32,7 +32,12 @@ public sealed class FarmSystem : ISimSystem
                 if (pop.Species.Id != plot.Crop) { pop.Density[i] = 0f; continue; }
                 var s = pop.Species;
                 float d = pop.Density[i];
-                if (d < DeadBelow) { pop.Density[i] = 0f; plot.Stage = FarmStage.Tilled; v.FarmVersion++; continue; }
+                if (d < DeadBelow)
+                {
+                    pop.Density[i] = 0f; plot.Stage = FarmStage.Tilled; v.FarmVersion++;
+                    if (world.Log.On(LogTopic.Acker)) world.Log.Write(world, LogTopic.Acker, $"Acker {i}: {s.Name} ist eingegangen (Feuchte {EventLog.Num(eco.Moisture[i])}, Temperatur {EventLog.Num(eco.MeanTemperature[i])})");
+                    continue;
+                }
                 float warmth = Math.Clamp((eco.MeanTemperature[i] - s.MinTemp) / 0.3f, 0f, 1f);
                 float fit = Math.Max(TendMoistureFloor, s.MoistureFit(eco.Moisture[i]));
                 pop.Density[i] = Math.Min(1f, d + TendGrowth * warmth * fit * d * (1f - d) * dt);

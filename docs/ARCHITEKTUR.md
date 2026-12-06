@@ -207,3 +207,21 @@ vor dem ersten Bild einige Tage laufen.
   Kronen und Stämme im `cutaway`-Shader wiegen lässt; Nebel sind vier dünne Schichten knapp über dem Meer
   (`mist.gdshader`), die am Gelände weich ausblenden, so liegt er nur über Wasser und in Senken.
   Bildprüfung: `--uhr=H` setzt die Startstunde, `--nebel` zeigt den Nebel voll.
+
+## Ereignis-Log (Stand 06.12.2026)
+
+- Wunsch Adrian: nachvollziehen, warum etwas passiert, mit rollenden Logs, damit die Platte nicht vollläuft.
+- `World.Log` (`Core/EventLog.cs`) nimmt Zeilen nach Thema an (`LogTopic`: Bilanz, Wetter, Wasser, Tiere, Arten, Dorf,
+  Entscheidung, Bau, Acker; einzeln abschaltbar). Ohne Ziel (`Sink`) ist es aus; Aufrufer prüfen `Log.On(thema)`, bevor
+  sie Text bauen. Das Log liest nur, die Welt läuft mit und ohne Log gleich (Test `LogTests`).
+- Zeilenform: `J1 Winter T02 06:30 #23150 [Tiere] Feldhase #71 verhungert · Alter …, Hunger …, Feld …, tat Eat`.
+- Einzelereignisse schreiben die Systeme selbst: Tode mit Ursache, Jäger und Zustand (`CreatureSystem.Kill`), jeder
+  Wechsel der Handlung eines Förmlings mit den drei besten Nutzenwerten und dem, was er sieht (`LogDecision`),
+  Zuwanderung, Baupläne und fertige Bauteile, Äcker geplant, gerodet, gesät, eingegangen. `Auswertung/LogSystem`
+  (läuft zuletzt) schreibt morgens Wetter und Tagesbilanz (Bestand je Art mit Geburten/Toden seit gestern, Bewuchs,
+  Dorf), Aussterben und Wiederkehr von Arten, stündlich deutliche Änderungen beim Hochwasser, und spiegelt die Chronik.
+- `Core/RollingFileLog`: schreibt `name.log`; über der Größengrenze und bei jeder neuen Sitzung rückt die Datei zu
+  `name.1.log` auf, die älteste fällt weg. Im Spiel: `user://logs` (unter Windows
+  `%APPDATA%\Godot\app_userdata\Kringelheim\logs`), 8 Dateien à 4 MB, also höchstens 32 MB; alle 2 s auf die Platte;
+  `-- --log=aus` schaltet es ab. Im Langzeit-Werkzeug: `lauf … --log <ordner>` schreibt je Lauf eigene Dateien.
+  Kosten: im Langzeitlauf nicht messbar (1 Jahr, Seed 1: 26 s mit, 27 s ohne Log), etwa 9 KB je Spieltag.

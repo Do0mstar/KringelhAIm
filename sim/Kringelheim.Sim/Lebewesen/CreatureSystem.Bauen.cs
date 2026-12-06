@@ -69,6 +69,8 @@ public sealed partial class CreatureSystem
             foreach (var pop in world.Ecology.Plants)
                 if (pop.Species.Stratum == Oekosystem.Stratum.Canopy) { canopy += pop.Density[i]; pop.Density[i] = 0f; }
         }
+        if (world.Log.On(LogTopic.Bau))
+            world.Log.Write(world, LogTopic.Bau, $"{Who(f)} baut {plan.Key.Kind} aus {plan.Material.Name} fertig (Bauplatz {site.Id}, Bauplan {plan.Id}, {plan.Key})");
         if (canopy > 0.05f) world.Stacks.Put(work, GoodsCatalog.Get("holz"), MathF.Round(canopy * WoodPerCanopy));
         world.Building.Complete(plan);
         f.DecisionCooldown = 0;

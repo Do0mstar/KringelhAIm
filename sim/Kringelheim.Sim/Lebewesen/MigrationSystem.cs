@@ -50,6 +50,8 @@ public sealed class MigrationSystem : ISimSystem
                 coast = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
             if (coast.Count == 0) continue;
             int landing = coast[_rng.Range(0, coast.Count)];
+            if (world.Log.On(LogTopic.Arten))
+                world.Log.Write(world, LogTopic.Arten, $"Zuwanderung: {Math.Max(2, (int)MathF.Round(start * GroupShare))} × {s.Name} landen auf Feld {landing} (Bestand vorher {world.Creatures.Count(s.Id)})");
             int n = Math.Max(2, (int)MathF.Round(start * GroupShare));
             for (int k = 0; k < n; k++)
             {

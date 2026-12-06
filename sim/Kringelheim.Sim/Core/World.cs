@@ -33,6 +33,8 @@ public sealed class World
     /// <summary>Stapel von Gütern, die in der Welt liegen (ADR 0009).</summary>
     public StackState Stacks { get; }
     public VillageState Village { get; }
+    /// <summary>Ereignis-Log (Tode, Aussterben, Fluten, Entscheidungen …); ohne Ziel abgeschaltet.</summary>
+    public EventLog Log { get; } = new();
 
     /// <summary>Datum zum aktuellen Tick.</summary>
     public CalendarDate Date => Calendar.DateAt(Tick);
