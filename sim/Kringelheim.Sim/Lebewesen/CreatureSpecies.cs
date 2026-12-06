@@ -48,6 +48,7 @@ public sealed record CreatureSpecies(
     bool Swims = false,
     int Territory = 8,
     float ReserveDays = 5f,
+    bool UnderSnow = false, // lebt im Winter in Gängen unter der Schneedecke und ist dort vor Jägern geschützt
     Dictionary<string, float>? Weights = null,
     CreatureLook? Look = null)
 {

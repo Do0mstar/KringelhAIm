@@ -89,6 +89,14 @@ vor dem ersten Bild einige Tage laufen.
   - **Fettreserve** (`Creature.Reserve`, `reserveDays`): satte Tiere fressen sich Vorrat an und zehren in mageren
     Zeiten davon.
   - **Fraßgrenze** (`grazeFloor` je Pflanzenart): Bäume und Sträucher werden nur angeknabbert, nicht kahlgefressen.
+  - **Fraßverlust** (`browseLoss` je Pflanzenart): Gehölze geben Knospen, Früchte und Nüsse her und verlieren dabei
+    nur einen Teil ihres Bestands (Laub- und Nadelbaum 0,25, Beerenstrauch 0,4); Gras wird ganz abgefressen (1).
+  - **Mahlzeit statt fester Schwelle** (`CreatureSystem.MinMeal`): ein Feld gilt als Futter, wenn es ein Drittel
+    Hunger stillen kann. Kleine Tiere werden von wenig satt, dünnes Wintergras reicht einer Maus, aber keinem Reh.
+  - **Futtersuche** (`CreatureSystem.Forage`): ein hungriges Tier ohne Futter in Sicht zieht in fester Richtung
+    weiter (`Creature.Heading`, Abbiegen mit `ForageTurn`), statt auf abgefressener Fläche umherzutappen.
+  - **Schutz unter Schnee** (`underSnow` je Tierart, `SnowHide`): Feldmäuse leben im Winter in Gängen unter der
+    Schneedecke; Jäger greifen dort seltener erfolgreich zu (`CreatureSystem.HuntChance`).
   - **Jagd mit Fehlschlägen**: ein Zugriff je Anlauf, Gehölz gibt der Beute Deckung (`CreatureSystem.Cover`),
     danach muss der Jäger sich erholen (`HuntCooldown`).
   - **Tragfähigkeit**: Junge nur, wenn die Nahrung in Sicht (`Perception.FoodSupply`) jeden Artgenossen

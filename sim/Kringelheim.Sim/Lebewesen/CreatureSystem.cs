@@ -196,7 +196,7 @@ public sealed partial class CreatureSystem : ISimSystem
         if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
         bool eatsPlants = s.Diet.EatsPlants;
         var foodMap = eatsPlants ? FoodMap(world, s) : null;
-        float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFood, renewal = PreyRenewal;
+        float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
         var eats = s.Diet.Prey;
         bool breeding = Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
         var water = eco.WaterDepth;
@@ -251,7 +251,7 @@ public sealed partial class CreatureSystem : ISimSystem
     // Arten sind Records: Schlüssel nach Referenz, sonst hasht jeder Zugriff alle Felder samt Listen
     private readonly Dictionary<CreatureSpecies, float[]> _prefs = new(ReferenceEqualityComparer.Instance);
 
-    /// <summary>Vorliebe der Art je Pflanzenart, in der Reihenfolge von <c>Ecology.Plants</c> (einmal nachgeschlagen).</summary>
+    /// <summary>Vorliebe der Art je Pflanzenart geteilt durch deren Fraßverlust, in der Reihenfolge von <c>Ecology.Plants</c> (einmal nachgeschlagen).</summary>
     private CreatureSpecies? _lastPrefsSpecies;
     private float[]? _lastPrefs;
 
@@ -268,7 +268,8 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         if (_prefs.TryGetValue(s, out var a) && a.Length == plants.Count) return a;
         a = new float[plants.Count];
-        for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Plants!.GetValueOrDefault(plants[k].Species.Id);
+        // Gehölze bieten je Dichte über der Fraßgrenze mehr Futter, als sie an Bestand verlieren (BrowseLoss)
+        for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Plants!.GetValueOrDefault(plants[k].Species.Id) / plants[k].Species.BrowseLoss;
         return _prefs[s] = a;
     }
 
@@ -409,8 +410,18 @@ public sealed partial class CreatureSystem : ISimSystem
         FieldParallel.For(n, (start, end) => { for (int i = start; i < end; i++) drinkable[i] = CanDrinkAt(world, i); });
     }
 
-    /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit sich Fressen lohnt.</summary>
+    /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit Förmlinge dort sammeln.</summary>
     public float MinFood { get; set; } = 0.15f;
+
+    /// <summary>
+    /// So viel Hunger muss ein Feld stillen können, damit ein Tier dort frisst. Kleine Tiere werden von wenig satt:
+    /// dünnes Wintergras reicht einer Maus, einem Reh nicht.
+    /// </summary>
+    public float MinMeal { get; set; } = 0.3f;
+
+    /// <summary>Mindestnahrung (Vorliebe × Dichte) auf einem Feld, ab der es sich für dieses Lebewesen lohnt.</summary>
+    private float MinFoodFor(Creature c) =>
+        c is Dorf.Foermling || c.Species.Diet.Nutrition <= 0f ? MinFood : MinMeal * _life / c.Species.Diet.Nutrition;
 
     /// <summary>Beutetiere vermehren sich nach: ein gesehenes Beutetier zählt so oft als Nahrung.</summary>
     public float PreyRenewal { get; set; } = 3f;
@@ -420,6 +431,20 @@ public sealed partial class CreatureSystem : ISimSystem
 
     /// <summary>So stark senkt volle Deckung (dichtes Gehölz) die Erfolgschance eines Zugriffs.</summary>
     public float CoverHide { get; set; } = 0.6f;
+
+    /// <summary>So stark senkt eine volle Schneedecke die Erfolgschance gegen Tiere, die unter dem Schnee leben.</summary>
+    public float SnowHide { get; set; } = 0.8f;
+
+    /// <summary>
+    /// Erfolgschance eines Zugriffs: Geschick des Jägers, gemindert durch Gehölz als Deckung und, bei Tieren,
+    /// die unter dem Schnee leben, durch die Schneedecke.
+    /// </summary>
+    public float HuntChance(World world, Creature hunter, Creature prey)
+    {
+        float chance = hunter.Species.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
+        if (prey.Species.UnderSnow) chance *= 1f - SnowHide * world.Ecology.Snow[prey.Field];
+        return chance;
+    }
 
     /// <summary>Deckung eines Feldes 0..1: Dichte der Gehölze (Bäume, Sträucher).</summary>
     public static float Cover(World world, int field)
@@ -458,9 +483,9 @@ public sealed partial class CreatureSystem : ISimSystem
                 break;
 
             case ActionKind.Eat:
-                if (FoodOn(world, s, c.Field) > MinFood) Graze(world, c, dt);
-                else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, false);
-                else Wander(world, c);
+                if (FoodOn(world, s, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
+                else if (c.TargetField >= 0 && c.TargetField != c.Field) { c.Heading = -1; Step(world, c, c.TargetField, false); }
+                else Forage(world, c);
                 break;
 
             case ActionKind.Flee:
@@ -475,8 +500,7 @@ public sealed partial class CreatureSystem : ISimSystem
                     {
                         // Ein Zugriff pro Anlauf; Gehölz gibt der Beute Deckung. Misslingt er,
                         // entkommt die Beute und der Jäger muss sich erst erholen.
-                        double chance = s.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
-                        if (_rng.NextDouble() < chance)
+                        if (_rng.NextDouble() < HuntChance(world, c, prey))
                         {
                             Kill(world, prey, DeathCause.Eaten, c);
                             Feed(c, prey.Species.PreyNutrition / world.Calendar.LifeScale); // eine Beute reicht für gleich viele Lebenstage
@@ -528,7 +552,7 @@ public sealed partial class CreatureSystem : ISimSystem
         foreach (var pop in world.Ecology.Plants)
         {
             if (!diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) continue;
-            float v = pref * (pop.Density[c.Field] - pop.Species.GrazeFloor);
+            float v = pref / pop.Species.BrowseLoss * (pop.Density[c.Field] - pop.Species.GrazeFloor);
             if (v > bestValue) { bestValue = v; best = pop; }
         }
         if (best == null) { c.DecisionCooldown = 0; return; }
@@ -536,9 +560,11 @@ public sealed partial class CreatureSystem : ISimSystem
         var density = best.Density;
         // Bewuchs ist Lebensuhr-Menge: am Tag frisst das Tier gleich satt, nimmt aber nur den Anteil eines Lebenstags weg
         float life = world.Calendar.LifeScale;
-        float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor), diet.EatRate * dt * life);
+        // Gehölze geben mehr her, als sie an Bestand verlieren (Knospen, Früchte, Nüsse): BrowseLoss < 1
+        float loss = best.Species.BrowseLoss;
+        float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor) / loss, diet.EatRate * dt * life);
         if (take <= 0f) { c.DecisionCooldown = 0; return; }
-        density[c.Field] -= take;
+        density[c.Field] = Math.Max(best.Species.GrazeFloor, density[c.Field] - take * loss);
         float fed = Feed(c, take * diet.Nutrition / life);
         c.Thirst = Math.Max(0f, c.Thirst - fed * 0.4f); // frische Pflanzen enthalten etwas Wasser
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
@@ -626,6 +652,33 @@ public sealed partial class CreatureSystem : ISimSystem
         if (_rng.NextDouble() < 0.6) { c.StepCooldown = c.Species.StepTicks; c.LastStepTicks = c.StepCooldown; return; } // verweilen
         int j = world.Terrain.NeighborIndices[c.Field * 6 + _rng.Range(0, 6)];
         if (CanEnter(world, c, c.Field, j)) MoveTo(c, j, false);
+    }
+
+    /// <summary>Wie oft (je Schritt) ein suchendes Tier seine Richtung zufällig ändert.</summary>
+    public float ForageTurn { get; set; } = 0.15f;
+
+    /// <summary>
+    /// Futtersuche ohne Futter in Sicht: zügig in eine Richtung ziehen, nur ab und zu abbiegen. So erreicht ein
+    /// hungriges Tier neue Weiden, statt auf der abgefressenen Fläche umherzutappen.
+    /// </summary>
+    private void Forage(World world, Creature c)
+    {
+        if (c.StepCooldown > 0) return;
+        var nb = world.Terrain.NeighborIndices;
+        if (c.Heading < 0 || _rng.NextDouble() < ForageTurn) c.Heading = _rng.Range(0, 6);
+        // geradeaus, sonst leicht links oder rechts, sonst eine neue Richtung
+        int side = _rng.NextDouble() < 0.5 ? 1 : 5;
+        foreach (int turn in stackalloc int[] { 0, side, 6 - side, 2, 4, 3 })
+        {
+            int d = (c.Heading + turn) % 6;
+            int j = nb[c.Field * 6 + d];
+            if (!CanEnter(world, c, c.Field, j)) continue;
+            c.Heading = d;
+            MoveTo(c, j, false);
+            return;
+        }
+        c.Heading = -1;
+        c.StepCooldown = c.Species.StepTicks; c.LastStepTicks = c.StepCooldown; // eingeschlossen: warten
     }
 
     private static void MoveTo(Creature c, int field, bool run)

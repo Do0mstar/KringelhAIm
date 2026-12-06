@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. look = nur Darstellung.",
+  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. look = nur Darstellung.",
   "animals": [
     {
       "id": "feldhase", "name": "Feldhase",
@@ -34,7 +34,7 @@
       "elevation": [0.0, 0.65], "activity": "Night", "stepTicks": 10, "perception": 3,
       "hungerRate": 0.9, "thirstRate": 0.2, "tirednessRate": 1.2, "coldTolerance": 0.0,
       "maxAge": 50, "maturity": 5, "gestation": 3, "litter": [2, 5], "breedingSeasons": ["Spring", "Summer", "Autumn"],
-      "preyNutrition": 0.3, "start": 80, "territory": 3,
+      "preyNutrition": 0.3, "start": 80, "territory": 3, "underSnow": true,
       "look": { "color": "#7d7265", "size": 0.11, "shape": "Mouse" }
     },
     {
