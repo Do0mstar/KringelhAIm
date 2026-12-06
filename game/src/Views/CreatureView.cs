@@ -53,7 +53,7 @@ public partial class CreatureView : Node3D
     {
         var a = HexMetrics.Center(_t, c.PreviousField, _t.Layers[c.PreviousField]);
         var b = HexMetrics.Center(_t, c.Field, _t.Layers[c.Field]);
-        float k = Mathf.Clamp(c.MoveProgress, 0, 1);
+        float k = c.MoveProgressAt(_host.Sim.Alpha); // fein zwischen zwei Ticks: bei rund 2 Ticks/s sonst ruckelig
         var p = a.Lerp(b, k);
         // kleiner Bogen beim Schichtwechsel, leichter Versatz je Tier, damit Gruppen nicht ineinander stehen
         p.Y = Mathf.Lerp(a.Y, b.Y, Mathf.SmoothStep(0, 1, k)) + Mathf.Sin(k * Mathf.Pi) * 0.08f;

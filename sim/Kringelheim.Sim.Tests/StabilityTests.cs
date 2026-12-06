@@ -51,7 +51,7 @@ public class StabilityTests
         var w = sim.World;
         w.Creatures.All.RemoveAll(c => c.Species.Id == "wolf");
         // Bis zum Beginn der nächsten Jahreszeit laufen lassen (Chance je Jahreszeit 50 %: vier Versuche)
-        long ticks = (long)w.Calendar.DaysPerYear * w.Calendar.TicksPerDay;
+        long ticks = 2L * w.Calendar.DaysPerYear * w.Calendar.TicksPerDay; // zwei Jahre: sieben Versuche zu je 50 %
         bool seen = false;
         for (long i = 0; i < ticks && !seen; i++) { sim.Step(); seen = w.Creatures.Count("wolf") > 0; }
         Assert.True(seen);

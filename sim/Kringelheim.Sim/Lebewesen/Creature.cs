@@ -48,6 +48,10 @@ public class Creature
     internal int StepCooldown;
     internal int LastStepTicks;
 
+    /// <summary>Fortschritt des laufenden Schritts, fein zwischen zwei Ticks (alpha = Anteil bis zum nächsten Tick), für flüssige Darstellung.</summary>
+    public float MoveProgressAt(double alpha) =>
+        MoveProgress >= 1f || LastStepTicks <= 0 ? 1f : Math.Min(1f, MoveProgress + (float)alpha / LastStepTicks);
+
     // Entscheidung
     public ActionKind Action { get; internal set; } = ActionKind.Wander;
     public int TargetField { get; internal set; } = -1;

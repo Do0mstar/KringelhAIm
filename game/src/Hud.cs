@@ -54,7 +54,7 @@ public partial class Hud : Label
         {
             WeatherKind.Rain => "Regen", WeatherKind.Snow => "Schnee", WeatherKind.Cloudy => "bewölkt", _ => "klar",
         };
-        string spell = w.IsDrought ? " · Dürre" : w.IsRainySeason ? " · Regenzeit" : "";
+        string spell = (w.IsDrought ? " · Dürre" : w.IsRainySeason ? " · Regenzeit" : "") + $" · {Views.DayNightLight.WindText(w)}" + (w.Mist > 0.3f ? " · Nebel" : "");
         float tod = s.World.Calendar.TimeOfDay(s.World.Tick) * 24f;
         Text = $"Jahr {d.Year + 1} · {SeasonNames[(int)d.Season]}, Tag {d.DayOfSeason + 1}, {(int)tod:00}:{(int)(tod % 1 * 60):00}   " +
                $"{weather}, {EcologyState.ToCelsius(w.Temperature):0} °C{spell}   " +

@@ -22,7 +22,7 @@ public sealed class FarmSystem : ISimSystem
         var v = world.Village;
         if (v.Farms.Count == 0 || world.Tick % Interval != 0) return;
         var eco = world.Ecology;
-        float dt = world.Calendar.DayFraction * Interval;
+        float dt = world.Calendar.LifeFraction * Interval; // Lebensuhr: Wachstum und Absterben im Jahreszeiten-Takt
         foreach (var plot in v.Farms.Values)
         {
             if (plot.Stage != FarmStage.Sown) continue;

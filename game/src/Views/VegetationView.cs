@@ -49,10 +49,12 @@ public partial class VegetationView : Node3D
                 }
             }
 
+            // Das Wiegen wächst mit dem Quadrat der Höhe: hohe Bäume brauchen einen kleineren Faktor
+            float sw = shape == "Bush" ? 1f : 0.22f;
             var trunk = NewMultiMesh(trunkMesh, false);
             var crown = NewMultiMesh(crownMesh, true);
-            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f) });
-            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true) });
+            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw) });
+            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw) });
             _layers.Add((pop, trunk, crown, pos));
         }
         Refresh();
@@ -106,18 +108,20 @@ public partial class VegetationView : Node3D
 
     private static (Mesh Trunk, Mesh Crown) BuildShape(string shape)
     {
-        // Bäume deutlich größer als ein Busch: sie überragen das Feld und bilden zusammen ein Kronendach
-        float k = shape switch { "Bush" => 1.5f, _ => 2.2f };
-        var trunk = new CylinderMesh { TopRadius = 0.035f * k, BottomRadius = 0.05f * k, Height = 0.3f * k, RadialSegments = 5, Rings = 1 };
+        // Bäume deutlich größer als ein Busch und hoch über den Förmlingen (etwa 1,3 m): ausgewachsen 9 bis 12 m,
+        // schlanker als breit hochgezogen (v), damit das Kronendach nicht alles zudeckt (Wunsch Adrian, 06.12.2026)
+        float k = shape switch { "Bush" => 1.5f, _ => 3.2f };
+        float v = shape == "Bush" ? 1f : 1.4f;
+        var trunk = new CylinderMesh { TopRadius = 0.035f * k, BottomRadius = 0.05f * k, Height = 0.3f * k * v, RadialSegments = 5, Rings = 1 };
         Mesh crown = shape switch
         {
-            "Cone" => new CylinderMesh { TopRadius = 0f, BottomRadius = 0.22f * k, Height = 0.75f * k, RadialSegments = 6, Rings = 1 },
+            "Cone" => new CylinderMesh { TopRadius = 0f, BottomRadius = 0.22f * k, Height = 0.75f * k * v, RadialSegments = 6, Rings = 1 },
             "Bush" => new SphereMesh { Radius = 0.16f * k, Height = 0.22f * k, RadialSegments = 6, Rings = 3 },
-            _ => new SphereMesh { Radius = 0.22f * k, Height = 0.42f * k, RadialSegments = 6, Rings = 3 },
+            _ => new SphereMesh { Radius = 0.22f * k, Height = 0.42f * k * v, RadialSegments = 6, Rings = 3 },
         };
         // Meshes um die Fußpunkte verschieben: Stamm steht auf dem Feld, Krone sitzt oben drauf
-        float crownY = shape switch { "Cone" => 0.5f, "Bush" => 0.1f, _ => 0.48f } * k;
-        return (Offset(trunk, 0.15f * k), Offset(crown, crownY));
+        float crownY = shape switch { "Cone" => 0.5f, "Bush" => 0.1f, _ => 0.48f } * k * v;
+        return (Offset(trunk, 0.15f * k * v), Offset(crown, crownY));
     }
 
     private static Mesh Offset(Mesh m, float y)

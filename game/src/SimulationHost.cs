@@ -52,8 +52,8 @@ public partial class SimulationHost : Node
         {
             case Key.Space: Sim.Paused = !Sim.Paused; break;
             case Key.Key1: Sim.Speed = 1; break;
-            case Key.Key2: Sim.Speed = 3; break;
-            case Key.Key3: Sim.Speed = 10; break;
+            case Key.Key2: Sim.Speed = 4; break;
+            case Key.Key3: Sim.Speed = 20; break;
             case Key.Key4: Sim.Speed = 100; break;
         }
     }

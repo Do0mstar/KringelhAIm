@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Pflanzenarten. Raten sind pro Tag. moisture = [min, optimum, max] der Feuchte (0..1). elevation = [min, max] der relativen Höhe (0 = Küste, 1 = Gipfel). look = nur für die Darstellung.",
+  "_hinweis": "Pflanzenarten. Raten sind pro Lebenstag (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind). moisture = [min, optimum, max] der Feuchte (0..1). elevation = [min, max] der relativen Höhe (0 = Küste, 1 = Gipfel). look = nur für die Darstellung.",
   "plants": [
     {
       "id": "wiesengras", "name": "Wiesengras", "stratum": "Ground",

@@ -84,10 +84,11 @@ public partial class Cutaway : Node
         RenderingServer.GlobalShaderParameterAdd("fog_origin", RenderingServer.GlobalShaderParameterType.Vec3, Vector3.Zero);
         RenderingServer.GlobalShaderParameterAdd("fog_size", RenderingServer.GlobalShaderParameterType.Vec2, Vector2.One);
         RenderingServer.GlobalShaderParameterAdd("fog_color", RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0.6f, 0.62f, 0.6f, 0.8f));
+        RenderingServer.GlobalShaderParameterAdd("wind", RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(1f, 0f, 0.2f, 0f));
     }
 
     /// <summary>Material, das der Schnitt ausblendet (cuttable) und das der Nebel verschleiert.</summary>
-    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f, bool cuttable = true)
+    public static ShaderMaterial Material(Color albedo, bool vertexColor = false, float roughness = 0.9f, bool cuttable = true, float sway = 0f)
     {
         EnsureGlobals();
         var m = new ShaderMaterial { Shader = CutShader };
@@ -95,6 +96,7 @@ public partial class Cutaway : Node
         m.SetShaderParameter("use_vertex_color", vertexColor);
         m.SetShaderParameter("roughness", roughness);
         m.SetShaderParameter("cuttable", cuttable);
+        m.SetShaderParameter("sway", sway);
         return m;
     }
 }

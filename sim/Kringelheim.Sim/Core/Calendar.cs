@@ -4,11 +4,12 @@ public enum Season { Spring, Summer, Autumn, Winter }
 
 /// <summary>
 /// Zeitmaß der Welt. Das Jahr beginnt mit dem Frühling, ein Tag um Mitternacht.
-/// Standard: 500 Ticks je Tag, 10 Tage je Jahreszeit, bei 10 Ticks/s also ca. 33 Minuten je Jahr.
+/// Standard: 500 Ticks je Tag, 15 Tage je Jahreszeit. Im Spiel dauert ein Tag bei Tempo x1 etwa 4 Minuten
+/// (rund 2 Ticks/s), ein Jahr also etwa 4 Stunden (Wunsch Adrian, 06.12.2026).
 /// </summary>
 public sealed class Calendar
 {
-    public Calendar(int ticksPerDay = 500, int daysPerSeason = 10)
+    public Calendar(int ticksPerDay = 500, int daysPerSeason = 15)
     {
         TicksPerDay = ticksPerDay;
         DaysPerSeason = daysPerSeason;
@@ -21,6 +22,22 @@ public sealed class Calendar
 
     /// <summary>Länge eines Ticks in Tagen; Raten in den Systemen sind "pro Tag" angegeben.</summary>
     public float DayFraction => 1f / TicksPerDay;
+
+    /// <summary>
+    /// Bezugslänge der Lebensuhr: So viele Tage hatte eine Jahreszeit, als Wachstum, Alter und Fortpflanzung
+    /// eingestellt wurden. Ein Jahr hat immer 4 × 10 = 40 Lebenstage.
+    /// </summary>
+    public const int LifeDaysPerSeason = 10;
+
+    /// <summary>
+    /// Lebenstage je Kalendertag. Was im Jahreszeiten-Takt läuft (Pflanzenwachstum, Alter, Tragzeit, Reife),
+    /// rechnet in Lebenstagen; Tagesbedürfnisse (Hunger, Durst, Schlaf, Arbeit) in Kalendertagen.
+    /// So bleibt das Gleichgewicht erhalten, wenn die Jahreszeiten länger oder kürzer werden.
+    /// </summary>
+    public float LifeScale => (float)LifeDaysPerSeason / DaysPerSeason;
+
+    /// <summary>Länge eines Ticks in Lebenstagen.</summary>
+    public float LifeFraction => DayFraction * LifeScale;
 
     /// <summary>Tageszeit 0..1, 0 = Mitternacht, 0.5 = Mittag.</summary>
     public float TimeOfDay(long tick) => (float)(tick % TicksPerDay) / TicksPerDay;

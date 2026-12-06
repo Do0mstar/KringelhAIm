@@ -1,3 +1,4 @@
+using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Auswertung;
 using Kringelheim.Sim.Lebewesen;
 
@@ -23,7 +24,7 @@ public class LongRunTests
         var r = LongRun.Run(Small with { Migration = false, MeasureTimings = true });
         Assert.Equal(CreatureCatalog.DefaultAnimals().Count, r.Species.Count);
         Assert.NotEmpty(r.Plants);
-        Assert.Equal(r.Options.Years * 40L * 500, r.Ticks);
+        Assert.Equal(r.Options.Years * (long)new Calendar().TicksPerYear, r.Ticks);
         Assert.Equal(0, r.Arrivals); // ohne Zuwanderung kommt niemand vom Festland
         Assert.NotEmpty(r.Timings);
         foreach (var s in r.Species) Assert.InRange(s.Min, 0, s.Max);

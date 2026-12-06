@@ -34,5 +34,41 @@ public sealed class WeatherSystem : ISimSystem
         w.Temperature = Math.Clamp(Calendar.SeasonalTemperature(date.YearFraction) + _dayOffset, 0f, 1f);
         if (w.Precipitation > 0)
             w.Kind = w.Temperature < Calendar.FreezingPoint ? WeatherKind.Snow : WeatherKind.Rain;
+        UpdateWind(world, w);
+        UpdateMist(world, w);
+    }
+
+    private static readonly float[] SeasonWind = { 0.3f, 0.2f, 0.4f, 0.35f }; // Frühling, Sommer, Herbst, Winter
+    private SimRandom? _windRng;
+
+    /// <summary>
+    /// Wind: dreht und frischt stündlich ein wenig auf oder ab; Herbst und Regen sind windiger.
+    /// Eigener Zufall aus dem Seed, damit das übrige Wetter davon unberührt bleibt.
+    /// </summary>
+    private void UpdateWind(World world, WeatherState w)
+    {
+        int hour = Math.Max(1, world.Calendar.TicksPerDay / 24);
+        if (world.Tick % hour != 0) return;
+        _windRng ??= new SimRandom(world.Seed ^ 0x57494E44UL);
+        float target = SeasonWind[(int)world.Date.Season] + (w.Precipitation > 0 ? 0.25f * w.Precipitation + 0.1f : 0f);
+        float gust = (float)(_windRng.NextDouble() - 0.5) * 0.25f;
+        w.WindStrength = Math.Clamp(w.WindStrength + (target - w.WindStrength) * 0.15f + gust, 0f, 1f);
+        w.WindDirection = (w.WindDirection + (float)(_windRng.NextDouble() - 0.5) * 0.5f) % (2f * MathF.PI);
+    }
+
+    /// <summary>
+    /// Bodennebel: bildet sich in der Nacht, ist bei Sonnenaufgang am dichtesten und löst sich bis zum Vormittag auf.
+    /// Dichter nach Regen und in feuchten Zeiten, schwächer bei Wind und Frost.
+    /// </summary>
+    private static void UpdateMist(World world, WeatherState w)
+    {
+        float tod = world.Calendar.TimeOfDay(world.Tick);
+        // Verlauf über den Tag: ab 22 Uhr langsam, Höhepunkt gegen 6 Uhr, bis 10 Uhr fort
+        float night = tod >= 0.9f ? (tod - 0.9f) / 0.35f : tod < 0.25f ? (tod + 0.1f) / 0.35f : tod < 0.42f ? 1f - (tod - 0.25f) / 0.17f : 0f;
+        night = Math.Clamp(night, 0f, 1f);
+        float humid = Math.Clamp(0.45f + 0.35f * w.Spell + (w.Precipitation > 0 ? 0.3f : 0f), 0f, 1f);
+        float calm = Math.Clamp(1f - 1.6f * w.WindStrength, 0f, 1f);
+        float frost = w.Temperature < Calendar.FreezingPoint ? 0.5f : 1f;
+        w.Mist = night * humid * calm * frost;
     }
 }

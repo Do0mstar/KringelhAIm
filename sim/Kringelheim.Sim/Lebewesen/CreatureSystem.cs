@@ -29,11 +29,16 @@ public sealed partial class CreatureSystem : ISimSystem
     public int MaxClimb { get; set; } = 2;
 
     private static readonly ActionKind[] Actions = Enum.GetValues<ActionKind>();
+    /// <summary>Lebenstage je Kalendertag (siehe <see cref="Calendar.LifeScale"/>), für den laufenden Tick.</summary>
+    private float _life = 1f;
+    /// <summary>Kalendertage, die eine volle Fettreserve trägt: sie ist für magere Jahreszeiten da und wächst mit ihnen.</summary>
+    private float ReserveDays(CreatureSpecies s) => s.ReserveDays / _life;
 
     public void Tick(World world)
     {
         var cs = world.Creatures;
         float dt = world.Calendar.DayFraction;
+        _life = world.Calendar.LifeScale;
         float tod = world.Calendar.TimeOfDay(world.Tick);
         cs.RebuildIndex();
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
@@ -80,19 +85,20 @@ public sealed partial class CreatureSystem : ISimSystem
         float chill = Math.Max(0f, 0.3f - temp) * 0.5f;
         float cold = Math.Max(0f, s.ColdTolerance - temp) * 5f;
 
-        c.Age += dt;
+        float life = dt * world.Calendar.LifeScale; // Alter, Tragzeit und Erholung laufen auf der Lebensuhr
+        c.Age += life;
         float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt;
         // Fettreserve: ist das Tier hungrig, zehrt es zuerst von ihr (über magere Zeiten wie den Spätwinter)
         if (c.Hunger >= ReserveUseFrom && c.Reserve > 0f)
         {
-            float use = Math.Min(c.Reserve, burn / (s.HungerRate * s.ReserveDays));
+            float use = Math.Min(c.Reserve, burn / (s.HungerRate * ReserveDays(s)));
             c.Reserve -= use;
-            burn -= use * s.HungerRate * s.ReserveDays;
+            burn -= use * s.HungerRate * ReserveDays(s);
         }
         c.Hunger = Math.Min(1f, c.Hunger + burn);
         c.Thirst = Math.Min(1f, c.Thirst + s.ThirstRate * dt);
         if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * dt);
-        if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= dt;
+        if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= life;
         if (c.HuntCooldown > 0) c.HuntCooldown -= dt;
 
         float damage = 0;
@@ -110,7 +116,7 @@ public sealed partial class CreatureSystem : ISimSystem
 
         if (c.IsPregnant)
         {
-            c.PregnantDays += dt;
+            c.PregnantDays += life;
             if (c.PregnantDays >= s.Gestation)
             {
                 int n = _rng.Range(s.Litter[0], s.Litter[1] + 1);
@@ -185,7 +191,7 @@ public sealed partial class CreatureSystem : ISimSystem
             if (s.Diet.EatsPlants)
             {
                 float onField = foodMap[j];
-                p.FoodSupply += onField * s.Diet.Nutrition;
+                p.FoodSupply += onField * s.Diet.Nutrition / _life;
                 float food = onField > MinFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
@@ -201,7 +207,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 { p.Threat = o; p.ThreatDistance = dist; }
                 if (p.Prey == null && s.Diet.Prey is { } mine && Array.IndexOf(mine, o.Species.Id) >= 0)
                 { p.Prey = o; p.PreyDistance = dist; }
-                if (s.Diet.Prey is { } eats && Array.IndexOf(eats, o.Species.Id) >= 0) p.FoodSupply += o.Species.PreyNutrition * PreyRenewal;
+                if (s.Diet.Prey is { } eats && Array.IndexOf(eats, o.Species.Id) >= 0) p.FoodSupply += o.Species.PreyNutrition * PreyRenewal / _life;
                 if (p.Mate == null && o.Species == s && o.Female != c.Female && o.IsAdult
                     && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0
                     && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0)
@@ -392,7 +398,7 @@ public sealed partial class CreatureSystem : ISimSystem
                         if (_rng.NextDouble() < chance)
                         {
                             Kill(world, prey, DeathCause.Eaten);
-                            Feed(c, prey.Species.PreyNutrition);
+                            Feed(c, prey.Species.PreyNutrition / world.Calendar.LifeScale); // eine Beute reicht für gleich viele Lebenstage
                             c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
                         }
                         else
@@ -447,10 +453,12 @@ public sealed partial class CreatureSystem : ISimSystem
         if (best == null) { c.DecisionCooldown = 0; return; }
         // Wurzeln, Stämme und Reste bleiben stehen, damit der Bewuchs nachwachsen kann
         var density = best.Density;
-        float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor), diet.EatRate * dt);
+        // Bewuchs ist Lebensuhr-Menge: am Tag frisst das Tier gleich satt, nimmt aber nur den Anteil eines Lebenstags weg
+        float life = world.Calendar.LifeScale;
+        float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor), diet.EatRate * dt * life);
         if (take <= 0f) { c.DecisionCooldown = 0; return; }
         density[c.Field] -= take;
-        float fed = Feed(c, take * diet.Nutrition);
+        float fed = Feed(c, take * diet.Nutrition / life);
         c.Thirst = Math.Max(0f, c.Thirst - fed * 0.4f); // frische Pflanzen enthalten etwas Wasser
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
     }
@@ -467,7 +475,7 @@ public sealed partial class CreatureSystem : ISimSystem
         float fed = Math.Min(c.Hunger, amount);
         c.Hunger -= fed;
         float extra = (amount - fed) * ReserveGain;
-        if (extra > 0) c.Reserve = Math.Min(1f, c.Reserve + extra / (c.Species.HungerRate * c.Species.ReserveDays));
+        if (extra > 0) c.Reserve = Math.Min(1f, c.Reserve + extra / (c.Species.HungerRate * ReserveDays(c.Species)));
         return fed;
     }
 

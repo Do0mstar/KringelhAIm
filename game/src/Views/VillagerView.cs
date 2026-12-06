@@ -61,7 +61,8 @@ public partial class VillagerView : Node3D
             bool sleeping = f.Action == ActionKind.Sleep;
             fig.Body.Scale = sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
             // kleines Hüpfen beim Gehen
-            float hop = f.MoveProgress < 1f ? Mathf.Abs(Mathf.Sin(f.MoveProgress * Mathf.Pi * 2f)) * 0.04f : 0f;
+            float mp = f.MoveProgressAt(_host.Sim.Alpha);
+            float hop = mp < 1f ? Mathf.Abs(Mathf.Sin(mp * Mathf.Pi * 2f)) * 0.04f : 0f;
             fig.Body.Position = new Vector3(0, hop, 0);
 
             fig.Load.Visible = f.Carried != null && f.CarriedAmount > 0.01f;

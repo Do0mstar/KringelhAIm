@@ -15,15 +15,28 @@ global uniform sampler2D fog_mask : filter_linear;  // 1 = bekannt, 0 = Nebel; T
 global uniform vec3 fog_origin;        // Weltposition der Mitte von Feld (0, 0)
 global uniform vec2 fog_size;          // Felder (Breite, Höhe)
 global uniform vec4 fog_color;         // Farbe des Nebels
+global uniform vec4 wind;              // Wind: Richtung (x, z in der Ebene), Stärke 0..1, frei
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_vertex_color = false;
 uniform float roughness = 0.9;
 uniform bool cuttable = true;
+uniform float sway = 0.0;              // wie stark sich das Modell im Wind wiegt (Kronen, Gras), 0 = starr
 
 varying vec3 world_pos;
 
 void vertex() {
+	if (sway > 0.0 && wind.z > 0.0) {
+		// je höher über dem Fuß, desto mehr Ausschlag; Phase aus der Lage, damit nicht alles im Gleichtakt schwingt
+		vec3 base = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+		vec3 dir = inverse(mat3(MODEL_MATRIX)) * vec3(wind.x, 0.0, wind.y);
+		float len = length(dir);
+		if (len > 0.0001) dir /= len;
+		float h = max(VERTEX.y, 0.0);
+		float t = TIME * (1.2 + 2.2 * wind.z) + base.x * 0.9 + base.z * 0.7;
+		float lean = wind.z * 0.6 + sin(t) * (0.25 + 0.5 * wind.z) + sin(t * 2.3 + 1.7) * 0.15 * wind.z;
+		VERTEX += dir * h * h * sway * lean;
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 

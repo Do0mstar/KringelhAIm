@@ -16,6 +16,12 @@ public sealed class WeatherState
     public float Spell { get; internal set; }
     public bool IsDrought => Spell < -0.5f;
     public bool IsRainySeason => Spell > 0.5f;
+    /// <summary>Windrichtung im Bogenmaß (wohin er weht; 0 = nach Osten, Ebene X/Y wie HexCoord.Center).</summary>
+    public float WindDirection { get; internal set; } = 0.6f;
+    /// <summary>Windstärke 0..1 (0 still, 1 Sturm).</summary>
+    public float WindStrength { get; internal set; } = 0.25f;
+    /// <summary>Bodennebel 0..1: in feuchten, windstillen Morgenstunden über Wasser und Senken.</summary>
+    public float Mist { get; internal set; }
 }
 
 /// <summary>Dichte einer Pflanzenart je Feld, 0..1.</summary>

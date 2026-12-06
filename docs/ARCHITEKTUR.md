@@ -61,7 +61,7 @@ Systeme laufen je Tick in dieser Reihenfolge (`SimulationSetup.CreateStandard`):
 Pflanzenarten sind **Daten** (`sim/Kringelheim.Sim/Daten/pflanzen.json`): eine neue Art braucht nur
 einen Eintrag. `look` darin ist nur für die Darstellung. Tiere kommen als einzelne Individuen dazu.
 
-Zeit: 1 Tag = 500 Ticks (50 s bei x1), 1 Jahreszeit = 10 Tage. `SimulationHost.WarmupDays` lässt die Welt
+Zeit: 1 Tag = 500 Ticks (etwa 4 Minuten bei x1), 1 Jahreszeit = 15 Tage (siehe Abschnitt Zeitskala). `SimulationHost.WarmupDays` lässt die Welt
 vor dem ersten Bild einige Tage laufen.
 
 ### Ergänzungen (Meilenstein 1, Stand 04.12.2026)
@@ -77,7 +77,7 @@ vor dem ersten Bild einige Tage laufen.
   Allgemeine Regeln mit stabilisierender Wirkung: Junge nur gut genährt, mit genug Futter und ohne zu viele
   Artgenossen in Sicht (Revier); bei Kälte mehr Ruhe; im Winter wird an Gehölzen geknabbert.
 - **Statistics**: Populationskurven je Tierart und Pflanzenart, Speicher halbiert sich bei Bedarf.
-- Kalender: 500 Ticks je Tag, ein Jahr dauert bei 1× ca. 33 Minuten.
+- Kalender: 500 Ticks je Tag, ein Jahr dauert bei 1× etwa 4 Stunden (seit 06.12.2026).
 
 ### Vielfalt und Stabilität (Stand 04.12.2026, abends)
 
@@ -190,3 +190,20 @@ vor dem ersten Bild einige Tage laufen.
   Umschalt+Ziehen entfernt, Strg+Klick ändert die Dringlichkeit. Gilt für Bauteile (B) und Äcker (G).
   Sim-Seite: `BuildingState.Preview` (ohne Nebenwirkung, auch für neue Bauplätze) und `Commit`.
   F3 blendet die Bildrate ein. Startoptionen für Bildprüfungen: `-- --vorschau` (laufendes Ziehen), `-- --fps`.
+
+## Zeitskala (Stand 06.12.2026)
+
+- Wunsch Adrian: Jahre sollen nicht dahinfliegen, eher Tage erleben. Ein Tag dauert bei x1 etwa 4 Minuten
+  (500 Ticks, `WorldBuilder.TicksPerSecond` ≈ 2,1), eine Jahreszeit hat 15 Tage, ein Jahr etwa 4 Stunden.
+  Tempo: 1 → x1, 2 → x4, 3 → x20, 4 → schnellstes.
+- **Lebensuhr** (`Calendar.LifeScale`, `LifeFraction`): Was im Takt der Jahreszeiten läuft, rechnet in Lebenstagen
+  (1 Jahr = 40 Lebenstage): Pflanzenwachstum und -absterben, Aussaat, Äcker, Alter, Reife, Tragzeit, Erholung nach der
+  Geburt. Tagesbedürfnisse (Hunger, Durst, Schlaf, Arbeit, Wetter, Wasser) laufen in Kalendertagen. Damit ein Tier am
+  Tag gleich satt wird, aber übers Jahr nicht mehr wegfrisst, nimmt ein Bissen nur den Anteil eines Lebenstags vom
+  Bewuchs, und eine Beute reicht entsprechend länger. So hält das Gleichgewicht, wenn die Jahreszeiten länger werden.
+- Stimmung: `DayNightLight` färbt Sonne, Himmel und Umgebungslicht bei Auf- und Untergang warm, nachts kühl.
+  `WeatherSystem` führt stündlich Wind (Richtung, Stärke; eigener Zufallsstrom) und Morgennebel (`Mist`: windstill,
+  feucht, kühl, am stärksten gegen 6 Uhr, bis etwa 10 Uhr weg). Der Wind ist ein globaler Shader-Parameter, der
+  Kronen und Stämme im `cutaway`-Shader wiegen lässt; Nebel sind vier dünne Schichten knapp über dem Meer
+  (`mist.gdshader`), die am Gelände weich ausblenden, so liegt er nur über Wasser und in Senken.
+  Bildprüfung: `--uhr=H` setzt die Startstunde, `--nebel` zeigt den Nebel voll.

@@ -52,7 +52,7 @@ public sealed class VegetationSystem : ISimSystem
         var t = world.Terrain;
         var eco = world.Ecology;
         int n = t.FieldCount;
-        float dt = world.Calendar.DayFraction * Interval;
+        float dt = world.Calendar.LifeFraction * Interval; // Lebensuhr: Wachstum und Absterben im Jahreszeiten-Takt
         float temp = eco.Weather.Temperature;
         bool newDay = world.Date.IsNewDay;
         var nb = t.NeighborIndices;
@@ -122,7 +122,7 @@ public sealed class VegetationSystem : ISimSystem
             {
                 if (d[i] < s.Spread.Maturity) continue;
                 if (eco.MeanTemperature[i] < s.MinTemp) continue;
-                if (_rng.NextDouble() >= s.Spread.Chance * d[i]) continue;
+                if (_rng.NextDouble() >= s.Spread.Chance * world.Calendar.LifeScale * d[i]) continue;
                 int j = nb[i * 6 + _rng.Range(0, 6)];
                 if (j < 0 || !s.LivesAt(t.Layers[j], t.Elevation(j)) || _canopyTotal[j] > 0.8f) continue;
                 if (s.MoistureFit(eco.Moisture[j]) <= 0f) continue;

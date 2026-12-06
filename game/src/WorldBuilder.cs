@@ -13,7 +13,8 @@ public static class WorldBuilder
 {
     public const ulong Seed = 1337;
     public const int Size = 96;
-    public const double TicksPerSecond = 10;
+    /// <summary>Ein Tag (500 Ticks) dauert bei Tempo x1 etwa 4 Minuten.</summary>
+    public const double TicksPerSecond = 500.0 / 240.0;
     /// <summary>So viele Jahre läuft die Welt vor der Ankunft.</summary>
     public const int WarmupYears = 2;
 
@@ -33,6 +34,9 @@ public static class WorldBuilder
     /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
     public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
 
+    /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
+    public static double StartHour => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--uhr="))?[6..] is { } h && double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 9.0;
+
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
     public static Simulation Build(float? warmupDays = null)
@@ -40,7 +44,7 @@ public static class WorldBuilder
         Progress = 0;
         var sim = SimulationSetup.CreateStandard(Size, Size, Seed, TicksPerSecond, demoBuildings: Houses);
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
-        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + 0.375) * sim.World.Calendar.TicksPerDay);
+        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)
         {
             sim.Step();

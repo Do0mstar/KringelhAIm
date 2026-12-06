@@ -14,6 +14,11 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   Nächste Schritte: Winterfutter für Pflanzenfresser prüfen (was ist im Winter fressbar, wie schnell leert sich
   die Fettreserve), dann Jagderfolg gegen Vermehrung der Beute abgleichen. Ziel: ohne Zuwanderung bleiben
   über 20 Jahre die meisten Arten erhalten; Zuwanderung ist dann nur noch Würze.
+- **Zeitskala 15 Tage je Jahreszeit (06.12.2026):** Mit der Lebensuhr (`Calendar.LifeScale`) liegt der Langzeitlauf
+  (5 Jahre, Seeds 1–3, Zuwanderung an) nahe am alten Stand: am Ende 11, 11 und 8 von 11 Arten (vorher 10, 11, 11),
+  Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
+  Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
+  längere Jahreszeit mehr.
 - **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg),
   sie verhungern fast immer.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen

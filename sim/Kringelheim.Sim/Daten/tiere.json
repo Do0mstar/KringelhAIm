@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Tierarten. Zeiten in Tagen (1 Jahr = 40 Tage), Raten pro Tag. diet.plants = Pflanzenart -> Vorliebe, diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. look = nur Darstellung.",
+  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. look = nur Darstellung.",
   "animals": [
     {
       "id": "feldhase", "name": "Feldhase",
