@@ -47,6 +47,7 @@ public static class SimulationSetup
         var village = new VillageSystem();
         var sim = new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
+            .Add(new WindSystem())
             .Add(temperature)
             .Add(new HydrologySystem())
             .Add(new ErosionSystem())

@@ -43,8 +43,18 @@ public sealed class LogSystem : ISimSystem
         var w = world.Ecology.Weather;
         world.Log.Write(world, LogTopic.Wetter,
             $"{w.Kind switch { WeatherKind.Rain => "Regen", WeatherKind.Snow => "Schnee", WeatherKind.Cloudy => "bewölkt", _ => "klar" }}, {EventLog.Num(EcologyState.ToCelsius(w.Temperature), "0")} °C, Niederschlag {EventLog.Num(w.Precipitation)}, " +
-            $"Wind {EventLog.Num(w.WindStrength)} Richtung {EventLog.Num(w.WindDirection * 180f / MathF.PI, "0")}°, Nebel {EventLog.Num(w.Mist)}" +
+            $"Wind {EventLog.Num(w.WindStrength * WindProfile.StormSpeed, "0.0")} m/s (Land {EventLog.Num(LandWind(world), "0.0")} m/s in 2 m) Richtung {EventLog.Num(w.WindDirection * 180f / MathF.PI, "0")}°, Nebel {EventLog.Num(w.Mist)}" +
             (w.IsDrought ? ", Dürre" : "") + (w.IsRainySeason ? ", Regenzeit" : ""));
+    }
+
+    /// <summary>Mittlerer Wind über Land in 2 m Höhe.</summary>
+    private static float LandWind(World world)
+    {
+        var t = world.Terrain;
+        float sum = 0; int n = 0;
+        for (int i = 0; i < t.FieldCount; i++)
+            if (t.Layers[i] > Welt.TerrainGrid.WaterLayer) { sum += world.Ecology.Wind[i]; n++; }
+        return n > 0 ? sum / n : 0f;
     }
 
     private void Balance(World world)
