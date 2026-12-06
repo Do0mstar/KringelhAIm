@@ -6,6 +6,9 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
+- **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am
+  Ende 11, 11 und 10 von 11 Arten (Insel 96×96: 10, 9, 8). Reh, Hase und Stockente sterben nie mehr ganz aus;
+  Waldkauz, Baummarder, Fuchs und Wolf weiter in jedem Lauf zeitweise.
 - **Schichtenzahl fürs Gebirge:** Mit 13 Schichten ist das Gebirge nur etwa 12 m hoch und steigt über rund 40 Zeilen
   sanft an, Felsstufen (zwei Schichten zwischen Nachbarn) gibt es kaum noch. Mehr Schichten (z. B. 25) hieße:
   Höhenbänder der Arten und der Ankunft von Anteilen (`Elevation`) auf Schichten umstellen.
