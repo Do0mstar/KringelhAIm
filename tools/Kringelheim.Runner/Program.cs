@@ -8,7 +8,7 @@ using Kringelheim.Sim.Auswertung;
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
-//   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
+//   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4   (--kerne N begrenzt die Kerne)
 //   --log <ordner> schreibt bei "lauf" je Lauf ein Ereignis-Log (rollende Dateien)
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
@@ -100,6 +100,7 @@ static string Performance(Dictionary<string, string> o)
     ulong seed = (ulong)Args.Int(o, "seed", 1337);
     double speed = Args.Int(o, "tempo", 100);
     double budgetShare = 0.6; // Anteil der Bildzeit, den die Simulation höchstens nutzen darf; der Rest gehört der Darstellung
+    if (o.TryGetValue("kerne", out var cores)) Kringelheim.Sim.Core.FieldParallel.MaxThreads = int.Parse(cores);
 
     var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seed, demoBuildings: true);
     long ticks = (long)days * sim.World.Calendar.TicksPerDay;
@@ -114,7 +115,7 @@ static string Performance(Dictionary<string, string> o)
     double budget = 1000.0 / ticksPerSecond * budgetShare;
 
     var sb = new StringBuilder();
-    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende");
+    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende, {Kringelheim.Sim.Core.FieldParallel.MaxThreads} Kerne");
     sb.AppendLine();
     sb.AppendLine($"- Zeit je Tick: **{ms:0.000} ms**");
     sb.AppendLine($"- Tempo x{speed:0} braucht {ticksPerSecond:0} Ticks/s. Budget bei {budgetShare:P0} der Bildzeit: **{budget:0.000} ms** je Tick");

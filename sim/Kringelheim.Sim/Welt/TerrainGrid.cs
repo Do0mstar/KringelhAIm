@@ -65,6 +65,36 @@ public sealed class TerrainGrid
 
     public int FieldCount => Width * Height;
 
+    private int[]? _gatherOrder;
+
+    /// <summary>
+    /// Für Austausch zwischen Nachbarn, der parallel und doch bitgleich gerechnet werden soll: je Feld i sieben
+    /// Einträge <c>[i * 7 + k]</c>, das Feld selbst und seine Nachbarn aufsteigend nach Index (fehlende als -1 am Ende).
+    /// Ein Eintrag <c>j * 6 + d</c> heißt: Nachbar j, dessen Richtung d auf i zeigt; das Feld selbst steht als <c>-2</c>.
+    /// Wer die Beiträge in dieser Reihenfolge aufsummiert, rechnet genau wie eine Schleife über alle Felder nacheinander.
+    /// </summary>
+    public int[] GatherOrder => _gatherOrder ??= BuildGatherOrder();
+
+    private int[] BuildGatherOrder()
+    {
+        var nb = NeighborIndices;
+        var result = new int[FieldCount * 7];
+        var entries = new List<(int Field, int Code)>(7);
+        for (int i = 0; i < FieldCount; i++)
+        {
+            entries.Clear();
+            entries.Add((i, -2));
+            for (int d = 0; d < 6; d++)
+            {
+                int j = nb[i * 6 + d];
+                if (j >= 0) entries.Add((j, j * 6 + (d + 3) % 6)); // Gegenrichtung zeigt von j auf i
+            }
+            entries.Sort((a, b) => a.Field.CompareTo(b.Field));
+            for (int k = 0; k < 7; k++) result[i * 7 + k] = k < entries.Count ? entries[k].Code : -1;
+        }
+        return result;
+    }
+
     public HexCoord CoordOf(int index) => HexCoord.FromOffset(index % Width, index / Width);
 
     private int[] BuildNeighborIndices()

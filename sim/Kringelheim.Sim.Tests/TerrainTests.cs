@@ -6,6 +6,28 @@ namespace Kringelheim.Sim.Tests;
 public class TerrainTests
 {
     [Fact]
+    public void Sammelreihenfolge_EnthaeltFeldUndNachbarnAufsteigend()
+    {
+        var t = new TerrainGrid(9, 7, 25);
+        var order = t.GatherOrder;
+        var nb = t.NeighborIndices;
+        for (int i = 0; i < t.FieldCount; i++)
+        {
+            var fields = new List<int>();
+            for (int k = 0; k < 7; k++)
+            {
+                int code = order[i * 7 + k];
+                if (code == -1) { Assert.All(Enumerable.Range(k, 7 - k), r => Assert.Equal(-1, order[i * 7 + r])); break; }
+                if (code == -2) { fields.Add(i); continue; }
+                Assert.Equal(i, nb[code]); // Richtung des Nachbarn zeigt auf das Feld
+                fields.Add(code / 6);
+            }
+            var expected = Enumerable.Range(0, 6).Select(d => nb[i * 6 + d]).Where(j => j >= 0).Append(i).OrderBy(j => j);
+            Assert.Equal(expected, fields);
+        }
+    }
+
+    [Fact]
     public void Schichten_LiegenImGueltigenBereich_UndEnthaltenWasserUndLand()
     {
         var t = new World(64, 64, 1337).Terrain;

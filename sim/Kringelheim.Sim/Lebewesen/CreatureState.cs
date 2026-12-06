@@ -6,7 +6,14 @@ public sealed class CreatureState
     private readonly List<Creature>?[] _byField;
     private readonly List<int> _touched = new();
 
-    public CreatureState(int fieldCount) => _byField = new List<Creature>?[fieldCount];
+    /// <summary>Steht im Index gerade jemand auf dem Feld? Spart in heißen Schleifen den Blick in die Liste.</summary>
+    private readonly bool[] _occupied;
+
+    public CreatureState(int fieldCount)
+    {
+        _byField = new List<Creature>?[fieldCount];
+        _occupied = new bool[fieldCount];
+    }
 
     public List<Creature> All { get; } = new();
     /// <summary>Die zuletzt gestorbenen Lebewesen (neueste zuerst), für den Beobachter.</summary>
@@ -19,17 +26,20 @@ public sealed class CreatureState
 
     public IReadOnlyList<Creature> On(int field) => (IReadOnlyList<Creature>?)_byField[field] ?? Array.Empty<Creature>();
 
+    /// <summary>Wie <see cref="On"/>, für heiße Schleifen: die Liste selbst oder null, wenn das Feld nie belegt war.</summary>
+    internal List<Creature>? At(int field) => _occupied[field] ? _byField[field] : null;
+
     public int Count(string speciesId) => All.Count(c => c.Species.Id == speciesId);
 
     internal void RebuildIndex()
     {
-        foreach (int f in _touched) _byField[f]!.Clear();
+        foreach (int f in _touched) { _byField[f]!.Clear(); _occupied[f] = false; }
         _touched.Clear();
         foreach (var c in All)
         {
             if (!c.Alive) continue;
             var list = _byField[c.Field] ??= new List<Creature>(4);
-            if (list.Count == 0) _touched.Add(c.Field);
+            if (list.Count == 0) { _touched.Add(c.Field); _occupied[c.Field] = true; }
             list.Add(c);
         }
     }
