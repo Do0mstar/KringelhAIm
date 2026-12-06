@@ -1,6 +1,8 @@
 # Offene Punkte
 
-Neues hier eintragen, Erledigtes streichen. Stand: 05.12.2026.
+Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
+
+Feedback der Testsession vom 06.12.2026 (Bauen per Ziehen, FPS-Anzeige, Hochwasser, Decken, Flüsse): siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md).
 
 ## Ökosystem (Meilenstein 1)
 
