@@ -4,7 +4,7 @@ Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Offen: Hochwasser, Decken automatisch, Flüsse, Pfützen-Krankheit.
 
-## Welt: Küste und Gebirge (06.12.2026, ADR 0011)
+## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Schichtenzahl fürs Gebirge:** Mit 13 Schichten ist das Gebirge nur etwa 12 m hoch und steigt über rund 40 Zeilen
   sanft an, Felsstufen (zwei Schichten zwischen Nachbarn) gibt es kaum noch. Mehr Schichten (z. B. 25) hieße:
