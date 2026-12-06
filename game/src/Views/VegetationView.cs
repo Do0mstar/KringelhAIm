@@ -53,8 +53,8 @@ public partial class VegetationView : Node3D
             float sw = shape == "Bush" ? 1f : 0.22f;
             var trunk = NewMultiMesh(trunkMesh, false);
             var crown = NewMultiMesh(crownMesh, true);
-            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw) });
-            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw) });
+            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw, localWind: true) });
+            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw, localWind: true) });
             _layers.Add((pop, trunk, crown, pos));
         }
         Refresh();
@@ -69,6 +69,7 @@ public partial class VegetationView : Node3D
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
         UseColors = colors,
+        UseCustomData = true, // x: örtlicher Wind des Felds
         Mesh = mesh,
         InstanceCount = _t.FieldCount * Slots,
     };
@@ -85,6 +86,7 @@ public partial class VegetationView : Node3D
             var col = season == Sim.Core.Season.Autumn && look?.AutumnColor is { } ac ? new Color(ac) : baseCol;
             bool bare = season == Sim.Core.Season.Winter && look?.AutumnColor != null; // Laub fällt im Winter
             var hidden = new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero);
+            var exposure = w.Ecology.WindExposure;
 
             for (int i = 0; i < _t.FieldCount; i++)
             {
@@ -100,6 +102,9 @@ public partial class VegetationView : Node3D
                     var xf = new Transform3D(Basis.Identity.Scaled(new Vector3(sv, sv, sv)).Rotated(Vector3.Up, k * 1.7f), p);
                     trunk.SetInstanceTransform(k, xf);
                     crown.SetInstanceTransform(k, bare ? hidden : xf);
+                    var gust = new Color(exposure[i], 0, 0, 0);
+                    trunk.SetInstanceCustomData(k, gust);
+                    crown.SetInstanceCustomData(k, gust);
                     crown.SetInstanceColor(k, col.Darkened(((k * 7) % 5) * 0.03f));
                 }
             }

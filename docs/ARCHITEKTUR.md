@@ -230,3 +230,15 @@ vor dem ersten Bild einige Tage laufen.
   `%APPDATA%\Godot\app_userdata\Kringelheim\logs`), 8 Dateien à 4 MB, also höchstens 32 MB; alle 2 s auf die Platte;
   `-- --log=aus` schaltet es ab. Im Langzeit-Werkzeug: `lauf … --log <ordner>` schreibt je Lauf eigene Dateien.
   Kosten: im Langzeitlauf nicht messbar (1 Jahr, Seed 1: 26 s mit, 27 s ohne Log), etwa 9 KB je Spieltag.
+
+### Wind und Förmlinge (Nachtrag 06.12.2026, Feedback Adrian)
+
+- Förmlinge gehen schneller: `stepTicks` 9 → 6 (etwa 3 s je Feld bei x1).
+- Wind gleitet: `WeatherSystem` wählt stündlich nur ein Ziel (Stärke, Richtung), der Wind folgt jeden Tick mit
+  einer Zeitkonstante von etwa zwei Stunden. Böen macht die Darstellung: im `cutaway`-Shader ziehen breite
+  Böenfronten mit dem Wind über die Insel, quer dazu unterschiedlich stark; die Schwingfrequenz bleibt fest,
+  damit nichts springt.
+- Gelände lenkt den Wind: `WindField` rechnet stündlich `EcologyState.WindExposure` je Feld (Kuppen und Wasser
+  frei, Senken geschützt, Lee hinter höherem Gelände und hinter Wald, bis 5 Felder gegen den Wind). Die Pflanzen
+  bekommen den Wert als `INSTANCE_CUSTOM.x` ihres MultiMesh. Das Feld-Info zeigt "Wind hier". Kosten: etwa 1,2 ms
+  einmal je Spielstunde (im Mittel 0,06 ms je Tick).

@@ -42,19 +42,32 @@ public sealed class WeatherSystem : ISimSystem
     private SimRandom? _windRng;
 
     /// <summary>
-    /// Wind: dreht und frischt stündlich ein wenig auf oder ab; Herbst und Regen sind windiger.
-    /// Eigener Zufall aus dem Seed, damit das übrige Wetter davon unberührt bleibt.
+    /// Wind: stündlich wählt die Großwetterlage ein neues Ziel (Stärke um den Wert der Jahreszeit, Richtung dreht
+    /// ein wenig); dazwischen gleitet der Wind jeden Tick dorthin, so frischt er auf und flaut ab statt zu springen.
+    /// Herbst und Regen sind windiger. Eigener Zufall aus dem Seed, damit das übrige Wetter davon unberührt bleibt.
+    /// Böen und das Wiegen im Einzelnen sind Sache der Darstellung; der örtliche Anteil je Feld steht in
+    /// <see cref="EcologyState.WindExposure"/>.
     /// </summary>
     private void UpdateWind(World world, WeatherState w)
     {
         int hour = Math.Max(1, world.Calendar.TicksPerDay / 24);
-        if (world.Tick % hour != 0) return;
-        _windRng ??= new SimRandom(world.Seed ^ 0x57494E44UL);
-        float target = SeasonWind[(int)world.Date.Season] + (w.Precipitation > 0 ? 0.25f * w.Precipitation + 0.1f : 0f);
-        float gust = (float)(_windRng.NextDouble() - 0.5) * 0.25f;
-        w.WindStrength = Math.Clamp(w.WindStrength + (target - w.WindStrength) * 0.15f + gust, 0f, 1f);
-        w.WindDirection = (w.WindDirection + (float)(_windRng.NextDouble() - 0.5) * 0.5f) % (2f * MathF.PI);
+        if (world.Tick % hour == 0)
+        {
+            _windRng ??= new SimRandom(world.Seed ^ 0x57494E44UL);
+            float season = SeasonWind[(int)world.Date.Season] + (w.Precipitation > 0 ? 0.25f * w.Precipitation + 0.1f : 0f);
+            float swing = (float)(_windRng.NextDouble() - 0.5) * 0.3f;
+            _windTarget = Math.Clamp(_windTarget + (season - _windTarget) * 0.3f + swing, 0f, 1f);
+            _windTargetDir += (float)(_windRng.NextDouble() - 0.5) * 0.5f;
+            WindField.Update(world, world.Ecology.WindExposure);
+        }
+        // Gleiten: Zeitkonstante etwa zwei Stunden für die Stärke, drei für die Richtung
+        float k = 1f / (2f * hour);
+        w.WindStrength = Math.Clamp(w.WindStrength + (_windTarget - w.WindStrength) * k, 0f, 1f);
+        float turn = MathF.IEEERemainder(_windTargetDir - w.WindDirection, 2f * MathF.PI);
+        w.WindDirection = MathF.IEEERemainder(w.WindDirection + turn * k * 0.67f, 2f * MathF.PI);
     }
+
+    private float _windTarget = 0.25f, _windTargetDir = 0.6f;
 
     /// <summary>
     /// Bodennebel: bildet sich in der Nacht, ist bei Sonnenaufgang am dichtesten und löst sich bis zum Vormittag auf.

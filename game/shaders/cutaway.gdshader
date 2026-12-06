@@ -22,6 +22,7 @@ uniform bool use_vertex_color = false;
 uniform float roughness = 0.9;
 uniform bool cuttable = true;
 uniform float sway = 0.0;              // wie stark sich das Modell im Wind wiegt (Kronen, Gras), 0 = starr
+uniform bool local_wind = false;       // INSTANCE_CUSTOM.x trägt den örtlichen Wind des Felds (MultiMesh der Pflanzen)
 
 varying vec3 world_pos;
 
@@ -33,8 +34,17 @@ void vertex() {
 		float len = length(dir);
 		if (len > 0.0001) dir /= len;
 		float h = max(VERTEX.y, 0.0);
-		float t = TIME * (1.2 + 2.2 * wind.z) + base.x * 0.9 + base.z * 0.7;
-		float lean = wind.z * 0.6 + sin(t) * (0.25 + 0.5 * wind.z) + sin(t * 2.3 + 1.7) * 0.15 * wind.z;
+		// Böen: breite Wellen, die mit dem Wind über die Insel ziehen, quer dazu unterschiedlich stark
+		vec2 wd = vec2(wind.x, wind.y);
+		float along = dot(base.xz, wd), across = dot(base.xz, vec2(-wd.y, wd.x));
+		float front = 0.5 + 0.5 * sin(along * 0.22 - TIME * 0.9);
+		float patch = 0.6 + 0.4 * sin(across * 0.13 + TIME * 0.17) * sin(along * 0.07 - TIME * 0.11);
+		float gust = front * front * patch;
+		float local = local_wind ? INSTANCE_CUSTOM.x : 1.0;
+		float s = wind.z * local * (0.65 + 0.8 * gust);
+		// feste Schwingfrequenz: eine Frequenz, die mit der Windstärke wechselt, ließe die Phase springen
+		float t = TIME * 2.2 + base.x * 0.9 + base.z * 0.7;
+		float lean = s * 0.6 + sin(t) * (0.15 + 0.5 * s) + sin(t * 2.3 + 1.7) * 0.15 * s;
 		VERTEX += dir * h * h * sway * lean;
 	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

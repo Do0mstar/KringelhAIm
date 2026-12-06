@@ -4,7 +4,7 @@
     "id": "foermling", "name": "Förmling",
     "diet": { "plants": { "beerenstrauch": 1.0, "wildgetreide": 0.9 }, "prey": ["feldhase", "reh", "wildschwein", "ente"], "eatRate": 1.0, "nutrition": 6.0 },
     "huntSkill": 0.35,
-    "elevation": [0.0, 1.0], "activity": "Day", "stepTicks": 9, "perception": 8,
+    "elevation": [0.0, 1.0], "activity": "Day", "stepTicks": 6, "perception": 8,
     "hungerRate": 0.4, "thirstRate": 1.0, "tirednessRate": 1.0, "coldTolerance": 0.0,
     "maxAge": 2400, "maturity": 640, "gestation": 40, "litter": [1, 1], "breedingSeasons": [],
     "preyNutrition": 1.0, "reserveDays": 3,
