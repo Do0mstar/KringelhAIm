@@ -26,13 +26,7 @@ public sealed class TemperatureSystem : ISimSystem
         float air = eco.Weather.Temperature;
         float meanRate = Math.Min(1f, 1.5f * dt);
 
-        for (int i = 0; i < t.FieldCount; i++)
-        {
-            bool wet = t.Layers[i] <= TerrainGrid.WaterLayer || eco.WaterDepth[i] > EcologyState.FloodDepth;
-            float target = air + diurnal * (wet ? 0.3f : 1f) - Lapse * t.Elevation(i);
-            float rate = Math.Min(1f, (wet ? WaterResponse : LandResponse) * dt);
-            eco.Temperature[i] += (target - eco.Temperature[i]) * rate;
-        }
+        Approach(t, eco, air, diurnal, dt, 0, t.FieldCount); // billig je Feld: verteilen lohnt nicht
 
         foreach (var (field, strength) in eco.HeatSources)
         {
@@ -50,10 +44,34 @@ public sealed class TemperatureSystem : ISimSystem
             }
         }
 
-        for (int i = 0; i < t.FieldCount; i++)
+        ClampAndAverage(eco, meanRate, 0, t.FieldCount);
+    }
+
+    /// <summary>Felder folgen dem Zielwert träge .</summary>
+    private void Approach(TerrainGrid t, EcologyState eco, float air, float diurnal, float dt, int start, int end)
+    {
+        var layers = t.Layers;
+        var water = eco.WaterDepth;
+        var temperature = eco.Temperature;
+        float lapse = Lapse;
+        float wetRate = Math.Min(1f, WaterResponse * dt), dryRate = Math.Min(1f, LandResponse * dt);
+        for (int i = start; i < end; i++)
         {
-            eco.Temperature[i] = Math.Clamp(eco.Temperature[i], 0f, 1f);
-            eco.MeanTemperature[i] += (eco.Temperature[i] - eco.MeanTemperature[i]) * meanRate;
+            bool wet = layers[i] <= TerrainGrid.WaterLayer || water[i] > EcologyState.FloodDepth;
+            float target = air + diurnal * (wet ? 0.3f : 1f) - lapse * t.Elevation(i);
+            float rate = wet ? wetRate : dryRate;
+            temperature[i] += (target - temperature[i]) * rate;
+        }
+    }
+
+    private static void ClampAndAverage(EcologyState eco, float meanRate, int start, int end)
+    {
+        var temperature = eco.Temperature;
+        var mean = eco.MeanTemperature;
+        for (int i = start; i < end; i++)
+        {
+            temperature[i] = Math.Clamp(temperature[i], 0f, 1f);
+            mean[i] += (temperature[i] - mean[i]) * meanRate;
         }
     }
 

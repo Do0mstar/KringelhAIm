@@ -194,58 +194,85 @@ public sealed partial class CreatureSystem : ISimSystem
             Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
         };
         if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
-        var foodMap = s.Diet.EatsPlants ? FoodMap(world, s) : null;
-        var origin = t.CoordOf(c.Field);
+        bool eatsPlants = s.Diet.EatsPlants;
+        var foodMap = eatsPlants ? FoodMap(world, s) : null;
+        float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFood, renewal = PreyRenewal;
+        var eats = s.Diet.Prey;
+        bool breeding = Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
+        var water = eco.WaterDepth;
+        var layers = t.Layers;
+        var drinkable = _drinkable;
+        int width = t.Width, height = t.Height;
+        int col0 = c.Field % width, row0 = c.Field / width;
+        var creatures = world.Creatures;
 
-        foreach (var (offset, dist) in HexCoord.SpiralOffsets(s.Perception))
+        // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
+        foreach (var step in HexCoord.SpiralSteps(s.Perception, row0 & 1))
         {
-            var (col, row) = (origin + offset).ToOffset();
-            if (!t.InBounds(col, row)) continue;
-            int j = row * t.Width + col;
-            if (t.Layers[j] <= TerrainGrid.WaterLayer) continue;
+            int col = col0 + step.DCol, row = row0 + step.DRow;
+            if ((uint)col >= (uint)width || (uint)row >= (uint)height) continue;
+            int j = row * width + col;
+            if (layers[j] <= TerrainGrid.WaterLayer) continue;
+            int dist = step.Distance;
 
-            if (s.Diet.EatsPlants)
+            if (eatsPlants)
             {
-                float onField = foodMap[j];
-                p.FoodSupply += onField * s.Diet.Nutrition / _life;
-                float food = onField > MinFood ? onField / (1f + 0.25f * dist) : 0f;
+                float onField = foodMap![j];
+                p.FoodSupply += onField * nutrition / life;
+                float food = onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
-            if (p.WaterField < 0 && (s.Swims || eco.WaterDepth[j] <= WadeDepth) && _drinkable[j]) { p.WaterField = j; p.WaterDistance = dist; }
+            if (p.WaterField < 0 && drinkable[j] && (s.Swims || water[j] <= wade)) { p.WaterField = j; p.WaterDistance = dist; }
 
-            var here = world.Creatures.On(j);
+            var here = creatures.At(j);
+            if (here == null) continue;
             for (int oi = 0; oi < here.Count; oi++)
             {
                 var o = here[oi];
                 if (o == c || !o.Alive) continue;
-                if (o.Species == s) p.Crowding++;
-                if (p.Threat == null && o.Species.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
+                var os = o.Species;
+                bool same = ReferenceEquals(os, s);
+                if (same) p.Crowding++;
+                if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }
-                if (p.Prey == null && s.Diet.Prey is { } mine && Array.IndexOf(mine, o.Species.Id) >= 0)
-                { p.Prey = o; p.PreyDistance = dist; }
-                if (s.Diet.Prey is { } eats && Array.IndexOf(eats, o.Species.Id) >= 0) p.FoodSupply += o.Species.PreyNutrition * PreyRenewal / _life;
-                if (p.Mate == null && o.Species == s && o.Female != c.Female && o.IsAdult
-                    && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0
-                    && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0)
+                if (eats != null && Array.IndexOf(eats, os.Id) >= 0)
+                {
+                    if (p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
+                    p.FoodSupply += os.PreyNutrition * renewal / life;
+                }
+                if (p.Mate == null && same && o.Female != c.Female && o.IsAdult
+                    && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0 && breeding)
                 { p.Mate = o; p.MateDistance = dist; }
             }
         }
         return p;
     }
 
-    private readonly Dictionary<CreatureSpecies, float[]> _prefs = new();
+    // Arten sind Records: Schlüssel nach Referenz, sonst hasht jeder Zugriff alle Felder samt Listen
+    private readonly Dictionary<CreatureSpecies, float[]> _prefs = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Vorliebe der Art je Pflanzenart, in der Reihenfolge von <c>Ecology.Plants</c> (einmal nachgeschlagen).</summary>
+    private CreatureSpecies? _lastPrefsSpecies;
+    private float[]? _lastPrefs;
+
     private float[] PrefsOf(World world, CreatureSpecies s)
     {
         var plants = world.Ecology.Plants;
+        // Viele Aufrufe hintereinander für dieselbe Art: das Nachschlagen im Wörterbuch sparen
+        if (ReferenceEquals(s, _lastPrefsSpecies) && _lastPrefs!.Length == plants.Count) return _lastPrefs;
+        _lastPrefsSpecies = s;
+        return _lastPrefs = PrefsLookup(plants, s);
+    }
+
+    private float[] PrefsLookup(List<Oekosystem.PlantPopulation> plants, CreatureSpecies s)
+    {
         if (_prefs.TryGetValue(s, out var a) && a.Length == plants.Count) return a;
         a = new float[plants.Count];
         for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Plants!.GetValueOrDefault(plants[k].Species.Id);
         return _prefs[s] = a;
     }
 
-    private readonly Dictionary<CreatureSpecies, (float[] Map, long Tick)> _foodMaps = new();
+    private readonly Dictionary<CreatureSpecies, (float[] Map, long Tick)> _foodMaps = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>Wie viel Nahrung jedes Feld für eine Art bietet; alle <see cref="FoodMapTicks"/> Ticks neu berechnet.</summary>
     private float[] FoodMap(World world, CreatureSpecies s)
@@ -254,9 +281,28 @@ public sealed partial class CreatureSystem : ISimSystem
         if (_foodMaps.TryGetValue(s, out var e) && e.Map.Length == n && world.Tick - e.Tick < FoodMapTicks && world.Tick >= e.Tick)
             return e.Map;
         var map = e.Map?.Length == n ? e.Map : new float[n];
-        for (int i = 0; i < n; i++) map[i] = FoodOn(world, s, i);
+        var prefs = PrefsOf(world, s);
+        var plants = world.Ecology.Plants;
+        FieldParallel.For(n, (start, end) => FillFoodMap(plants, prefs, map, start, end));
         _foodMaps[s] = (map, world.Tick);
         return map;
+    }
+
+    /// <summary>Wie <see cref="FoodOn"/>, für einen ganzen Bereich von Feldern (Arten außen, gleiche Summenreihenfolge).</summary>
+    private static void FillFoodMap(List<Oekosystem.PlantPopulation> plants, float[] prefs, float[] map, int start, int end)
+    {
+        for (int i = start; i < end; i++) map[i] = 0f;
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            var density = plants[k].Density;
+            float pref = prefs[k], floor = plants[k].Species.GrazeFloor;
+            for (int i = start; i < end; i++)
+            {
+                float above = density[i] - floor;
+                if (above > 0f) map[i] += pref * above;
+            }
+        }
     }
 
     /// <summary>So lange gilt eine Nahrungskarte; auf dem eigenen Feld wird beim Fressen genau gerechnet.</summary>
@@ -359,7 +405,8 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         int n = world.Terrain.FieldCount;
         if (_drinkable.Length != n) _drinkable = new bool[n];
-        for (int i = 0; i < n; i++) _drinkable[i] = CanDrinkAt(world, i);
+        var drinkable = _drinkable;
+        FieldParallel.For(n, (start, end) => { for (int i = start; i < end; i++) drinkable[i] = CanDrinkAt(world, i); });
     }
 
     /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit sich Fressen lohnt.</summary>

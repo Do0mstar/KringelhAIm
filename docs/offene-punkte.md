@@ -58,9 +58,10 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Leistung
 
-- **Welt jetzt 192×128:** Ein Tick kostet dort etwa 3,3 ms (96×96: etwa 1,0–1,2 ms), das Budget für x100 ist 0,6 ms.
-  Flüssig nur bis etwa x18. Größter Posten sind die Tiere (über die Hälfte). Vor den Förmlingen angehen.
-  Details und Ansätze in [leistung.md](leistung.md). Vor den Förmlingen angehen.
+- **Welt jetzt 192×128:** Ein Tick kostet auf dem Cloud-Rechner (4 Kerne) jetzt 1,1–1,3 ms statt 2,6 ms, flüssig bis
+  etwa x45–50 statt x23; Verhalten bitgleich. Budget für x100 ist 0,6 ms. Größter Posten sind die Tiere (die Hälfte),
+  sie rechnen nacheinander. Weiter nur mit kleinen Verhaltensänderungen, Ansätze in [leistung.md](leistung.md).
+  Vor den Förmlingen angehen.
 
 ## Dorf und Äcker (Meilenstein 2)
 
