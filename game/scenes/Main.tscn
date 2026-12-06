@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3 uid="uid://dld00qt5r6iul"]
+[gd_scene load_steps=19 format=3 uid="uid://dld00qt5r6iul"]
 
 [ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
 [ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://src/Views/StackView.cs" id="12_stacks"]
 [ext_resource type="Script" path="res://src/Views/FarmView.cs" id="14_farms"]
 [ext_resource type="Script" path="res://src/Views/FogView.cs" id="13_fog"]
+[ext_resource type="Script" path="res://src/Viewer/ViewerServer.cs" id="15_viewer"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.52, 0.6, 0.66, 1)
@@ -99,6 +100,9 @@ far = 300.0
 
 [node name="Observer" type="Node" parent="."]
 script = ExtResource("8_observer")
+
+[node name="ViewerServer" type="Node" parent="."]
+script = ExtResource("15_viewer")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
