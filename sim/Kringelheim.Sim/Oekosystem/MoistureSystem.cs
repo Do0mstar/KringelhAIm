@@ -6,12 +6,35 @@ namespace Kringelheim.Sim.Oekosystem;
 /// <summary>
 /// Bodenfeuchte: Oberflächenwasser versickert in den Boden, Wärme und Pflanzen entziehen Feuchte,
 /// und sie gleicht sich langsam mit den Nachbarn aus. Meer und überflutete Felder sind nass.
+/// Was über der Feldkapazität liegt, sickert ins Grundwasser und fließt unterirdisch ab (ADR 0013); so läuft
+/// ein gesättigter Boden wieder leer und kann beim nächsten Regen erneut aufnehmen.
 /// </summary>
 public sealed class MoistureSystem : ISimSystem
 {
     public float Infiltration { get; set; } = 3f;     // pro Tag
-    public float Evaporation { get; set; } = 0.3f;    // Anteil pro Tag bei Temperatur 1
+    public float Evaporation { get; set; } = 0.1f;    // Anteil pro Tag bei Temperatur 1 (ADR 0013)
+    /// <summary>
+    /// Umrechnung des Wasserverbrauchs der Pflanzen (<c>waterUse</c> in den Artdaten) in Feuchte je Tag. Seit der Regen
+    /// nach der echten Jahressumme fällt (ADR 0013), verdunsten Boden und Pflanzen entsprechend weniger.
+    /// </summary>
+    public float PlantUse { get; set; } = 0.35f;
     public float Diffusion { get; set; } = 0.5f;      // pro Tag
+
+    /// <summary>Wasser in m, das ein ganz nasser Boden (Feuchte 1) hält; Feuchte 0..1 ist der Anteil davon.</summary>
+    public const float SoilWater = 0.25f;
+    /// <summary>Feuchte, bis zu der der Boden Wasser gegen die Schwerkraft hält; darüber sickert es nach unten.</summary>
+    public float FieldCapacity { get; set; } = 0.6f;
+    /// <summary>Anteil des Wassers über der Feldkapazität, der je Tag ins Grundwasser sickert.</summary>
+    public float Percolation { get; set; } = 1f;
+    /// <summary>
+    /// Grundwasser in m, das unter einem Feld höchstens Platz hat. Nahe der Küste weniger: der Speicher reicht nur bis
+    /// auf Meereshöhe hinab, im Tiefland steht das Grundwasser also hoch und der Boden bleibt feucht.
+    /// </summary>
+    public float GroundwaterCapacity { get; set; } = 1f;
+    /// <summary>Anteil des Feuchtemangels unter der Feldkapazität, den volles Grundwasser je Tag von unten nachliefert.</summary>
+    public float CapillaryRise { get; set; } = 0.5f;
+    /// <summary>Anteil des Grundwassers, der je Tag unterirdisch abfließt (zum Meer, aus der Welt).</summary>
+    public float Baseflow { get; set; } = 0.03f;
 
     private float[] _delta = Array.Empty<float>();
 
@@ -46,7 +69,9 @@ public sealed class MoistureSystem : ISimSystem
         var water = eco.WaterDepth;
         var temperature = eco.Temperature;
         var plants = eco.Plants;
-        float infiltration = Infiltration, evaporation = Evaporation;
+        var ground = eco.Groundwater;
+        float infiltration = Infiltration, evaporation = Evaporation, plantUse = PlantUse;
+        float fieldCapacity = FieldCapacity, percolation = Percolation, maxCapacity = GroundwaterCapacity, baseflow = Baseflow, rise = CapillaryRise;
         for (int i = start; i < end; i++)
         {
             if (layers[i] <= TerrainGrid.WaterLayer) { m[i] = 1f; continue; }
@@ -54,13 +79,31 @@ public sealed class MoistureSystem : ISimSystem
             // Versickern
             float soak = Math.Min(water[i], infiltration * (1f - m[i]) * dt);
             water[i] -= soak;
-            m[i] += soak * 4f; // wenig Oberflächenwasser macht den Boden schon spürbar feucht
+            m[i] += soak / SoilWater; // wenig Oberflächenwasser macht den Boden schon spürbar feucht
+
+            // Sickern ins Grundwasser, solange darunter Platz ist; hohes Grundwasser hält den Boden von unten feucht.
+            // Das Grundwasser fließt langsam ab.
+            float g = ground[i];
+            float capacity = Math.Min(maxCapacity, layers[i] - EcologyState.SeaLevel);
+            if (m[i] > fieldCapacity && g < capacity)
+            {
+                float drain = Math.Min(m[i] - fieldCapacity, percolation * (m[i] - fieldCapacity) * (1f - g / capacity) * dt);
+                m[i] -= drain;
+                g += drain * SoilWater;
+            }
+            else if (m[i] < fieldCapacity && g > 0f)
+            {
+                float up = Math.Min(g / SoilWater, rise * (g / capacity) * (fieldCapacity - m[i]) * dt);
+                m[i] += up;
+                g -= up * SoilWater;
+            }
+            ground[i] = g - g * baseflow * dt;
 
             // Verdunstung und Wasserverbrauch der Pflanzen
             float temp = temperature[i];
             float use = 0;
             for (int p = 0; p < plants.Count; p++) use += plants[p].Density[i] * plants[p].Species.WaterUse;
-            m[i] -= (m[i] * evaporation * temp + use) * dt;
+            m[i] -= (m[i] * evaporation * temp + use * plantUse) * dt;
             m[i] = Math.Clamp(m[i], 0f, 1f);
             if (water[i] > EcologyState.FloodDepth) m[i] = 1f;
         }

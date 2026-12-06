@@ -43,14 +43,21 @@ public static class Arrival
         world.Terrain.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] < 0.05f && !world.Building.IsBlocked(world.Terrain, j);
 
     /// <summary>
-    /// Ein guter Ankunftsort: flach, mit Süßwasser und Beerensträuchern in der Nähe, nicht zu hoch.
+    /// Ein guter Ankunftsort: flach, mit Süßwasser und Beerensträuchern in der Nähe, nicht zu hoch,
+    /// und nicht dort, wo oft Hochwasser steht (<see cref="Oekosystem.EcologyState.FloodFrequency"/>).
     /// </summary>
+    /// <summary>Felder, die öfter als an diesem Anteil der Tage überflutet sind, kommen für die Ankunft nicht in Frage.</summary>
+    public const float OftenFlooded = 0.05f;
+
     public static int ChooseField(World world, CreatureSystem creatures, SimRandom rng)
     {
         var t = world.Terrain;
         var bushes = world.Ecology.Plant("beerenstrauch")?.Density;
+        var floods = world.Ecology.FloodFrequency;
         var candidates = Enumerable.Range(0, t.FieldCount)
-            .Where(i => Walkable(world, i) && t.Elevation(i) <= 0.45f).ToList();
+            .Where(i => Walkable(world, i) && t.Elevation(i) <= 0.45f && floods[i] < OftenFlooded).ToList();
+        if (candidates.Count == 0) // Notfall: lieber ein nasser Ort als keiner
+            candidates = Enumerable.Range(0, t.FieldCount).Where(i => Walkable(world, i) && t.Elevation(i) <= 0.45f).ToList();
         if (candidates.Count == 0) throw new InvalidOperationException("Kein Platz für die Ankunft.");
         int best = candidates[0];
         float bestScore = float.MinValue;
@@ -66,6 +73,7 @@ public static class Arrival
                 if (!t.InBounds(col, row)) continue;
                 int j = row * t.Width + col;
                 if (dist <= 2 && t.Layers[j] == t.Layers[i] && Walkable(world, j)) score += 1f; // flach
+                if (dist <= 2 && t.Layers[j] > TerrainGrid.WaterLayer) score -= floods[j] * 20f; // oft überflutet
                 if (bushes != null && dist <= 5) score += bushes[j] * 2f;
                 if (!water && creatures.CanDrinkAt(world, j)) water = true;
             }

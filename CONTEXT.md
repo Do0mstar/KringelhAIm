@@ -23,12 +23,20 @@ Eine diskrete Höhenstufe der Welt, etwa 1 m hoch; Gelände und Bauwerke stehen 
 _Vermeiden_: Ebene, Level, Stockwerk
 
 **Wasserstand**:
-Die Menge offenen Wassers auf einem Feld, die bergab zu tieferen Nachbarfeldern fließt.
+Die Menge offenen Wassers auf einem Feld in m, die bergab zu tieferen Nachbarfeldern fließt.
 _Vermeiden_: Wasserlevel, Pegel, Flüssigkeit
 
 **Feuchtigkeit**:
 Das im Boden eines Feldes gespeicherte Wasser, aus dem der Bewuchs lebt.
 _Vermeiden_: Nässe, Bodenwasser
+
+**Grundwasser**:
+Das Wasser unter dem Boden eines Feldes, in m; nimmt auf, was durch den nassen Boden sickert, und fließt langsam unterirdisch ab (ADR 0013).
+_Vermeiden_: Tiefenwasser, Speicher
+
+**Hochwasser**:
+Ein Landfeld mit mehr als etwa 0,15–0,2 m Wasserstand. Wie oft ein Feld überflutet ist, merkt sich die Welt; die Ankunft meidet solche Felder.
+_Vermeiden_: Flut (für das Meer), Überschwemmungsgebiet
 
 **Wind**:
 Die Luftbewegung über einem Feld in 2 m Höhe, in m/s; folgt dem Wetterwind, gebremst durch Bewuchs, Häuser und Windschatten, verstärkt auf Kuppen.

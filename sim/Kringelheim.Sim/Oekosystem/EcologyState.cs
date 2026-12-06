@@ -46,6 +46,8 @@ public sealed class EcologyState
         Moisture = new float[n];
         Snow = new float[n];
         WaterDepth = new float[n];
+        Groundwater = new float[n];
+        FloodFrequency = new float[n];
         Temperature = new float[n];
         Outflow = new float[n];
         FlowTarget = new int[n];
@@ -60,8 +62,18 @@ public sealed class EcologyState
 
     public float[] Moisture { get; }
     public float[] Snow { get; }
-    /// <summary>Oberflächenwasser je Feld, in Schichthöhen. Meeresfelder halten den Meeresspiegel.</summary>
+    /// <summary>Oberflächenwasser je Feld, in Schichthöhen (etwa m, ADR 0013). Meeresfelder halten den Meeresspiegel.</summary>
     public float[] WaterDepth { get; }
+    /// <summary>
+    /// Grundwasser unter dem Feld in m (eine Schicht ist etwa 1 m, ADR 0013): nimmt auf, was durch den nassen Boden
+    /// sickert, und fließt langsam unterirdisch ab. Ist der Speicher voll, staut sich das Wasser wieder an der Oberfläche.
+    /// </summary>
+    public float[] Groundwater { get; }
+    /// <summary>
+    /// Wie oft das Feld überflutet ist (mehr als <see cref="FloodDepth"/> Wasser), als gleitender Anteil der Tage
+    /// über etwa ein Jahr, 0..1. Die Ankunft und spätere Bauentscheidungen meiden damit Felder, die oft unter Wasser stehen.
+    /// </summary>
+    public float[] FloodFrequency { get; }
     /// <summary>Im letzten Tick abgeflossenes Wasser je Feld (Schichthöhen).</summary>
     public float[] Outflow { get; }
     /// <summary>Nachbarfeld, das im letzten Tick das meiste Wasser bekam; -1 = keins oder Meer.</summary>

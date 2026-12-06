@@ -5,6 +5,7 @@ using Kringelheim.Sim.Auswertung;
 // Kringelheim ohne Bildschirm.
 //   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
 //   leistung  Zeit je Tick und je System auf einer Welt, gemessen gegen das Budget für Tempo x100
+//   wasser    Hochwasser je Schicht, Trinkstellen und Jahresregen über mehrere Seeds (--jahre 2 --seeds 1-3)
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
@@ -18,7 +19,8 @@ string report = mode switch
 {
     "lauf" => Balance(opts),
     "leistung" => Performance(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung."),
+    "wasser" => Water(opts),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -128,6 +130,43 @@ static string Performance(Dictionary<string, string> o)
     double sum = t.Sum() * f / ticks;
     foreach (var (name, v) in sim.Systems.Select((s, i) => (s.GetType().Name, t[i] * f / ticks)).OrderByDescending(x => x.Item2))
         sb.AppendLine($"| {name} | {v:0.000} | {v / sum:P0} |");
+    return sb.ToString();
+}
+
+static string Water(Dictionary<string, string> o)
+{
+    int years = Args.Int(o, "jahre", 2);
+    var (width, depth) = Args.Size(o);
+    var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-3"));
+    var results = new FloodReport[seeds.Count];
+    Console.Error.WriteLine($"{seeds.Count} Läufe à {years} Jahre auf {width}×{depth} …");
+    Parallel.For(0, seeds.Count, k =>
+    {
+        var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seeds[k], migration: false);
+        var hydrology = sim.Systems.OfType<Kringelheim.Sim.Oekosystem.HydrologySystem>().First();
+        var survey = new FloodSurvey();
+        long ticks = years * sim.World.Calendar.TicksPerYear, perDay = sim.World.Calendar.TicksPerDay;
+        for (long i = 1; i <= ticks; i++)
+        {
+            sim.Step();
+            if (i % perDay == 0) survey.Sample(sim.World, hydrology.RainDepth);
+        }
+        int arrival = Kringelheim.Sim.Dorf.Arrival.ChooseField(sim.World, sim.Creatures!, sim.World.Random.Fork(90));
+        results[k] = survey.Report(sim.World, arrival);
+        Console.Error.WriteLine($"  fertig: Seed {seeds[k]}");
+    });
+
+    var sb = new StringBuilder();
+    sb.AppendLine($"# Hochwasser: {years} Jahre, Welt {width}×{depth}, Seeds {string.Join(", ", seeds)}");
+    sb.AppendLine();
+    sb.AppendLine("Überflutet: mehr als 0,15 Schichthöhen Wasser, einmal am Tag gemessen. Trinkstelle: mehr als 0,01.");
+    sb.AppendLine();
+    sb.AppendLine("| Seed | Regen je Jahr | Schicht 1 (Felder) | Spitze Schicht 1 | Spitze Schicht 2 | Mittel Schicht 1 | " +
+                  "mehr als die Hälfte der Tage nass (Schicht 1 / 2) | Trinkstellen Sommer / Jahr | Ankunftsort nass (Feld / Umkreis 2) |");
+    sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+    foreach (var r in results)
+        sb.AppendLine($"| {r.Seed} | {r.RainPerYear * 1000:0} mm | {r.Layer1Fields} | {r.PeakLayer1:P0} | {r.PeakLayer2:P0} | {r.MeanLayer1:P0} | " +
+                      $"{r.OftenLayer1:P0} / {r.OftenLayer2:P0} | {r.DrinkableSummer:P1} / {r.DrinkableAll:P1} | {r.ArrivalFlooded:P0} / {r.ArrivalAreaFlooded:P0} |");
     return sb.ToString();
 }
 
