@@ -36,7 +36,7 @@ public static class Arrival
         v.SetStorage(t, field, true);
         foreach (var (good, amount) in data.Arrival.Stacks) world.Stacks.Put(field, GoodsCatalog.Get(good), amount);
         v.StorageFood = world.Stacks.Total(v.StorageFields, g => g.IsFood);
-        v.Record(world.Tick, $"Ankunft: {player.Name} kommt mit {string.Join(", ", others.SkipLast(1))} und {others[^1]} auf die Insel.");
+        v.Record(world.Tick, $"Ankunft: {player.Name} kommt mit {string.Join(", ", others.SkipLast(1))} und {others[^1]} an.");
     }
 
     private static bool Walkable(World world, int j) =>

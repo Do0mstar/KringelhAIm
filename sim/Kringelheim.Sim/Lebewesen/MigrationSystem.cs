@@ -4,9 +4,9 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Sim.Lebewesen;
 
 /// <summary>
-/// Zuwanderung vom Festland: Ist eine Art auf der Insel fast oder ganz verschwunden, kommt zu Beginn
-/// einer Jahreszeit mit etwas Glück eine kleine Gruppe über die Küste (Vögel fliegen, andere schwimmen
-/// oder treiben an). So bleibt die Artenvielfalt erhalten, und Zusammenbrüche werden zu Zyklen.
+/// Zuwanderung aus dem Umland: Ist eine Art in der Welt fast oder ganz verschwunden, kommt zu Beginn
+/// einer Jahreszeit mit etwas Glück eine kleine Gruppe über einen offenen Kartenrand, hinter dem das Land
+/// weitergeht. So bleibt die Artenvielfalt erhalten, und Zusammenbrüche werden zu Zyklen.
 /// </summary>
 public sealed class MigrationSystem : ISimSystem
 {
@@ -43,15 +43,15 @@ public sealed class MigrationSystem : ISimSystem
             if (start <= 0 || world.Creatures.Count(s.Id) >= Math.Max(2f, start * RareShare)) continue;
             if (_rng.NextDouble() >= Chance) continue;
 
-            // Ankunft an einem passenden Küstenfeld; die Gruppe verteilt sich um diesen Punkt
-            var coast = Enumerable.Range(0, t.FieldCount)
-                .Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && IsCoast(t, i) && !world.Building.IsBlocked(t, i)).ToList();
-            if (coast.Count == 0) // Art des Hügellands: landet irgendwo, wo sie leben kann
-                coast = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
-            if (coast.Count == 0) continue;
-            int landing = coast[_rng.Range(0, coast.Count)];
+            // Ankunft an einem passenden Landfeld am Kartenrand; die Gruppe verteilt sich um diesen Punkt
+            var entry = Enumerable.Range(0, t.FieldCount)
+                .Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && IsAtEdge(t, i) && !world.Building.IsBlocked(t, i)).ToList();
+            if (entry.Count == 0) // Lebensraum reicht nicht bis an den Rand: kommt irgendwo an, wo die Art leben kann
+                entry = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > TerrainGrid.WaterLayer && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
+            if (entry.Count == 0) continue;
+            int landing = entry[_rng.Range(0, entry.Count)];
             if (world.Log.On(LogTopic.Arten))
-                world.Log.Write(world, LogTopic.Arten, $"Zuwanderung: {Math.Max(2, (int)MathF.Round(start * GroupShare))} × {s.Name} landen auf Feld {landing} (Bestand vorher {world.Creatures.Count(s.Id)})");
+                world.Log.Write(world, LogTopic.Arten, $"Zuwanderung: {Math.Max(2, (int)MathF.Round(start * GroupShare))} × {s.Name} kommen über den Rand auf Feld {landing} (Bestand vorher {world.Creatures.Count(s.Id)})");
             int n = Math.Max(2, (int)MathF.Round(start * GroupShare));
             for (int k = 0; k < n; k++)
             {
@@ -62,13 +62,10 @@ public sealed class MigrationSystem : ISimSystem
         }
     }
 
-    private static bool IsCoast(TerrainGrid t, int i)
+    private static bool IsAtEdge(TerrainGrid t, int i)
     {
         for (int d = 0; d < 6; d++)
-        {
-            int j = t.NeighborIndices[i * 6 + d];
-            if (j < 0 || t.Layers[j] <= TerrainGrid.WaterLayer) return true;
-        }
+            if (t.NeighborIndices[i * 6 + d] < 0) return true;
         return false;
     }
 

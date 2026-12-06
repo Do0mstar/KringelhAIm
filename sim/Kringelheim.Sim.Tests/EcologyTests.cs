@@ -27,34 +27,34 @@ public class EcologyTests
     }
 
     [Fact]
-    public void Insel_IstVonMeerUmgeben_UndNutztAlleLandschichten()
-    {
-        var t = new World(64, 64, 5).Terrain;
-        Assert.Equal(t.LayerCount - 1, t.Layers.Max());
-        for (int c = 0; c < t.Width; c++) { Assert.True(t.IsWater(c, 0)); Assert.True(t.IsWater(c, t.Height - 1)); }
-        for (int r = 0; r < t.Height; r++) { Assert.True(t.IsWater(0, r)); Assert.True(t.IsWater(t.Width - 1, r)); }
-    }
-
-    [Fact]
     public void Wasser_FliesstBergab()
     {
         var world = new World(48, 48, 3);
         var t = world.Terrain;
-        // ein Landfeld mit einem deutlich tieferen Landnachbarn suchen
-        int src = -1, low = -1;
-        for (int i = 0; i < t.FieldCount && src < 0; i++)
-        for (int d = 0; d < 6; d++)
-        {
-            int j = t.NeighborIndices[i * 6 + d];
-            if (j >= 0 && t.Layers[j] > 0 && t.Layers[i] - t.Layers[j] >= 2) { src = i; low = j; break; }
-        }
-        Assert.True(src >= 0);
+        var (src, low) = TemperatureAndErosionTests.Step(t, 2);
         world.Ecology.WaterDepth[src] = 1f;
         var hydro = new HydrologySystem { Evaporation = 0 };
         hydro.Tick(world);
         Assert.True(world.Ecology.WaterDepth[src] < 1f);
         Assert.True(world.Ecology.WaterDepth[low] > 0f);
         Assert.All(world.Ecology.WaterDepth, w => Assert.True(w >= 0 && !float.IsNaN(w)));
+    }
+
+    [Fact]
+    public void Landrand_LaesstWasserAbfliessen_AberNichtSchlagartig()
+    {
+        var world = new World(48, 48, 3);
+        var t = world.Terrain;
+        // Ecke im Gebirge: drei Nachbarn liegen außerhalb der Karte
+        int corner = 0;
+        Assert.True(t.Layers[corner] > TerrainGrid.WaterLayer);
+        System.Array.Clear(world.Ecology.WaterDepth);
+        world.Ecology.WaterDepth[corner] = 1f;
+        // Nachbarn innen auf gleiche Wasseroberfläche anstauen: Wasser kann nur über den Rand weg
+        foreach (int j in Enumerable.Range(0, 6).Select(d => t.NeighborIndices[corner * 6 + d]).Where(j => j >= 0))
+            world.Ecology.WaterDepth[j] = Math.Max(0f, t.Layers[corner] + 1f - t.Layers[j]);
+        new HydrologySystem { Evaporation = 0 }.Tick(world);
+        Assert.InRange(world.Ecology.WaterDepth[corner], 0.5f, 0.99f);
     }
 
     [Fact]
@@ -135,8 +135,7 @@ public class TemperatureAndErosionTests
     {
         var world = new World(48, 48, 3);
         var t = world.Terrain;
-        int src = Enumerable.Range(0, t.FieldCount).First(i =>
-            t.Layers[i] >= 3 && Enumerable.Range(0, 6).Any(d => { int j = t.NeighborIndices[i * 6 + d]; return j >= 0 && t.Layers[j] > 0 && t.Layers[j] <= t.Layers[i] - 2; }));
+        var (src, _) = Step(t, 2);
         int before = t.Layers[src];
         var hydro = new HydrologySystem { Evaporation = 0 };
         var erosion = new ErosionSystem();
@@ -149,5 +148,22 @@ public class TemperatureAndErosionTests
         }
         Assert.True(t.Layers[src] < before);
         Assert.True(t.Version > v0);
+    }
+
+    /// <summary>Ein Landfeld mit einem Landnachbarn, der mindestens <paramref name="drop"/> Schichten tiefer liegt (notfalls aufgeschüttet).</summary>
+    internal static (int High, int Low) Step(TerrainGrid t, int drop)
+    {
+        for (int i = 0; i < t.FieldCount; i++)
+        {
+            if (t.Layers[i] <= TerrainGrid.WaterLayer || t.Layers[i] + drop > t.LayerCount - 1) continue;
+            for (int d = 0; d < 6; d++)
+            {
+                int j = t.NeighborIndices[i * 6 + d];
+                if (j < 0 || t.Layers[j] <= TerrainGrid.WaterLayer || t.Layers[j] > t.Layers[i]) continue;
+                t.ChangeLayer(i, t.Layers[j] + drop - t.Layers[i]);
+                return (i, j);
+            }
+        }
+        throw new InvalidOperationException("Kein Landfeld mit Landnachbarn.");
     }
 }

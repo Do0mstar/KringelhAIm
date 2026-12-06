@@ -41,7 +41,7 @@ public partial class TerrainView : Node3D
         BuildTops();
         AddChild(new MeshInstance3D { Mesh = _topMesh, MaterialOverride = Matte() });
 
-        // Meer: genau so groß wie die Insel-Platte
+        // Meer: genau so groß wie die Welt-Platte (Land liegt darüber)
         AddChild(new MeshInstance3D
         {
             Mesh = new PlaneMesh { Size = size },

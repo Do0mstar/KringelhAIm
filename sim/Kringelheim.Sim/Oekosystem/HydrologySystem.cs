@@ -6,7 +6,8 @@ namespace Kringelheim.Sim.Oekosystem;
 /// <summary>
 /// Fließendes Oberflächenwasser: Regen, Quellen und Schneeschmelze geben Wasser auf die Felder,
 /// es fließt zum Nachbarn mit niedrigerer Wasseroberfläche (Boden + Wasser), staut sich in Senken,
-/// überflutet und verdunstet. Das Meer am Rand nimmt alles auf.
+/// überflutet und verdunstet. Das Meer nimmt alles auf. Über einen Landrand der Karte fließt Wasser ab,
+/// als ginge das Land dahinter auf gleicher Höhe weiter (Bäche verlassen die Karte, Gebirgsränder laufen nicht leer).
 /// Alles in Schichthöhen gemessen, damit Terraforming später einfach die Schichten ändert.
 /// </summary>
 public sealed class HydrologySystem : ISimSystem
@@ -66,7 +67,7 @@ public sealed class HydrologySystem : ISimSystem
             for (int d = 0; d < 6; d++)
             {
                 int j = nb[i * 6 + d];
-                float sj = j < 0 ? EcologyState.SeaLevel : SurfaceOf(t, w, j); // Weltrand = Meer
+                float sj = j < 0 ? t.Layers[i] : SurfaceOf(t, w, j); // Landrand: Land gleicher Höhe ohne Wasser
                 float f = si > sj ? (si - sj) * FlowPerTick : 0f;
                 _out[d] = f;
                 total += f;
@@ -82,7 +83,7 @@ public sealed class HydrologySystem : ISimSystem
                 if (f > best) { best = f; eco.FlowTarget[i] = nb[i * 6 + d]; }
                 _delta[i] -= f;
                 int j = nb[i * 6 + d];
-                if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer) _delta[j] += f; // ins Meer: verschwindet
+                if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer) _delta[j] += f; // ins Meer oder über den Rand: verschwindet
             }
         }
         for (int i = 0; i < n; i++)
@@ -102,13 +103,14 @@ public sealed class HydrologySystem : ISimSystem
         var ponds = new List<int>();
         var candidates = Enumerable.Range(0, t.FieldCount)
             .Where(i => t.Elevation(i) is > 0.1f and < 0.6f && t.CoordOf(i).Spiral(3).All(h => IsLand(t, h))).ToList();
-        for (int k = 0; k < count && candidates.Count > 0; k++)
+        while (ponds.Count < count && candidates.Count > 0)
         {
             int center = candidates[rng.Range(0, candidates.Count)];
             var c = t.CoordOf(center);
+            int rim = c.Spiral(3).Where(h => c.DistanceTo(h) == 3).Min(h => t.Layers[Index(t, h)]);
+            if (rim < 2) { candidates.Remove(center); continue; } // Rand zu niedrig: Mulde hielte kein Wasser
             candidates.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 12);
 
-            int rim = c.Spiral(3).Where(h => c.DistanceTo(h) == 3).Min(h => t.Layers[Index(t, h)]);
             foreach (var h in c.Spiral(2))
             {
                 int i = Index(t, h);

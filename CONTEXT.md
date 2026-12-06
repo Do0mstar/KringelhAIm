@@ -7,8 +7,12 @@ Ein PC-Spiel, in dem der Spieler als Architekt ein Dorf plant und am Leben hält
 ### Welt
 
 **Welt**:
-Die simulierte, begrenzte Insel mit Pflanzen, Tieren, Wetter und Jahreszeiten, in der die Dörfer liegen; jeder Spielstand erzeugt sie neu aus einem Seed.
-_Vermeiden_: Map, Level, Umgebung, Karte
+Der simulierte, begrenzte Landstrich mit Pflanzen, Tieren, Wetter und Jahreszeiten, in dem die Dörfer liegen: im Norden Gebirge, im Süden Küste und Meer, an den Seiten geht das Land weiter. Jeder Spielstand erzeugt sie neu aus einem Seed.
+_Vermeiden_: Map, Level, Umgebung, Karte, Insel
+
+**Landform**:
+Ein Baustein, aus dem die Welt beim Erzeugen zusammengesetzt wird, etwa Hügelland, Gebirge oder Küste; jede trägt zur Höhe der Felder bei. Neue Biome kommen als neue Landformen dazu.
+_Vermeiden_: Biom-Generator, Feature, Region
 
 **Feld**:
 Eine sechseckige Säule der Welt, etwa 3 m breit; jedes Feld hat eine Höhe in Schichten.
