@@ -1,3 +1,4 @@
+using System.Linq;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
@@ -49,11 +50,23 @@ public static class Thoughts
             ActionKind.Work when f.WorkPlot >= 0 && v.Farms.TryGetValue(f.WorkPlot, out var farm) => farm.Stage == FarmStage.Planned
                 ? $"rodet einen Acker, weil du ihn mit Dringlichkeit {farm.Urgency} geplant hast"
                 : f.Carried != null ? $"bringt Saatgut{carried} zum Acker" : "holt Saatgut für einen Acker",
+            ActionKind.Work when f.WorkPlan >= 0 && w.Building.Plan(f.WorkPlan) is { } plan => BuildText(plan, f, w, carried),
             ActionKind.Work => "arbeitet an einem Bauplan",
             ActionKind.Hunt => $"jagt, weil {p} Hunger hat und nichts anderes zu essen findet",
             ActionKind.Flee => "flieht vor einem Raubtier",
             _ => "zieht in der Nähe des Dorfs umher",
         };
+    }
+
+    private static string BuildText(Kringelheim.Sim.Bauen.BuildPlan plan, Foermling f, World w, string carried)
+    {
+        // Akkusativ mit Artikel: eine Wand, eine Tür, einen Boden, eine Decke
+        string part = (plan.Key.Kind == Kringelheim.Sim.Bauen.PartKind.Floor ? "einen " : "eine ") + Observer.PartName(plan.Key.Kind);
+        var t = w.Terrain;
+        if (plan.Site.FieldsUnder(t, plan.Key).Any(i => i >= 0 && t.Layers[i] != plan.Site.Layer)) return $"ebnet den Boden für {part} ein";
+        if (!plan.HasMaterial)
+            return f.Carried?.Id == plan.Material.Good ? $"bringt {plan.Material.Name}{carried} für {part}" : $"holt {plan.Material.Name} für {part}";
+        return $"baut {part} aus {plan.Material.Name} (Dringlichkeit {plan.Urgency})";
     }
 
     public static string ShapeName(FormShape s) => s switch

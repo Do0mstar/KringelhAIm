@@ -17,7 +17,7 @@ public sealed class World
         Calendar = calendar ?? new Calendar();
         Ecology = new EcologyState(Terrain);
         Creatures = new CreatureState(Terrain.FieldCount);
-        Building = new BuildingState(Terrain.FieldCount);
+        Building = new BuildingState(Terrain);
         Stacks = new StackState();
         Village = new VillageState(Terrain.FieldCount);
     }

@@ -24,10 +24,7 @@ public partial class BuildingView : Node3D
     private int _version = -1;
     private readonly Dictionary<BuildSite, (Node3D Node, int Version)> _sites = new();
 
-    private static readonly Material FloorMat = Mat("#8a6f52");
-    private static readonly Material WallMat = Mat("#d9cfbd");
     private static readonly Material BeamMat = Mat("#5e4636");
-    private static readonly Material RoofMat = Mat("#9a5a43");
 
     public override void _Ready()
     {
@@ -49,7 +46,7 @@ public partial class BuildingView : Node3D
         if (sites.Count == 0) return;
         _focus = (_focus + 1) % sites.Count;
         var s = sites[_focus];
-        var (x, y) = s.ToPlane(s.Width / 2f, s.Depth / 2f);
+        var (x, y) = s.Center();
         var rig = GetNode<Node3D>(CameraRigPath);
         rig.Position = Position + new Vector3(x, s.Layer * HexMetrics.LayerStep, y);
     }
@@ -67,6 +64,12 @@ public partial class BuildingView : Node3D
                 e.Node.QueueFree();
             }
             _sites[s] = (CreateSiteNode(s), s.Version);
+        }
+        // verschwundene Bauplätze (alles abgerissen oder Pläne entfernt)
+        foreach (var gone in _sites.Keys.Where(s => !b.Sites.Contains(s)).ToList())
+        {
+            _sites[gone].Node.QueueFree();
+            _sites.Remove(gone);
         }
     }
 
@@ -86,50 +89,107 @@ public partial class BuildingView : Node3D
         float h = BuildSite.StoreyLayers * HexMetrics.LayerStep;
 
         // Böden
-        for (int z = 0; z < s.Depth; z++)
-        for (int x = 0; x < s.Width; x++)
-            if (s.Floors[s.CellIndex(x, z)])
-                AddBox(node, FloorMat, new Vector3((x + 0.5f) * cs, 0.03f, (z + 0.5f) * cs), new Vector3(cs, 0.06f, cs));
+        foreach (var (c, m) in s.Floors)
+            AddBox(node, MatOf(m, 0.85f), new Vector3((c.X + 0.5f) * cs, 0.03f, (c.Z + 0.5f) * cs), new Vector3(cs, 0.06f, cs));
 
         // Wände und Türen; an den Ecken je ein Balken, damit die Wände sauber schließen
         var posts = new HashSet<(int, int)>();
-        foreach (var e in s.Walls)
+        foreach (var (e, m) in s.Walls)
         {
             var (center, size) = EdgeBox(e, cs, h);
-            AddBox(node, WallMat, center, size);
+            AddBox(node, MatOf(m, 1.1f), center, size);
             posts.Add((e.X, e.Z));
             posts.Add(e.AlongX ? (e.X + 1, e.Z) : (e.X, e.Z + 1));
         }
-        foreach (var e in s.Doors)
+        foreach (var (e, m) in s.Doors)
         {
             var (center, size) = EdgeBox(e, cs, h);
             float lintel = h * 0.3f;
-            AddBox(node, WallMat, new Vector3(center.X, h - lintel / 2, center.Z), new Vector3(size.X, lintel, size.Z));
+            AddBox(node, MatOf(m, 1.1f), new Vector3(center.X, h - lintel / 2, center.Z), new Vector3(size.X, lintel, size.Z));
+            // Türblatt: schmal und dunkler, halb offen angedeutet
+            AddBox(node, BeamMat, new Vector3(center.X, (h - lintel) / 2, center.Z), e.AlongX ? new Vector3(cs * 0.9f, h - lintel, Wall * 0.4f) : new Vector3(Wall * 0.4f, h - lintel, cs * 0.9f));
             posts.Add((e.X, e.Z));
             posts.Add(e.AlongX ? (e.X + 1, e.Z) : (e.X, e.Z + 1));
         }
         foreach (var (px, pz) in posts)
             AddBox(node, BeamMat, new Vector3(px * cs, h / 2, pz * cs), new Vector3(Wall * 1.6f, h + 0.02f, Wall * 1.6f));
 
-        // Satteldach über jedem Raum, First entlang der längeren Seite
+        // Satteldach über jedem Raum, First entlang der längeren Seite; Decken außerhalb von Räumen als flache Platte
+        var inRoom = new HashSet<GridCell>();
         foreach (var room in s.FindRooms())
         {
-            int minX = room.Cells.Min(c => c % s.Width), maxX = room.Cells.Max(c => c % s.Width);
-            int minZ = room.Cells.Min(c => c / s.Width), maxZ = room.Cells.Max(c => c / s.Width);
+            inRoom.UnionWith(room.Cells);
+            int minX = room.Cells.Min(c => c.X), maxX = room.Cells.Max(c => c.X);
+            int minZ = room.Cells.Min(c => c.Z), maxZ = room.Cells.Max(c => c.Z);
             float w = (maxX - minX + 1) * cs, d = (maxZ - minZ + 1) * cs;
             var center = new Vector3((minX * cs + w / 2), h, (minZ * cs + d / 2));
             bool ridgeAlongX = w >= d;
             float span = (ridgeAlongX ? d : w) + 0.2f, length = (ridgeAlongX ? w : d) + 0.2f;
-            var roof = new MeshInstance3D
+            var roofMat = MatOf(s.Roofs.GetValueOrDefault(room.Cells[0], "holz"), 0.75f);
+            node.AddChild(new MeshInstance3D
             {
                 Mesh = new PrismMesh { Size = new Vector3(span, span * RoofPitch, length) },
-                MaterialOverride = RoofMat,
+                MaterialOverride = roofMat,
                 Position = center + new Vector3(0, span * RoofPitch / 2, 0),
                 Rotation = ridgeAlongX ? new Vector3(0, Mathf.Pi / 2, 0) : Vector3.Zero,
-            };
-            node.AddChild(roof);
+            });
+        }
+        foreach (var (c, m) in s.Roofs)
+            if (!inRoom.Contains(c))
+                AddBox(node, MatOf(m, 0.75f), new Vector3((c.X + 0.5f) * cs, h + 0.03f, (c.Z + 0.5f) * cs), new Vector3(cs, 0.06f, cs));
+
+        // Baupläne als durchscheinende Umrisse; Wände wachsen mit dem herangetragenen Material
+        foreach (var p in s.Plans.Values)
+        {
+            var ghost = Ghost(p.Material);
+            float share = p.Cost > 0 ? Math.Clamp(p.Delivered / p.Cost, 0f, 1f) : 1f;
+            var k = p.Key;
+            switch (k.Kind)
+            {
+                case PartKind.Wall:
+                case PartKind.Door:
+                {
+                    float gh = h * (0.12f + 0.5f * share);
+                    var (center, size) = EdgeBox(k.Edge, cs, gh);
+                    AddBox(node, k.Kind == PartKind.Door ? DoorGhost : ghost, center, size with { X = size.X * 0.98f, Z = size.Z * 0.98f });
+                    break;
+                }
+                case PartKind.Floor:
+                    AddBox(node, ghost, new Vector3((k.X + 0.5f) * cs, 0.02f, (k.Z + 0.5f) * cs), new Vector3(cs * 0.92f, 0.03f, cs * 0.92f));
+                    break;
+                default:
+                    AddBox(node, ghost, new Vector3((k.X + 0.5f) * cs, h + 0.02f, (k.Z + 0.5f) * cs), new Vector3(cs * 0.92f, 0.02f, cs * 0.92f));
+                    break;
+            }
         }
         return node;
+    }
+
+    private static readonly Dictionary<string, Material> _mats = new();
+    private static readonly Dictionary<string, Material> _ghosts = new();
+    private static readonly StandardMaterial3D DoorGhost = new()
+    {
+        AlbedoColor = new Color(0.45f, 0.3f, 0.2f, 0.5f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+    };
+
+    /// <summary>Farbe eines Materials, für Böden dunkler, für Wände heller.</summary>
+    private static Material MatOf(string materialId, float shade)
+    {
+        string key = materialId + shade;
+        if (_mats.TryGetValue(key, out var m)) return m;
+        var col = new Color(MaterialCatalog.Get(materialId)?.Look?.Color ?? "#b0a090");
+        col = shade >= 1f ? col.Lightened(shade - 1f) : col.Darkened(1f - shade);
+        return _mats[key] = Cutaway.Material(col);
+    }
+
+    private static Material Ghost(BuildMaterial mat)
+    {
+        if (_ghosts.TryGetValue(mat.Id, out var m)) return m;
+        var col = new Color(mat.Look?.Color ?? "#b0a090") with { A = 0.45f };
+        return _ghosts[mat.Id] = new StandardMaterial3D
+        {
+            AlbedoColor = col, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+        };
     }
 
     private static (Vector3 Center, Vector3 Size) EdgeBox(GridEdge e, float cs, float h) => e.AlongX

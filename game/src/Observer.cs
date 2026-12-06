@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text;
 using Godot;
 using Kringelheim.Game.Views;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
@@ -114,9 +115,81 @@ public partial class Observer : Node
 
     public string FarmCropName => _host.Sim.World.Ecology.Plant(FarmCrop)?.Species.Name ?? FarmCrop;
 
+    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen, Böden oder Decken; Tab Bauteil, M Material, U Dringlichkeit.</summary>
+    public bool BuildMode { get; private set; }
+    public PartKind BuildKind { get; private set; } = PartKind.Wall;
+    public string BuildMaterialId { get; private set; } = "holz";
+    public int BuildUrgency { get; private set; } = 2;
+    private Vector3? _dragStart;
+
+    public static string PartName(PartKind k) => k switch
+    {
+        PartKind.Wall => "Wand", PartKind.Door => "Tür", PartKind.Floor => "Boden", _ => "Decke",
+    };
+
+    public string BuildMaterialName => MaterialCatalog.Get(BuildMaterialId)?.Name ?? BuildMaterialId;
+
+    /// <summary>Passt das Material nicht zum Bauteil, das nächste nehmen, das passt.</summary>
+    private void FitMaterial(int step = 0)
+    {
+        var all = MaterialCatalog.Default;
+        int i = Math.Max(0, all.ToList().FindIndex(m => m.Id == BuildMaterialId));
+        for (int n = 0; n < all.Count; n++)
+        {
+            var m = all[(i + step + n) % all.Count];
+            if (m.Allows(BuildKind)) { BuildMaterialId = m.Id; return; }
+        }
+    }
+
+    /// <summary>Strahl vom Bildschirm auf die waagrechte Ebene in Höhe y (Koordinaten relativ zum Gelände).</summary>
+    private Vector3 RayOnPlane(Vector2 screen, float y)
+    {
+        var origin = _cam.ProjectRayOrigin(screen) - _terrain.Position;
+        var dir = _cam.ProjectRayNormal(screen);
+        if (Mathf.Abs(dir.Y) < 1e-4f) return origin;
+        return origin + dir * ((y - origin.Y) / dir.Y);
+    }
+
+    private void BuildClick(InputEventMouseButton mb)
+    {
+        var w = _host.Sim.World;
+        var b = w.Building;
+        if (mb.Pressed)
+        {
+            if (PickField(mb.Position, out var hit) < 0) return;
+            if (mb.ShiftPressed || mb.CtrlPressed)
+            {
+                // Umschalt: entfernen, Strg: Dringlichkeit eines Bauplans ändern
+                var found = b.PartAt(hit.X, hit.Z, BuildKind);
+                if (found is { } f)
+                {
+                    if (mb.ShiftPressed) b.Remove(f.Site, f.Key);
+                    else if (f.Site.Plans.Values.FirstOrDefault(p => p.Key.Slot == f.Key.Slot) is { } plan) b.CycleUrgency(plan);
+                }
+                return;
+            }
+            _dragStart = hit;
+            return;
+        }
+        if (_dragStart is not { } start) return;
+        _dragStart = null;
+        var end = RayOnPlane(mb.Position, start.Y);
+        var mat = MaterialCatalog.Get(BuildMaterialId);
+        if (mat == null) return;
+        var a = (start.X, start.Z);
+        var e = (end.X, end.Z);
+        if (BuildKind is PartKind.Wall or PartKind.Door) b.PlanWall(w, a, e, mat, BuildUrgency, BuildKind);
+        else b.PlanCells(w, a, e, BuildKind, mat, BuildUrgency);
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
         var w = _host.Sim.World;
+        if (BuildMode && e is InputEventMouseButton { ButtonIndex: MouseButton.Left } bm)
+        {
+            BuildClick(bm);
+            return;
+        }
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
             if (StorageMode)
@@ -148,8 +221,20 @@ public partial class Observer : Node
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
-            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = false; }
-            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = false; }
+            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = false; }
+            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = false; }
+            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = false; _dragStart = null; }
+            if (BuildMode)
+            {
+                if (k.Keycode == Key.Tab)
+                {
+                    BuildKind = (PartKind)(((int)BuildKind + 1) % 4);
+                    FitMaterial();
+                    GetViewport().SetInputAsHandled();
+                }
+                if (k.Keycode == Key.M) FitMaterial(1);
+                if (k.Keycode == Key.U) BuildUrgency = BuildUrgency % BuildingState.MaxUrgency + 1;
+            }
             if (k.Keycode == Key.Tab && FarmMode)
             {
                 var crops = Crops();
@@ -157,7 +242,7 @@ public partial class Observer : Node
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; _dragStart = null; }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }
@@ -259,6 +344,14 @@ public partial class Observer : Node
                 _ => "gesät",
             };
             sb.AppendLine($"Acker ({e.Plant(farm.Crop)?.Species.Name}): {stage}, Dringlichkeit {farm.Urgency}");
+        }
+        var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
+        if (plansHere.Count > 0)
+        {
+            sb.AppendLine($"Baupläne: {plansHere.Count}");
+            foreach (var p in plansHere.Take(4))
+                sb.AppendLine($"  {PartName(p.Key.Kind)} aus {p.Material.Name}: Material {p.Delivered:0}/{p.Cost}, Dringlichkeit {p.Urgency}" +
+                              (p.NoMaterialUntil > w.Tick ? ", kein Material zu finden" : ""));
         }
         if (FarmMode && e.Plant(FarmCrop) is { } crop)
         {

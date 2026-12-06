@@ -1,0 +1,29 @@
+{
+  "_hinweis": "Baumaterialien (Grill-Notizen: Materialien als Daten). good = Gut, aus dem gebaut wird. costs = Einheiten je Bauteil, days = Arbeitstage je Bauteil; fehlt ein Bauteil, kann man es aus diesem Material nicht bauen. source = wo Förmlinge das Gut in der Natur holen: tree (Gehölz fällen, kostet Dichte), wet (feuchter Boden), rock (Hang oder Höhe). warmth, durability, fire = für spätere Schritte (Wärme in Räumen, Verfall, Brand). look = nur Darstellung.",
+  "materials": [
+    {
+      "id": "holz", "name": "Holz", "good": "holz",
+      "costs": { "wall": 2, "door": 2, "floor": 1, "roof": 2 },
+      "days": { "wall": 0.12, "door": 0.18, "floor": 0.06, "roof": 0.1 },
+      "source": { "kind": "tree", "minDensity": 0.3, "densityPerUnit": 0.03, "days": 0.06 },
+      "warmth": 0.5, "durability": 0.5, "fire": 0.8,
+      "look": { "color": "#a07a52" }
+    },
+    {
+      "id": "lehm", "name": "Lehm", "good": "lehm",
+      "costs": { "wall": 3, "floor": 2 },
+      "days": { "wall": 0.15, "floor": 0.08 },
+      "source": { "kind": "wet", "minMoisture": 0.5, "days": 0.04 },
+      "warmth": 0.7, "durability": 0.35, "fire": 0.1,
+      "look": { "color": "#c9a27a" }
+    },
+    {
+      "id": "stein", "name": "Stein", "good": "stein",
+      "costs": { "wall": 3, "floor": 2 },
+      "days": { "wall": 0.25, "floor": 0.12 },
+      "source": { "kind": "rock", "minElevation": 0.45, "days": 0.08 },
+      "warmth": 0.4, "durability": 0.9, "fire": 0.0,
+      "look": { "color": "#a3a19a" }
+    }
+  ]
+}

@@ -164,3 +164,24 @@ vor dem ersten Bild einige Tage laufen.
   zeigt, wie gut die Pflanze dort gedeiht. `FarmView`: Rahmen (geplant), brauner Boden (gerodet), Furchen (gesät),
   Pflöcke für die Dringlichkeit. Startoption `-- --aecker` legt zum Ansehen zehn Äcker an.
 - Offen: Felder am Wasser sind oft zu nass, im Hochsommer zu trocken; Erträge im ersten Jahr klein.
+
+## Bauen (Meilenstein 2, Schritt 2, Stand 06.12.2026)
+
+- `Bauen/BuildSite.cs`: ein Bauplatz hat Ursprung, Drehung und Schicht, aber keine feste Größe mehr. Bauteile liegen
+  sparsam in Wörterbüchern (`Floors`, `Roofs`, `Walls`, `Doors`, je mit Material), Koordinaten dürfen negativ sein.
+  `Footprint` = alle berührten Bauzellen. `PartKey` benennt ein Bauteil (Art, Zelle oder Kante).
+- `Bauen/BuildPlan.cs`, `BuildingState`: Baupläne mit Dringlichkeit 1–3. `PlanWall` (erste Wand legt Lage und
+  Drehung fest, auf 15° gerundet; weitere Wände folgen dem Raster), `PlanCells` (Böden, Decken im Rechteck),
+  `PlanPart`, `Remove`, `CycleUrgency`. Abgelehnt wird, was Unbekanntes, Wasser, Lager oder Äcker berührt, mehr als
+  3 Schichten einebnen müsste oder einem anderen Bauplatz näher als eine Bauzelle kommt.
+- Materialien in `Daten/materialien.json` (`MaterialCatalog`): Kosten und Arbeitstage je Bauteil, Fundort in der
+  Natur (Holz: Gehölz fällen, Lehm: feuchter Boden, Stein: Höhe oder Felsstufe), Wärme/Haltbarkeit/Brand für später.
+- Förmlinge (`CreatureSystem.Bauen.cs`): Bauteile sind Arbeit wie Äcker (`ChooseWork`). Schritte: einebnen (eine
+  Schicht je 0,2 Tage), Material aus Stapeln oder Fundorten holen und heranbringen, bauen. Gehölz unter dem Bauteil
+  weicht und lässt Holz liegen. Ohne Material wartet der Bauplan einen Tag.
+- Wege: `BuildingState.Crossing(feld, richtung)` sagt, ob der Weg zwischen zwei Feldmitten eine Wand oder Tür
+  schneidet. Wände versperren allen; Türen (und Wände bis 0,6 neben einer Tür) lassen nur Förmlinge durch.
+  Tiere betreten zusätzlich keine Felder mit Boden.
+- Spiel: Taste B (Bau-Modus): Ziehen plant, Tab Bauteil, M Material, U Dringlichkeit, Umschalt+Klick entfernt,
+  Strg+Klick ändert die Dringlichkeit. `BuildingView` zeigt Baupläne durchscheinend; Wände wachsen mit dem
+  herangetragenen Material. Startoption `-- --bauen` plant zum Ansehen ein kleines Haus.

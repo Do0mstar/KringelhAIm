@@ -286,7 +286,8 @@ public sealed partial class CreatureSystem : ISimSystem
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
             case ActionKind.Work:
-                if (villager!.WorkPlot != p.WorkField) villager.WorkProgress = 0f;
+                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
+                villager.WorkPlan = p.WorkPlan;
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
@@ -476,7 +477,18 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         var t = world.Terrain;
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
-        if (world.Building.IsBlocked(t, to)) return false; // Häuser: außen herum
+        var b = world.Building;
+        bool villager = c is Dorf.Foermling;
+        if (!villager && b.IsBlocked(t, to)) return false; // Tiere: um Häuser herum
+        if (b.Sites.Count > 0)
+            for (int d = 0; d < 6; d++)
+            {
+                if (t.NeighborIndices[from * 6 + d] != to) continue;
+                byte cross = b.Crossing(from, d);
+                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht
+                if (cross != 0 && !(villager && (cross & Bauen.BuildingState.DoorBit) != 0)) return false;
+                break;
+            }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
         if (Math.Abs(t.Layers[to] - t.Layers[from]) > MaxClimb) return false;
         float e = t.Elevation(to);

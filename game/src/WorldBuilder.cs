@@ -30,6 +30,8 @@ public static class WorldBuilder
     public static bool ObserverOnly => OS.GetCmdlineUserArgs().Contains("--beobachter");
     /// <summary>"-- --aecker": nach der Ankunft ein paar geplante Äcker (zum Ansehen).</summary>
     public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
+    /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
+    public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
 
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
@@ -54,6 +56,21 @@ public static class WorldBuilder
                          .OrderBy(i => w.Terrain.CoordOf(i).DistanceTo(store)).Skip(2).Take(10))
                 w.Village.PlanFarm(w, f, "wildgetreide", 3);
             for (int i = 0; i < 2 * w.Calendar.TicksPerDay; i++) sim.Step();
+        }
+        if (DemoBuild && sim.World.Village.HasArrived)
+        {
+            // ein kleines Haus neben dem Lager planen und anderthalb Tage bauen lassen
+            var w = sim.World;
+            var c = w.Terrain.CoordOf(w.Village.StorageFields[0]);
+            var (x, y) = new Sim.Welt.HexCoord(c.Q + 2, c.R).Center();
+            var mat = Sim.Bauen.MaterialCatalog.Get("holz")!;
+            w.Building.PlanWall(w, (x, y), (x + 1f, y + 0.4f), mat, 3);
+            if (w.Building.Sites.Count > 0)
+            {
+                var site = w.Building.Sites[^1];
+                foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3)) w.Building.PlanPart(w, site, k, mat, 3);
+            }
+            for (int i = 0; i < (int)(1.5f * w.Calendar.TicksPerDay); i++) sim.Step();
         }
         Progress = 1;
         return sim;

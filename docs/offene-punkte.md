@@ -32,7 +32,12 @@ Neues hier eintragen, Erledigtes streichen. Stand: 05.12.2026.
 
 ## Bauen (Versuch zu ADR 0010)
 
-- Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen.
+- **Wege durch Türen sind angenähert.** Förmlinge gehen von Feldmitte zu Feldmitte; ein Weg darf eine Wand kreuzen,
+  wenn höchstens 0,6 daneben eine Tür ist. Bei ungünstiger Lage kann ein Raum unerreichbar bleiben.
+- **Einebnen erzeugt keine Erde.** Abgetragene Schichten verschwinden, aufgeschüttete kommen aus dem Nichts
+  (Terraforming mit Erde als Stapel folgt).
+- **Abriss gibt kein Material zurück**, Geschosse, Treppen und Möbel fehlen noch.
+- Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen (gewollt: eine Bauzelle Abstand).
 - Häuser sind innen leer, man sieht nur den Boden.
 
 ## Darstellung

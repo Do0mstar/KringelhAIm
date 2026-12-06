@@ -9,9 +9,9 @@
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,
-  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`.
+  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`.
 - Spiel starten: `Boot.tscn` baut die Welt (2 Jahre Vorlauf). Für Bildprüfungen `res://scenes/Main.tscn` direkt starten
-  (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an.
+  (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an, `-- --bauen` plant ein Haus.
 - Sechseck-Raster: Spitze oben, axial (Q, R), gespeichert im odd-r-Versatz; Nachbarmitten liegen 1 auseinander.
 - Das Git-Repo ist SHA-256 (wie das GitHub-Repo). `Directory.Build.props` schaltet deshalb die Git-Auswertung von MSBuild ab.
 - Balancing und Leistung messen statt schätzen: `tools/Kringelheim.Runner` (`lauf`, `leistung`), Budget in `docs/leistung.md`.

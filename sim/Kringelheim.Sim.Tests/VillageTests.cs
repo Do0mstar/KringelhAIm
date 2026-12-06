@@ -1,4 +1,5 @@
 using Kringelheim.Sim;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
@@ -108,7 +109,7 @@ public class VillageTests
         // von einer Seite eines Hauses zur anderen
         var under = Enumerable.Range(0, t.FieldCount).Where(j => w.Building.IsBlocked(t, j)).ToHashSet();
         var path = new List<int>();
-        var (cx, cy) = site.ToPlane(site.Width / 2f, site.Depth / 2f);
+        var (cx, cy) = site.Center();
         var center = HexCoord.FromPoint(cx, cy);
         int a = -1, b = -1;
         foreach (var (o, d) in HexCoord.SpiralOffsets(4))
@@ -124,7 +125,15 @@ public class VillageTests
         Assert.True(a >= 0 && b >= 0);
         sim.Creatures!.FindPath(w, p, a, b, path);
         Assert.NotEmpty(path);
-        Assert.DoesNotContain(path, under.Contains);
+        // Förmlinge dürfen ins Haus, aber nur durch Türen, nie durch Wände
+        int prev = a;
+        foreach (int step in path)
+        {
+            int dir = Enumerable.Range(0, 6).First(d => t.NeighborIndices[prev * 6 + d] == step);
+            byte cross = w.Building.Crossing(prev, dir);
+            Assert.True(cross == 0 || (cross & BuildingState.DoorBit) != 0);
+            prev = step;
+        }
     }
 
     [Fact]

@@ -27,4 +27,5 @@ public record struct Perception
     public bool CarriesFood;
     public int WorkField;        // Bauplan, an dem es etwas zu tun gibt, -1 keiner
     public int WorkUrgency;      // seine Dringlichkeit
+    public int WorkPlan;         // Bauplan-Id, -1 = Acker
 }

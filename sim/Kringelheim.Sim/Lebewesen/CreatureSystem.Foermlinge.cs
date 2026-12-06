@@ -86,7 +86,7 @@ public sealed partial class CreatureSystem
             if (score > bestFood) { bestFood = score; p.FoodField = j; }
         }
 
-        (p.WorkField, p.WorkUrgency) = ChooseWork(world, f);
+        (p.WorkField, p.WorkUrgency, p.WorkPlan) = ChooseWork(world, f);
 
         // Was im Lager liegt, weiß jeder Förmling, auch wenn er es gerade nicht sieht
         if (p.StackFoodField < 0 && v.StorageFood >= 0.5f)
@@ -254,30 +254,51 @@ public sealed partial class CreatureSystem
     /// <summary>Dichte, mit der eine Saat aufgeht.</summary>
     public float SownDensity { get; set; } = 0.1f;
 
-    /// <summary>Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; an einem, den schon jemand bearbeitet, nicht.</summary>
-    private (int Field, int Urgency) ChooseWork(World world, Foermling f)
+    /// <summary>
+    /// Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; einer, an dem schon jemand anderes
+    /// arbeitet, nicht. Äcker und Bauteile stehen gleichberechtigt nebeneinander.
+    /// </summary>
+    private (int Field, int Urgency, int Plan) ChooseWork(World world, Foermling f)
     {
         var v = world.Village;
-        if (v.Farms.Count == 0) return (-1, 0);
+        var b = world.Building;
+        if (v.Farms.Count == 0 && b.Plans.Count == 0) return (-1, 0, -1);
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
-        int best = -1, bestUrgency = 0;
+        int best = -1, bestUrgency = 0, bestPlan = -1;
         float bestScore = float.MinValue;
         foreach (var plot in v.Farms.Values)
         {
             if (!plot.NeedsWork(world.Tick)) continue;
             // gesät wird erst, wenn es warm genug zum Keimen ist
             if (plot.Stage == FarmStage.Tilled && world.Ecology.MeanTemperature[plot.Field] < world.Ecology.Plant(plot.Crop)!.Species.MinTemp) continue;
-            if (plot.Field != f.WorkPlot && v.Members.Exists(m => m != f && m.Alive && m.Action == ActionKind.Work && m.WorkPlot == plot.Field)) continue;
+            if (!(plot.Field == f.WorkPlot && f.WorkPlan < 0) && v.Members.Exists(m => m != f && m.Alive && m.Action == ActionKind.Work && m.WorkPlan < 0 && m.WorkPlot == plot.Field)) continue;
             float score = plot.Urgency * 10f - here.DistanceTo(t.CoordOf(plot.Field));
-            if (score > bestScore) { bestScore = score; best = plot.Field; bestUrgency = plot.Urgency; }
+            if (score > bestScore) { bestScore = score; best = plot.Field; bestUrgency = plot.Urgency; bestPlan = -1; }
         }
-        return (best, bestUrgency);
+        foreach (var plan in b.Plans)
+        {
+            if (!plan.NeedsWork(world.Tick)) continue;
+            int field = plan.Site.WorkField(t, plan.Key);
+            if (field < 0) continue;
+            if (plan.Id != f.WorkPlan && v.Members.Exists(m => m != f && m.Alive && m.Action == ActionKind.Work && m.WorkPlan == plan.Id)) continue;
+            // ein wenig lieber dort weiter, wo schon gebaut wird: Bauteile mit Material zuerst
+            float score = plan.Urgency * 10f - here.DistanceTo(t.CoordOf(field)) + (plan.HasMaterial ? 2f : 0f);
+            if (score > bestScore) { bestScore = score; best = field; bestUrgency = plan.Urgency; bestPlan = plan.Id; }
+        }
+        return (best, bestUrgency, bestPlan);
     }
 
     private void Work(World world, Foermling f, float dt)
     {
         var v = world.Village;
+        if (f.WorkPlan >= 0)
+        {
+            var plan = world.Building.Plan(f.WorkPlan);
+            if (plan == null || !plan.NeedsWork(world.Tick)) { f.DecisionCooldown = 0; return; }
+            BuildWork(world, f, plan, dt);
+            return;
+        }
         if (f.WorkPlot < 0 || !v.Farms.TryGetValue(f.WorkPlot, out var plot) || !plot.NeedsWork(world.Tick)) { f.DecisionCooldown = 0; return; }
         var crop = world.Ecology.Plant(plot.Crop)!;
         switch (plot.Stage)

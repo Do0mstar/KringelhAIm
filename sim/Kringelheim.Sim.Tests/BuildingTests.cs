@@ -21,7 +21,7 @@ public class BuildingTests
     [Fact]
     public void Geschlossener_Raum_WirdErkannt_AuchMitTuer()
     {
-        var site = new BuildSite(1, 0, 0, 0.3f, 10, 8, 3);
+        var site = new BuildSite(1, 0, 0, 0.3f, 3);
         site.AddRectangleRoom(1, 1, 6, 4);
         var rooms = site.FindRooms();
         Assert.Single(rooms);
@@ -31,7 +31,7 @@ public class BuildingTests
     [Fact]
     public void Fehlende_Wand_OeffnetDenRaum()
     {
-        var site = new BuildSite(1, 0, 0, 0, 10, 8, 3);
+        var site = new BuildSite(1, 0, 0, 0, 3);
         site.AddRectangleRoom(1, 1, 6, 4);
         site.SetWall(new GridEdge(1, 2, false), false); // Loch in der Westwand
         Assert.Empty(site.FindRooms());
@@ -40,31 +40,19 @@ public class BuildingTests
     [Fact]
     public void Zwei_Raeume_MitGemeinsamerWand()
     {
-        var site = new BuildSite(1, 0, 0, 0, 12, 8, 3);
+        var site = new BuildSite(1, 0, 0, 0, 3);
         site.AddRectangleRoom(1, 1, 4, 4);
         site.AddRectangleRoom(5, 1, 4, 4);
         Assert.Equal(2, site.FindRooms().Count);
     }
 
     [Fact]
-    public void Bauplatz_WirdEingeebnet_UndIstGedreht()
+    public void Bauplatz_WaechstInAlleRichtungen()
     {
-        var world = new World(64, 64, 5);
-        var t = world.Terrain;
-        // ein Landfeld im Inneren suchen, dessen Umgebung nicht eben ist
-        int spot = Enumerable.Range(0, t.FieldCount).First(i =>
-            t.Elevation(i) is > 0.2f and < 0.6f && t.CoordOf(i).Spiral(3).All(h =>
-            {
-                var (c, r) = h.ToOffset();
-                return t.InBounds(c, r) && t.Layers[r * t.Width + c] > 0;
-            }));
-        var (x, y) = t.CoordOf(spot).Center();
-        var site = world.Building.TryCreateSite(world, x, y, 0.5f, 6, 6);
-        Assert.NotNull(site);
-        var layers = site!.FieldsUnder(t).Select(i => t.Layers[i]).Distinct().ToList();
-        Assert.Single(layers);
-        Assert.Equal(site.Layer, layers[0]);
-        Assert.Null(world.Building.TryCreateSite(world, x, y, 0f, 4, 4)); // schon belegt
+        var site = new BuildSite(1, 0, 0, 0.4f, 3);
+        site.AddRectangleRoom(-3, -2, 3, 2);
+        Assert.Single(site.FindRooms());
+        Assert.Contains(new GridCell(-3, -2), site.Footprint);
     }
 
     [Fact]
@@ -74,6 +62,8 @@ public class BuildingTests
         var b = sim.World.Building;
         Assert.True(b.Sites.Count >= 3);
         Assert.All(b.Sites, s => Assert.NotEmpty(s.FindRooms()));
+        var t = sim.World.Terrain;
+        Assert.All(b.Sites, s => Assert.All(s.FieldsUnder(t), i => Assert.Equal(s.Layer, t.Layers[i])));
         for (int i = 0; i < 20; i++) sim.Step();
         var trees = sim.World.Ecology.Plant("laubbaum")!.Density;
         for (int i = 0; i < trees.Length; i++) if (b.Occupied[i]) Assert.Equal(0f, trees[i]);
@@ -92,6 +82,24 @@ public class BuildingTests
             for (int i = 0; i < w.Calendar.TicksPerDay; i++) sim.Step();
             Assert.All(w.Creatures.All, c => Assert.False(w.Building.IsBlocked(t, c.Field)));
         }
+    }
+
+    [Fact]
+    public void Waende_VersperrenWege_TuerenNurFuerFoermlinge()
+    {
+        var sim = SimulationSetup.CreateStandard(64, 64, 1337, demoBuildings: true);
+        var w = sim.World;
+        var t = w.Terrain;
+        int walls = 0, doors = 0;
+        for (int i = 0; i < t.FieldCount; i++)
+        for (int d = 0; d < 6; d++)
+        {
+            byte c = w.Building.Crossing(i, d);
+            if (c == BuildingState.WallBit) walls++;
+            if ((c & BuildingState.DoorBit) != 0) doors++;
+        }
+        Assert.True(walls > 0);
+        Assert.True(doors > 0);
     }
 
     [Fact]
