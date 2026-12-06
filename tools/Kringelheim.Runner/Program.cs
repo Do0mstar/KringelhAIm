@@ -4,7 +4,8 @@ using Kringelheim.Sim.Auswertung;
 
 // Kringelheim ohne Bildschirm.
 //   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
-//   leistung  Zeit je Tick und je System auf einer Insel, gemessen gegen das Budget für Tempo x100
+//   leistung  Zeit je Tick und je System auf einer Welt, gemessen gegen das Budget für Tempo x100
+// Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
@@ -30,7 +31,7 @@ if (opts.TryGetValue("ausgabe", out var path))
 static string Balance(Dictionary<string, string> o)
 {
     int years = Args.Int(o, "jahre", 20);
-    int size = Args.Int(o, "groesse", 96);
+    var (width, depth) = Args.Size(o);
     var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-5"));
     var variants = o.GetValueOrDefault("zuwanderung", "beide") switch
     {
@@ -40,9 +41,9 @@ static string Balance(Dictionary<string, string> o)
     };
 
     string? logDir = o.GetValueOrDefault("log"); // --log <ordner>: Ereignis-Log je Lauf
-    var jobs = variants.SelectMany(m => seeds.Select(s => new LongRunOptions(size, size, s, years, m, LogDirectory: logDir))).ToList();
+    var jobs = variants.SelectMany(m => seeds.Select(s => new LongRunOptions(width, depth, s, years, m, LogDirectory: logDir))).ToList();
     var results = new LongRunResult[jobs.Count];
-    Console.Error.WriteLine($"{jobs.Count} Läufe à {years} Jahre auf {size}×{size} …");
+    Console.Error.WriteLine($"{jobs.Count} Läufe à {years} Jahre auf {width}×{depth} …");
     Parallel.For(0, jobs.Count, i =>
     {
         results[i] = LongRun.Run(jobs[i]);
@@ -50,7 +51,7 @@ static string Balance(Dictionary<string, string> o)
     });
 
     var sb = new StringBuilder();
-    sb.AppendLine($"# Langzeitlauf: {years} Jahre, Insel {size}×{size}, Seeds {string.Join(", ", seeds)}");
+    sb.AppendLine($"# Langzeitlauf: {years} Jahre, Welt {width}×{depth}, Seeds {string.Join(", ", seeds)}");
     sb.AppendLine();
     foreach (bool m in variants)
     {
@@ -94,13 +95,13 @@ static string Balance(Dictionary<string, string> o)
 
 static string Performance(Dictionary<string, string> o)
 {
-    int size = Args.Int(o, "groesse", 96);
+    var (width, depth) = Args.Size(o);
     int days = Args.Int(o, "tage", 4);
     ulong seed = (ulong)Args.Int(o, "seed", 1337);
     double speed = Args.Int(o, "tempo", 100);
     double budgetShare = 0.6; // Anteil der Bildzeit, den die Simulation höchstens nutzen darf; der Rest gehört der Darstellung
 
-    var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(size, size, seed, demoBuildings: true);
+    var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seed, demoBuildings: true);
     long ticks = (long)days * sim.World.Calendar.TicksPerDay;
     // Einen Tag einschwingen (wärmt auch den JIT auf), wie das Spiel mit seinem Vorlauf
     for (long i = 0; i < sim.World.Calendar.TicksPerDay; i++) sim.Step();
@@ -113,7 +114,7 @@ static string Performance(Dictionary<string, string> o)
     double budget = 1000.0 / ticksPerSecond * budgetShare;
 
     var sb = new StringBuilder();
-    sb.AppendLine($"# Leistung: Insel {size}×{size}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende");
+    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende");
     sb.AppendLine();
     sb.AppendLine($"- Zeit je Tick: **{ms:0.000} ms**");
     sb.AppendLine($"- Tempo x{speed:0} braucht {ticksPerSecond:0} Ticks/s. Budget bei {budgetShare:P0} der Bildzeit: **{budget:0.000} ms** je Tick");
@@ -155,6 +156,10 @@ static class Args
 
     public static int Int(Dictionary<string, string> d, string key, int fallback) =>
         d.TryGetValue(key, out var v) ? int.Parse(v, CultureInfo.InvariantCulture) : fallback;
+
+    /// <summary>Weltgröße: --breite/--tiefe (Standard wie im Spiel), --groesse N für quadratisch.</summary>
+    public static (int Width, int Depth) Size(Dictionary<string, string> d) =>
+        d.ContainsKey("groesse") ? (Int(d, "groesse", 96), Int(d, "groesse", 96)) : (Int(d, "breite", 192), Int(d, "tiefe", 128));
 
     /// <summary>"1-5" oder "3,7,11".</summary>
     public static List<ulong> Seeds(string s) => s.Contains('-')

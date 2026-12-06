@@ -2,7 +2,7 @@
 
 ## Ziel
 
-Tempo **x100 läuft flüssig auf der 96×96-Insel**, auch nachdem in Meilenstein 2 die Förmlinge dazukommen.
+Tempo **x100 läuft flüssig auf der 192×128-Welt** (bis 06.12.2026: 96×96-Insel), auch nachdem in Meilenstein 2 die Förmlinge dazukommen.
 
 - Der Kern tickt 10-mal je Sekunde. Bei x100 sind das 1000 Ticks je Sekunde, also 1 ms je Tick.
 - Davon darf die Simulation höchstens **60 % (0,6 ms je Tick)** nutzen; der Rest gehört der Darstellung.
@@ -14,7 +14,7 @@ Tempo **x100 läuft flüssig auf der 96×96-Insel**, auch nachdem in Meilenstein
 dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
 ```
 
-Optionen: `--groesse 96`, `--seed 1337`, `--tage 4`, `--tempo 100`, `--ausgabe <datei.md>`.
+Optionen: `--breite 192 --tiefe 128` (Standard) oder `--groesse 96` für quadratisch, `--seed 1337`, `--tage 4`, `--tempo 100`, `--ausgabe <datei.md>`.
 Gemessen wird mit den Demo-Häusern nach einem Tag Vorlauf, auf einem Kern, Zeit je System über `Simulation.EnableTimings()`.
 Werte schwanken je nach Rechner; vergleichen nur auf derselben Maschine.
 

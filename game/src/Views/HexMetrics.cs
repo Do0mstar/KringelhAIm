@@ -35,7 +35,7 @@ public static class HexMetrics
         return new Vector3(Mathf.Cos(e), 0, Mathf.Sin(e));
     }
 
-    /// <summary>Weltgröße der Insel in Einheiten (Breite, Tiefe).</summary>
+    /// <summary>Weltgröße in Einheiten (Breite, Tiefe).</summary>
     public static Vector2 WorldSize(TerrainGrid t) => new(t.Width + 0.5f, (t.Height - 1) * 0.8660254f + 2 * Radius);
 
     /// <summary>Feld unter einem Punkt der Ebene, oder -1.</summary>

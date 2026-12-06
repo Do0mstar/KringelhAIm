@@ -2,7 +2,10 @@ using Kringelheim.Sim.Core;
 
 namespace Kringelheim.Sim.Welt;
 
-/// <summary>Einfaches, deterministisches Value-Noise-Gelände (mehrere Oktaven).</summary>
+/// <summary>
+/// Erzeugt das Gelände aus einem <see cref="LandscapeProfile"/>: Die Landformen (Hügelland, Gebirge, Küste …)
+/// tragen je Feld eine Rohhöhe bei, danach wird geglättet und in Schichten gestuft.
+/// </summary>
 public static class TerrainGenerator
 {
     /// <summary>Rohhöhe, unter der ein Feld unter Wasser liegt.</summary>
@@ -11,44 +14,68 @@ public static class TerrainGenerator
     /// <summary>Standard: Wasser (Schicht 0) plus 12 Landschichten; flach genug zum Bauen.</summary>
     public const int DefaultLayerCount = 13;
 
-    /// <summary>
-    /// Erzeugt eine begrenzte Insel: Rauschen plus eine zur Mitte ansteigende Maske, am Rand immer Meer.
-    /// </summary>
-    public static TerrainGrid Generate(int width, int height, SimRandom rng, int layerCount = DefaultLayerCount)
+    /// <summary>Erzeugt die Welt nach <paramref name="profile"/> (Standard: Küste im Süden, Gebirge im Norden).</summary>
+    public static TerrainGrid Generate(int width, int height, SimRandom rng, int layerCount = DefaultLayerCount,
+        LandscapeProfile? profile = null)
     {
+        profile ??= LandscapeProfile.CoastAndMountains();
         var grid = new TerrainGrid(width, height, layerCount);
-        const int lattice = 33;
-        var octaves = new float[4][];
-        for (int o = 0; o < octaves.Length; o++)
-        {
-            octaves[o] = new float[lattice * lattice];
-            for (int i = 0; i < octaves[o].Length; i++) octaves[o][i] = (float)rng.NextDouble();
-        }
+        var (worldW, worldD) = (width + 0.5f, (height - 1) * 0.8660254f + 1f);
+        // Jede Landform bekommt einen eigenen Strom: neue Landformen verschieben die alten nicht.
+        for (int k = 0; k < profile.Landforms.Count; k++) profile.Landforms[k].Prepare(rng.Fork((ulong)k + 1), worldW, worldD);
 
         for (int y = 0; y < height; y++)
         for (int x = 0; x < width; x++)
         {
-            // Rauschen an der echten Feldmitte abtasten, damit das Sechseck-Raster nicht verzerrt.
+            // An der echten Feldmitte abtasten, damit das Sechseck-Raster nicht verzerrt.
             var (px, py) = HexCoord.FromOffset(x, y).Center();
-            float sum = 0, amp = 1, norm = 0, freq = 4f / Math.Max(width, height);
-            for (int o = 0; o < octaves.Length; o++)
-            {
-                sum += amp * Sample(octaves[o], lattice, px * freq, py * freq);
-                norm += amp;
-                amp *= 0.4f;
-                freq *= 2f;
-            }
-            float noise = sum / norm;
-
-            // Inselmaske: Abstand zur Mitte, 0 in der Mitte, 1 am Rand
-            float nx = (x + 0.5f) / width * 2 - 1, ny = (y + 0.5f) / height * 2 - 1;
-            float r = MathF.Sqrt(nx * nx + ny * ny);
-            float mask = 1 - SmoothStep(0.6f, 1.0f, r);
-            grid[x, y] = Math.Clamp(noise * 0.6f + mask * 0.55f - 0.12f, 0f, 1f);
+            var p = profile.Locate(px + 0.5f, py + 0.5f, worldW, worldD);
+            float h = 0;
+            foreach (var form in profile.Landforms) h += form.Height(p);
+            grid[x, y] = Math.Max(0f, h);
         }
         Smooth(grid, 2);
         Quantize(grid);
+        RaiseInlandSea(grid, profile.SeaSide);
         return grid;
+    }
+
+    /// <summary>
+    /// Meer gibt es nur, wo es mit dem Meeresrand verbunden ist. Abgeschlossene Senken im Landesinneren werden
+    /// zu Land auf Schicht 1: Dort sammelt sich Regenwasser von selbst zu Seen, statt als Meer alles zu schlucken.
+    /// </summary>
+    private static void RaiseInlandSea(TerrainGrid g, Side seaSide)
+    {
+        var sea = new bool[g.FieldCount];
+        var queue = new Queue<int>();
+        for (int i = 0; i < g.FieldCount; i++)
+        {
+            int col = i % g.Width, row = i / g.Width;
+            bool edge = seaSide switch
+            {
+                Side.South => row == g.Height - 1,
+                Side.North => row == 0,
+                Side.West => col == 0,
+                _ => col == g.Width - 1,
+            };
+            if (edge && g.Layers[i] == TerrainGrid.WaterLayer) { sea[i] = true; queue.Enqueue(i); }
+        }
+        var nb = g.NeighborIndices;
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            for (int d = 0; d < 6; d++)
+            {
+                int j = nb[i * 6 + d];
+                if (j >= 0 && !sea[j] && g.Layers[j] == TerrainGrid.WaterLayer) { sea[j] = true; queue.Enqueue(j); }
+            }
+        }
+        for (int i = 0; i < g.FieldCount; i++)
+            if (g.Layers[i] == TerrainGrid.WaterLayer && !sea[i])
+            {
+                g.Layers[i] = 1;
+                g.Heights[i] = SeaHeight; // Rohhöhe passend zur Schicht (Land)
+            }
     }
 
     /// <summary>Glättet die Rohhöhen mit den Nachbarfeldern: weniger Einzelbuckel, breitere Ebenen.</summary>
@@ -68,7 +95,7 @@ public static class TerrainGenerator
     }
 
     /// <summary>Exponent der Höhenkurve: je größer, desto breiter und flacher das Tiefland, Berge bleiben steil.</summary>
-    public const float Flatness = 2.2f;
+    public const float Flatness = 1.15f;
 
     /// <summary>Rohe Höhe in Schichten: Wasser = 0, Land = 1..LayerCount-1.</summary>
     private static void Quantize(TerrainGrid g)
@@ -84,18 +111,4 @@ public static class TerrainGenerator
             g.Layers[i] = 1 + Math.Clamp((int)(t * landLayers), 0, landLayers - 1);
         }
     }
-
-    private static float Sample(float[] lat, int n, float fx, float fy)
-    {
-        int x0 = (int)MathF.Floor(fx), y0 = (int)MathF.Floor(fy);
-        float tx = Smooth(fx - x0), ty = Smooth(fy - y0);
-        float V(int x, int y) => lat[((y % n + n) % n) * n + ((x % n + n) % n)];
-        float a = Lerp(V(x0, y0), V(x0 + 1, y0), tx);
-        float b = Lerp(V(x0, y0 + 1), V(x0 + 1, y0 + 1), tx);
-        return Lerp(a, b, ty);
-    }
-
-    private static float SmoothStep(float a, float b, float x) { float t = Math.Clamp((x - a) / (b - a), 0f, 1f); return t * t * (3 - 2 * t); }
-    private static float Smooth(float t) => t * t * (3 - 2 * t);
-    private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 }

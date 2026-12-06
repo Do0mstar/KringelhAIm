@@ -4,6 +4,21 @@ Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Offen: Hochwasser, Decken automatisch, Flüsse, Pfützen-Krankheit.
 
+## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
+
+- **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am
+  Ende 11, 11 und 10 von 11 Arten (Insel 96×96: 10, 9, 8). Reh, Hase und Stockente sterben nie mehr ganz aus;
+  Waldkauz, Baummarder, Fuchs und Wolf weiter in jedem Lauf zeitweise.
+- **Schichtenzahl fürs Gebirge:** Mit 13 Schichten ist das Gebirge nur etwa 12 m hoch und steigt über rund 40 Zeilen
+  sanft an, Felsstufen (zwei Schichten zwischen Nachbarn) gibt es kaum noch. Mehr Schichten (z. B. 25) hieße:
+  Höhenbänder der Arten und der Ankunft von Anteilen (`Elevation`) auf Schichten umstellen.
+- **Biome je Feld:** Bisher entstehen Lebensräume nur aus Höhe, Feuchte und Temperatur. Für weitere Biome
+  (Moor, Heide, Steppe …) neue Landformen anlegen und klären, ob Arten zusätzlich ein Biom-Merkmal je Feld brauchen.
+- **Flüsse:** Quellen liegen jetzt im Gebirge, das Land fällt zur Küste ab. Flussbetten, die sich durch Erosion
+  selbst bilden und mäandern, sind noch offen (Wunsch aus der Testsession).
+- **Hochwasser:** Das Tiefland an der Küste liegt breit auf Schicht 1–2. Prüfen, ob dort nach Regen zu viel Wasser
+  stehen bleibt, und die Ankunft von Überschwemmungsflächen fernhalten.
+
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
 
 Siehe [zuschauer.md](zuschauer.md). Offen: Häuser, Äcker und Stapel fehlen im Viewer noch; kein HTTPS (PIN geht
@@ -43,7 +58,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Leistung
 
-- Ein Tick kostet auf 96×96 etwa 1,08 ms (vorher 1,75 ms), das Budget für x100 ist 0,6 ms. Flüssig bis etwa x56.
+- **Welt jetzt 192×128:** Ein Tick kostet dort etwa 3,3 ms (96×96: etwa 1,0–1,2 ms), das Budget für x100 ist 0,6 ms.
+  Flüssig nur bis etwa x18. Größter Posten sind die Tiere (über die Hälfte). Vor den Förmlingen angehen.
   Details und Ansätze in [leistung.md](leistung.md). Vor den Förmlingen angehen.
 
 ## Dorf und Äcker (Meilenstein 2)

@@ -12,7 +12,8 @@ namespace Kringelheim.Game;
 public static class WorldBuilder
 {
     public const ulong Seed = 1337;
-    public const int Size = 96;
+    /// <summary>Weltgröße in Feldern: Breite entlang der Küste, Tiefe vom Gebirge (Norden) zum Meer (Süden).</summary>
+    public const int Width = 192, Depth = 128;
     /// <summary>Ein Tag (500 Ticks) dauert bei Tempo x1 etwa 4 Minuten.</summary>
     public const double TicksPerSecond = 500.0 / 240.0;
     /// <summary>So viele Jahre läuft die Welt vor der Ankunft.</summary>
@@ -50,13 +51,13 @@ public static class WorldBuilder
         if (OS.GetCmdlineUserArgs().Contains("--log=aus")) return;
         LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
         sim.World.Log.Sink = LogFile;
-        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Insel {Size}×{Size} ===");
+        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {Width}×{Depth} ===");
     }
 
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
-        var sim = SimulationSetup.CreateStandard(Size, Size, Seed, TicksPerSecond, demoBuildings: Houses);
+        var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
         AttachLog(sim);
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
         long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
