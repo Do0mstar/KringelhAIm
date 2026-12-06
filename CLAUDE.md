@@ -14,7 +14,7 @@
   (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an, `-- --bauen` plant ein Haus,
   `-- --uhr=H` startet zur Stunde H, `-- --nebel` zeigt den Bodennebel voll, `-- --fps` blendet die Bildrate ein,
   `-- --log=aus` schaltet das Ereignis-Log ab.
-- Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%Godotpp_userdataKringelheimogs`,
+- Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse
   nur hinter `Log.On(thema)` formatieren.
 - Zeit: Tagesbedürfnisse in Kalendertagen (15 je Jahreszeit), Wachstum/Alter/Fortpflanzung in Lebenstagen
