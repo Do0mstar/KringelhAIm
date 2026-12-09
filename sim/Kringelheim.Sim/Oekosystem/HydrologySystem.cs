@@ -17,6 +17,11 @@ public sealed class HydrologySystem : ISimSystem
 {
     public float FlowPerTick { get; set; } = 0.12f;   // Anteil des Höhenunterschieds je Tick und Nachbar
     /// <summary>
+    /// Uferkante der Bachbetten (Schichthöhen): Aus einem Bachfeld fließt Wasser seitlich erst, wenn es so hoch über dem
+    /// Bett steht; sonst bleibt es im Bach. Wichtig im Tiefland, wo das Bett nicht tiefer als das Land liegen kann.
+    /// </summary>
+    public float BankHeight { get; set; } = 0.3f;
+    /// <summary>
     /// Schichthöhen (m) pro Kalendertag bei vollem Regen. Ein Kalendertag steht für das Wetter von etwa sechs echten Tagen;
     /// 0,05 ergibt im Mittel rund 750 mm im Jahr wie an der Nordseeküste (ADR 0013).
     /// </summary>
@@ -128,7 +133,8 @@ public sealed class HydrologySystem : ISimSystem
         var outflow = eco.Outflow;
         var target = eco.FlowTarget;
         var tilt = _tilt;
-        float flowPerTick = FlowPerTick;
+        var bed = t.RiverBed;
+        float flowPerTick = FlowPerTick, bankHeight = BankHeight;
         Span<float> outs = stackalloc float[6];
         for (int i = start; i < end; i++)
         {
@@ -138,11 +144,15 @@ public sealed class HydrologySystem : ISimSystem
             if (w[i] <= 1e-5f || layers[i] <= TerrainGrid.WaterLayer) continue;
             float si = surface[i];
             float total = 0;
+            bool inBed = bed[i];
+            float bank = layers[i] + tilt[i] + bankHeight;
             for (int d = 0; d < 6; d++)
             {
                 int j = nb[o + d];
                 // Landrand: Land gleicher Höhe ohne Wasser
                 float sj = j < 0 ? layers[i] + tilt[i] : surface[j];
+                // Bach: seitlich aufs Ufer erst über der Uferkante (ins Meer und über den Kartenrand frei)
+                if (inBed && j >= 0 && !bed[j] && layers[j] > TerrainGrid.WaterLayer) sj = Math.Max(sj, bank);
                 float f = si > sj ? (si - sj) * flowPerTick : 0f;
                 outs[d] = f;
                 total += f;
@@ -195,15 +205,40 @@ public sealed class HydrologySystem : ISimSystem
     }
 
     /// <summary>
-    /// Gräbt Mulden ins Tief- und Hügelland, in denen sich Wasser zu Teichen sammelt, und füllt sie
-    /// zu Beginn bis zum Rand. Teiche überdauern Trockenzeiten länger als Rinnsale.
+    /// Legt Teiche an: zuerst als kleine Seen im Bachlauf (ADR 0014), durch die der Bach hinein- und wieder hinausfließt,
+    /// nur wenn es gar keinen passenden Bachlauf gibt als Mulden im Tief- und Hügelland. Teiche sind zu Beginn bis zum Rand gefüllt
+    /// und überdauern Trockenzeiten länger als Rinnsale.
     /// </summary>
     public static List<int> DigPonds(World world, SimRandom rng, int count)
     {
         var t = world.Terrain;
         var ponds = new List<int>();
+        var dr = t.Drainage;
+        // Seen im Bachlauf: auf einem ebenen Stück des Betts (bachab nicht tiefer), damit der See stehen bleibt
+        var river = Enumerable.Range(0, t.FieldCount)
+            .Where(i => t.RiverBed[i] && t.Layers[i] >= 2 && dr.Downstream[i] >= 0 && t.Layers[dr.Downstream[i]] >= t.Layers[i]
+                        && t.CoordOf(i).Spiral(2).All(h => IsLand(t, h))).ToList();
+        while (ponds.Count < count && river.Count > 0)
+        {
+            int center = river[rng.Range(0, river.Count)];
+            var c = t.CoordOf(center);
+            river.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 12);
+            int level = t.Layers[center];
+            foreach (var h in c.Spiral(1))
+            {
+                int i = Index(t, h);
+                if (t.Layers[i] > level - 1) t.ChangeLayer(i, level - 1 - t.Layers[i]);
+                t.RiverBed[i] = true; // der See gehört zum Bach: kein Ufer zwischen Bach und See
+                world.Ecology.WaterDepth[i] = Math.Max(0f, level - t.Layers[i]);
+            }
+            ponds.Add(center);
+        }
+
         var candidates = Enumerable.Range(0, t.FieldCount)
             .Where(i => t.Elevation(i) is > 0.1f and < 0.6f && t.CoordOf(i).Spiral(3).All(h => IsLand(t, h))).ToList();
+        // Mulden abseits der Bäche nur, wenn die Welt gar keinen passenden Bachlauf hat (kleine Testwelten):
+        // Einzelne Teiche ohne Zu- und Abfluss wirken wie Pfützen.
+        if (ponds.Count > 0) return ponds;
         while (ponds.Count < count && candidates.Count > 0)
         {
             int center = candidates[rng.Range(0, candidates.Count)];
@@ -243,7 +278,8 @@ public sealed class HydrologySystem : ISimSystem
     public static void PlaceSprings(World world, SimRandom rng, int count)
     {
         var t = world.Terrain;
-        var heads = t.RiverSources.Where(i => t.Layers[i] > TerrainGrid.WaterLayer).ToList();
+        // Hoch gelegene Ursprünge zuerst: Bäche sollen im Hügelland und Gebirge beginnen, nicht erst im Tiefland
+        var heads = t.RiverSources.Where(i => t.Elevation(i) > 0.15f).ToList();
         var candidates = Enumerable.Range(0, t.FieldCount)
             .Where(i => t.Elevation(i) is > 0.45f and < 0.85f).ToList();
         for (int k = 0; k < count && (heads.Count > 0 || candidates.Count > 0); k++)

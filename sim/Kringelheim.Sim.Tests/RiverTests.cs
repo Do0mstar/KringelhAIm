@@ -158,4 +158,21 @@ public class RiverTests
         float deposited = Enumerable.Range(0, t.FieldCount).Where(i => i != high).Max(i => world.Ecology.SoilChange[i]);
         Assert.True(deposited > 0f, "Nirgends abgelagert");
     }
+
+    [Fact]
+    public void Bach_HaeltSeinWasser_ImFlachenTiefland()
+    {
+        // Ebene auf Schicht 1: das Bett kann nicht tiefer liegen, die Uferkante hält das Wasser im Bach
+        var world = FlatWorld(24, 1);
+        var t = world.Terrain;
+        var dr = t.Drainage;
+        int src = 4 * t.Width + 12;
+        for (int k = src; k >= 0 && t.Layers[k] > 0; k = dr.Downstream[k]) t.RiverBed[k] = true;
+        var hydro = new HydrologySystem { Evaporation = 0 };
+        for (int k = 0; k < world.Calendar.TicksPerDay * 2; k++) { world.Ecology.WaterDepth[src] += 0.01f; hydro.Tick(world); }
+        var w = world.Ecology.WaterDepth;
+        float inBed = Enumerable.Range(0, t.FieldCount).Where(i => t.RiverBed[i]).Sum(i => w[i]);
+        float outside = Enumerable.Range(0, t.FieldCount).Where(i => !t.RiverBed[i] && t.Layers[i] > 0).Sum(i => w[i]);
+        Assert.True(outside < inBed * 0.05f, $"Wasser im Bach {inBed:0.00}, daneben {outside:0.00}");
+    }
 }
