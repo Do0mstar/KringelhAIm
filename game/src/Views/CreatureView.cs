@@ -156,6 +156,13 @@ public partial class CreatureView : Node3D
                 Add(box, new(-s * 0.16f, s * 1.3f, 0), new(s * 0.08f, s * 0.16f, s * 0.08f));
                 Add(box, new(s * 0.16f, s * 1.3f, 0), new(s * 0.08f, s * 0.16f, s * 0.08f));
                 break;
+            case "Otter": // lang und flach, runder Kopf, kräftiger spitzer Schwanz (ADR 0015)
+                Add(ball, new(0, s * 0.25f, 0), new(s * 0.38f, s * 0.32f, s * 1.2f));
+                Add(ball, new(0, s * 0.35f, -s * 0.66f), new(s * 0.3f, s * 0.26f, s * 0.32f));
+                Add(box, new(0, s * 0.18f, s * 0.85f), new(s * 0.12f, s * 0.1f, s * 0.6f));
+                for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2)
+                    Add(box, new(i * s * 0.16f, s * 0.06f, j * s * 0.35f), new(s * 0.09f, s * 0.12f, s * 0.1f));
+                break;
             case "Badger": // breit und tief, keilförmiger Kopf
                 Add(box, new(0, s * 0.32f, 0), new(s * 0.65f, s * 0.42f, s * 1.0f));
                 Add(box, new(0, s * 0.3f, -s * 0.62f), new(s * 0.36f, s * 0.28f, s * 0.38f));

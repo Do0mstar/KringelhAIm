@@ -6,6 +6,7 @@ using Kringelheim.Sim.Auswertung;
 //   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
 //   leistung  Zeit je Tick und je System auf einer Welt, gemessen gegen das Budget für Tempo x100
 //   wasser    Hochwasser je Schicht, Trinkstellen und Jahresregen über mehrere Seeds (--jahre 2 --seeds 1-3)
+//   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
@@ -20,7 +21,8 @@ string report = mode switch
     "lauf" => Balance(opts),
     "leistung" => Performance(opts),
     "wasser" => Water(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser."),
+    "fische" => Fish(opts),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -168,6 +170,51 @@ static string Water(Dictionary<string, string> o)
     foreach (var r in results)
         sb.AppendLine($"| {r.Seed} | {r.RainPerYear * 1000:0} mm | {r.Layer1Fields} | {r.PeakLayer1:P0} | {r.PeakLayer2:P0} | {r.MeanLayer1:P0} | " +
                       $"{r.OftenLayer1:P0} / {r.OftenLayer2:P0} | {r.DrinkableSummer:P1} / {r.DrinkableAll:P1} | {r.ArrivalFlooded:P0} / {r.ArrivalAreaFlooded:P0} | {r.RiverBedFields} |");
+    return sb.ToString();
+}
+
+static string Fish(Dictionary<string, string> o)
+{
+    int years = Args.Int(o, "jahre", 2);
+    var (width, depth) = Args.Size(o);
+    var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-3"));
+    var rows = new List<string>[seeds.Count];
+    Console.Error.WriteLine($"{seeds.Count} Läufe à {years} Jahre auf {width}×{depth} …");
+    Parallel.For(0, seeds.Count, k =>
+    {
+        var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seeds[k], migration: false);
+        var w = sim.World;
+        var t = w.Terrain;
+        var eco = w.Ecology;
+        var list = new List<string>();
+        long perSeason = w.Calendar.TicksPerDay * w.Calendar.DaysPerYear / 4;
+        for (int season = 1; season <= years * 4; season++)
+        {
+            for (long i = 0; i < perSeason; i++) sim.Step();
+            // Gewässer nach Art und Tiefe (Landfelder)
+            int streams = 0, stream30 = 0, stream50 = 0, still30 = 0, still50 = 0, sea = 0;
+            for (int i = 0; i < t.FieldCount; i++)
+            {
+                if (t.Layers[i] <= Kringelheim.Sim.Welt.TerrainGrid.WaterLayer) { sea++; continue; }
+                float d = eco.WaterDepth[i];
+                if (eco.IsStream(i)) { streams++; if (d >= 0.3f) stream30++; if (d >= 0.5f) stream50++; }
+                else { if (d >= 0.3f) still30++; if (d >= 0.5f) still50++; }
+            }
+            string fish = string.Join(" | ", eco.Fish.Select(f => $"{f.Density.Sum():0} ({f.Density.Count(x => x > 0.05f)})"));
+            list.Add($"| {seeds[k]} | {w.Date.Year + 1}/{w.Date.Season} | {streams} | {stream30} / {stream50} | {still30} / {still50} | {sea} | {fish} | {w.Creatures.Count("fischotter")} | {w.Creatures.Count("ente")} |");
+        }
+        rows[k] = list;
+        Console.Error.WriteLine($"  fertig: Seed {seeds[k]}");
+    });
+    var names = Kringelheim.Sim.Oekosystem.FishCatalog.DefaultFish().Select(f => f.Name).ToList();
+    var sb = new StringBuilder();
+    sb.AppendLine($"# Fische: {years} Jahre, Welt {width}×{depth}, Seeds {string.Join(", ", seeds)}, ohne Zuwanderung");
+    sb.AppendLine();
+    sb.AppendLine("Bachfelder = Abfluss über 0,5 m je Tag. Tiefe in m (ab 0,3 / ab 0,5). Fische: Summe der Dichte (Felder über 5 %).");
+    sb.AppendLine();
+    sb.AppendLine($"| Seed | Jahr/Zeit | Bachfelder | Bach tief | stehend tief | Meer | {string.Join(" | ", names)} | Fischotter | Stockenten |");
+    sb.AppendLine($"|---|---|---|---|---|---|{string.Concat(names.Select(_ => "---|"))}---|---|");
+    foreach (var r in rows) foreach (var line in r) sb.AppendLine(line);
     return sb.ToString();
 }
 

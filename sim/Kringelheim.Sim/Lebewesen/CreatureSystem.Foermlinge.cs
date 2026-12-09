@@ -149,13 +149,34 @@ public sealed partial class CreatureSystem
         return false; // sonst Beeren direkt vom Strauch, wie ein Tier
     }
 
-    private (Oekosystem.PlantPopulation Pop, HarvestRule Rule)? HarvestAt(World world, int field)
+    /// <summary>Etwas zum Ernten: ein Bestand (Pflanze oder Fisch), das Feld, auf dem er liegt, und seine Untergrenze.</summary>
+    private readonly record struct Harvestable(float[] Density, int Field, float Floor, HarvestRule Rule, bool IsFish);
+
+    /// <summary>So viel Fisch-Dichte fängt ein Förmling je Tag mit der Angel (ADR 0015); langsamer als Beeren pflücken.</summary>
+    public float FishRate { get; set; } = 0.6f;
+
+    private Harvestable? HarvestAt(World world, int field)
     {
         if (Villagers == null) return null;
         foreach (var pop in world.Ecology.Plants)
             if (Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
-                return (pop, rule);
-        return null;
+                return new Harvestable(pop.Density, field, pop.Species.GrazeFloor, rule, false);
+        // Angeln: im eigenen Feld oder vom Ufer aus im Nachbarfeld, der beste Fang
+        var nb = world.Terrain.NeighborIndices;
+        Harvestable? best = null;
+        float bestAbove = 0.02f;
+        for (int k = -1; k < 6; k++)
+        {
+            int j = k < 0 ? field : nb[field * 6 + k];
+            if (j < 0) continue;
+            foreach (var pop in world.Ecology.Fish)
+            {
+                if (!Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule)) continue;
+                float above = pop.Density[j] - pop.Species.CatchFloor;
+                if (above > bestAbove) { bestAbove = above; best = new Harvestable(pop.Density, j, pop.Species.CatchFloor, rule, true); }
+            }
+        }
+        return best;
     }
 
     private bool IsHarvestGood(Good g) => Villagers != null && Villagers.Harvest.Values.Any(r => r.Good == g.Id);
@@ -168,16 +189,18 @@ public sealed partial class CreatureSystem
     {
         if (f.Carried != null && !IsHarvestGood(f.Carried)) { Haul(world, f); return; }
         var here = HarvestAt(world, f.Field);
+        // nur ein Gut auf einmal tragen: wer schon Beeren trägt, angelt nicht nebenbei
+        if (here is { } other && f.Carried != null && f.CarriedAmount > 0f && GoodsCatalog.Get(other.Rule.Good) != f.Carried) here = null;
         var good = here is { } h ? GoodsCatalog.Get(h.Rule.Good) : f.Carried;
         int cap = good?.Carry ?? 10;
         if (f.CarriedAmount >= cap - 0.01f) { Deliver(world, f); return; }
 
         if (here is { } found)
         {
-            var (pop, rule) = found;
-            float above = pop.Density[f.Field] - pop.Species.GrazeFloor;
-            float take = Math.Min(Math.Min(above, HarvestRate * dt), (cap - f.CarriedAmount) / rule.PerDensity);
-            pop.Density[f.Field] -= take;
+            var rule = found.Rule;
+            float above = found.Density[found.Field] - found.Floor;
+            float take = Math.Min(Math.Min(above, (found.IsFish ? FishRate : HarvestRate) * dt), (cap - f.CarriedAmount) / rule.PerDensity);
+            found.Density[found.Field] -= take;
             f.Carried = good;
             f.CarriedAmount += take * rule.PerDensity;
             if (above - take <= 0.02f) f.DecisionCooldown = 0; // Strauch leer: nächsten suchen oder heimbringen

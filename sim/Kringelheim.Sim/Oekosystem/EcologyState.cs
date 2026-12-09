@@ -116,6 +116,10 @@ public sealed class EcologyState
     public List<PlantPopulation> Plants { get; } = new();
 
     public PlantPopulation? Plant(string id) => Plants.Find(p => p.Species.Id == id);
+    /// <summary>Fischbestände je Art (ADR 0015).</summary>
+    public List<FishPopulation> Fish { get; } = new();
+
+    public FishPopulation? FishOf(string id) => Fish.Find(p => p.Species.Id == id);
 
     /// <summary>Bodenfruchtbarkeit nach relativer Höhe: Küste mager, Tiefland satt, Gipfel karg.</summary>
     public static float Fertility(float elevation)

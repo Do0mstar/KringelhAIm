@@ -299,7 +299,7 @@ public partial class Observer : Node
         var sb = new StringBuilder();
         var (col, row) = (i % t.Width, i / t.Width);
         sb.AppendLine(t.Layers[i] == 0 ? $"Meer  ({col}, {row})" : $"Feld ({col}, {row}), Schicht {t.Layers[i]}");
-        if (t.Layers[i] == 0) return sb.ToString();
+        if (t.Layers[i] == 0) { AppendFish(sb, e, i); return sb.ToString(); }
         if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
         float windHere = e.WindExposure[i];
         sb.AppendLine($"Wind hier: {(windHere < 0.6f ? "geschützt" : windHere < 0.9f ? "etwas geschützt" : windHere < 1.15f ? "offen" : "ausgesetzt")} ({windHere * 100:0} %, {e.Wind[i]:0.0} m/s)");
@@ -335,6 +335,7 @@ public partial class Observer : Node
         if (e.WaterDepth[i] > 0.005f) sb.AppendLine($"Wasserstand {e.WaterDepth[i]:0.00} Schichten");
         if (e.Snow[i] > 0.01f) sb.AppendLine($"Schnee {e.Snow[i] * 100:0} %");
         if (e.Springs.Contains(i)) sb.AppendLine("Quelle");
+        AppendFish(sb, e, i);
         sb.AppendLine("Bewuchs:");
         foreach (var p in e.Plants.Where(p => p.Density[i] > 0.01f).OrderByDescending(p => p.Density[i]))
             sb.AppendLine($"  {p.Species.Name} {p.Density[i] * 100:0} %");
@@ -342,6 +343,15 @@ public partial class Observer : Node
         if (here.Count > 0)
             sb.AppendLine("Tiere: " + string.Join(", ", here.GroupBy(c => c.Species.Name).Select(g => $"{g.Count()} {g.Key}")));
         return sb.ToString();
+    }
+
+    /// <summary>Fischbestände eines Felds (ADR 0015).</summary>
+    private static void AppendFish(StringBuilder sb, EcologyState e, int i)
+    {
+        var fish = e.Fish.Where(f => f.Density[i] > 0.01f).OrderByDescending(f => f.Density[i]).ToList();
+        if (fish.Count == 0) return;
+        sb.AppendLine("Fische:");
+        foreach (var f in fish) sb.AppendLine($"  {f.Species.Name} {f.Density[i] * 100:0} %");
     }
 
     private string DescribeCreature(Creature c)

@@ -21,6 +21,13 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   Der Einbruch der Pflanzenfresser in Jahr 4 bleibt aus, Arten am Ende 8, 8, 7, 10, 9 (vorher 6, 6, 2, 2, 9); die
   Stockente überlebt in allen Läufen. Waldkauz und Wolf sterben weiter aus (Hunger).
 
+## Fische und Boote (ADR 0015, 09.12.2026)
+
+- **Fische:** Bachforelle, Hecht, Hering als Bestand je Feld; Stockente, Fischotter und Förmlinge fischen. Offen:
+  Messung mit `fische` (Tiefe der Bäche, Bestände je Jahreszeit), ob Forelle und Hecht in Bächen überhaupt Wasser
+  ab 30 cm finden; sonst große Bäche tiefer und breiter machen (siehe Flüsse). Fische im Zuschauer-Viewer fehlen.
+- **Boote:** zweite Stufe, nach Adrians Test der Fische. Bauplatz am Ufer, Holz, Einbaum oder Floß zum Fischen.
+
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
 
 Siehe [zuschauer.md](zuschauer.md). Offen: Häuser, Äcker und Stapel fehlen im Viewer noch; kein HTTPS (PIN geht

@@ -11,7 +11,7 @@ public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
         IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null,
-        bool demoBuildings = false, bool migration = true)
+        bool demoBuildings = false, bool migration = true, IReadOnlyList<FishSpecies>? fish = null)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
@@ -21,6 +21,7 @@ public static class SimulationSetup
         VegetationSystem.Seed(world, plants ?? SpeciesCatalog.DefaultPlants(), rng.Fork(10));
         InitMoisture(world);
         HydrologySystem.PlaceSprings(world, rng.Fork(40), Math.Max(4, world.Terrain.FieldCount / 512)); // 8 Quellen auf 64x64
+        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), rng.Fork(100)); // Fische (ADR 0015)
 
         var temperature = new TemperatureSystem();
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
@@ -43,6 +44,11 @@ public static class SimulationSetup
             var density = p.Density;
             stats.Track(p.Species.Name, "Bewuchs", _ => density.Sum());
         }
+        foreach (var f in world.Ecology.Fish)
+        {
+            var density = f.Density;
+            stats.Track(f.Species.Name, "Fische", _ => density.Sum());
+        }
 
         var village = new VillageSystem();
         var sim = new Simulation(world, ticksPerSecond)
@@ -53,6 +59,7 @@ public static class SimulationSetup
             .Add(new ErosionSystem())
             .Add(new MoistureSystem { Phase = 2 })
             .Add(new VegetationSystem(rng.Fork(30)))
+            .Add(new FishSystem(rng.Fork(110)))
             .Add(creatures)
             .Add(village)
             .Add(new FarmSystem())

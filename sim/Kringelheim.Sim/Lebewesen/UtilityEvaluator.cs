@@ -30,7 +30,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : 0.4f),
-            ActionKind.Eat => s.Diet.EatsPlants
+            ActionKind.Eat => s.Diet.Grazes
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
                   + (p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f) // Vorrat anfressen, solange es Futter gibt
                 : 0f,
