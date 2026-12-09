@@ -2,7 +2,7 @@
   "_hinweis": "Fischarten (ADR 0015): Bestand je Feld, Dichte 0..1. waters = Gewässerarten (Stream = Bach/Fluss, Still = Teich/See, Sea = Meer). Raten pro Lebenstag (1 Jahr = 40 Lebenstage). minDepth = Mindesttiefe in m. elevation = [min, max] der relativen Höhe (0 = Küste, 1 = Gipfel). minTemp = darunter kein Wachstum. prey = gefressene Fischarten mit Vorliebe, preyRate = Fraß je Lebenstag, conversion = Anteil, der zu eigenem Bestand wird. catchFloor = darunter wird nicht gefischt. strandRate = Sterben je Lebenstag, wenn das Wasser zu flach wird und kein Nachbarfeld tief genug ist. look = nur Darstellung.",
   "fish": [
     {
-      "id": "bachforelle", "name": "Bachforelle", "waters": ["Stream"],
+      "id": "bachforelle", "name": "Bachforelle", "waters": ["Stream", "Still"],
       "growth": 0.5, "spread": 0.3, "mortality": 0.03,
       "elevation": [0.0, 1.0], "minTemp": 0.28, "minDepth": 0.3,
       "initial": 0.4, "initialChance": 0.6,

@@ -12,7 +12,7 @@ alle sieben Vorschläge angenommen.
   (Schicht 0). Jede Art nennt ihre Gewässer, eine Mindesttiefe und ein Höhenband.
 - **Mindesttiefe 30 cm**, genau dort, wo Nichtschwimmer nicht mehr waten können (`CreatureSystem.WadeDepth`).
   Der Hecht braucht 40 cm.
-- **Erste Arten:** Bachforelle (Bäche im Hügelland und Gebirge), Hecht (Teiche und Flüsse im Tiefland, frisst
+- **Erste Arten:** Bachforelle (Bäche und klare Teiche; Bäche sind nur bei Hochwasser 30 cm tief, darum auch stehendes Wasser), Hecht (Teiche und Flüsse im Tiefland, frisst
   Forellen), Hering (Meer, große Bestände).
 - **Regeln:** logistisches Wachstum nach Wärme, Zuwanderung aus Nachbarfeldern (Fische schwimmen), Räuber fressen
   Beute im selben Feld und wachsen davon. Wird das Wasser zu flach, schwimmt der größte Teil ins tiefste passende

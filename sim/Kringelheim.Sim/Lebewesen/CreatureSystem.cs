@@ -292,13 +292,16 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private float[] _fishValue = Array.Empty<float>();
 
-    /// <summary>Vorliebe der Art je Fischart, in der Reihenfolge von <c>Ecology.Fish</c>.</summary>
-    private static float[] FishPrefs(Oekosystem.EcologyState eco, CreatureSpecies s)
+    private readonly Dictionary<CreatureSpecies, float[]> _fishPrefs = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Vorliebe der Art je Fischart, in der Reihenfolge von <c>Ecology.Fish</c> (einmal nachgeschlagen).</summary>
+    private float[] FishPrefs(Oekosystem.EcologyState eco, CreatureSpecies s)
     {
-        var a = new float[eco.Fish.Count];
-        if (s.Diet.Fish == null) return a;
-        for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Fish.GetValueOrDefault(eco.Fish[k].Species.Id);
-        return a;
+        if (_fishPrefs.TryGetValue(s, out var a) && a.Length == eco.Fish.Count) return a;
+        a = new float[eco.Fish.Count];
+        if (s.Diet.Fish != null)
+            for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Fish.GetValueOrDefault(eco.Fish[k].Species.Id);
+        return _fishPrefs[s] = a;
     }
 
     /// <summary>Fisch (Vorliebe × Dichte über der Fanggrenze) in einem Feld.</summary>

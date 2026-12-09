@@ -13,7 +13,7 @@ public class FishTests
     public void Fischarten_WerdenAusDatenGeladen()
     {
         var fish = FishCatalog.DefaultFish();
-        Assert.Contains(fish, f => f.Id == "bachforelle" && f.Kinds == WaterKind.Stream);
+        Assert.Contains(fish, f => f.Id == "bachforelle" && (f.Kinds & WaterKind.Stream) != 0);
         Assert.Contains(fish, f => f.Id == "hecht" && f.Hunts && (f.Kinds & WaterKind.Still) != 0);
         Assert.Contains(fish, f => f.Id == "hering" && f.Kinds == WaterKind.Sea);
         Assert.Contains(CreatureCatalog.DefaultAnimals(), a => a.Id == "fischotter" && a.Diet.EatsFish && a.Swims);
