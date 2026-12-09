@@ -23,9 +23,13 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 
 ## Fische und Boote (ADR 0015, 09.12.2026)
 
-- **Fische:** Bachforelle, Hecht, Hering als Bestand je Feld; Stockente, Fischotter und Förmlinge fischen. Offen:
-  Messung mit `fische` (Tiefe der Bäche, Bestände je Jahreszeit), ob Forelle und Hecht in Bächen überhaupt Wasser
-  ab 30 cm finden; sonst große Bäche tiefer und breiter machen (siehe Flüsse). Fische im Zuschauer-Viewer fehlen.
+- **Fische:** Bachforelle, Hecht, Hering als Bestand je Feld; Stockente, Fischotter und Förmlinge fischen.
+  Messung `fische` (2 Jahre, Seeds 1–3): Bäche sind nur bei Hochwasser auf längeren Strecken 30 cm tief
+  (Sommer Jahr 2: 600–1600 Felder, sonst 30–400), Fische leben deshalb vor allem in Teichen und tiefen Senken.
+  Forelle 8–350 (Tief im Frühjahr), Hecht 13–156, Hering stabil. Fischotter fallen von 45 auf 7–25 (Durst 56 %).
+  `lauf` mit/ohne Fische: Arten am Ende 11, 10, 12 statt 11, 8, 10 (von 12 bzw. 11); Stockente Ende Ø 80 statt 92.
+  Offen: große Bäche tiefer und breiter (siehe Flüsse), Fischotter näher am Wasser ansiedeln, `lauf` dauerte mit
+  Fischen 136–151 s statt 107–116 s je Seed (mit `leistung` nachmessen), Fische im Zuschauer-Viewer.
 - **Boote:** zweite Stufe, nach Adrians Test der Fische. Bauplatz am Ufer, Holz, Einbaum oder Floß zum Fischen.
 
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
