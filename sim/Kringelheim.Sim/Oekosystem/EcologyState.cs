@@ -50,6 +50,7 @@ public sealed class EcologyState
         FloodFrequency = new float[n];
         Temperature = new float[n];
         Outflow = new float[n];
+        Discharge = new float[n];
         FlowTarget = new int[n];
         Array.Fill(FlowTarget, -1);
         Sediment = new float[n];
@@ -76,6 +77,14 @@ public sealed class EcologyState
     public float[] FloodFrequency { get; }
     /// <summary>Im letzten Tick abgeflossenes Wasser je Feld (Schichthöhen).</summary>
     public float[] Outflow { get; }
+    /// <summary>
+    /// Abfluss je Feld in m je Tag, gleitend über einige Tage (ADR 0014). Felder mit mehr als <see cref="StreamDischarge"/>
+    /// sind Bach oder Fluss.
+    /// </summary>
+    public float[] Discharge { get; }
+    /// <summary>Ab diesem Abfluss (m je Tag) gilt ein Feld als Bach.</summary>
+    public const float StreamDischarge = 0.5f;
+    public bool IsStream(int i) => Discharge[i] > StreamDischarge;
     /// <summary>Nachbarfeld, das im letzten Tick das meiste Wasser bekam; -1 = keins oder Meer.</summary>
     public int[] FlowTarget { get; }
     /// <summary>Vom Wasser mitgeführte Erde je Feld (Schichthöhen).</summary>

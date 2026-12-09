@@ -14,13 +14,12 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   Höhenbänder der Arten und der Ankunft von Anteilen (`Elevation`) auf Schichten umstellen.
 - **Biome je Feld:** Bisher entstehen Lebensräume nur aus Höhe, Feuchte und Temperatur. Für weitere Biome
   (Moor, Heide, Steppe …) neue Landformen anlegen und klären, ob Arten zusätzlich ein Biom-Merkmal je Feld brauchen.
-- **Flüsse:** Quellen liegen jetzt im Gebirge, das Land fällt zur Küste ab. Flussbetten, die sich durch Erosion
-  selbst bilden und mäandern, sind noch offen (Wunsch aus der Testsession).
-- **Nach dem Hochwasser-Umbau (ADR 0013, [Messung](messungen/2026-12-06-hochwasser.md)):** Der Bewuchs gedeiht,
-  Pflanzenfresser vermehren sich stark und brechen in 2 von 5 Läufen in Jahr 4 zusammen (Arten am Ende 6, 6, 2, 2, 9
-  statt 8, 6, 2, 6, 7). Räuber halten die Pflanzenfresser nicht klein. Die Stockente stirbt öfter aus (Durst), weil
-  es weniger Pfützen gibt. Ideen: Grundwasser in Senken und an Hangfüßen wieder austreten lassen (nasse Wiesen,
-  kleine Quellen), Trinkstellen der Enten an Teiche und Bäche binden.
+- **Flüsse (ADR 0014):** Abflussrichtung, Flussnetz aus dem Weltbau und langsame Erosion sind da. Offen: Bäche
+  bringen Starkregen zu langsam zum Meer (Hochwasserspitzen im Tiefland höher, [Messung](messungen/2026-12-09-fluesse.md)),
+  Mäander und Ufererosion, breitere Flüsse bei großem Einzugsgebiet, Bachbett im Küstentiefland auf Schicht 1.
+- **Nach dem Hochwasser-Umbau (ADR 0013) und den Flüssen (ADR 0014, [Messung](messungen/2026-12-09-fluesse.md)):**
+  Der Einbruch der Pflanzenfresser in Jahr 4 bleibt aus, Arten am Ende 8, 8, 7, 10, 9 (vorher 6, 6, 2, 2, 9); die
+  Stockente überlebt in allen Läufen. Waldkauz und Wolf sterben weiter aus (Hunger).
 
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
 

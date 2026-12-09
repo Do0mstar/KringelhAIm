@@ -159,14 +159,15 @@ static string Water(Dictionary<string, string> o)
     var sb = new StringBuilder();
     sb.AppendLine($"# Hochwasser: {years} Jahre, Welt {width}×{depth}, Seeds {string.Join(", ", seeds)}");
     sb.AppendLine();
-    sb.AppendLine("Überflutet: mehr als 0,15 Schichthöhen Wasser, einmal am Tag gemessen. Trinkstelle: mehr als 0,01.");
+    sb.AppendLine("Überflutet: mehr als 0,15 Schichthöhen Wasser, einmal am Tag gemessen. Trinkstelle: mehr als 0,01. " +
+                  "Bachbetten aus dem Weltbau zählen nicht zu den Schichten.");
     sb.AppendLine();
     sb.AppendLine("| Seed | Regen je Jahr | Schicht 1 (Felder) | Spitze Schicht 1 | Spitze Schicht 2 | Mittel Schicht 1 | " +
-                  "mehr als die Hälfte der Tage nass (Schicht 1 / 2) | Trinkstellen Sommer / Jahr | Ankunftsort nass (Feld / Umkreis 2) |");
-    sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+                  "mehr als die Hälfte der Tage nass (Schicht 1 / 2) | Trinkstellen Sommer / Jahr | Ankunftsort nass (Feld / Umkreis 2) | Bachbett (Felder) |");
+    sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|");
     foreach (var r in results)
         sb.AppendLine($"| {r.Seed} | {r.RainPerYear * 1000:0} mm | {r.Layer1Fields} | {r.PeakLayer1:P0} | {r.PeakLayer2:P0} | {r.MeanLayer1:P0} | " +
-                      $"{r.OftenLayer1:P0} / {r.OftenLayer2:P0} | {r.DrinkableSummer:P1} / {r.DrinkableAll:P1} | {r.ArrivalFlooded:P0} / {r.ArrivalAreaFlooded:P0} |");
+                      $"{r.OftenLayer1:P0} / {r.OftenLayer2:P0} | {r.DrinkableSummer:P1} / {r.DrinkableAll:P1} | {r.ArrivalFlooded:P0} / {r.ArrivalAreaFlooded:P0} | {r.RiverBedFields} |");
     return sb.ToString();
 }
 

@@ -88,7 +88,7 @@ public static class ViewerSnapshot
         for (int i = 0; i < n; i++)
         {
             if (i > 0) sb.Append(',');
-            float d = t.Layers[i] > 0 && eco.WaterDepth[i] >= 0.08f ? Math.Max(eco.WaterDepth[i], 0.12f) : 0;
+            float d = t.Layers[i] > 0 && eco.WaterDepth[i] >= (eco.IsStream(i) ? 0.005f : 0.08f) ? Math.Max(eco.WaterDepth[i], 0.12f) : 0;
             sb.Append((int)(d * 100));
         }
         sb.Append(']');

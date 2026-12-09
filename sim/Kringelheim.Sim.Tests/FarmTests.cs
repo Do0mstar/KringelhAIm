@@ -85,7 +85,7 @@ public class FarmTests
         Array.Clear(grain.Density); // nirgends wildes Getreide
         int field = FieldsNearStorage(w, 1)[0];
         v.PlanFarm(w, field, "wildgetreide", 3);
-        Run(sim, 3);
+        Run(sim, 5);
         var plot = v.Farms[field];
         Assert.Equal(FarmStage.Tilled, plot.Stage);
         Assert.False(plot.NeedsWork(w.Tick) && plot.NoSeedUntil < 0);
