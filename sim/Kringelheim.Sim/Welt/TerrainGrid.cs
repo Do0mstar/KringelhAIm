@@ -16,6 +16,7 @@ public sealed class TerrainGrid
         LayerCount = layerCount;
         Heights = new float[width * height];
         Layers = new int[width * height];
+        Relief = new float[width * height];
     }
 
     /// <summary>Anzahl Spalten.</summary>
@@ -25,6 +26,11 @@ public sealed class TerrainGrid
     public int LayerCount { get; }
     public float[] Heights { get; }
     public int[] Layers { get; }
+    /// <summary>
+    /// Lage des Felds innerhalb seiner Schicht im rohen Höhenverlauf, 0..1 (0 = Unterkante). Zeigt, wohin das Gelände
+    /// auf einer Ebene fällt; daraus rechnet <see cref="DrainageMap"/> die Abflussrichtung. Bleibt beim Ändern der Schicht.
+    /// </summary>
+    public float[] Relief { get; }
 
     public bool InBounds(int col, int row) => col >= 0 && row >= 0 && col < Width && row < Height;
     public bool InBounds(HexCoord c) { var (col, row) = c.ToOffset(); return InBounds(col, row); }
@@ -43,6 +49,30 @@ public sealed class TerrainGrid
     public float Elevation(int index) => (float)Layers[index] / (LayerCount - 1);
 
     private int[]? _neighborIndices;
+    private DrainageMap? _drainage;
+
+    /// <summary>Ursprünge der beim Weltbau eingeschnittenen Bäche (<see cref="RiverCarver"/>).</summary>
+    public List<int> RiverSources { get; } = new();
+    /// <summary>Felder im beim Weltbau eingeschnittenen Bachbett.</summary>
+    public bool[] RiverBed => _riverBed ??= new bool[FieldCount];
+    private bool[]? _riverBed;
+
+    /// <summary>Fester Zufall für die Gleichstände der Abflussrichtung (vom Generator aus dem Seed gesetzt).</summary>
+    public ulong DrainageSalt { get; set; }
+
+    /// <summary>
+    /// Abflussrichtung je Feld (ADR 0014), nach jeder Änderung der Schichten beim nächsten Zugriff neu gerechnet.
+    /// Nicht aus parallelen Schleifen heraus abrufen.
+    /// </summary>
+    public DrainageMap Drainage
+    {
+        get
+        {
+            if (_drainage == null) _drainage = DrainageMap.Compute(this, DrainageSalt);
+            else _drainage.Update(this, DrainageSalt);
+            return _drainage;
+        }
+    }
 
     /// <summary>Zählt jede Änderung der Schichten hoch (Erosion, später Terraforming), damit Ansichten neu bauen.</summary>
     public int Version { get; private set; }
@@ -55,6 +85,13 @@ public sealed class TerrainGrid
         Layers[index] = target;
         Version++;
         return true;
+    }
+
+    /// <summary>Setzt die Schicht eines Felds frei, auch Meer (für Tests und Weltbau).</summary>
+    internal void SetLayer(int index, int layer)
+    {
+        Layers[index] = layer;
+        Version++;
     }
 
     /// <summary>

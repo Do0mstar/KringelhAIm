@@ -5,11 +5,13 @@ namespace Kringelheim.Sim.Oekosystem;
 
 /// <summary>
 /// Fließendes Oberflächenwasser: Regen, Quellen und Schneeschmelze geben Wasser auf die Felder,
-/// es fließt zum Nachbarn mit niedrigerer Wasseroberfläche (Boden + Wasser), staut sich in Senken,
+/// es fließt zum Nachbarn mit niedrigerer Wasseroberfläche (Boden + Feinhöhe + Wasser), staut sich in Senken,
 /// überflutet und verdunstet. Das Meer nimmt alles auf. Über einen Landrand der Karte fließt Wasser ab,
 /// als ginge das Land dahinter auf gleicher Höhe weiter (Bäche verlassen die Karte, Gebirgsränder laufen nicht leer).
 /// Alles in Schichthöhen gemessen (eine Schicht ist etwa 1 m), damit Terraforming später einfach die Schichten ändert.
 /// Regenmenge und Zeitmaßstab: ADR 0013. Versickerung ins Grundwasser: <see cref="MoistureSystem"/>.
+/// Die Feinhöhe (<see cref="DrainageMap.Tilt"/>, ADR 0014) gibt auch Ebenen ein Gefälle zum nächsten Ausgang,
+/// damit Wasser dort abfließt, statt bis zum Verdunsten stehen zu bleiben.
 /// </summary>
 public sealed class HydrologySystem : ISimSystem
 {
@@ -30,6 +32,8 @@ public sealed class HydrologySystem : ISimSystem
     private bool[] _flows = Array.Empty<bool>();
     /// <summary>Wasseroberfläche je Feld (Boden + Wasser, Meer auf Meereshöhe), einmal je Tick vorab berechnet.</summary>
     private float[] _surface = Array.Empty<float>();
+    /// <summary>Feinhöhe je Feld aus der Abflusskarte (ADR 0014).</summary>
+    private float[] _tilt = Array.Empty<float>();
 
     public void Tick(World world)
     {
@@ -38,6 +42,7 @@ public sealed class HydrologySystem : ISimSystem
         float dt = world.Calendar.DayFraction;
         int n = t.FieldCount;
         if (_flows.Length != n) { _flow = new float[n * 6]; _flows = new bool[n]; _surface = new float[n]; }
+        _tilt = t.Drainage.Tilt; // nach Geländeänderungen hier (nicht parallel) neu gerechnet
 
         // Die Schritte sind je Feld unabhängig; die teuren laufen parallel. Die Schleifen stehen in eigenen
         // Methoden, damit der JIT die Felder als lokale Variablen optimieren kann.
@@ -45,16 +50,22 @@ public sealed class HydrologySystem : ISimSystem
         Inflow(t, eco, dt, 0, n);
         var w = eco.WaterDepth;
         foreach (int s in eco.Springs) w[s] += SpringRate * dt;
-        foreach (int s in eco.Springs) _surface[s] = SurfaceOf(t.Layers, w, s);
+        foreach (int s in eco.Springs) _surface[s] = SurfaceOf(t.Layers, _tilt, w, s);
 
         // 2. Fließen: jedes Feld gibt an tiefere Wasseroberflächen ab, höchstens sein eigenes Wasser.
         // Erst bestimmt jedes Feld seinen Abfluss je Richtung, dann sammelt jedes Feld, was ihm zufließt.
         // Die Summen laufen in derselben Reihenfolge wie früher die Schleife über alle Felder (GatherOrder), bitgleich.
         FieldParallel.For(n, (start, end) => Outflows(t, eco, start, end));
-        FieldParallel.For(n, (start, end) => Collect(t, eco, start, end));
+        float dischargeRate = Math.Min(1f, dt / DischargeDays);
+        FieldParallel.For(n, (start, end) => Collect(t, eco, dt, dischargeRate, start, end));
 
         if (world.Date.IsNewDay) TrackFloods(t, eco, world.Calendar.DaysPerYear);
     }
+
+    /// <summary>Tage, über die <see cref="EcologyState.Discharge"/> gleitend mittelt.</summary>
+    public float DischargeDays { get; set; } = 5f;
+
+
 
     /// <summary>Einmal am Tag: gleitender Anteil der Tage, an denen ein Feld überflutet ist (etwa über ein Jahr).</summary>
     private static void TrackFloods(TerrainGrid t, EcologyState eco, int daysPerYear)
@@ -78,6 +89,7 @@ public sealed class HydrologySystem : ISimSystem
         var temperature = eco.Temperature;
         float precipitation = eco.Weather.Precipitation;
         var surface = _surface;
+        var tilt = _tilt;
         float snowFall = SnowFall, rainDepth = RainDepth, meltRate = MeltRate, evaporation = Evaporation;
         for (int i = start; i < end; i++)
         {
@@ -98,12 +110,12 @@ public sealed class HydrologySystem : ISimSystem
             }
 
             w[i] = Math.Max(0f, w[i] - evaporation * temp * dt);
-            surface[i] = layers[i] + w[i];
+            surface[i] = layers[i] + tilt[i] + w[i];
         }
     }
 
-    private static float SurfaceOf(int[] layers, float[] w, int i) =>
-        layers[i] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : layers[i] + w[i];
+    private static float SurfaceOf(int[] layers, float[] tilt, float[] w, int i) =>
+        layers[i] <= TerrainGrid.WaterLayer ? EcologyState.SeaLevel : layers[i] + tilt[i] + w[i];
 
     private void Outflows(TerrainGrid t, EcologyState eco, int start, int end)
     {
@@ -115,6 +127,7 @@ public sealed class HydrologySystem : ISimSystem
         var surface = _surface;
         var outflow = eco.Outflow;
         var target = eco.FlowTarget;
+        var tilt = _tilt;
         float flowPerTick = FlowPerTick;
         Span<float> outs = stackalloc float[6];
         for (int i = start; i < end; i++)
@@ -129,7 +142,7 @@ public sealed class HydrologySystem : ISimSystem
             {
                 int j = nb[o + d];
                 // Landrand: Land gleicher Höhe ohne Wasser
-                float sj = j < 0 ? layers[i] : surface[j];
+                float sj = j < 0 ? layers[i] + tilt[i] : surface[j];
                 float f = si > sj ? (si - sj) * flowPerTick : 0f;
                 outs[d] = f;
                 total += f;
@@ -151,8 +164,10 @@ public sealed class HydrologySystem : ISimSystem
         }
     }
 
-    private void Collect(TerrainGrid t, EcologyState eco, int start, int end)
+    private void Collect(TerrainGrid t, EcologyState eco, float dt, float dischargeRate, int start, int end)
     {
+        var discharge = eco.Discharge;
+        var outflow = eco.Outflow;
         var layers = t.Layers;
         var w = eco.WaterDepth;
         var order = t.GatherOrder;
@@ -160,6 +175,8 @@ public sealed class HydrologySystem : ISimSystem
         var flows = _flows;
         for (int i = start; i < end; i++)
         {
+            // Gleitender Abfluss in m je Tag: Felder mit viel Durchfluss sind Bach oder Fluss
+            discharge[i] += (outflow[i] / dt - discharge[i]) * dischargeRate;
             if (layers[i] <= TerrainGrid.WaterLayer) { w[i] = EcologyState.SeaLevel; continue; } // Meer: Wasser verschwindet darin
             float sum = 0f;
             for (int k = 0; k < 7; k++)
@@ -219,17 +236,23 @@ public sealed class HydrologySystem : ISimSystem
         return row * t.Width + col;
     }
 
-    /// <summary>Wählt Quellen im Bergland: hohe Felder, die nicht direkt nebeneinander liegen.</summary>
+    /// <summary>
+    /// Wählt Quellen: zuerst an den Ursprüngen der eingeschnittenen Bäche (ADR 0014), damit sie auch zwischen den
+    /// Regentagen Wasser führen, dann im Bergland auf hohen Feldern. Quellen liegen nicht direkt nebeneinander.
+    /// </summary>
     public static void PlaceSprings(World world, SimRandom rng, int count)
     {
         var t = world.Terrain;
+        var heads = t.RiverSources.Where(i => t.Layers[i] > TerrainGrid.WaterLayer).ToList();
         var candidates = Enumerable.Range(0, t.FieldCount)
             .Where(i => t.Elevation(i) is > 0.45f and < 0.85f).ToList();
-        for (int k = 0; k < count && candidates.Count > 0; k++)
+        for (int k = 0; k < count && (heads.Count > 0 || candidates.Count > 0); k++)
         {
-            int pick = candidates[rng.Range(0, candidates.Count)];
+            var from = heads.Count > 0 ? heads : candidates;
+            int pick = from[rng.Range(0, from.Count)];
             world.Ecology.Springs.Add(pick);
             var c = t.CoordOf(pick);
+            heads.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 8);
             candidates.RemoveAll(i => t.CoordOf(i).DistanceTo(c) < 8);
         }
     }

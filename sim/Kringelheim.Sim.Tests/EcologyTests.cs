@@ -50,9 +50,10 @@ public class EcologyTests
         Assert.True(t.Layers[corner] > TerrainGrid.WaterLayer);
         System.Array.Clear(world.Ecology.WaterDepth);
         world.Ecology.WaterDepth[corner] = 1f;
-        // Nachbarn innen auf gleiche Wasseroberfläche anstauen: Wasser kann nur über den Rand weg
+        // Nachbarn innen auf gleiche Wasseroberfläche anstauen (mit Feinhöhe): Wasser kann nur über den Rand weg
+        var tilt = t.Drainage.Tilt;
         foreach (int j in Enumerable.Range(0, 6).Select(d => t.NeighborIndices[corner * 6 + d]).Where(j => j >= 0))
-            world.Ecology.WaterDepth[j] = Math.Max(0f, t.Layers[corner] + 1f - t.Layers[j]);
+            world.Ecology.WaterDepth[j] = Math.Max(0f, t.Layers[corner] + tilt[corner] + 1f - t.Layers[j] - tilt[j]);
         new HydrologySystem { Evaporation = 0 }.Tick(world);
         Assert.InRange(world.Ecology.WaterDepth[corner], 0.5f, 0.99f);
     }

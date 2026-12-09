@@ -8,11 +8,12 @@ namespace Kringelheim.Sim.Auswertung;
 public sealed record FloodReport(
     ulong Seed, int Days, float RainPerYear, int Layer1Fields,
     float PeakLayer1, float PeakLayer2, float MeanLayer1, float OftenLayer1, float OftenLayer2,
-    float DrinkableSummer, float DrinkableAll, float ArrivalFlooded, float ArrivalAreaFlooded);
+    float DrinkableSummer, float DrinkableAll, float ArrivalFlooded, float ArrivalAreaFlooded, int RiverBedFields = 0);
 
 /// <summary>
 /// Misst Hochwasser ohne Bildschirm: einmal am Tag, welcher Anteil der Landfelder je Schicht mehr als
 /// <see cref="Depth"/> Wasser trägt, wie oft jedes Feld nass ist, und wie viele Felder Trinkwasser bieten.
+/// Bachbetten aus dem Weltbau (ADR 0014) zählen nicht zu den Schichten: Dass sie Wasser führen, ist kein Hochwasser.
 /// Liest nur, verändert nichts.
 /// </summary>
 public sealed class FloodSurvey
@@ -45,6 +46,7 @@ public sealed class FloodSurvey
             if (w[i] > DrinkDepth) drink++;
             bool flooded = w[i] > Depth;
             if (flooded) _floodedDays[i]++;
+            if (t.RiverBed[i]) continue;
             if (layer == 1) { l1++; if (flooded) f1++; }
             else if (layer == 2) { l2++; if (flooded) f2++; }
         }
@@ -67,6 +69,7 @@ public sealed class FloodSurvey
         int l1 = 0, l2 = 0, o1 = 0, o2 = 0;
         for (int i = 0; i < t.FieldCount; i++)
         {
+            if (t.RiverBed[i]) continue;
             bool often = _floodedDays[i] * 2 > _days;
             if (t.Layers[i] == 1) { l1++; if (often) o1++; }
             else if (t.Layers[i] == 2) { l2++; if (often) o2++; }
@@ -84,6 +87,7 @@ public sealed class FloodSurvey
             _peak1, _peak2, _days == 0 ? 0 : _sum1 / _days,
             l1 == 0 ? 0 : (float)o1 / l1, l2 == 0 ? 0 : (float)o2 / l2,
             _summerDays == 0 ? 0 : _drinkSummer / _summerDays, _days == 0 ? 0 : _drinkAll / _days,
-            arrivalField < 0 ? 0 : FloodedShare(arrivalField), areaCount == 0 ? 0 : area / areaCount);
+            arrivalField < 0 ? 0 : FloodedShare(arrivalField), areaCount == 0 ? 0 : area / areaCount,
+            t.RiverBed.Count(b => b));
     }
 }

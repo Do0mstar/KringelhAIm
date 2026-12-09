@@ -191,11 +191,13 @@ public partial class TerrainView : Node3D
     {
         var w = _host.Sim.World;
         _lastWaterTick = w.Tick;
-        var depth = w.Ecology.WaterDepth;
+        var eco = w.Ecology;
+        var depth = eco.WaterDepth;
         var verts = new List<Vector3>();
         for (int i = 0; i < _t.FieldCount; i++)
         {
-            if (_t.Layers[i] <= 0 || depth[i] < 0.08f) continue;
+            // Bäche sind flach, aber sichtbar: Felder mit Abfluss zeigen auch dünnes Wasser (ADR 0014)
+            if (_t.Layers[i] <= 0 || depth[i] < (eco.IsStream(i) ? 0.005f : 0.08f)) continue;
             // dünne Wasserfilme leicht anheben, damit sie sichtbar sind
             float h = _t.Layers[i] + Mathf.Max(depth[i], 0.12f);
             var center = HexMetrics.Center(_t, i, h);

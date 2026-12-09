@@ -7,7 +7,9 @@ namespace Kringelheim.Sim.Oekosystem;
 /// Bodenfeuchte: Oberflächenwasser versickert in den Boden, Wärme und Pflanzen entziehen Feuchte,
 /// und sie gleicht sich langsam mit den Nachbarn aus. Meer und überflutete Felder sind nass.
 /// Was über der Feldkapazität liegt, sickert ins Grundwasser und fließt unterirdisch ab (ADR 0013); so läuft
-/// ein gesättigter Boden wieder leer und kann beim nächsten Regen erneut aufnehmen.
+/// ein gesättigter Boden wieder leer und kann beim nächsten Regen erneut aufnehmen. Das Grundwasser fließt der
+/// Abflussrichtung nach (ADR 0014); wo der Speicher darunter voll ist, in Tälern und Bachbetten, tritt es wieder aus
+/// und speist Bäche auch zwischen den Regentagen.
 /// </summary>
 public sealed class MoistureSystem : ISimSystem
 {
@@ -33,10 +35,15 @@ public sealed class MoistureSystem : ISimSystem
     public float GroundwaterCapacity { get; set; } = 1f;
     /// <summary>Anteil des Feuchtemangels unter der Feldkapazität, den volles Grundwasser je Tag von unten nachliefert.</summary>
     public float CapillaryRise { get; set; } = 0.5f;
-    /// <summary>Anteil des Grundwassers, der je Tag unterirdisch abfließt (zum Meer, aus der Welt).</summary>
+    /// <summary>Anteil des Grundwassers, der je Tag unterirdisch zum Feld in Abflussrichtung fließt (am Ausgang aus der Welt).</summary>
     public float Baseflow { get; set; } = 0.03f;
 
+    /// <summary>Fließt das Grundwasser der Abflussrichtung nach (ADR 0014)? Sonst verlässt es die Welt (ADR 0013).</summary>
+    public bool RouteToValleys { get; set; } = true;
+
     private float[] _delta = Array.Empty<float>();
+    /// <summary>Grundwasser, das im laufenden Schritt unterirdisch zum Feld in Abflussrichtung fließt.</summary>
+    private float[] _seep = Array.Empty<float>();
 
     /// <summary>Läuft nur jeden n-ten Tick (mit n-fachem Zeitschritt): Boden und Pflanzen ändern sich langsam.</summary>
     public int Interval { get; set; } = 5;
@@ -51,10 +58,12 @@ public sealed class MoistureSystem : ISimSystem
         var m = eco.Moisture;
         float dt = world.Calendar.DayFraction * Interval;
         int n = t.FieldCount;
-        if (_delta.Length != n) _delta = new float[n];
+        if (_delta.Length != n) { _delta = new float[n]; _seep = new float[n]; }
+        var downstream = t.Drainage.Downstream; // nicht parallel abrufen: rechnet nach Geländeänderungen neu
 
         // Jeder Schritt ist je Feld unabhängig und läuft parallel, in eigenen Methoden (lokale Variablen für den JIT)
         FieldParallel.For(n, (start, end) => SoakAndDry(t, eco, dt, start, end));
+        RouteGroundwater(t, eco, downstream);
         // Ausgleich mit Nachbarn: von jedem Paar gibt das feuchtere Feld ab. Jedes Feld sammelt seine Beiträge
         // in der Reihenfolge von GatherOrder, damit das Ergebnis bitgleich zur Schleife über alle Paare bleibt.
         float k = Diffusion * dt / 6f;
@@ -97,7 +106,9 @@ public sealed class MoistureSystem : ISimSystem
                 m[i] += up;
                 g -= up * SoilWater;
             }
-            ground[i] = g - g * baseflow * dt;
+            float seep = g * baseflow * dt;
+            _seep[i] = seep;
+            ground[i] = g - seep;
 
             // Verdunstung und Wasserverbrauch der Pflanzen
             float temp = temperature[i];
@@ -106,6 +117,36 @@ public sealed class MoistureSystem : ISimSystem
             m[i] -= (m[i] * evaporation * temp + use * plantUse) * dt;
             m[i] = Math.Clamp(m[i], 0f, 1f);
             if (water[i] > EcologyState.FloodDepth) m[i] = 1f;
+        }
+    }
+
+    /// <summary>
+    /// Unterirdischer Abfluss: Das Grundwasser wandert zum Feld in Abflussrichtung. Ist der Speicher dort voll,
+    /// tritt der Überschuss als Oberflächenwasser aus (Quellhorizont, Bach). Am Ausgang verlässt es die Welt.
+    /// Nacheinander gerechnet, damit das Ergebnis nicht von der Aufteilung auf Kerne abhängt.
+    /// </summary>
+    private void RouteGroundwater(TerrainGrid t, EcologyState eco, int[] downstream)
+    {
+        var layers = t.Layers;
+        var ground = eco.Groundwater;
+        var water = eco.WaterDepth;
+        var seep = _seep;
+        int n = layers.Length;
+        for (int i = 0; i < n; i++)
+        {
+            if (seep[i] <= 0f) continue;
+            int j = downstream[i];
+            if (RouteToValleys && j >= 0 && layers[j] > TerrainGrid.WaterLayer) ground[j] += seep[i];
+            seep[i] = 0f;
+        }
+        float maxCapacity = GroundwaterCapacity;
+        for (int i = 0; i < n; i++)
+        {
+            if (layers[i] <= TerrainGrid.WaterLayer) continue;
+            float capacity = Math.Min(maxCapacity, layers[i] - EcologyState.SeaLevel);
+            if (ground[i] <= capacity) continue;
+            water[i] += ground[i] - capacity;
+            ground[i] = capacity;
         }
     }
 

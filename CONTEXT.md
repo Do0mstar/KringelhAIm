@@ -54,6 +54,18 @@ _Vermeiden_: Hitze, Klima, Kälte
 Das langsame Abtragen von Erde durch fließendes Wasser, das Schichten eines Feldes verändert.
 _Vermeiden_: Abtragung, Verwitterung
 
+**Feinhöhe**:
+Die Lage eines Feldes innerhalb seiner Schicht (0..1), aus dem rohen Höhenverlauf; gibt Ebenen ein Gefälle.
+_Vermeiden_: Neigung, Tilt
+
+**Abflussrichtung**:
+Der Nachbar, in den das Wasser eines Feldes abfließt, auf Ebenen zum nächsten Ausgang (Meer, Kartenrand).
+_Vermeiden_: Abflussvektor, Fließrichtung
+
+**Bach**:
+Ein Feld, durch das dauerhaft viel Wasser fließt (Abfluss je Tag über einer Schwelle); viele Bachfelder hintereinander bilden einen Fluss.
+_Vermeiden_: Strom, Rinnsal
+
 **Art**:
 Eine Pflanzen- oder Tiersorte der Welt, vollständig durch ihre Eigenschaften beschrieben.
 _Vermeiden_: Spezies, Typ, Klasse

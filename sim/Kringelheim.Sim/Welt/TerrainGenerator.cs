@@ -37,6 +37,8 @@ public static class TerrainGenerator
         Smooth(grid, 2);
         Quantize(grid);
         RaiseInlandSea(grid, profile.SeaSide);
+        grid.DrainageSalt = rng.Fork(100).NextULong();
+        RiverCarver.Carve(grid);
         return grid;
     }
 
@@ -75,6 +77,7 @@ public static class TerrainGenerator
             {
                 g.Layers[i] = 1;
                 g.Heights[i] = SeaHeight; // Rohhöhe passend zur Schicht (Land)
+                g.Relief[i] = 0f;
             }
     }
 
@@ -109,6 +112,7 @@ public static class TerrainGenerator
             if (h < SeaHeight) { g.Layers[i] = TerrainGrid.WaterLayer; continue; }
             float t = MathF.Pow((h - SeaHeight) / (landTop - SeaHeight), Flatness);
             g.Layers[i] = 1 + Math.Clamp((int)(t * landLayers), 0, landLayers - 1);
+            g.Relief[i] = Math.Clamp(t * landLayers - (g.Layers[i] - 1), 0f, 0.999f); // Rest innerhalb der Schicht
         }
     }
 }

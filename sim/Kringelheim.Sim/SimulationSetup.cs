@@ -78,6 +78,12 @@ public static class SimulationSetup
             world.Ecology.Moisture[i] = t.Layers[i] == 0 ? 1f : Math.Clamp(0.7f - 0.5f * t.Elevation(i), 0.1f, 1f);
             if (t.Layers[i] == 0) world.Ecology.WaterDepth[i] = EcologyState.SeaLevel;
             else if (world.Ecology.WaterDepth[i] > 0) world.Ecology.Moisture[i] = 1f; // Teich
+            else if (t.RiverBed[i])
+            {
+                // Bachbett: Boden und Grundwasser darunter sind satt, sonst versickert der Bach in den ersten Tagen
+                world.Ecology.Moisture[i] = 1f;
+                world.Ecology.Groundwater[i] = Math.Min(1f, t.Layers[i] - EcologyState.SeaLevel);
+            }
         }
     }
 }

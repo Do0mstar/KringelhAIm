@@ -4,15 +4,17 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Sim.Oekosystem;
 
 /// <summary>
-/// Natürliche Erosion: abfließendes Wasser trägt Erde ab, umso mehr, je steiler es bergab geht,
-/// und nimmt sie als Sediment mit. In langsamem oder stehendem Wasser setzt sich das Sediment ab.
-/// Erreicht der Abtrag oder die Anlandung eines Felds eine ganze Schicht, ändert sich seine Schicht.
-/// Bewuchs hält den Boden fest.
+/// Natürliche Erosion (ADR 0014): Abfließendes Wasser kann umso mehr Erde tragen, je mehr Wasser fließt und je steiler
+/// es bergab geht (Feinhöhe: Schicht + <see cref="DrainageMap.Tilt"/> + bisheriger Abtrag). Trägt es weniger, als es
+/// könnte, gräbt es sich ein; trägt es mehr, etwa wo ein Bach in die Ebene oder in einen Teich kommt, lagert es ab.
+/// In ruhigem Wasser setzt sich alles Sediment ab. Erreicht der Abtrag oder die Anlandung eines Felds eine ganze Schicht,
+/// ändert sich seine Schicht, und die Abflussrichtung wird neu gerechnet. Bewuchs hält den Boden fest.
+/// Im Spiel bleibt das langsam: Das Flussnetz schneidet der Weltbau vorab ein (<see cref="RiverCarver"/>).
 /// </summary>
 public sealed class ErosionSystem : ISimSystem
 {
-    public float Erodibility { get; set; } = 0.012f;  // Abtrag je Schichthöhe Abfluss und Schicht Gefälle
-    public float SettleRate { get; set; } = 0.2f;     // Anteil, der sich je Tick in ruhigem Wasser absetzt
+    public float Erodibility { get; set; } = 0.012f;  // tragbare Erde je Schichthöhe Abfluss und Schicht Gefälle
+    public float SettleRate { get; set; } = 0.2f;     // Anteil des Überschusses, der sich je Tick absetzt
     public float CalmOutflow { get; set; } = 0.002f;  // darunter gilt Wasser als ruhig
     public float RootHold { get; set; } = 0.7f;       // so viel weniger Abtrag bei vollem Bewuchs
 
@@ -21,38 +23,53 @@ public sealed class ErosionSystem : ISimSystem
         var t = world.Terrain;
         var eco = world.Ecology;
         int n = t.FieldCount;
+        var layers = t.Layers;
+        var tilt = t.Drainage.Tilt;
+        var sediment = eco.Sediment;
+        var soil = eco.SoilChange;
 
         for (int i = 0; i < n; i++)
         {
-            if (t.Layers[i] <= TerrainGrid.WaterLayer) { eco.Sediment[i] = 0; continue; }
+            if (layers[i] <= TerrainGrid.WaterLayer) { sediment[i] = 0; continue; }
             float outflow = eco.Outflow[i];
             int j = eco.FlowTarget[i];
 
             if (outflow > CalmOutflow)
             {
-                // Abtrag nach Gefälle zum Hauptabfluss
-                int below = j >= 0 ? t.Layers[j] : 0;
-                float slope = Math.Clamp(t.Layers[i] - below, 0, 3);
-                float cover = 0;
-                foreach (var p in eco.Plants) cover += p.Density[i];
-                float hold = 1f - RootHold * Math.Min(1f, cover);
-                float e = Erodibility * outflow * slope * hold;
-                eco.SoilChange[i] -= e;
-                eco.Sediment[i] += e;
+                // Tragkraft nach Abfluss und Gefälle zum Hauptabfluss (Meer: Meeresgrund)
+                float here = layers[i] + tilt[i] + soil[i];
+                float below = j < 0 || layers[j] <= TerrainGrid.WaterLayer ? 0f : layers[j] + tilt[j] + soil[j];
+                float slope = Math.Clamp(here - below, 0f, 3f);
+                float capacity = Erodibility * outflow * slope;
+                if (sediment[i] < capacity)
+                {
+                    float cover = 0;
+                    foreach (var p in eco.Plants) cover += p.Density[i];
+                    float hold = 1f - RootHold * Math.Min(1f, cover);
+                    float e = (capacity - sediment[i]) * hold;
+                    soil[i] -= e;
+                    sediment[i] += e;
+                }
+                else
+                {
+                    float s = (sediment[i] - capacity) * SettleRate;
+                    sediment[i] -= s;
+                    soil[i] += s;
+                }
 
                 // Sediment wandert mit dem Wasser weiter (ins Meer: verschwindet)
-                if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer) eco.Sediment[j] += eco.Sediment[i];
-                eco.Sediment[i] = 0;
+                if (j >= 0 && layers[j] > TerrainGrid.WaterLayer) sediment[j] += sediment[i];
+                sediment[i] = 0;
             }
-            else if (eco.Sediment[i] > 0)
+            else if (sediment[i] > 0)
             {
-                float s = eco.Sediment[i] * SettleRate;
-                eco.Sediment[i] -= s;
-                eco.SoilChange[i] += s;
+                float s = sediment[i] * SettleRate;
+                sediment[i] -= s;
+                soil[i] += s;
             }
 
-            if (eco.SoilChange[i] <= -1f) { if (t.ChangeLayer(i, -1)) eco.SoilChange[i] += 1f; else eco.SoilChange[i] = -1f; }
-            else if (eco.SoilChange[i] >= 1f) { if (t.ChangeLayer(i, +1)) eco.SoilChange[i] -= 1f; else eco.SoilChange[i] = 1f; }
+            if (soil[i] <= -1f) { if (t.ChangeLayer(i, -1)) soil[i] += 1f; else soil[i] = -1f; }
+            else if (soil[i] >= 1f) { if (t.ChangeLayer(i, +1)) soil[i] -= 1f; else soil[i] = 1f; }
         }
     }
 }
