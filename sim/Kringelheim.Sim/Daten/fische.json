@@ -4,7 +4,7 @@
     {
       "id": "bachforelle", "name": "Bachforelle", "waters": ["Stream"],
       "growth": 0.5, "spread": 0.3, "mortality": 0.03,
-      "elevation": [0.1, 1.0], "minTemp": 0.28, "minDepth": 0.3,
+      "elevation": [0.0, 1.0], "minTemp": 0.28, "minDepth": 0.3,
       "initial": 0.4, "initialChance": 0.6,
       "look": { "color": "#7a6a4e", "size": 0.1 }
     },

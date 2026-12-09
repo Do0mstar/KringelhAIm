@@ -21,7 +21,6 @@ public static class SimulationSetup
         VegetationSystem.Seed(world, plants ?? SpeciesCatalog.DefaultPlants(), rng.Fork(10));
         InitMoisture(world);
         HydrologySystem.PlaceSprings(world, rng.Fork(40), Math.Max(4, world.Terrain.FieldCount / 512)); // 8 Quellen auf 64x64
-        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), rng.Fork(100)); // Fische (ADR 0015)
 
         var temperature = new TemperatureSystem();
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
@@ -44,11 +43,6 @@ public static class SimulationSetup
             var density = p.Density;
             stats.Track(p.Species.Name, "Bewuchs", _ => density.Sum());
         }
-        foreach (var f in world.Ecology.Fish)
-        {
-            var density = f.Density;
-            stats.Track(f.Species.Name, "Fische", _ => density.Sum());
-        }
 
         var village = new VillageSystem();
         var sim = new Simulation(world, ticksPerSecond)
@@ -59,7 +53,6 @@ public static class SimulationSetup
             .Add(new ErosionSystem())
             .Add(new MoistureSystem { Phase = 2 })
             .Add(new VegetationSystem(rng.Fork(30)))
-            .Add(new FishSystem(rng.Fork(110)))
             .Add(creatures)
             .Add(village)
             .Add(new FarmSystem())
@@ -69,6 +62,16 @@ public static class SimulationSetup
         // Der Zufall wird immer abgezweigt, damit Welt und alle anderen Zufallsfolgen in beiden Fällen gleich sind.
         var migrationRng = rng.Fork(70);
         if (migration) sim.InsertBefore(village, new MigrationSystem(migrationRng, creatures, animalSpecies));
+
+        // Fische (ADR 0015). Eigener Zufall aus dem Seed statt rng.Fork: Fork zieht aus dem Weltzufall und würde die
+        // Zufallsfolgen aller späteren Abzweigungen (auch der Ankunft) verschieben.
+        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), new SimRandom(seed ^ 0xF15C_0100UL));
+        sim.InsertBefore(creatures, new FishSystem(new SimRandom(seed ^ 0xF15C_0110UL)));
+        foreach (var f in world.Ecology.Fish)
+        {
+            var density = f.Density;
+            stats.Track(f.Species.Name, "Fische", _ => density.Sum());
+        }
         sim.Statistics = stats;
         sim.Creatures = creatures;
         return sim;
