@@ -16,7 +16,8 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   (Moor, Heide, Steppe …) neue Landformen anlegen und klären, ob Arten zusätzlich ein Biom-Merkmal je Feld brauchen.
 - **Flüsse (ADR 0014):** Abflussrichtung, Flussnetz aus dem Weltbau und langsame Erosion sind da. Offen: Bäche
   bringen Starkregen zu langsam zum Meer (Hochwasserspitzen im Tiefland höher, [Messung](messungen/2026-12-09-fluesse.md)),
-  Mäander und Ufererosion, breitere Flüsse bei großem Einzugsgebiet, Bachbett im Küstentiefland auf Schicht 1.
+  Mäander und Ufererosion, breitere Flüsse bei großem Einzugsgebiet. Nicht alle Bäche erreichen sichtbar das Meer
+  (Testsession 09.12.2026): Bachbetten ohne Quelle führen nur nach Regen Wasser, manche enden am Kartenrand.
 - **Nach dem Hochwasser-Umbau (ADR 0013) und den Flüssen (ADR 0014, [Messung](messungen/2026-12-09-fluesse.md)):**
   Der Einbruch der Pflanzenfresser in Jahr 4 bleibt aus, Arten am Ende 8, 8, 7, 10, 9 (vorher 6, 6, 2, 2, 9); die
   Stockente überlebt in allen Läufen. Waldkauz und Wolf sterben weiter aus (Hunger).
