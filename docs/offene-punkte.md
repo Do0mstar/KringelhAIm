@@ -2,7 +2,7 @@
 
 Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
-Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Offen: Hochwasser (gemessen, siehe unten), Decken automatisch, Flüsse, Pfützen-Krankheit.
+Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013). Offen: Decken automatisch, Flüsse, Pfützen-Krankheit.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
@@ -16,13 +16,11 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   (Moor, Heide, Steppe …) neue Landformen anlegen und klären, ob Arten zusätzlich ein Biom-Merkmal je Feld brauchen.
 - **Flüsse:** Quellen liegen jetzt im Gebirge, das Land fällt zur Küste ab. Flussbetten, die sich durch Erosion
   selbst bilden und mäandern, sind noch offen (Wunsch aus der Testsession).
-- **Hochwasser (gemessen, [Messung](messungen/2026-12-06-winterfutter.md)):**
-  Nach Regen stehen 54–73 % der Felder auf Schicht 1 (in Seed 2 auch 82 % auf Schicht 2) ein bis zwei Wochen unter
-  Wasser; in Seed 3 ist ein Drittel von Schicht 1 mehr als die Hälfte des Jahres nass. Ursachen: voller Regen bringt
-  0,2 Schichthöhen je Tag (bei rund 1 m je Schicht etwa 200 mm), der gesättigte Boden gibt nichts an Grundwasser ab,
-  und das flache Tiefland läuft nur langsam zum Meer ab. Nächste Schritte (Entscheidung offen): Regenmenge an den
-  Maßstab anpassen, Versickerung ins Grundwasser, danach `lauf` vorher/nachher. Die Ankunft lag in allen Läufen trocken,
-  meidet aber nur Felder, die gerade nass sind, nicht solche, die oft überflutet werden.
+- **Nach dem Hochwasser-Umbau (ADR 0013, [Messung](messungen/2026-12-06-hochwasser.md)):** Der Bewuchs gedeiht,
+  Pflanzenfresser vermehren sich stark und brechen in 2 von 5 Läufen in Jahr 4 zusammen (Arten am Ende 6, 6, 2, 2, 9
+  statt 8, 6, 2, 6, 7). Räuber halten die Pflanzenfresser nicht klein. Die Stockente stirbt öfter aus (Durst), weil
+  es weniger Pfützen gibt. Ideen: Grundwasser in Senken und an Hangfüßen wieder austreten lassen (nasse Wiesen,
+  kleine Quellen), Trinkstellen der Enten an Teiche und Bäche binden.
 
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
 

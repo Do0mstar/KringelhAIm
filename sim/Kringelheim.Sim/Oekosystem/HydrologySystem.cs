@@ -8,14 +8,19 @@ namespace Kringelheim.Sim.Oekosystem;
 /// es fließt zum Nachbarn mit niedrigerer Wasseroberfläche (Boden + Wasser), staut sich in Senken,
 /// überflutet und verdunstet. Das Meer nimmt alles auf. Über einen Landrand der Karte fließt Wasser ab,
 /// als ginge das Land dahinter auf gleicher Höhe weiter (Bäche verlassen die Karte, Gebirgsränder laufen nicht leer).
-/// Alles in Schichthöhen gemessen, damit Terraforming später einfach die Schichten ändert.
+/// Alles in Schichthöhen gemessen (eine Schicht ist etwa 1 m), damit Terraforming später einfach die Schichten ändert.
+/// Regenmenge und Zeitmaßstab: ADR 0013. Versickerung ins Grundwasser: <see cref="MoistureSystem"/>.
 /// </summary>
 public sealed class HydrologySystem : ISimSystem
 {
     public float FlowPerTick { get; set; } = 0.12f;   // Anteil des Höhenunterschieds je Tick und Nachbar
-    public float RainDepth { get; set; } = 0.2f;      // Schichthöhen pro Tag bei vollem Regen
+    /// <summary>
+    /// Schichthöhen (m) pro Kalendertag bei vollem Regen. Ein Kalendertag steht für das Wetter von etwa sechs echten Tagen;
+    /// 0,05 ergibt im Mittel rund 750 mm im Jahr wie an der Nordseeküste (ADR 0013).
+    /// </summary>
+    public float RainDepth { get; set; } = 0.05f;
     public float SpringRate { get; set; } = 0.8f;     // Schichthöhen pro Tag je Quelle
-    public float Evaporation { get; set; } = 0.04f;   // Schichthöhen pro Tag bei Temperatur 1
+    public float Evaporation { get; set; } = 0.02f;   // Schichthöhen pro Tag bei Temperatur 1 (ADR 0013)
     public float SnowFall { get; set; } = 0.25f;      // Schneedecke pro Tag bei vollem Schneefall
     public float MeltRate { get; set; } = 3f;         // pro Tag, voll über dem Gefrierpunkt
 
@@ -47,6 +52,22 @@ public sealed class HydrologySystem : ISimSystem
         // Die Summen laufen in derselben Reihenfolge wie früher die Schleife über alle Felder (GatherOrder), bitgleich.
         FieldParallel.For(n, (start, end) => Outflows(t, eco, start, end));
         FieldParallel.For(n, (start, end) => Collect(t, eco, start, end));
+
+        if (world.Date.IsNewDay) TrackFloods(t, eco, world.Calendar.DaysPerYear);
+    }
+
+    /// <summary>Einmal am Tag: gleitender Anteil der Tage, an denen ein Feld überflutet ist (etwa über ein Jahr).</summary>
+    private static void TrackFloods(TerrainGrid t, EcologyState eco, int daysPerYear)
+    {
+        var layers = t.Layers;
+        var w = eco.WaterDepth;
+        var freq = eco.FloodFrequency;
+        float k = 1f / daysPerYear;
+        for (int i = 0; i < freq.Length; i++)
+        {
+            if (layers[i] <= TerrainGrid.WaterLayer) { freq[i] = 1f; continue; }
+            freq[i] += ((w[i] > EcologyState.FloodDepth ? 1f : 0f) - freq[i]) * k;
+        }
     }
 
     private void Inflow(TerrainGrid t, EcologyState eco, float dt, int start, int end)
