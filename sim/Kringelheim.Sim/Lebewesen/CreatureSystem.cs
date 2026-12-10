@@ -188,7 +188,7 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         var t = world.Terrain;
         float area = Enumerable.Range(0, t.FieldCount).Count(i => t.Layers[i] > 0) / 2000f;
-        var distances = DrinkDistanceMap(world, StartWaterSteps);
+        var distances = DrinkDistanceMap(world, StartWaterSteps, openWaterOnly: true);
         foreach (var s in species)
         {
             var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
@@ -554,7 +554,7 @@ public sealed partial class CreatureSystem : ISimSystem
     /// Wie <see cref="DrinkDistance"/>, aber für alle Felder in einer Breitensuche mit allen Trinkstellen als Start:
     /// 0 auf Trinkfeldern, -1 auf Meer und weiter als <paramref name="maxSteps"/>. Gelaufen wird nur über Land.
     /// </summary>
-    internal int[] DrinkDistanceMap(World world, int maxSteps)
+    internal int[] DrinkDistanceMap(World world, int maxSteps, bool openWaterOnly = false)
     {
         var t = world.Terrain;
         var distances = new int[t.FieldCount];
@@ -562,7 +562,8 @@ public sealed partial class CreatureSystem : ISimSystem
         var queue = new Queue<int>();
         for (int field = 0; field < t.FieldCount; field++)
         {
-            if (!CanDrinkAt(world, field)) continue; // Meer ist nie Trinkstelle
+            // Meer ist nie Trinkstelle; openWaterOnly zählt nassen Boden nicht, der im Sommer austrocknet
+            if (openWaterOnly ? t.Layers[field] <= TerrainGrid.WaterLayer || !HasFreshWater(world, field) : !CanDrinkAt(world, field)) continue;
             distances[field] = 0;
             queue.Enqueue(field);
         }
