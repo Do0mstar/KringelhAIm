@@ -1,3 +1,4 @@
+using Kringelheim.Sim;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Welt;
@@ -94,5 +95,38 @@ public sealed class DrinkDistanceTests
         // Zwei, weil man schon auf dem Feld neben dem Wasser trinken kann
         Assert.Equal(2, system.DrinkDistance(world, start, 40));
         Assert.Equal(-1, system.DrinkDistance(world, start, 1));
+    }
+
+    [Fact]
+    public void DrinkDistanceMap_StimmtFuerJedesFeldMitDrinkDistanceUeberein()
+    {
+        var world = new World(32, 32, 5);
+        var system = NewSystem();
+        var map = system.DrinkDistanceMap(world, 10);
+        for (int field = 0; field < world.Terrain.FieldCount; field++)
+        {
+            int expected = world.Terrain.Layers[field] <= TerrainGrid.WaterLayer ? -1 : system.DrinkDistance(world, field, 10);
+            Assert.Equal(expected, map[field]);
+        }
+    }
+
+    [Fact]
+    public void DrinkDistanceMap_OhneWasser_UeberallMinusEins()
+    {
+        var world = new World(32, 32, 5);
+        DryOut(world);
+        Assert.All(NewSystem().DrinkDistanceMap(world, 10), value => Assert.Equal(-1, value));
+    }
+
+    [Fact]
+    public void Populate_JedesTierStartetHoechstensStartWaterStepsVomWasser()
+    {
+        // Gilt, weil diese Welt in jedem Höhenband Trinkstellen hat; sonst startet eine Art wie früher überall
+        var sim = SimulationSetup.CreateStandard(64, 64, 7);
+        var system = sim.Creatures!;
+        var map = system.DrinkDistanceMap(sim.World, system.StartWaterSteps);
+        Assert.NotEmpty(sim.World.Creatures.All);
+        foreach (var creature in sim.World.Creatures.All)
+            Assert.True(map[creature.Field] >= 0, $"{creature.Species.Name} startet auf Feld {creature.Field} ohne Wasser in Reichweite.");
     }
 }

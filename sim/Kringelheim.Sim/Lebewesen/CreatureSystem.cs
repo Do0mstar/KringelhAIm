@@ -173,15 +173,28 @@ public sealed partial class CreatureSystem : ISimSystem
         return c;
     }
 
-    /// <summary>Startbestand gemäß "start" der Arten (Anzahl je 2000 Landfelder), auf zufälligen passenden Feldern.</summary>
+    /// <summary>
+    /// Höchstens so viele Schritte liegt das Startfeld eines Tiers von der nächsten Trinkstelle entfernt.
+    /// Gibt es für eine Art kein solches Feld, startet sie wie früher auf allen passenden Feldern.
+    /// </summary>
+    public int StartWaterSteps { get; set; } = 6;
+
+    /// <summary>
+    /// Startbestand gemäß "start" der Arten (Anzahl je 2000 Landfelder), auf zufälligen passenden Feldern in
+    /// Wassernähe (<see cref="StartWaterSteps"/>). Ohne das verdursteten Tausende Tiere im ersten Sommer, meist mehr
+    /// als 10 Felder vom Wasser entfernt (docs/messungen/2026-12-10-durst-sommer.md).
+    /// </summary>
     public void Populate(World world, IEnumerable<CreatureSpecies> species)
     {
         var t = world.Terrain;
         float area = Enumerable.Range(0, t.FieldCount).Count(i => t.Layers[i] > 0) / 2000f;
+        var distances = DrinkDistanceMap(world, StartWaterSteps);
         foreach (var s in species)
         {
             var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
             if (fields.Count == 0) continue;
+            var nearWater = fields.Where(i => distances[i] >= 0).ToList();
+            if (nearWater.Count > 0) fields = nearWater;
             for (int k = 0, count = (int)MathF.Round(s.Start * area); k < count; k++)
             {
                 int f = fields[_rng.Range(0, fields.Count)];
@@ -535,6 +548,39 @@ public sealed partial class CreatureSystem : ISimSystem
             }
         }
         return -1;
+    }
+
+    /// <summary>
+    /// Wie <see cref="DrinkDistance"/>, aber für alle Felder in einer Breitensuche mit allen Trinkstellen als Start:
+    /// 0 auf Trinkfeldern, -1 auf Meer und weiter als <paramref name="maxSteps"/>. Gelaufen wird nur über Land.
+    /// </summary>
+    internal int[] DrinkDistanceMap(World world, int maxSteps)
+    {
+        var t = world.Terrain;
+        var distances = new int[t.FieldCount];
+        Array.Fill(distances, -1);
+        var queue = new Queue<int>();
+        for (int field = 0; field < t.FieldCount; field++)
+        {
+            if (!CanDrinkAt(world, field)) continue; // Meer ist nie Trinkstelle
+            distances[field] = 0;
+            queue.Enqueue(field);
+        }
+        for (int steps = 1; steps <= maxSteps && queue.Count > 0; steps++)
+        {
+            for (int n = queue.Count; n > 0; n--)
+            {
+                int current = queue.Dequeue();
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = t.NeighborIndices[current * 6 + d];
+                    if (next < 0 || distances[next] >= 0 || t.Layers[next] <= TerrainGrid.WaterLayer) continue;
+                    distances[next] = steps;
+                    queue.Enqueue(next);
+                }
+            }
+        }
+        return distances;
     }
 
     private bool[] _drinkable = Array.Empty<bool>();
