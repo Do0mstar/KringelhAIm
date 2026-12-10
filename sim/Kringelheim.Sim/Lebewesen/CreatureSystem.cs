@@ -663,7 +663,8 @@ public sealed partial class CreatureSystem : ISimSystem
             float caught = Math.Min(Math.Max(0f, fd[fishField] - fishPop.Species.CatchFloor), diet.EatRate * dt * catchLife);
             if (caught <= 0f) { c.DecisionCooldown = 0; return; }
             fd[fishField] -= caught;
-            Feed(c, caught * diet.Nutrition / catchLife);
+            float fedFish = Feed(c, caught * diet.Nutrition / catchLife);
+            c.Thirst = Math.Max(0f, c.Thirst - fedFish * 0.4f); // frischer Fisch enthält Wasser, wie frische Pflanzen
             if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
             return;
         }
