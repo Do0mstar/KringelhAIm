@@ -49,7 +49,7 @@ Handlung, also kennen sie Wasser, erreichen es aber nicht rechtzeitig.
 Vermutung: **zu weit weg, vor allem für Tiere, die beim Weltbau fern vom Wasser gesetzt wurden.** Dafür spricht,
 dass die Durst-Tode im zweiten Jahr auf ein Zehntel fallen, obwohl Regen und Trinkstellen ähnlich bleiben. Wer
 überlebt oder nachgeboren wird, lebt offenbar näher am Wasser. Der hohe Durst im Winter von Jahr 1 passt nicht zu
-„Sommer trocknet aus“ und könnte an gefrorenem Wasser oder Schnee liegen. Das ist ungeprüft.
+„Sommer trocknet aus“ und hat einen anderen, noch offenen Grund (siehe Nachtrag).
 
 ## Nächste Schritte (nicht umgesetzt)
 
@@ -67,5 +67,5 @@ Mit der neuen Log-Angabe „nächstes Wasser N Felder“ (1 Jahr, Seeds 1–3, g
 | 2 | 30 | 87 | 151 | 396 | 170 | 22,8 |
 | 3 | 11 | 62 | 134 | 177 | 141 | 20,4 |
 
-Im Winter von Jahr 1 sterben dagegen viele nah am Wasser (0–2 Felder: 157 / 214 / 8). Das spricht dort für einen
-anderen Grund, etwa gefrorenes Wasser; Trinken prüft bisher keinen Frost.
+Im Winter von Jahr 1 sterben dagegen in Seed 1 und 2 viele nah am Wasser (0–2 Felder: 157 / 214 / 8). Gefrorenes
+Wasser ist es nicht, denn Trinken prüft keinen Frost. Der Grund ist offen (Flucht, Schnee, Kälte?).
