@@ -35,7 +35,7 @@ public class SimRandomTests
     // Grundfunktionen: gleicher Seed => gleiche Folge, NextDouble und Range bleiben in ihrem Bereich.
 
     [Fact]
-    public void NextULong_GleichesSalzGleicheFolge()
+    public void NextULong_GleicherSeedGleicheFolge()
     {
         var a = new SimRandom(123456789);
         var b = new SimRandom(123456789);
@@ -47,19 +47,19 @@ public class SimRandomTests
     }
 
     [Fact]
-    public void NextULong_AnderesSalzAndereFolge()
+    public void NextULong_AndererSeedAndereFolge()
     {
         var a = new SimRandom(1);
         var b = new SimRandom(2);
-        var folgenA = new ulong[1000];
-        var folgenB = new ulong[1000];
+        var streamA = new ulong[1000];
+        var streamB = new ulong[1000];
         for (var i = 0; i < 1000; i++)
         {
-            folgenA[i] = a.NextULong();
-            folgenB[i] = b.NextULong();
+            streamA[i] = a.NextULong();
+            streamB[i] = b.NextULong();
         }
-        Assert.NotEqual(folgenA[0], folgenB[0]);
-        Assert.NotEqual(folgenA, folgenB);
+        Assert.NotEqual(streamA[0], streamB[0]);
+        Assert.NotEqual(streamA, streamB);
     }
 
     [Fact]
@@ -78,13 +78,13 @@ public class SimRandomTests
     public void Range_LiegtImmerInMinBisMax()
     {
         var r = new SimRandom(42);
-        var bereiche = new[] { (0, 5), (-3, 3), (7, 8), (100, 1000) };
-        foreach (var (min, max) in bereiche)
+        var ranges = new[] { (0, 5), (-3, 3), (7, 8), (100, 1000) };
+        foreach (var (min, max) in ranges)
         {
             for (var i = 0; i < 1000; i++)
             {
-                int wert = r.Range(min, max);
-                Assert.InRange(wert, min, max - 1);
+                int value = r.Range(min, max);
+                Assert.InRange(value, min, max - 1);
             }
         }
     }
@@ -94,14 +94,14 @@ public class SimRandomTests
     {
         // Bereich 0–5: In 10 000 Ziehungen muss jeder Wert des Bereichs mindestens einmal vorkommen.
         var r = new SimRandom(42);
-        var gesehen = new bool[5];
+        var seen = new bool[5];
         for (var i = 0; i < 10_000; i++)
         {
-            gesehen[r.Range(0, 5)] = true;
+            seen[r.Range(0, 5)] = true;
         }
-        for (var wert = 0; wert < gesehen.Length; wert++)
+        for (var value = 0; value < seen.Length; value++)
         {
-            Assert.True(gesehen[wert], $"Der Wert {wert} wurde in 10 000 Ziehungen nie gezogen.");
+            Assert.True(seen[value], $"Der Wert {value} wurde in 10 000 Ziehungen nie gezogen.");
         }
     }
 
