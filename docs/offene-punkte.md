@@ -28,7 +28,9 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   (Sommer Jahr 2: 600–1600 Felder, sonst 30–400), Fische leben deshalb vor allem in Teichen und tiefen Senken.
   Forelle 8–350 (Tief im Frühjahr), Hecht 13–156, Hering stabil. Fischotter fallen von 45 auf 7–25 (Durst 56 %).
   `lauf` mit/ohne Fische: Arten am Ende 11, 10, 12 statt 11, 8, 10 (von 12 bzw. 11); Stockente Ende Ø 80 statt 92.
-  Offen: große Bäche tiefer und breiter (siehe Flüsse), Fischotter näher am Wasser ansiedeln, `lauf` dauerte mit
+  Mit Fischgründen (10.12.): Hering auf etwa einem Drittel des Meers, Forelle 6–140, Hecht 6–55; Fischotter sterben
+  in Seed 2 bis Herbst Jahr 2 aus (Seeds 1/3: 3–6), Stockenten fallen auf ein Drittel bis ein Sechstel.
+  Offen: große Bäche tiefer und breiter (siehe Flüsse), Fischotter näher am Wasser ansiedeln und satt halten, `lauf` dauerte mit
   Fischen 136–151 s statt 107–116 s je Seed (mit `leistung` nachmessen), Fische im Zuschauer-Viewer.
 - **Boote (erste Stufe gebaut):** planen mit N am Ufer, 8 Holz, fischen mit dem Netz bis 10 Felder hinaus. Offen:
   Waren über Wasser fahren und neue Ufer erreichen, mehrere Förmlinge je Boot, Boot treibt beim Tod draußen nicht
