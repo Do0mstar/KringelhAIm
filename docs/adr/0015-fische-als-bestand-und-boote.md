@@ -18,6 +18,10 @@ alle sieben Vorschläge angenommen.
   Beute im selben Feld und wachsen davon. Wird das Wasser zu flach, schwimmt der größte Teil ins tiefste passende
   Nachbarfeld, der Rest stirbt. Leere Gewässer an Mündungen und am Kartenrand bekommen ab und zu neue Fische,
   abseits davon selten (Laich, den Wasservögel verschleppen). Raten in Lebenstagen wie der Bewuchs.
+- **Fischgründe** (Wunsch Adrian, 10.12.2026: „überall Fische wirkt nicht natürlich“): Nicht jedes Gewässer trägt
+  gleich viel. Ein glattes Rauschen aus Seed und Art (Rasterweite 9 Felder) legt je Feld eine Tragfähigkeit fest
+  (`patchiness`: Forelle 0,5, Hecht 0,6, Hering 1 = etwa ein Viertel des Meers). Heringsgründe ziehen 4 Felder je
+  Jahreszeit weiter (`drift`, Schwärme). Die Anzeige zeigt dünne Bestände kaum.
 - **Wer Fisch frisst:** `Diet.Fish` nennt Fischarten mit Vorliebe. Ein Lebewesen fischt im eigenen Feld oder vom Ufer
   aus im Nachbarfeld. Stockente (wenig) und der neue **Fischotter** (nur Fisch, schwimmt) fischen; die Förmlinge
   angeln (`foermlinge.json`, `harvest`) und bringen das neue Gut **Fisch** ins Lager. Unter einer Fanggrenze je Art
