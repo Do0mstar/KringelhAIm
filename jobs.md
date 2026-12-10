@@ -26,10 +26,17 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
    ```
    Die CI (`.github/workflows/ci.yml`) baut und testet jeden Push. Ein PR ist erst fertig, wenn sie grün ist.
 6. **Kein Merge durch den Worker.** Adrian prüft und mergt selbst.
-7. **Nicht anfassen:** Godot-Teil (`game/`), Balancing-Werte in `sim/Kringelheim.Sim/Daten/*.json` und
+7. **Benennung:** Alle Code-Bezeichner auf Englisch, auch lokale Variablen (`seen`, nicht `gesehen`).
+   Testmethoden dürfen wie die bestehenden deutsch heißen, müssen aber genau sagen, was geprüft wird
+   (z. B. `GleicherSeedGleicheFolge`, nicht `GleichesSalz…`, wenn es um den Seed geht). Kommentare auf Deutsch.
+8. **Basis-Branch:** Solange `jobs.md` noch nicht auf `main` liegt, vom Branch `claude/project-thread-9u83rx`
+   abzweigen und den PR gegen ihn öffnen; das im PR-Text sagen.
+9. **Nicht anfassen:** Godot-Teil (`game/`), Balancing-Werte in `sim/Kringelheim.Sim/Daten/*.json` und
    bestehende Tests, außer der Job sagt es ausdrücklich. Unklar? Im PR nachfragen statt raten.
 
 ---
+
+**Stand 10.12.2026:** Job 001 ist abgenommen (PR #16, wartet auf Merge). Weiter mit 002.
 
 ## 001 – Tests für `SimRandom` ergänzen
 
