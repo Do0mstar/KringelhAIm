@@ -34,7 +34,9 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   Fischotter als bessere Jäger (10.12., schneller fangen, weiter sehen, Fisch stillt Durst): Ende 17, 17, 24, keiner
   stirbt aus. Stockenten enden bei 60–118 (Durst 54 %).
   Offen: große Bäche tiefer und breiter (siehe Flüsse), Stockenten im zweiten Jahr, `lauf` dauerte mit
-  Fischen 136–151 s statt 107–116 s je Seed (mit `leistung` nachmessen), Fische im Zuschauer-Viewer.
+  Fischen 136–151 s statt 107–116 s je Seed; `leistung` (192×128, 4 Tage, Ryzen 7 3700X) misst 1,249 ms je Tick
+  (2,1× über dem Budget von 0,6 ms), davon `FishSystem` nur 0,036 ms (3 %), `CreatureSystem` 0,604 ms (48 %): Die
+  Mehrzeit kommt nicht vom `FishSystem` selbst, vermutlich von mehr fischenden Tieren ([Messung](messungen/2026-12-10-leistung-fische.md)), Fische im Zuschauer-Viewer.
 - **Boote (erste Stufe gebaut):** planen mit N am Ufer, 8 Holz, fischen mit dem Netz bis 10 Felder hinaus. Offen:
   Waren über Wasser fahren und neue Ufer erreichen, mehrere Förmlinge je Boot, Boot treibt beim Tod draußen nicht
   ab (springt zum Liegeplatz), Boote im Zuschauer-Viewer.
