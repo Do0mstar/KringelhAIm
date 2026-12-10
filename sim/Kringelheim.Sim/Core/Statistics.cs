@@ -37,7 +37,10 @@ public sealed class Statistics : ISimSystem
         Samples.Add(new StatSample(world.Tick, (float)world.Tick / world.Calendar.TicksPerDay, values));
         if (Samples.Count >= Capacity)
         {
-            for (int i = Samples.Count - 1; i > 0; i -= 2) Samples.RemoveAt(i - 1);
+            // Gerade Indizes bleiben (0, 2, 4 …), so auch der Weltbeginn; alle Ticks liegen danach im neuen Raster
+            int write = 0;
+            for (int read = 0; read < Samples.Count; read += 2) Samples[write++] = Samples[read];
+            Samples.RemoveRange(write, Samples.Count - write);
             SampleTicks *= 2;
         }
     }
