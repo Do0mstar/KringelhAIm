@@ -33,7 +33,7 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
 
 ## 001 – Tests für `SimRandom` ergänzen
 
-- **Status:** offen
+- **Status:** in Arbeit (PR #16)
 - **Ziel:** `SimRandomTests.cs` prüft bisher nur `Derive` und `Fork`. Die Grundfunktionen fehlen.
 - **Dateien:** ändern `sim/Kringelheim.Sim.Tests/SimRandomTests.cs` (nur neue Tests anhängen);
   lesen: `sim/Kringelheim.Sim/Core/SimRandom.cs`.
