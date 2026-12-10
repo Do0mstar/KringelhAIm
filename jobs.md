@@ -13,36 +13,36 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
    Nach dem Merge setzt Adrian ihn auf `erledigt`.
 4. **Pflichtregeln aus CLAUDE.md:**
    - `sim/` darf niemals Godot referenzieren.
-   - Zufall nur über `SimRandom` (aus der Welt bzw. per `SimRandom.Fork(salt)` für einen eigenen Teilstrom),
-     niemals `System.Random`, `Guid.NewGuid()`, Uhrzeit oder Godot-RNG. Gleicher Seed muss gleiche Welt ergeben.
+   - Zufall nur über `SimRandom`, niemals `System.Random`, `Guid.NewGuid()`, Uhrzeit oder Godot-RNG.
+     Gleicher Seed muss gleiche Welt ergeben. Ein neues System holt seinen Strom mit
+     `SimRandom.Derive(seed, salz)` (festes, eigenes Salz), **nicht** mit `Fork`: Ein zusätzlicher `Fork`
+     verschiebt alle späteren Zufallsfolgen und damit bestehende Messungen.
    - Neue Regeln als `ISimSystem` mit Test in `sim/Kringelheim.Sim.Tests`.
    - Das Git-Repo ist SHA-256; `Directory.Build.props` nicht ändern.
-5. **Prüfen vor dem PR** (beides muss grün sein, Ausgabe in den PR-Text kopieren):
+5. **Prüfen vor dem PR:** Lokal muss beides grün sein:
    ```
    dotnet build Kringelheim.sln
    dotnet test sim/Kringelheim.Sim.Tests
    ```
-   Eine CI gibt es noch nicht (siehe Job 006). Bis dahin zählt dieser lokale Lauf.
+   Die CI (`.github/workflows/ci.yml`) baut und testet jeden Push. Ein PR ist erst fertig, wenn sie grün ist.
 6. **Kein Merge durch den Worker.** Adrian prüft und mergt selbst.
 7. **Nicht anfassen:** Godot-Teil (`game/`), Balancing-Werte in `sim/Kringelheim.Sim/Daten/*.json` und
    bestehende Tests, außer der Job sagt es ausdrücklich. Unklar? Im PR nachfragen statt raten.
 
 ---
 
-## 001 – Tests für `SimRandom`
+## 001 – Tests für `SimRandom` ergänzen
 
 - **Status:** offen
-- **Ziel:** `SimRandom` (der einzige Zufallsgenerator des Simulationskerns) hat noch keine eigenen Tests.
-- **Dateien:** neu `sim/Kringelheim.Sim.Tests/SimRandomTests.cs`; lesen: `sim/Kringelheim.Sim/Core/SimRandom.cs`.
+- **Ziel:** `SimRandomTests.cs` prüft bisher nur `Derive` und `Fork`. Die Grundfunktionen fehlen.
+- **Dateien:** ändern `sim/Kringelheim.Sim.Tests/SimRandomTests.cs` (nur neue Tests anhängen);
+  lesen: `sim/Kringelheim.Sim/Core/SimRandom.cs`.
 - **Zu testen:**
-  - Gleicher Seed liefert dieselbe Folge (`NextULong`, z. B. 1000 Werte).
-  - Verschiedene Seeds liefern verschiedene Folgen.
+  - Gleicher Seed liefert dieselbe Folge (`NextULong`, z. B. 1000 Werte), verschiedene Seeds verschiedene.
   - `NextDouble` liegt immer in [0, 1).
   - `Range(a, b)` liegt immer in [a, b), trifft bei kleinem Bereich (z. B. 0–5) alle Werte; `Range(3, 3)` wirft
     `ArgumentOutOfRangeException`.
-  - `Fork(salt)` ist deterministisch (gleicher Ausgangszustand + gleiches Salt = gleiche Folge) und zwei
-    verschiedene Salts liefern verschiedene Folgen.
-- **Abnahme:** Neue Tests grün, Build und alle übrigen Tests grün, `SimRandom.cs` unverändert.
+- **Abnahme:** Neue Tests grün, CI grün, bestehende Tests und `SimRandom.cs` unverändert.
 
 ## 002 – Tests für `Calendar`
 
@@ -56,7 +56,7 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
     erster Tick von Tag 15 Sommer; Tag 60 = Jahr 1, Frühling.
   - `TimeOfDay`: 0 um Mitternacht, 0,5 bei Tick 250.
   - Ein Kalender mit anderen Werten (z. B. `new Calendar(100, 10)`) rechnet entsprechend.
-- **Abnahme:** Neue Tests grün, Build und alle übrigen Tests grün, `Calendar.cs` unverändert.
+- **Abnahme:** Neue Tests grün, CI grün, `Calendar.cs` unverändert.
 
 ## 003 – Tests für `Statistics` (Ausdünnen der Kurven)
 
@@ -70,7 +70,7 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
   - Es wird nur bei `Tick % SampleTicks == 0` gemessen, mit einem Wert je `Track`-Reihe.
   - Bei kleiner Kapazität (z. B. 8) bleibt `Samples.Count` immer unter der Kapazität, `SampleTicks` verdoppelt
     sich beim Ausdünnen, der erste Messpunkt (Tick 0) bleibt erhalten, die Ticks bleiben aufsteigend.
-- **Abnahme:** Neue Tests grün, Build und alle übrigen Tests grün, `Statistics.cs` unverändert.
+- **Abnahme:** Neue Tests grün, CI grün, `Statistics.cs` unverändert.
 
 ## 004 – Leistung mit Fischen nachmessen
 
@@ -103,17 +103,3 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
   beim Punkt „Durst im ersten Sommer“ ergänzen, mit Link auf die Messung).
 - **Abnahme:** Bericht mit Zahlen je Seed und einer begründeten Vermutung (austrocknen / zu weit / anderes);
   kein Code geändert.
-
-## 006 – CI für Build und Tests
-
-- **Status:** offen
-- **Ziel:** Bei jedem PR laufen Build und Tests automatisch auf GitHub Actions.
-- **Dateien:** neu `.github/workflows/build.yml`.
-- **Inhalt:** Auslöser `pull_request` und `push` auf `main`; `ubuntu-latest`; .NET-SDK passend zu den `.csproj`
-  (Zielframework dort nachsehen); Schritte `dotnet build Kringelheim.sln` und `dotnet test sim/Kringelheim.Sim.Tests`.
-  Achtung: Das Repo ist **SHA-256**; prüfen, ob `actions/checkout` damit klarkommt (sonst `git clone` von Hand).
-  Der Godot-Teil (`game/`) braucht ggf. das Godot-SDK; baut er auf GitHub nicht, nur `sim/` und `tools/` bauen
-  und das im PR begründen. Lange Tests (`LongRunTests`) nur ausschließen, wenn der Lauf über 15 Minuten dauert,
-  und das im PR begründen.
-- **Abnahme:** Workflow läuft im PR selbst grün durch (Link auf den Lauf im PR-Text). Danach in dieser Datei
-  Punkt 5 der Anleitung anpassen („CI muss grün sein“).
