@@ -54,13 +54,12 @@ public class StatisticsTests
     }
 
     [Fact]
-    public void Ausduennen_GeradeKapazitaet_VerwirftAuchTickNull()
+    public void Ausduennen_GeradeKapazitaet_BehaeltTickNull()
     {
-        // IST-Verhalten, weicht vom Job-Text ab ("Tick 0 bleibt erhalten"); im PR nachgefragt
         var world = new World(32, 32, 5);
         var statistics = new Statistics(sampleTicks: 1, capacity: 8).Track("Tick", "Test", w => w.Tick);
         Advance(world, statistics, 8);
-        Assert.Equal(new long[] { 1, 3, 5, 7 }, SampledTicks(statistics));
+        Assert.Equal(new long[] { 0, 2, 4, 6 }, SampledTicks(statistics));
         Assert.Equal(2, statistics.SampleTicks);
     }
 
@@ -73,8 +72,19 @@ public class StatisticsTests
         Assert.Equal(4, statistics.Samples.Count);
         Assert.Equal(2, statistics.SampleTicks);
         Advance(world, statistics, 8);
-        Assert.Equal(new long[] { 3, 7, 10, 14 }, SampledTicks(statistics));
+        Assert.Equal(new long[] { 0, 4, 8, 12 }, SampledTicks(statistics));
         Assert.Equal(4, statistics.SampleTicks);
+    }
+
+    [Fact]
+    public void Ausduennen_AlleTicksLiegenImRasterDesAktuellenAbstands()
+    {
+        var world = new World(32, 32, 5);
+        var statistics = new Statistics(sampleTicks: 1, capacity: 8).Track("Tick", "Test", w => w.Tick);
+        Advance(world, statistics, 2000);
+        // Nach sieben Ausdünnungen ist der Abstand 512; 2048 liegt schon hinter Tick 1999
+        Assert.Equal(new long[] { 0, 512, 1024, 1536 }, SampledTicks(statistics));
+        Assert.Equal(512, statistics.SampleTicks);
     }
 
     [Fact]
