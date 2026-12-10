@@ -56,3 +56,16 @@ dass die Durst-Tode im zweiten Jahr auf ein Zehntel fallen, obwohl Regen und Tri
 1. Beim Tod durch Durst die Entfernung zum nächsten Wasser und ob es gefroren ist ins Log schreiben (`LogTopic.Tiere`).
 2. Startverteilung prüfen: Anteil der Tiere, die beim Weltbau mehr als einen Tagesmarsch von einer Trinkstelle entfernt sitzen.
 3. Winter in Jahr 1 getrennt untersuchen: Durst-Tode gegen Frosttage und Schneedecke legen.
+
+## Nachtrag: Entfernung zum Wasser (Branch `job/008-durst-wasserabstand-log`)
+
+Mit der neuen Log-Angabe „nächstes Wasser N Felder“ (1 Jahr, Seeds 1–3, gleicher Ablauf) bestätigt sich „zu weit“:
+
+| Seed | J1 Sommer: 0–2 Felder | 3–10 | 11–20 | 21–40 | kein Wasser in 40 Feldern | Mittel (mit Wasser) |
+|---|---|---|---|---|---|---|
+| 1 | 2 | 50 | 163 | 337 | 453 | 24,2 |
+| 2 | 30 | 87 | 151 | 396 | 170 | 22,8 |
+| 3 | 11 | 62 | 134 | 177 | 141 | 20,4 |
+
+Im Winter von Jahr 1 sterben dagegen viele nah am Wasser (0–2 Felder: 157 / 214 / 8). Das spricht dort für einen
+anderen Grund, etwa gefrorenes Wasser; Trinken prüft bisher keinen Frost.
