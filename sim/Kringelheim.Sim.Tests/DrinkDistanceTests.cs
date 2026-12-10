@@ -129,4 +129,65 @@ public sealed class DrinkDistanceTests
         foreach (var creature in sim.World.Creatures.All)
             Assert.True(map[creature.Field] >= 0, $"{creature.Species.Name} startet auf Feld {creature.Field} ohne Wasser in Reichweite.");
     }
+
+    // Landfeld, dessen sechs Nachbarn Land auf derselben Schicht sind (kein Klettern, kein Wasser)
+    private static int FlatLandRing(World world)
+    {
+        var nb = world.Terrain.NeighborIndices;
+        var layers = world.Terrain.Layers;
+        return Enumerable.Range(0, layers.Length).First(f => layers[f] > TerrainGrid.WaterLayer &&
+            Enumerable.Range(0, 6).All(d => nb[f * 6 + d] >= 0 && layers[nb[f * 6 + d]] == layers[f]));
+    }
+
+    private static (World World, int Start, int[] Ring) SlopeAround(float[] ringHeights)
+    {
+        var world = new World(32, 32, 5);
+        DryOut(world);
+        int start = FlatLandRing(world);
+        var ring = Enumerable.Range(0, 6).Select(d => world.Terrain.NeighborIndices[start * 6 + d]).ToArray();
+        world.Terrain.Heights[start] = 0.5f;
+        for (int d = 0; d < 6; d++) world.Terrain.Heights[ring[d]] = ringHeights[d];
+        return (world, start, ring);
+    }
+
+    private static Creature Hare(int field) =>
+        new(1, CreatureCatalog.DefaultAnimals().First(a => a.Id == "feldhase"), field, true, 20) { StepCooldown = 0 };
+
+    [Fact]
+    public void SeekWater_GehtAufDenTieferenNachbarn()
+    {
+        var (world, start, ring) = SlopeAround(new[] { 0.6f, 0.6f, 0.4f, 0.6f, 0.6f, 0.6f });
+        var hare = Hare(start);
+        NewSystem().SeekWater(world, hare);
+        Assert.Equal(ring[2], hare.Field);
+        Assert.Equal(2, hare.Heading);
+    }
+
+    [Fact]
+    public void SeekWater_GleichTiefeNachbarn_NimmtDieErsteRichtung()
+    {
+        var (world, start, ring) = SlopeAround(new[] { 0.6f, 0.4f, 0.6f, 0.6f, 0.4f, 0.6f });
+        var hare = Hare(start);
+        NewSystem().SeekWater(world, hare);
+        Assert.Equal(ring[1], hare.Field);
+    }
+
+    [Fact]
+    public void SeekWater_InDerMulde_ZiehtWieBeiDerFuttersucheWeiter()
+    {
+        var (world, start, ring) = SlopeAround(new[] { 0.6f, 0.6f, 0.6f, 0.6f, 0.6f, 0.6f });
+        var hare = Hare(start);
+        NewSystem().SeekWater(world, hare);
+        Assert.Contains(hare.Field, ring);
+    }
+
+    [Fact]
+    public void SeekWater_WartetDenSchrittAb()
+    {
+        var (world, start, _) = SlopeAround(new[] { 0.6f, 0.6f, 0.4f, 0.6f, 0.6f, 0.6f });
+        var hare = Hare(start);
+        hare.StepCooldown = 3;
+        NewSystem().SeekWater(world, hare);
+        Assert.Equal(start, hare.Field);
+    }
 }

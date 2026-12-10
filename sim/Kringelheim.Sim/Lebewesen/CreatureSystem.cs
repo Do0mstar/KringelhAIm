@@ -130,7 +130,12 @@ public sealed partial class CreatureSystem : ISimSystem
             if (c.PregnantDays >= s.Gestation)
             {
                 int n = _rng.Range(s.Litter[0], s.Litter[1] + 1);
-                for (int k = 0; k < n; k++) _born.Add(Spawn(world, s, c.Field, 0f));
+                for (int k = 0; k < n; k++)
+                {
+                    var young = Spawn(world, s, c.Field, 0f);
+                    young.KnownWater = c.KnownWater; // Junge kennen das Wasser der Mutter
+                    _born.Add(young);
+                }
                 c.PregnantDays = -1f;
                 c.FatherlessCooldown = s.Gestation; // Erholung nach der Geburt
             }
@@ -662,7 +667,7 @@ public sealed partial class CreatureSystem : ISimSystem
                     if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
                 }
                 else if (c.TargetField >= 0) Step(world, c, c.TargetField, false);
-                else Wander(world, c);
+                else SeekWater(world, c);
                 break;
 
             case ActionKind.Eat:
@@ -879,6 +884,31 @@ public sealed partial class CreatureSystem : ISimSystem
         }
         c.Heading = -1;
         c.StepCooldown = c.Species.StepTicks; c.LastStepTicks = c.StepCooldown; // eingeschlossen: warten
+    }
+
+    /// <summary>
+    /// Durst ohne bekanntes Wasser: bergab gehen, denn Wasser sammelt sich unten. Auf den niedrigsten betretbaren
+    /// Nachbarn, der tiefer liegt (bei Gleichstand die erste Richtung); in Mulde oder Ebene weiter wie
+    /// <see cref="Forage"/>. Vorher wanderten solche Tiere zufällig und fanden im Sommer kaum Wasser.
+    /// </summary>
+    internal void SeekWater(World world, Creature c)
+    {
+        if (c.StepCooldown > 0) return;
+        var nb = world.Terrain.NeighborIndices;
+        var heights = world.Terrain.Heights;
+        float bestHeight = heights[c.Field];
+        int best = -1, bestDir = -1;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = nb[c.Field * 6 + d];
+            if (j < 0 || heights[j] >= bestHeight || !CanEnter(world, c, c.Field, j)) continue;
+            bestHeight = heights[j];
+            best = j;
+            bestDir = d;
+        }
+        if (best < 0) { Forage(world, c); return; }
+        c.Heading = bestDir;
+        MoveTo(c, best, false);
     }
 
     private static void MoveTo(Creature c, int field, bool run)
