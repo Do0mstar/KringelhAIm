@@ -27,7 +27,9 @@ public sealed record FishLook(string Color = "#5a6a72", float Size = 0.12f);
 /// <remarks>MinDepth: so tief muss das Wasser mindestens sein (m). Elevation: [min, max] der relativen Höhe.
 /// MinTemp: darunter wächst der Bestand nicht (er überwintert aber). Prey: Fischarten, die diese Art frisst, mit
 /// Vorliebe; PreyRate ist die Fraßrate je Lebenstag, Conversion der Anteil, der zu eigenem Bestand wird.
-/// CatchFloor: darunter wird nicht mehr gefischt, damit der Bestand nachwachsen kann.</remarks>
+/// CatchFloor: darunter wird nicht mehr gefischt, damit der Bestand nachwachsen kann.
+/// Patchiness: 0 = jedes passende Feld trägt voll, 1 = nur einzelne Fischgründe (Rauschen über die Welt), dazwischen
+/// tragen die Felder ungleich viel. Drift: so viele Felder je Jahreszeit ziehen die Fischgründe weiter (Schwärme).</remarks>
 public sealed record FishSpecies(
     string Id,
     string Name,
@@ -45,6 +47,8 @@ public sealed record FishSpecies(
     float Conversion = 0.3f,
     float CatchFloor = 0.05f,
     float StrandRate = 3f,
+    float Patchiness = 0f,
+    float Drift = 0f,
     FishLook? Look = null)
 {
     private WaterKind _kinds = WaterKind.None;
@@ -77,6 +81,8 @@ public sealed class FishPopulation
 
     public FishSpecies Species { get; }
     public float[] Density { get; }
+    /// <summary>Tragfähigkeit je Feld 0..1 (Fischgründe), aus <see cref="FishSpecies.Patchiness"/>; täglich neu.</summary>
+    public float[] Capacity { get; internal set; } = Array.Empty<float>();
 }
 
 public static class FishCatalog

@@ -1,11 +1,11 @@
 {
-  "_hinweis": "Fischarten (ADR 0015): Bestand je Feld, Dichte 0..1. waters = Gewässerarten (Stream = Bach/Fluss, Still = Teich/See, Sea = Meer). Raten pro Lebenstag (1 Jahr = 40 Lebenstage). minDepth = Mindesttiefe in m. elevation = [min, max] der relativen Höhe (0 = Küste, 1 = Gipfel). minTemp = darunter kein Wachstum. prey = gefressene Fischarten mit Vorliebe, preyRate = Fraß je Lebenstag, conversion = Anteil, der zu eigenem Bestand wird. catchFloor = darunter wird nicht gefischt. strandRate = Sterben je Lebenstag, wenn das Wasser zu flach wird und kein Nachbarfeld tief genug ist. look = nur Darstellung.",
+  "_hinweis": "Fischarten (ADR 0015): Bestand je Feld, Dichte 0..1. waters = Gewässerarten (Stream = Bach/Fluss, Still = Teich/See, Sea = Meer). Raten pro Lebenstag (1 Jahr = 40 Lebenstage). minDepth = Mindesttiefe in m. elevation = [min, max] der relativen Höhe (0 = Küste, 1 = Gipfel). minTemp = darunter kein Wachstum. prey = gefressene Fischarten mit Vorliebe, preyRate = Fraß je Lebenstag, conversion = Anteil, der zu eigenem Bestand wird. catchFloor = darunter wird nicht gefischt. strandRate = Sterben je Lebenstag, wenn das Wasser zu flach wird und kein Nachbarfeld tief genug ist. patchiness = 0 überall gleich, 1 nur einzelne Fischgründe; drift = so viele Felder je Jahreszeit ziehen die Fischgründe weiter (Schwärme). look = nur Darstellung.",
   "fish": [
     {
       "id": "bachforelle", "name": "Bachforelle", "waters": ["Stream", "Still"],
       "growth": 0.5, "spread": 0.3, "mortality": 0.03,
       "elevation": [0.0, 1.0], "minTemp": 0.28, "minDepth": 0.3,
-      "initial": 0.4, "initialChance": 0.6,
+      "initial": 0.4, "initialChance": 0.6, "patchiness": 0.5,
       "look": { "color": "#7a6a4e", "size": 0.1 }
     },
     {
@@ -14,14 +14,14 @@
       "elevation": [0.0, 0.5], "minTemp": 0.35, "minDepth": 0.4,
       "initial": 0.25, "initialChance": 0.4,
       "prey": { "bachforelle": 1.0 }, "preyRate": 0.3, "conversion": 0.3,
-      "catchFloor": 0.08,
+      "catchFloor": 0.08, "patchiness": 0.6,
       "look": { "color": "#55613f", "size": 0.18 }
     },
     {
       "id": "hering", "name": "Hering", "waters": ["Sea"],
       "growth": 0.6, "spread": 0.4, "mortality": 0.04,
       "elevation": [0.0, 1.0], "minTemp": 0.0, "minDepth": 0.3,
-      "initial": 0.5, "initialChance": 0.7,
+      "initial": 0.5, "initialChance": 0.7, "patchiness": 1.0, "drift": 4,
       "look": { "color": "#8a9aa6", "size": 0.09 }
     }
   ]

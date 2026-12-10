@@ -91,8 +91,12 @@ void fragment() {
             for (int i = 0; i < _t.FieldCount; i++)
             {
                 float di = d[i];
-                int count = di < 0.12f ? 0 : di < 0.5f ? 1 : Slots;
+                // dünne Bestände zeigen kaum etwas, nur dichte Fischgründe fallen auf
+                int count = di < 0.25f ? 0 : di < 0.65f ? 1 : Slots;
                 if (count == 0) continue;
+                uint seen = (uint)(i * 2654435761u) ^ (uint)(speciesIndex * 40503);
+                seen ^= seen >> 15; seen *= 0x2c1b3c6d; seen ^= seen >> 12;
+                if ((seen & 0xffff) / 65535f > 0.2f + 0.8f * di * di) continue;
                 bool sea = _t.Layers[i] <= TerrainGrid.WaterLayer;
                 // knapp unter der Oberfläche, wie TerrainView sie zeichnet
                 float surface = sea ? EcologyState.SeaLevel : _t.Layers[i] + Mathf.Max(depth[i], 0.12f);

@@ -9,7 +9,9 @@ namespace Kringelheim.Sim.Oekosystem;
 /// 2. Logistisches Wachstum nach Wärme, Zuwanderung aus Nachbarfeldern (Fische schwimmen).
 /// 3. Räuber (Hecht) fressen andere Fischarten im selben Feld und wachsen davon.
 /// 4. Wird das Wasser zu flach, schwimmt der größte Teil ins tiefste passende Nachbarfeld, der Rest stirbt.
-/// 5. Zuzug: leere Gewässer an Mündungen und am Kartenrand bekommen ab und zu neue Fische, abseits davon selten
+/// 5. Fischgründe: Nicht jedes Gewässer trägt gleich viel. Ein Rauschen aus dem Seed legt je Art fest, wo viel Fisch
+///    leben kann; bei Meeresfischen zieht es mit den Jahreszeiten weiter (Schwärme).
+/// 6. Zuzug: leere Gewässer an Mündungen und am Kartenrand bekommen ab und zu neue Fische, abseits davon selten
 ///    (Laich, den Wasservögel verschleppen).
 /// </summary>
 public sealed class FishSystem : ISimSystem
@@ -63,6 +65,8 @@ public sealed class FishSystem : ISimSystem
                 pop.Density[i] = s.Initial * (0.5f + 0.5f * (float)rng.NextDouble());
             }
             eco.Fish.Add(pop);
+            UpdateCapacity(world, pop, eco.Fish.Count);
+            for (int i = 0; i < t.FieldCount; i++) pop.Density[i] = Math.Min(pop.Density[i], pop.Capacity[i]);
         }
     }
 
@@ -74,6 +78,8 @@ public sealed class FishSystem : ISimSystem
         var fish = eco.Fish;
         if (fish.Count == 0) return;
         float dt = world.Calendar.LifeFraction * Interval; // Lebensuhr wie der Bewuchs
+        if (world.Date.IsNewDay || fish.Exists(f => f.Capacity.Length != t.FieldCount))
+            for (int k = 0; k < fish.Count; k++) UpdateCapacity(world, fish[k], k + 1);
 
         // Jede Art schreibt nur ihre eigene Dichte; innerhalb einer Art in fester Feldreihenfolge
         FieldParallel.ForEach(fish.Count, k => Grow(t, eco, fish[k], dt));
@@ -121,7 +127,9 @@ public sealed class FishSystem : ISimSystem
             }
 
             float warmth = Math.Clamp((eco.MeanTemperature[i] - s.MinTemp) / 0.3f, 0f, 1f);
-            float free = Math.Max(0f, 1f - here);
+            float cap = pop.Capacity[i];
+            // über der Tragfähigkeit (Fischgrund zieht weiter): der Überschuss wandert ab oder stirbt
+            float free = cap > 0.001f ? Math.Max(-1f, 1f - here / cap) : -1f;
             float grow = s.Growth * warmth * here * free;
             if (s.Spread > 0f)
             {
@@ -129,6 +137,7 @@ public sealed class FishSystem : ISimSystem
                 for (int k = 0; k < 6; k++) { int j = nb[i * 6 + k]; if (j >= 0) sum += d[j]; }
                 grow += s.Spread * warmth * (sum / 6f) * free;
             }
+            if (free < 0f) grow = s.Growth * here * free; // schrumpft zur Tragfähigkeit hin
             float death = s.Mortality * here;
             d[i] = Math.Clamp(here + (grow - death) * dt, 0f, 1f);
         }
@@ -156,6 +165,53 @@ public sealed class FishSystem : ISimSystem
         }
     }
 
+    /// <summary>Größe eines Fischgrunds in Feldern (Rasterweite des Rauschens).</summary>
+    public const float GroundSize = 9f;
+
+    /// <summary>
+    /// Tragfähigkeit je Feld aus einem glatten Rauschen über die Welt (fest aus Seed und Art), bei Drift mit der Zeit
+    /// verschoben. Patchiness 0 = überall 1; 1 = nur etwa ein Viertel der Gewässer trägt Fisch.
+    /// </summary>
+    internal static void UpdateCapacity(World world, FishPopulation pop, int salt)
+    {
+        var t = world.Terrain;
+        int n = t.FieldCount;
+        if (pop.Capacity.Length != n) pop.Capacity = new float[n];
+        var cap = pop.Capacity;
+        var s = pop.Species;
+        if (s.Patchiness <= 0f) { Array.Fill(cap, 1f); return; }
+        float seasons = (float)world.Tick / (world.Calendar.TicksPerDay * world.Calendar.DaysPerSeason);
+        float shift = s.Drift * seasons;
+        ulong seed = world.Seed * 0x9E3779B97F4A7C15UL + (ulong)salt * 0xBF58476D1CE4E5B9UL;
+        float p = s.Patchiness;
+        for (int i = 0; i < n; i++)
+        {
+            var (x, y) = t.CoordOf(i).Center();
+            float v = Noise((x + shift) / GroundSize, (y + 0.4f * shift) / GroundSize, seed);
+            // je fleckiger, desto höher die Schwelle; weicher Rand, in der Mitte eines Fischgrunds am dichtesten
+            float lo = 0.6f * p;
+            cap[i] = Math.Clamp((v - lo) / 0.25f, 0f, 1f) * (0.4f + 0.6f * v);
+        }
+    }
+
+    /// <summary>Glattes Wertrauschen 0..1 auf einem Quadratgitter, deterministisch aus dem Seed.</summary>
+    private static float Noise(float x, float y, ulong seed)
+    {
+        int x0 = (int)MathF.Floor(x), y0 = (int)MathF.Floor(y);
+        float fx = x - x0, fy = y - y0;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        float a = Hash(x0, y0, seed), b = Hash(x0 + 1, y0, seed), c = Hash(x0, y0 + 1, seed), d = Hash(x0 + 1, y0 + 1, seed);
+        return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
+    }
+
+    private static float Hash(int x, int y, ulong seed)
+    {
+        ulong h = seed ^ ((ulong)(uint)x * 0x9E3779B97F4A7C15UL) ^ ((ulong)(uint)y * 0xC2B2AE3D27D4EB4FUL);
+        h ^= h >> 31; h *= 0xBF58476D1CE4E5B9UL; h ^= h >> 29; h *= 0x94D049BB133111EBUL; h ^= h >> 32;
+        return (h & 0xFFFFFF) / (float)0xFFFFFF;
+    }
+
     /// <summary>Zuzug in leere Gewässer: an Mündungen und am Kartenrand öfter, sonst selten.</summary>
     private void Arrive(TerrainGrid t, EcologyState eco, List<FishPopulation> fish)
     {
@@ -167,7 +223,7 @@ public sealed class FishSystem : ISimSystem
             var d = pop.Density;
             for (int i = 0; i < n; i++)
             {
-                if (d[i] > 0f || !Habitat(t, eco, s, i)) continue;
+                if (d[i] > 0f || pop.Capacity[i] < 0.2f || !Habitat(t, eco, s, i)) continue;
                 bool gate = false;
                 for (int k = 0; k < 6 && !gate; k++)
                 {
