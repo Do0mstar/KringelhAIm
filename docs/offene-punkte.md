@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
+Neues hier eintragen, Erledigtes streichen. Stand: 10.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013). Offen: Decken automatisch, Flüsse, Pfützen-Krankheit.
 

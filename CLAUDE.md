@@ -1,13 +1,17 @@
 # Kringelheim – Hinweise für Claude
 
 - Sprache mit dem Nutzer: Deutsch. Code-Bezeichner Englisch, Kommentare Deutsch.
-- `sim/` darf niemals Godot referenzieren. Zufall nur über `SimRandom`.
+- `sim/` darf niemals Godot referenzieren. Zufall nur über `SimRandom`. Neue Systeme holen ihren Strom mit
+  `SimRandom.Derive(seed, salz)`, nicht mit `Fork`: Ein zusätzlicher `Fork` verschiebt alle späteren Zufallsfolgen.
 - Neue Regeln als `ISimSystem` mit Test in `sim/Kringelheim.Sim.Tests`.
 - Prüfen: `dotnet build Kringelheim.sln` und `dotnet test sim/Kringelheim.Sim.Tests`.
 - Godot 4.4 .NET: `C:\Users\leoni\Desktop\Godot_v4.4-stable_mono_win64\Godot_v4.4-stable_mono_win64_console.exe`.
   Bild prüfen: im Ordner `game/` mit `--path . --write-movie <ordner>/f.png --quit-after 20 --resolution 1280x720`.
+  In der Linux-Cloud: `tools/godot-bild.sh <ordner> -- --nah` (etwa 2 Minuten, OpenGL statt Vulkan). Neue Skripte
+  brauchen ihre `.uid`-Datei im Commit, sonst ändert Godot beim Öffnen die Szenen.
 - Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
   hatten sonst schon dieselbe Nummer vergeben (0011/0012).
+- Baut ein Branch auf einem noch offenen auf, das im PR sagen und den älteren PR nach dem Merge schließen.
 - Tasten: F5–F8 gehören dem Godot-Editor (F8 stoppt das laufende Spiel). Spielfunktionen nicht darauf legen.
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
