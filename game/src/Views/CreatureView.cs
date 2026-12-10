@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 using Kringelheim.Sim.Lebewesen;
+using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Game.Views;
@@ -51,8 +52,9 @@ public partial class CreatureView : Node3D
     /// <summary>Weltposition eines Lebewesens (ohne den Versatz dieser Ansicht).</summary>
     public Vector3 LocalPositionOf(Creature c)
     {
-        var a = HexMetrics.Center(_t, c.PreviousField, _t.Layers[c.PreviousField]);
-        var b = HexMetrics.Center(_t, c.Field, _t.Layers[c.Field]);
+        bool floats = c.Species.Swims || c is Kringelheim.Sim.Dorf.Foermling { Boat: not null };
+        var a = HexMetrics.Center(_t, c.PreviousField, StandHeight(c.PreviousField, floats));
+        var b = HexMetrics.Center(_t, c.Field, StandHeight(c.Field, floats));
         float k = c.MoveProgressAt(_host.Sim.Alpha); // fein zwischen zwei Ticks: bei rund 2 Ticks/s sonst ruckelig
         var p = a.Lerp(b, k);
         // kleiner Bogen beim Schichtwechsel, leichter Versatz je Tier, damit Gruppen nicht ineinander stehen
@@ -60,6 +62,18 @@ public partial class CreatureView : Node3D
         float ang = c.Id * 2.399f;
         p += new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.18f;
         return p;
+    }
+
+    /// <summary>
+    /// Höhe, auf der ein Lebewesen steht: der Boden, oder für Schwimmer und Förmlinge im Boot die Wasseroberfläche
+    /// (wie TerrainView sie zeichnet; ADR 0015).
+    /// </summary>
+    public float StandHeight(int field, bool floats)
+    {
+        if (!floats) return _t.Layers[field];
+        if (_t.Layers[field] <= TerrainGrid.WaterLayer) return EcologyState.SeaLevel;
+        float depth = _host.Sim.World.Ecology.WaterDepth[field];
+        return depth > 0.15f ? _t.Layers[field] + depth : _t.Layers[field];
     }
 
     public override void _Process(double delta)

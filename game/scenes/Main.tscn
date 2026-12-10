@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3 uid="uid://dld00qt5r6iul"]
+[gd_scene load_steps=21 format=3 uid="uid://dld00qt5r6iul"]
 
 [ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
 [ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
@@ -16,6 +16,7 @@
 [ext_resource type="Script" path="res://src/Views/FogView.cs" id="13_fog"]
 [ext_resource type="Script" path="res://src/Viewer/ViewerServer.cs" id="15_viewer"]
 [ext_resource type="Script" path="res://src/Views/FishView.cs" id="16_fish"]
+[ext_resource type="Script" path="res://src/Views/BoatView.cs" id="17_boats"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.52, 0.6, 0.66, 1)
@@ -60,6 +61,9 @@ script = ExtResource("16_fish")
 
 [node name="CreatureView" type="Node3D" parent="Presentation"]
 script = ExtResource("7_creatures")
+
+[node name="BoatView" type="Node3D" parent="Presentation"]
+script = ExtResource("17_boats")
 
 [node name="BuildingView" type="Node3D" parent="Presentation"]
 script = ExtResource("9_buildings")

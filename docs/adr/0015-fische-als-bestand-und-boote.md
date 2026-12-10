@@ -28,6 +28,20 @@ alle sieben Vorschläge angenommen.
   Gesteuert nur von Förmlingen nach Nutzen (ADR 0007); ob die Spielfigur selbst ins Boot steigt, entscheiden wir
   später.
 
+## Boote, erste Stufe (umgesetzt)
+
+- **Planen:** Taste N, Linksklick auf ein bekanntes Uferfeld neben befahrbarem Wasser (Meer oder Süßwasser ab
+  30 cm). Das Feld wird zum **Liegeplatz** (`Boat.Dock`). Strg+Klick ändert die Dringlichkeit, Klick nimmt das Boot
+  zurück (Holz bleibt liegen).
+- **Bauen:** wie ein Bauteil (`IMaterialOrder`): 8 Holz heranschaffen (Stapel oder Bäume), dann einen Tag Arbeit.
+  Boote stehen bei der Arbeitswahl gleichberechtigt neben Äckern und Bauteilen.
+- **Fischen:** neue Handlung `Fish`. Lohnt sich wie Sammeln, wenn das Lager knapp ist, und etwas mehr, wenn vom
+  freien Boot aus mehr Fisch erreichbar ist als Nahrung am Sammelplatz. Der Förmling geht zum Liegeplatz, steigt
+  ein, fährt bis zu 10 Felder über Wasser zum besten Fischgrund (Breitensuche), fischt mit dem Netz (2 Dichte je Tag,
+  Angel 0,6) und fährt voll, durstig, müde oder hungrig ohne Fang zurück. Im Boot zählen nur Fischen und Essen aus
+  dem Fang. Stirbt er draußen, liegt das Boot wieder am Liegeplatz (vereinfacht).
+- **Ein Boot, ein Förmling.** Waren fahren und neue Ufer erreichen ist die nächste Stufe.
+
 ## Konsequenzen
 
 - Fische gibt es nur, wo Wasser dauerhaft tief genug steht. Bäche halten heute höchstens etwa 30 cm über dem Bett

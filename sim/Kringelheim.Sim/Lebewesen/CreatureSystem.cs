@@ -129,6 +129,8 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private static void Kill(World world, Creature c, DeathCause cause, Creature? by = null)
     {
+        // Das Boot treibt zurück an seinen Liegeplatz (vereinfacht), damit andere es weiter benutzen können
+        if (c is Dorf.Foermling { Boat: not null } inBoat) LeaveBoat(world, inBoat);
         c.Cause = cause;
         c.DiedAtTick = world.Tick;
         var topic = c is Dorf.Foermling ? LogTopic.Dorf : LogTopic.Tiere;
@@ -463,9 +465,14 @@ public sealed partial class CreatureSystem : ISimSystem
             case ActionKind.Gather: c.TargetField = p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
+            case ActionKind.Fish:
+                c.TargetField = p.BoatFishField;
+                villager!.FishDock = villager.Boat?.Dock ?? p.BoatDock;
+                break;
             case ActionKind.Work:
-                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
+                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan || villager.WorkBoat != p.WorkBoat) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
                 villager.WorkPlan = p.WorkPlan;
+                villager.WorkBoat = p.WorkBoat;
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
@@ -695,6 +702,8 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private bool CanEnter(World world, Creature c, int from, int to)
     {
+        // Im Boot: nur befahrbares Wasser und zurück an den Liegeplatz (ADR 0015)
+        if (c is Dorf.Foermling { Boat: { } boat }) return to >= 0 && (to == boat.Dock || Dorf.Boat.IsWater(world, to));
         var t = world.Terrain;
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;

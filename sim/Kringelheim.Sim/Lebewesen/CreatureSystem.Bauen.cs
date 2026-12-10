@@ -52,7 +52,7 @@ public sealed partial class CreatureSystem
                 f.WorkSource = -1;
                 return;
             }
-            FetchMaterial(world, f, plan, good, Math.Min(need, good.Carry), dt);
+            FetchMaterial(world, f, plan, work, good, Math.Min(need, good.Carry), dt);
             return;
         }
 
@@ -77,7 +77,7 @@ public sealed partial class CreatureSystem
     }
 
     /// <summary>Material holen: aus einem Stapel, sonst aus der Natur im bekannten Gebiet; ohne Fundort wartet der Bauplan einen Tag.</summary>
-    private void FetchMaterial(World world, Foermling f, BuildPlan plan, Good good, float want, float dt)
+    private void FetchMaterial(World world, Foermling f, IMaterialOrder plan, int work, Good good, float want, float dt)
     {
         var t = world.Terrain;
         var src = plan.Material.Source;
@@ -120,7 +120,6 @@ public sealed partial class CreatureSystem
                 return;
             }
             // nichts mehr zu finden: getragenes Material abliefern, auch wenn es nicht ganz reicht
-            int work = plan.Site.WorkField(t, plan.Key);
             if (!Reaches(t, f.Field, work)) { Step(world, f, work, false); return; }
             plan.Delivered += f.CarriedAmount;
             f.Carried = null;

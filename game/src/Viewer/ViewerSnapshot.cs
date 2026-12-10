@@ -217,6 +217,7 @@ public static class ViewerSnapshot
         Sim.Lebewesen.ActionKind.Walk => "geht",
         Sim.Lebewesen.ActionKind.Work => "arbeitet",
         Sim.Lebewesen.ActionKind.Idle => "ruht",
+        Sim.Lebewesen.ActionKind.Fish => "fischt",
         _ => "streift umher",
     };
 

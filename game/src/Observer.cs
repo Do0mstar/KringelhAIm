@@ -44,6 +44,7 @@ public partial class Observer : Node
         [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
         [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
+        [ActionKind.Fish] = "fischt mit dem Boot",
     };
     private static readonly Dictionary<DeathCause, string> DeathNames = new()
     {
@@ -117,6 +118,9 @@ public partial class Observer : Node
     /// <summary>Lager-Modus (Taste L): Linksklick macht ein Feld zum Lager oder hebt das auf.</summary>
     public bool StorageMode { get; private set; }
 
+    /// <summary>Boot-Modus (Taste N, ADR 0015): Linksklick auf ein Uferfeld plant ein Boot oder nimmt es zurück, Strg+Klick ändert die Dringlichkeit.</summary>
+    public bool BoatMode { get; private set; }
+
     /// <summary>Acker-Modus (Taste G): Linksklick legt einen Acker an oder hebt ihn auf, Umschalt+Klick ändert die Dringlichkeit, Tab die Pflanze.</summary>
     public bool FarmMode { get; private set; }
     /// <summary>Pflanzenart für neue Äcker.</summary>
@@ -175,6 +179,16 @@ public partial class Observer : Node
                 int f = PickField(mb.Position, out _);
                 if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
             }
+            else if (BoatMode)
+            {
+                int f = PickField(mb.Position, out _);
+                if (f >= 0 && w.Village.BoatAt(f) != null)
+                {
+                    if (mb.CtrlPressed) w.Village.CycleBoatUrgency(f);
+                    else w.Village.RemoveBoat(w, f);
+                }
+                else if (f >= 0) w.Village.PlanBoat(w, f);
+            }
             else Pick(mb.Position);
         }
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } rb)
@@ -188,9 +202,10 @@ public partial class Observer : Node
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
-            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = false; }
-            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = false; CancelDrag(); }
-            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = false; CancelDrag(); }
+            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
+            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
+            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
+            if (k.Keycode == Key.N && w.Village.HasArrived) { BoatMode = !BoatMode; StorageMode = FarmMode = BuildMode = false; CancelDrag(); }
             if (BuildMode)
             {
                 if (k.Keycode == Key.Tab)
@@ -209,7 +224,7 @@ public partial class Observer : Node
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; CancelDrag(); }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; BoatMode = false; CancelDrag(); }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }
@@ -314,6 +329,11 @@ public partial class Observer : Node
             };
             sb.AppendLine($"Acker ({e.Plant(farm.Crop)?.Species.Name}): {stage}, Dringlichkeit {farm.Urgency}");
         }
+        if (w.Village.BoatAt(i) is { } boat)
+            sb.AppendLine(boat.Stage == BoatStage.Built
+                ? $"Boot: {(boat.UserId >= 0 ? "draußen beim Fischen" : "liegt am Ufer")}"
+                : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
+        else if (BoatMode && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plansHere.Count > 0)
         {

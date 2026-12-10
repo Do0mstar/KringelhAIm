@@ -71,6 +71,49 @@ public sealed class VillageState
         FarmVersion++;
     }
 
+    /// <summary>Boote des Dorfs (ADR 0015), geplant und fertig.</summary>
+    public List<Boat> Boats { get; } = new();
+    public int BoatVersion { get; internal set; }
+    private int _nextBoatId = 1;
+
+    public Boat? BoatAt(int dock) => Boats.Find(b => b.Dock == dock);
+    public Boat? BoatById(int id) => Boats.Find(b => b.Id == id);
+
+    /// <summary>Plant ein Boot auf einem Uferfeld. Nur im bekannten Gebiet, nicht auf Lager, Acker oder Haus.</summary>
+    public Boat? PlanBoat(World world, int field, int urgency = 2)
+    {
+        var t = world.Terrain;
+        if (!Boat.IsShore(world, field) || !IsKnown(field) || Storage[field] || Farms.ContainsKey(field) || BoatAt(field) != null) return null;
+        if (world.Building.IsBlocked(t, field)) return null;
+        var wood = Bauen.MaterialCatalog.Get("holz") ?? throw new InvalidDataException("Material Holz fehlt.");
+        var boat = new Boat(_nextBoatId++, field, Math.Clamp(urgency, 1, MaxUrgency), wood);
+        Boats.Add(boat);
+        BoatVersion++;
+        if (world.Log.On(LogTopic.Bau)) world.Log.Write(world, LogTopic.Bau, $"Boot {boat.Id} am Ufer {field} geplant (Dringlichkeit {boat.Urgency})");
+        return boat;
+    }
+
+    /// <summary>Nimmt einen Bootsplan zurück; ein fertiges Boot, in dem niemand sitzt, wird abgebaut.</summary>
+    public bool RemoveBoat(World world, int dock)
+    {
+        var b = BoatAt(dock);
+        if (b == null || b.UserId >= 0) return false;
+        Boats.Remove(b);
+        // Holz bleibt liegen
+        float wood = b.Stage == BoatStage.Built ? b.Cost : b.Delivered;
+        if (wood >= 1f) world.Stacks.Put(dock, GoodsCatalog.Get("holz"), MathF.Floor(wood));
+        BoatVersion++;
+        return true;
+    }
+
+    /// <summary>Dringlichkeit eines Bootsplans eine Stufe höher, nach der höchsten wieder die niedrigste.</summary>
+    public void CycleBoatUrgency(int dock)
+    {
+        if (BoatAt(dock) is not { } b) return;
+        b.Urgency = b.Urgency % MaxUrgency + 1;
+        BoatVersion++;
+    }
+
     public bool IsKnown(int field) => !HasArrived || Known[field];
 
     public void Record(long tick, string text)

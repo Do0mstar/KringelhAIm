@@ -30,7 +30,9 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
   `lauf` mit/ohne Fische: Arten am Ende 11, 10, 12 statt 11, 8, 10 (von 12 bzw. 11); Stockente Ende Ø 80 statt 92.
   Offen: große Bäche tiefer und breiter (siehe Flüsse), Fischotter näher am Wasser ansiedeln, `lauf` dauerte mit
   Fischen 136–151 s statt 107–116 s je Seed (mit `leistung` nachmessen), Fische im Zuschauer-Viewer.
-- **Boote:** zweite Stufe, nach Adrians Test der Fische. Bauplatz am Ufer, Holz, Einbaum oder Floß zum Fischen.
+- **Boote (erste Stufe gebaut):** planen mit N am Ufer, 8 Holz, fischen mit dem Netz bis 10 Felder hinaus. Offen:
+  Waren über Wasser fahren und neue Ufer erreichen, mehrere Förmlinge je Boot, Boot treibt beim Tod draußen nicht
+  ab (springt zum Liegeplatz), Boote im Zuschauer-Viewer.
 
 ## Zuschauer-Viewer (Testversion, 06.12.2026)
 

@@ -1,10 +1,20 @@
 namespace Kringelheim.Sim.Bauen;
 
+/// <summary>Etwas, wofür Förmlinge Material heranschaffen: ein Bauteil oder ein Boot (ADR 0015).</summary>
+public interface IMaterialOrder
+{
+    BuildMaterial Material { get; }
+    /// <summary>Schon herangetragenes Material in Einheiten des Guts.</summary>
+    float Delivered { get; set; }
+    /// <summary>Bis zu diesem Tick hat niemand Material gefunden; bis dahin wartet der Auftrag.</summary>
+    long NoMaterialUntil { get; set; }
+}
+
 /// <summary>
 /// Ein geplantes Bauteil (Bauplan): der Architekt legt es mit einer Dringlichkeit an, Förmlinge ebnen ein,
 /// bringen Material und bauen es, wenn sich das für sie lohnt. Kein Befehl, nur ein Angebot an Arbeit.
 /// </summary>
-public sealed class BuildPlan
+public sealed class BuildPlan : IMaterialOrder
 {
     internal BuildPlan(int id, BuildSite site, PartKey key, BuildMaterial material, int urgency)
     {
@@ -22,11 +32,11 @@ public sealed class BuildPlan
     /// <summary>Dringlichkeit 1 (niedrig) bis 3 (hoch).</summary>
     public int Urgency { get; internal set; }
     /// <summary>Schon herangetragenes Material in Einheiten des Guts.</summary>
-    public float Delivered { get; internal set; }
+    public float Delivered { get; set; }
     public int Cost => Material.Cost(Key.Kind);
     public bool HasMaterial => Delivered >= Cost - 0.01f;
     /// <summary>Bis zu diesem Tick hat niemand Material gefunden; bis dahin wartet der Bauplan.</summary>
-    public long NoMaterialUntil { get; internal set; } = -1;
+    public long NoMaterialUntil { get; set; } = -1;
 
     public bool NeedsWork(long tick) => tick >= NoMaterialUntil;
 }
