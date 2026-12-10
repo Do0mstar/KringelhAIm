@@ -332,7 +332,7 @@ public partial class Observer : Node
         if (w.Village.BoatAt(i) is { } boat)
             sb.AppendLine(boat.Stage == BoatStage.Built
                 ? $"Boot: {(boat.UserId >= 0 ? "draußen beim Fischen" : "liegt am Ufer")}"
-                : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
+                : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
         else if (BoatMode && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plansHere.Count > 0)

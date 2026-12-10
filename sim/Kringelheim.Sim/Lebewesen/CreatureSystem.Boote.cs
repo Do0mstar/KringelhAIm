@@ -157,9 +157,9 @@ public sealed partial class CreatureSystem
             return;
         }
         if (!Reaches(t, f.Field, boat.Dock)) { Step(world, f, boat.Dock, false); return; }
-        f.WorkProgress += dt;
-        if (f.WorkProgress < Boat.WorkDays) return;
-        f.WorkProgress = 0f;
+        // Fortschritt am Boot: wer unterbricht (schlafen, essen) oder wer mithilft, macht dort weiter
+        boat.Progress += dt;
+        if (boat.Progress < Boat.WorkDays) return;
         boat.Stage = BoatStage.Built;
         boat.Field = boat.Dock;
         v.BoatVersion++;

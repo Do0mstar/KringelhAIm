@@ -41,6 +41,8 @@ public sealed class Boat : IMaterialOrder
     public BuildMaterial Material { get; }
     public float Delivered { get; set; }
     public long NoMaterialUntil { get; set; } = -1;
+    /// <summary>Geleistete Arbeit in Tagen; alle Förmlinge, die mitbauen, zählen zusammen.</summary>
+    public float Progress { get; internal set; }
     public int Cost => WoodCost;
     public bool HasMaterial => Delivered >= Cost - 0.01f;
     /// <summary>Id des Förmlings im Boot, sonst -1.</summary>
