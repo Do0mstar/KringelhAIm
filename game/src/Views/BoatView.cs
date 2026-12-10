@@ -22,7 +22,7 @@ public partial class BoatView : Node3D
     private static readonly StandardMaterial3D WoodMat = new() { AlbedoColor = new Color("#7a5a3a"), Roughness = 0.9f };
     private static readonly StandardMaterial3D PlanMat = new()
     {
-        AlbedoColor = new Color(0.94f, 0.89f, 0.72f, 0.45f),
+        AlbedoColor = new Color(0.97f, 0.92f, 0.72f, 0.7f),
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
         Roughness = 0.9f,
     };
@@ -61,7 +61,8 @@ public partial class BoatView : Node3D
             bool built = b.Stage == BoatStage.Built;
             mi.MaterialOverride = built ? WoodMat : PlanMat;
             // geplant: wächst mit dem Holz von halb bis ganz
-            float s = built ? 1f : 0.5f + 0.5f * Mathf.Clamp(b.Delivered / b.Cost, 0f, 1f);
+            // Einbaum etwa 4 m lang (gut eine Feldbreite); geplant wächst er mit dem Holz von halb bis ganz
+            float s = 2.2f * (built ? 1f : 0.5f + 0.5f * Mathf.Clamp(b.Delivered / b.Cost, 0f, 1f));
             Vector3 pos;
             float yaw;
             var user = b.UserId >= 0 ? v.Members.Find(m => m.Id == b.UserId) : null;

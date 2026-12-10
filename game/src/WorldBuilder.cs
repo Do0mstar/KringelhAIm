@@ -107,7 +107,7 @@ public static class WorldBuilder
                 w.Village.Reveal(t, dock, 10);
                 w.Stacks.Put(dock, Sim.Dorf.GoodsCatalog.Get("holz"), 10);
                 w.Village.PlanBoat(w, dock, 3);
-                for (int i = 0; i < 2 * w.Calendar.TicksPerDay; i++) sim.Step();
+                for (int i = 0; i < 4 * w.Calendar.TicksPerDay; i++) sim.Step();
             }
         }
         Progress = 1;

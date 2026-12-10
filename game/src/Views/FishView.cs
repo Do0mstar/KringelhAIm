@@ -64,7 +64,7 @@ void fragment() {
                 InstanceCount = 0,
             };
             var mat = new ShaderMaterial { Shader = shader };
-            mat.SetShaderParameter("albedo", new Color(look?.Color ?? "#5a6a72").Darkened(0.25f));
+            mat.SetShaderParameter("albedo", new Color(look?.Color ?? "#5a6a72").Darkened(0.45f));
             AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             _layers.Add((pop, mm));
         }
@@ -97,15 +97,16 @@ void fragment() {
                 // knapp unter der Oberfläche, wie TerrainView sie zeichnet
                 float surface = sea ? EcologyState.SeaLevel : _t.Layers[i] + Mathf.Max(depth[i], 0.12f);
                 var c = HexMetrics.Center(_t, i, surface);
-                c.Y -= 0.035f;
+                // knapp über der Oberfläche als dunkler Umriss: unter dem fast deckenden Wasser wären sie unsichtbar
+                c.Y += 0.006f;
                 for (int s = 0; s < count; s++)
                 {
                     // feste Pseudo-Zufallslage je Feld, Platz und Art
                     uint h = (uint)(i * 73856093 ^ s * 19349663 ^ speciesIndex * 83492791);
                     h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
                     float a = (h & 0xffff) / 65535f * Mathf.Tau, r = ((h >> 16) & 0xff) / 255f * 0.14f;
-                    var p = c + new Vector3(Mathf.Cos(a) * r, -0.01f * s, Mathf.Sin(a) * r);
-                    float scale = 0.8f + 0.3f * Mathf.Clamp(di, 0f, 1f);
+                    var p = c + new Vector3(Mathf.Cos(a) * r, 0.002f * s, Mathf.Sin(a) * r);
+                    float scale = 1.4f + 0.5f * Mathf.Clamp(di, 0f, 1f);
                     _xf.Add(new Transform3D(Basis.Identity.Scaled(new Vector3(scale, scale, scale)), p));
                     _custom.Add(new Color((h & 0x3ff) / 1023f, ((h >> 10) & 0xff) / 255f, 0.08f + ((h >> 20) & 0xff) / 255f * 0.08f, 0));
                 }

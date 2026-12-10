@@ -100,6 +100,9 @@ public partial class Observer : Node
         {
             _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
             _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+            // für Bildprüfungen: "-- --boote" schaut auf das erste Boot (ADR 0015)
+            if (WorldBuilder.DemoBoat && _host.Sim.World.Village.Boats.Count > 0)
+                _rig.Position = HexMetrics.Center(_host.Sim.World.Terrain, _host.Sim.World.Village.Boats[0].Dock, 1f) + _terrain.Position;
             // für Bildprüfungen: "-- --vorschau" zeigt ein laufendes Ziehen im Bau-Modus neben der Spielfigur
             if (OS.GetCmdlineUserArgs().Contains("--vorschau"))
             {
