@@ -25,6 +25,8 @@ public sealed partial class CreatureSystem : ISimSystem
     public float WadeDepth { get; set; } = 0.3f;
     /// <summary>Ab diesem Wasserstand gibt es auf einem Feld etwas zu trinken (Süßwasser, nicht das Meer).</summary>
     public float DrinkDepth { get; set; } = 0.01f;
+    /// <summary>So weit wird beim Durst-Tod für das Log nach der nächsten Trinkstelle gesucht.</summary>
+    private const int DrinkSearchSteps = 40;
     /// <summary>So viele Schichten kann ein Tier in einem Schritt hinauf oder hinab.</summary>
     public int MaxClimb { get; set; } = 2;
 
@@ -109,7 +111,15 @@ public sealed partial class CreatureSystem : ISimSystem
 
         if (c.Health <= 0f)
         {
-            Kill(world, c, c.Thirst >= 1f ? DeathCause.Thirst : c.Hunger >= 1f ? DeathCause.Hunger : DeathCause.Cold);
+            var cause = c.Thirst >= 1f ? DeathCause.Thirst : c.Hunger >= 1f ? DeathCause.Hunger : DeathCause.Cold;
+            // Die Suche nach Wasser liest nur und läuft nur, wenn das Log das Thema schreibt
+            string? note = null;
+            if (cause == DeathCause.Thirst && world.Log.On(c is Dorf.Foermling ? LogTopic.Dorf : LogTopic.Tiere))
+            {
+                int distance = DrinkDistance(world, c.Field, DrinkSearchSteps);
+                note = distance < 0 ? $"kein Wasser im Umkreis von {DrinkSearchSteps} Feldern" : $"nächstes Wasser {distance} Felder";
+            }
+            Kill(world, c, cause, note: note);
             return;
         }
         if (c.Age >= c.LifeSpan) { Kill(world, c, DeathCause.Age); return; }
@@ -127,14 +137,14 @@ public sealed partial class CreatureSystem : ISimSystem
         }
     }
 
-    private static void Kill(World world, Creature c, DeathCause cause, Creature? by = null)
+    private static void Kill(World world, Creature c, DeathCause cause, Creature? by = null, string? note = null)
     {
         // Das Boot treibt zurück an seinen Liegeplatz (vereinfacht), damit andere es weiter benutzen können
         if (c is Dorf.Foermling { Boat: not null } inBoat) LeaveBoat(world, inBoat);
         c.Cause = cause;
         c.DiedAtTick = world.Tick;
         var topic = c is Dorf.Foermling ? LogTopic.Dorf : LogTopic.Tiere;
-        if (world.Log.On(topic)) world.Log.Write(world, topic, $"{Who(c)} {CauseText(cause)}{(by != null ? $" von {Who(by)}" : "")} · {State(c)}");
+        if (world.Log.On(topic)) world.Log.Write(world, topic, $"{Who(c)} {CauseText(cause)}{(by != null ? $" von {Who(by)}" : "")} · {State(c)}{(note != null ? $" · {note}" : "")}");
     }
 
     /// <summary>Name und Nummer für das Log, z. B. "Feldhase #812" oder "Förmling Kip #3".</summary>
@@ -497,6 +507,35 @@ public sealed partial class CreatureSystem : ISimSystem
     }
 
     private bool HasFreshWater(World world, int field) => world.Ecology.WaterDepth[field] > DrinkDepth;
+
+    /// <summary>
+    /// Breitensuche über Landfelder: 0, wenn auf dem Feld selbst getrunken werden kann, sonst die kleinste
+    /// Schrittzahl zu einem Feld mit <see cref="CanDrinkAt"/>, -1, wenn keines innerhalb von
+    /// <paramref name="maxSteps"/> liegt. Nur lokale Daten, damit Tiere parallel gerechnet werden können.
+    /// </summary>
+    internal int DrinkDistance(World world, int field, int maxSteps)
+    {
+        if (CanDrinkAt(world, field)) return 0;
+        var t = world.Terrain;
+        var seen = new HashSet<int> { field };
+        var queue = new Queue<int>();
+        queue.Enqueue(field);
+        for (int steps = 1; steps <= maxSteps && queue.Count > 0; steps++)
+        {
+            for (int n = queue.Count; n > 0; n--)
+            {
+                int current = queue.Dequeue();
+                for (int d = 0; d < 6; d++)
+                {
+                    int next = t.NeighborIndices[current * 6 + d];
+                    if (next < 0 || !seen.Add(next) || t.Layers[next] <= TerrainGrid.WaterLayer) continue; // nur über Land
+                    if (CanDrinkAt(world, next)) return steps;
+                    queue.Enqueue(next);
+                }
+            }
+        }
+        return -1;
+    }
 
     private bool[] _drinkable = Array.Empty<bool>();
 
