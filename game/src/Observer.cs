@@ -44,6 +44,7 @@ public partial class Observer : Node
         [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
         [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
+        [ActionKind.Fish] = "fischt mit dem Boot",
     };
     private static readonly Dictionary<DeathCause, string> DeathNames = new()
     {
@@ -99,6 +100,9 @@ public partial class Observer : Node
         {
             _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
             _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+            // für Bildprüfungen: "-- --boote" schaut auf das erste Boot (ADR 0015)
+            if (WorldBuilder.DemoBoat && _host.Sim.World.Village.Boats.Count > 0)
+                _rig.Position = HexMetrics.Center(_host.Sim.World.Terrain, _host.Sim.World.Village.Boats[0].Dock, 1f) + _terrain.Position;
             // für Bildprüfungen: "-- --vorschau" zeigt ein laufendes Ziehen im Bau-Modus neben der Spielfigur
             if (OS.GetCmdlineUserArgs().Contains("--vorschau"))
             {
@@ -116,6 +120,9 @@ public partial class Observer : Node
 
     /// <summary>Lager-Modus (Taste L): Linksklick macht ein Feld zum Lager oder hebt das auf.</summary>
     public bool StorageMode { get; private set; }
+
+    /// <summary>Boot-Modus (Taste N, ADR 0015): Linksklick auf ein Uferfeld plant ein Boot oder nimmt es zurück, Strg+Klick ändert die Dringlichkeit.</summary>
+    public bool BoatMode { get; private set; }
 
     /// <summary>Acker-Modus (Taste G): Linksklick legt einen Acker an oder hebt ihn auf, Umschalt+Klick ändert die Dringlichkeit, Tab die Pflanze.</summary>
     public bool FarmMode { get; private set; }
@@ -175,6 +182,16 @@ public partial class Observer : Node
                 int f = PickField(mb.Position, out _);
                 if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
             }
+            else if (BoatMode)
+            {
+                int f = PickField(mb.Position, out _);
+                if (f >= 0 && w.Village.BoatAt(f) != null)
+                {
+                    if (mb.CtrlPressed) w.Village.CycleBoatUrgency(f);
+                    else w.Village.RemoveBoat(w, f);
+                }
+                else if (f >= 0) w.Village.PlanBoat(w, f);
+            }
             else Pick(mb.Position);
         }
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right } rb)
@@ -188,9 +205,10 @@ public partial class Observer : Node
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
-            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = false; }
-            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = false; CancelDrag(); }
-            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = false; CancelDrag(); }
+            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
+            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
+            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
+            if (k.Keycode == Key.N && w.Village.HasArrived) { BoatMode = !BoatMode; StorageMode = FarmMode = BuildMode = false; CancelDrag(); }
             if (BuildMode)
             {
                 if (k.Keycode == Key.Tab)
@@ -209,7 +227,7 @@ public partial class Observer : Node
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; CancelDrag(); }
+            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; BoatMode = false; CancelDrag(); }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
     }
@@ -299,7 +317,7 @@ public partial class Observer : Node
         var sb = new StringBuilder();
         var (col, row) = (i % t.Width, i / t.Width);
         sb.AppendLine(t.Layers[i] == 0 ? $"Meer  ({col}, {row})" : $"Feld ({col}, {row}), Schicht {t.Layers[i]}");
-        if (t.Layers[i] == 0) return sb.ToString();
+        if (t.Layers[i] == 0) { AppendFish(sb, e, i); return sb.ToString(); }
         if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
         float windHere = e.WindExposure[i];
         sb.AppendLine($"Wind hier: {(windHere < 0.6f ? "geschützt" : windHere < 0.9f ? "etwas geschützt" : windHere < 1.15f ? "offen" : "ausgesetzt")} ({windHere * 100:0} %, {e.Wind[i]:0.0} m/s)");
@@ -314,6 +332,11 @@ public partial class Observer : Node
             };
             sb.AppendLine($"Acker ({e.Plant(farm.Crop)?.Species.Name}): {stage}, Dringlichkeit {farm.Urgency}");
         }
+        if (w.Village.BoatAt(i) is { } boat)
+            sb.AppendLine(boat.Stage == BoatStage.Built
+                ? $"Boot: {(boat.UserId >= 0 ? "draußen beim Fischen" : "liegt am Ufer")}"
+                : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
+        else if (BoatMode && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plansHere.Count > 0)
         {
@@ -335,6 +358,7 @@ public partial class Observer : Node
         if (e.WaterDepth[i] > 0.005f) sb.AppendLine($"Wasserstand {e.WaterDepth[i]:0.00} Schichten");
         if (e.Snow[i] > 0.01f) sb.AppendLine($"Schnee {e.Snow[i] * 100:0} %");
         if (e.Springs.Contains(i)) sb.AppendLine("Quelle");
+        AppendFish(sb, e, i);
         sb.AppendLine("Bewuchs:");
         foreach (var p in e.Plants.Where(p => p.Density[i] > 0.01f).OrderByDescending(p => p.Density[i]))
             sb.AppendLine($"  {p.Species.Name} {p.Density[i] * 100:0} %");
@@ -342,6 +366,15 @@ public partial class Observer : Node
         if (here.Count > 0)
             sb.AppendLine("Tiere: " + string.Join(", ", here.GroupBy(c => c.Species.Name).Select(g => $"{g.Count()} {g.Key}")));
         return sb.ToString();
+    }
+
+    /// <summary>Fischbestände eines Felds (ADR 0015).</summary>
+    private static void AppendFish(StringBuilder sb, EcologyState e, int i)
+    {
+        var fish = e.Fish.Where(f => f.Density[i] > 0.01f).OrderByDescending(f => f.Density[i]).ToList();
+        if (fish.Count == 0) return;
+        sb.AppendLine("Fische:");
+        foreach (var f in fish) sb.AppendLine($"  {f.Species.Name} {f.Density[i] * 100:0} %");
     }
 
     private string DescribeCreature(Creature c)

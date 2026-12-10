@@ -66,8 +66,28 @@ _Vermeiden_: Abflussvektor, Fließrichtung
 Ein Feld, durch das dauerhaft viel Wasser fließt (Abfluss je Tag über einer Schwelle); viele Bachfelder hintereinander bilden einen Fluss.
 _Vermeiden_: Strom, Rinnsal
 
+**Fisch**:
+Eine Fischart als Bestand je Feld (Dichte 0..1), wie der Bewuchs keine einzelnen Lebewesen; lebt in Bach, stehendem Wasser oder Meer ab einer Mindesttiefe (ADR 0015).
+_Vermeiden_: Fischschwarm, Fischobjekt
+
+**Gewässerart**:
+Bach, stehendes Wasser (Teich, See, Senke) oder Meer; danach richtet sich, welche Fische auf einem Feld leben können.
+_Vermeiden_: Wassertyp, Biom
+
+**Angeln**:
+Ein Förmling fängt Fisch im eigenen Feld oder vom Ufer aus im Nachbarfeld und trägt ihn als Stapel ins Lager.
+_Vermeiden_: Fischen gehen, Fangen (als Fachbegriff)
+
+**Boot**:
+Ein von Förmlingen am Ufer aus Holz gebautes Ding (Einbaum), mit dem sie über tiefes Wasser zu den Fischen fahren und mit dem Netz fischen; später auch Waren fahren (ADR 0015).
+_Vermeiden_: Schiff, Fahrzeug
+
+**Liegeplatz**:
+Das Uferfeld, auf dem ein Boot geplant und gebaut wurde; dort steigen Förmlinge ein und aus.
+_Vermeiden_: Hafen, Anleger, Dock
+
 **Art**:
-Eine Pflanzen- oder Tiersorte der Welt, vollständig durch ihre Eigenschaften beschrieben.
+Eine Pflanzen-, Fisch- oder Tiersorte der Welt, vollständig durch ihre Eigenschaften beschrieben.
 _Vermeiden_: Spezies, Typ, Klasse
 
 **Bewuchs**:

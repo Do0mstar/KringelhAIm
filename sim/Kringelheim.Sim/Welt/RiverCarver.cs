@@ -3,20 +3,25 @@ namespace Kringelheim.Sim.Welt;
 /// <summary>
 /// Schneidet beim Bau der Welt ein Flussnetz ins Gelände (ADR 0014): Wo genug Land oberhalb zu einem Feld abfließt
 /// (Einzugsgebiet), liegt ein Bachbett eine Schicht unter dem Gelände. Das Bett fällt vom Ursprung bis zur Mündung
-/// nie wieder an; Senken auf dem Weg werden dafür aufgefüllt, als hätte der Bach sie zugeschwemmt.
+/// nie wieder an. Vorher werden alle Mulden bis zu ihrem Überlauf aufgefüllt, als hätte Wasser sie zugeschwemmt.
 /// Im Spiel verändert die Erosion das Netz danach langsam weiter.
 /// </summary>
 public static class RiverCarver
 {
     /// <summary>Einzugsgebiet in Feldern, ab dem ein Bachbett entsteht.</summary>
-    public const float DefaultSourceArea = 150f;
+    public const float DefaultSourceArea = 40f;
 
     /// <summary>Schneidet die Bachbetten ein und merkt sich die Ursprünge in <see cref="TerrainGrid.RiverSources"/>.</summary>
     public static void Carve(TerrainGrid g, float sourceArea = DefaultSourceArea)
     {
-        var drainage = g.Drainage;
         var layers = g.Layers;
         int n = g.FieldCount;
+        // Mulden auffüllen: Wasser soll zu den Bächen laufen, statt in kleinen Senken als Pfütze liegen zu bleiben.
+        // Teiche legt der Weltbau danach gezielt in die Bäche (HydrologySystem.DigPonds).
+        var filled = g.Drainage;
+        for (int i = 0; i < n; i++)
+            if (layers[i] > TerrainGrid.WaterLayer && filled.Spill[i] > layers[i]) g.SetLayer(i, filled.Spill[i]);
+        var drainage = g.Drainage;
         var area = drainage.Accumulate(i => layers[i] > TerrainGrid.WaterLayer ? 1f : 0f);
         var channel = new bool[n];
         var bed = new int[n];

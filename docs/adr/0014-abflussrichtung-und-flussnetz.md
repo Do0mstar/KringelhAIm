@@ -22,9 +22,16 @@ Flüsse, die sich selbst bilden, waren damit nicht möglich (Wunsch aus der Test
   passt zum bestehenden Fluss zwischen Nachbarn und bleibt bei Geländeänderungen stimmig.
 - **Abfluss je Feld** (`EcologyState.Discharge`, m je Tag, gleitend über 5 Tage). Ab 0,5 m je Tag gilt ein Feld als
   **Bach**; Bäche werden auch mit dünnem Wasser gezeichnet.
-- **Flussnetz aus dem Weltbau** (`RiverCarver`): Wo das Einzugsgebiet eines Felds mindestens 150 Felder umfasst, liegt
-  ein Bachbett eine Schicht unter dem Gelände, vom Ursprung bis zur Mündung nie wieder ansteigend (Senken auf dem Weg
-  werden aufgefüllt). Boden und Grundwasser im Bett sind zu Beginn satt. Die Quellen liegen zuerst an den Ursprüngen.
+- **Flussnetz aus dem Weltbau** (`RiverCarver`): Zuerst werden alle Mulden bis zu ihrem Überlauf aufgefüllt. Wo das
+  Einzugsgebiet eines Felds mindestens 40 Felder umfasst, liegt ein Bachbett eine Schicht unter dem Gelände, vom
+  Ursprung bis zur Mündung nie wieder ansteigend. Boden und Grundwasser im Bett sind zu Beginn satt. Die Quellen liegen
+  zuerst an Ursprüngen im Hügelland und Gebirge (Höhe über 0,15).
+- **Uferkante:** Im Küstentiefland kann das Bett nicht tiefer als das Land liegen (darunter ist Meer). Aus einem
+  Bachfeld fließt Wasser deshalb seitlich aufs Ufer erst, wenn es 0,3 m über dem Bett steht
+  (`HydrologySystem.BankHeight`); sonst bleibt es im Bach. Bei Starkregen tritt der Bach über die Ufer.
+- **Teiche liegen im Bachlauf** (`HydrologySystem.DigPonds`): als kleine Seen auf ebenen Stücken des Betts, durch die
+  der Bach fließt. Einzelne Mulden abseits der Bäche wirkten im Spiel wie Pfützen; sie entstehen nur noch, wenn eine
+  Welt keinen passenden Bachlauf hat.
   Echte Flüsse brauchen Jahrhunderte, der Vorlauf nur zwei Jahre; deshalb schneidet der Weltbau das Netz vorab ein.
 - **Grundwasser** fließt unterirdisch der Abflussrichtung nach (3 % je Tag wie bisher) statt die Welt zu verlassen.
   Ist der Speicher darunter voll, tritt der Überschuss als Oberflächenwasser aus. So führen Bäche auch zwischen

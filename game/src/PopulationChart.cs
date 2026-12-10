@@ -8,8 +8,8 @@ namespace Kringelheim.Game;
 public partial class PopulationChart : Control
 {
     public Simulation Sim { get; set; } = null!;
-    private int _mode; // 0 Tiere, 1 Bewuchs, 2 Dorf, 3 aus
-    private static readonly string[] Groups = { "Tiere", "Bewuchs", "Dorf" };
+    private int _mode; // 0 Tiere, 1 Bewuchs, 2 Fische, 3 Dorf, 4 aus
+    private static readonly string[] Groups = { "Tiere", "Bewuchs", "Fische", "Dorf" };
     private double _redraw;
 
     public void Cycle()
@@ -28,7 +28,7 @@ public partial class PopulationChart : Control
     public override void _Draw()
     {
         var stats = Sim.Statistics;
-        if (stats == null || _mode >= 2) return;
+        if (stats == null || _mode >= Groups.Length || Groups[_mode] == "Dorf") return;
         var rect = new Rect2(Vector2.Zero, Size);
         DrawRect(rect, new Color(0.12f, 0.13f, 0.12f, 0.78f));
         var font = ThemeDB.FallbackFont;

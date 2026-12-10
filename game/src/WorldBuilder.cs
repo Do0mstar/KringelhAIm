@@ -34,6 +34,8 @@ public static class WorldBuilder
     public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
     /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
     public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
+    /// <summary>"-- --boote": nach der Ankunft ein Boot am nächsten Ufer mit Holz daneben (zum Ansehen, ADR 0015).</summary>
+    public static bool DemoBoat => OS.GetCmdlineUserArgs().Contains("--boote");
 
     /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
     public static double StartHour => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--uhr="))?[6..] is { } h && double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 9.0;
@@ -91,6 +93,22 @@ public static class WorldBuilder
                 foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3)) w.Building.PlanPart(w, site, k, mat, 3);
             }
             for (int i = 0; i < (int)(1.5f * w.Calendar.TicksPerDay); i++) sim.Step();
+        }
+        if (DemoBoat && sim.World.Village.HasArrived)
+        {
+            // Boot am Ufer, das dem Lager am nächsten liegt, mit Holz daneben; zwei Tage bauen und fischen lassen
+            var w = sim.World;
+            var t = w.Terrain;
+            var store = t.CoordOf(w.Village.StorageFields[0]);
+            int dock = Enumerable.Range(0, t.FieldCount).Where(i => Sim.Dorf.Boat.IsShore(w, i))
+                .OrderBy(i => t.CoordOf(i).DistanceTo(store)).DefaultIfEmpty(-1).First();
+            if (dock >= 0)
+            {
+                w.Village.Reveal(t, dock, 10);
+                w.Stacks.Put(dock, Sim.Dorf.GoodsCatalog.Get("holz"), 10);
+                w.Village.PlanBoat(w, dock, 3);
+                for (int i = 0; i < 4 * w.Calendar.TicksPerDay; i++) sim.Step();
+            }
         }
         Progress = 1;
         return sim;

@@ -86,7 +86,8 @@ public sealed partial class CreatureSystem
             if (score > bestFood) { bestFood = score; p.FoodField = j; }
         }
 
-        (p.WorkField, p.WorkUrgency, p.WorkPlan) = ChooseWork(world, f);
+        (p.WorkField, p.WorkUrgency, p.WorkPlan, p.WorkBoat) = ChooseWork(world, f);
+        PerceiveBoats(world, f, ref p);
 
         // Was im Lager liegt, weiß jeder Förmling, auch wenn er es gerade nicht sieht
         if (p.StackFoodField < 0 && v.StorageFood >= 0.5f)
@@ -115,6 +116,7 @@ public sealed partial class CreatureSystem
                 return true;
             case ActionKind.Idle: return true;
             case ActionKind.Work: Work(world, f, dt); return true;
+            case ActionKind.Fish: BoatFish(world, f, dt); return true;
             case ActionKind.Wander: return WanderNearVillage(world, f);
             default: return false;
         }
@@ -149,13 +151,34 @@ public sealed partial class CreatureSystem
         return false; // sonst Beeren direkt vom Strauch, wie ein Tier
     }
 
-    private (Oekosystem.PlantPopulation Pop, HarvestRule Rule)? HarvestAt(World world, int field)
+    /// <summary>Etwas zum Ernten: ein Bestand (Pflanze oder Fisch), das Feld, auf dem er liegt, und seine Untergrenze.</summary>
+    private readonly record struct Harvestable(float[] Density, int Field, float Floor, HarvestRule Rule, bool IsFish);
+
+    /// <summary>So viel Fisch-Dichte fängt ein Förmling je Tag mit der Angel (ADR 0015); langsamer als Beeren pflücken.</summary>
+    public float FishRate { get; set; } = 0.6f;
+
+    private Harvestable? HarvestAt(World world, int field)
     {
         if (Villagers == null) return null;
         foreach (var pop in world.Ecology.Plants)
             if (Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
-                return (pop, rule);
-        return null;
+                return new Harvestable(pop.Density, field, pop.Species.GrazeFloor, rule, false);
+        // Angeln: im eigenen Feld oder vom Ufer aus im Nachbarfeld, der beste Fang
+        var nb = world.Terrain.NeighborIndices;
+        Harvestable? best = null;
+        float bestAbove = 0.02f;
+        for (int k = -1; k < 6; k++)
+        {
+            int j = k < 0 ? field : nb[field * 6 + k];
+            if (j < 0) continue;
+            foreach (var pop in world.Ecology.Fish)
+            {
+                if (!Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule)) continue;
+                float above = pop.Density[j] - pop.Species.CatchFloor;
+                if (above > bestAbove) { bestAbove = above; best = new Harvestable(pop.Density, j, pop.Species.CatchFloor, rule, true); }
+            }
+        }
+        return best;
     }
 
     private bool IsHarvestGood(Good g) => Villagers != null && Villagers.Harvest.Values.Any(r => r.Good == g.Id);
@@ -168,16 +191,18 @@ public sealed partial class CreatureSystem
     {
         if (f.Carried != null && !IsHarvestGood(f.Carried)) { Haul(world, f); return; }
         var here = HarvestAt(world, f.Field);
+        // nur ein Gut auf einmal tragen: wer schon Beeren trägt, angelt nicht nebenbei
+        if (here is { } other && f.Carried != null && f.CarriedAmount > 0f && GoodsCatalog.Get(other.Rule.Good) != f.Carried) here = null;
         var good = here is { } h ? GoodsCatalog.Get(h.Rule.Good) : f.Carried;
         int cap = good?.Carry ?? 10;
         if (f.CarriedAmount >= cap - 0.01f) { Deliver(world, f); return; }
 
         if (here is { } found)
         {
-            var (pop, rule) = found;
-            float above = pop.Density[f.Field] - pop.Species.GrazeFloor;
-            float take = Math.Min(Math.Min(above, HarvestRate * dt), (cap - f.CarriedAmount) / rule.PerDensity);
-            pop.Density[f.Field] -= take;
+            var rule = found.Rule;
+            float above = found.Density[found.Field] - found.Floor;
+            float take = Math.Min(Math.Min(above, (found.IsFish ? FishRate : HarvestRate) * dt), (cap - f.CarriedAmount) / rule.PerDensity);
+            found.Density[found.Field] -= take;
             f.Carried = good;
             f.CarriedAmount += take * rule.PerDensity;
             if (above - take <= 0.02f) f.DecisionCooldown = 0; // Strauch leer: nächsten suchen oder heimbringen
@@ -258,11 +283,11 @@ public sealed partial class CreatureSystem
     /// Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; einer, an dem schon jemand anderes
     /// arbeitet, nicht. Äcker und Bauteile stehen gleichberechtigt nebeneinander.
     /// </summary>
-    private (int Field, int Urgency, int Plan) ChooseWork(World world, Foermling f)
+    private (int Field, int Urgency, int Plan, int Boat) ChooseWork(World world, Foermling f)
     {
         var v = world.Village;
         var b = world.Building;
-        if (v.Farms.Count == 0 && b.Plans.Count == 0) return (-1, 0, -1);
+        if (v.Farms.Count == 0 && b.Plans.Count == 0 && v.Boats.Count == 0) return (-1, 0, -1, -1);
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
         int best = -1, bestUrgency = 0, bestPlan = -1;
@@ -286,12 +311,22 @@ public sealed partial class CreatureSystem
             float score = plan.Urgency * 10f - here.DistanceTo(t.CoordOf(field)) + (plan.HasMaterial ? 2f : 0f);
             if (score > bestScore) { bestScore = score; best = field; bestUrgency = plan.Urgency; bestPlan = plan.Id; }
         }
-        return (best, bestUrgency, bestPlan);
+        int bestBoat = -1;
+        foreach (var boat in v.Boats)
+        {
+            if (!boat.NeedsWork(world.Tick)) continue;
+            if (boat.Id != f.WorkBoat && v.Members.Exists(m => m != f && m.Alive && m.Action == ActionKind.Work && m.WorkBoat == boat.Id)) continue;
+            float score = boat.Urgency * 10f - here.DistanceTo(t.CoordOf(boat.Dock)) + (boat.HasMaterial ? 2f : 0f);
+            if (score > bestScore) { bestScore = score; best = boat.Dock; bestUrgency = boat.Urgency; bestPlan = -1; bestBoat = boat.Id; }
+        }
+        if (bestBoat >= 0) return (best, bestUrgency, -1, bestBoat);
+        return (best, bestUrgency, bestPlan, -1);
     }
 
     private void Work(World world, Foermling f, float dt)
     {
         var v = world.Village;
+        if (f.WorkBoat >= 0) { BoatWork(world, f, dt); return; }
         if (f.WorkPlan >= 0)
         {
             var plan = world.Building.Plan(f.WorkPlan);

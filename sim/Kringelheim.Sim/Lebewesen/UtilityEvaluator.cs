@@ -18,19 +18,22 @@ public sealed class UtilityEvaluator : IActionEvaluator
         var s = c.Species;
         var f = c as Dorf.Foermling;
         bool player = f is { IsPlayer: true };
-        if (player && action is ActionKind.Wander or ActionKind.Gather or ActionKind.Haul or ActionKind.Mate) return 0f;
+        if (player && action is ActionKind.Wander or ActionKind.Gather or ActionKind.Haul or ActionKind.Mate or ActionKind.Fish) return 0f;
+        // Im Boot (ADR 0015): weiterfischen und heimfahren, unterwegs höchstens aus dem Fang essen
+        if (f is { Boat: not null }) return action switch { ActionKind.Fish => 3f, ActionKind.Eat => Urgency(c.Hunger) * (p.CarriesFood ? 1f : 0f), _ => 0f };
         float raw = action switch
         {
             ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (s.Perception + 1)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f),
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
+            ActionKind.Fish => f != null ? BoatFishScore(f, p) : 0f,
             ActionKind.Haul => f != null ? HaulScore(f, p) : 0f,
             // Baupläne: je dringlicher, desto lieber; fleißige Förmlinge packen eher an
             ActionKind.Work => f != null && p.WorkField >= 0 ? (0.1f + 0.12f * p.WorkUrgency) * (0.6f + 0.8f * f.Diligence) * p.Wakefulness : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : 0.4f),
-            ActionKind.Eat => s.Diet.EatsPlants
+            ActionKind.Eat => s.Diet.Grazes
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
                   + (p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f) // Vorrat anfressen, solange es Futter gibt
                 : 0f,
@@ -59,6 +62,20 @@ public sealed class UtilityEvaluator : IActionEvaluator
         float shortage = Math.Clamp(1f - p.StorageFoodPerHead / StorageFoodTarget, 0f, 1f);
         float keepGoing = f.Action == ActionKind.Gather ? 0.1f : 0f;
         return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) + keepGoing) * p.Wakefulness;
+    }
+
+    /// <summary>
+    /// Mit dem Boot fischen (ADR 0015): wie Sammeln, wenn das Lager knapp ist und von einem freien Boot aus Fisch
+    /// erreichbar ist; ein wenig lieber als Sammeln, wenn dort mehr Fisch ist als am Sammelplatz Nahrung.
+    /// </summary>
+    private float BoatFishScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.StorageField < 0 || p.BoatFishField < 0 || p.BoatDock < 0) return 0f;
+        if (f.Carried != null && f.CarriedAmount > 0f && f.Carried.Id != "fisch") return 0f;
+        float shortage = Math.Clamp(1f - p.StorageFoodPerHead / StorageFoodTarget, 0f, 1f);
+        float keepGoing = f.Action == ActionKind.Fish ? 0.1f : 0f;
+        float better = p.BoatFishScore > p.FoodScore ? 1.15f : 0.85f;
+        return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) * better + keepGoing) * p.Wakefulness;
     }
 
     /// <summary>Getragenes ins Lager bringen, oder herumliegende Stapel dorthin tragen.</summary>

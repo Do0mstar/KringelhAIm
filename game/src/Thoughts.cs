@@ -21,6 +21,7 @@ public static class Thoughts
             ActionKind.Flee => "Hilfe!",
             ActionKind.Hunt => "Jagd!",
             ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
+            ActionKind.Fish => f.Boat != null ? null : "Fischen!",
             ActionKind.Haul when f.Carried != null => $"{f.Carried.Name} → Lager",
             ActionKind.Eat when f.Hunger > 0.5f => "Essen …",
             ActionKind.Drink when f.Thirst > 0.5f => "Wasser …",
@@ -44,6 +45,12 @@ public static class Thoughts
             ActionKind.Eat => $"isst Beeren vom Strauch, weil {p} Hunger hat",
             ActionKind.Drink => $"trinkt, weil {p} Durst hat",
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
+            ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
+            ActionKind.Fish when f.Boat != null => $"fischt mit dem Boot{carried}",
+            ActionKind.Fish => "geht zum Boot, um zu fischen",
+            ActionKind.Work when f.WorkBoat >= 0 && v.BoatById(f.WorkBoat) is { } boat => boat.HasMaterial
+                ? "baut ein Boot"
+                : f.Carried != null ? $"bringt Holz{carried} zum Boot" : "holt Holz für ein Boot",
             ActionKind.Gather => $"sammelt Beeren{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Haul when f.Carried != null => $"trägt {f.Carried.Name}{carried} ins Lager",
             ActionKind.Haul => "holt einen herumliegenden Stapel ins Lager",

@@ -4,7 +4,7 @@ namespace Kringelheim.Sim.Lebewesen;
 /// Handlungen, zwischen denen ein Lebewesen nach Nutzen wählt (ADR 0007).
 /// Sammeln, Tragen, Gehen (auf Befehl), Warten und Arbeiten (an Bauplänen) gibt es nur für Förmlinge.
 /// </summary>
-public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work }
+public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work, Fish }
 
 public enum DeathCause { None, Hunger, Thirst, Age, Cold, Eaten }
 

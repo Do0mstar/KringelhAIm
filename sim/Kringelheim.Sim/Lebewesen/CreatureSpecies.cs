@@ -6,14 +6,21 @@ namespace Kringelheim.Sim.Lebewesen;
 
 public enum ActivityTime { Day, Night, Dusk, Always }
 
-/// <summary>Nahrung einer Art: Pflanzenarten mit Vorliebe und/oder gejagte Tierarten.</summary>
+/// <summary>
+/// Nahrung einer Art: Pflanzenarten mit Vorliebe, Fischarten mit Vorliebe (ADR 0015) und/oder gejagte Tierarten.
+/// Fische frisst ein Tier im eigenen Feld oder vom Ufer aus in einem Nachbarfeld.
+/// </summary>
 public sealed record Diet(
     Dictionary<string, float>? Plants = null,
     string[]? Prey = null,
-    float EatRate = 1f,     // Bewuchs-Dichte je Tag beim Fressen
-    float Nutrition = 1f)   // Hungerabbau je gefressener Dichte
+    float EatRate = 1f,     // Bewuchs- oder Fisch-Dichte je Tag beim Fressen
+    float Nutrition = 1f,   // Hungerabbau je gefressener Dichte
+    Dictionary<string, float>? Fish = null)
 {
     public bool EatsPlants => Plants is { Count: > 0 };
+    public bool EatsFish => Fish is { Count: > 0 };
+    /// <summary>Frisst Bestand je Feld (Bewuchs oder Fische), statt nur zu jagen.</summary>
+    public bool Grazes => EatsPlants || EatsFish;
     public bool Hunts => Prey is { Length: > 0 };
 }
 

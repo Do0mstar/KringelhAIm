@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. look = nur Darstellung.",
+  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.fish = Fischart -> Vorliebe (im eigenen Feld oder vom Ufer aus), diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. look = nur Darstellung.",
   "animals": [
     {
       "id": "feldhase", "name": "Feldhase",
@@ -48,7 +48,7 @@
     },
     {
       "id": "ente", "name": "Stockente",
-      "diet": { "plants": { "schilf": 1.4, "wiesengras": 0.6, "wildblumen": 0.4 }, "eatRate": 0.6, "nutrition": 3.5 },
+      "diet": { "plants": { "schilf": 1.4, "wiesengras": 0.6, "wildblumen": 0.4 }, "fish": { "bachforelle": 0.4, "hecht": 0.2 }, "eatRate": 0.6, "nutrition": 3.5 },
       "elevation": [0.0, 0.5], "activity": "Day", "stepTicks": 8, "perception": 5,
       "hungerRate": 0.6, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 12, "gestation": 4, "litter": [3, 6], "breedingSeasons": ["Spring"],
@@ -99,6 +99,15 @@
       "maxAge": 260, "maturity": 30, "gestation": 8, "litter": [2, 3], "breedingSeasons": ["Winter"],
       "preyNutrition": 1.0, "start": 5, "huntSkill": 0.3, "territory": 3, "reserveDays": 10,
       "look": { "color": "#6e6a66", "size": 0.5, "shape": "Wolf" }
+    },
+    {
+      "id": "fischotter", "name": "Fischotter",
+      "diet": { "fish": { "bachforelle": 1.0, "hecht": 0.9, "hering": 0.8 }, "eatRate": 1.0, "nutrition": 4.5 },
+      "elevation": [0.0, 0.8], "activity": "Dusk", "stepTicks": 6, "perception": 9,
+      "hungerRate": 0.3, "thirstRate": 0.2, "tirednessRate": 1.0, "coldTolerance": 0.0,
+      "maxAge": 200, "maturity": 20, "gestation": 6, "litter": [1, 3], "breedingSeasons": ["Spring"],
+      "preyNutrition": 0.6, "start": 5, "swims": true, "territory": 2, "reserveDays": 8,
+      "look": { "color": "#4e3b2a", "size": 0.3, "shape": "Otter" }
     }
   ]
 }

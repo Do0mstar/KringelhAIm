@@ -11,7 +11,7 @@ public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
         IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null,
-        bool demoBuildings = false, bool migration = true)
+        bool demoBuildings = false, bool migration = true, IReadOnlyList<FishSpecies>? fish = null)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
@@ -62,6 +62,16 @@ public static class SimulationSetup
         // Der Zufall wird immer abgezweigt, damit Welt und alle anderen Zufallsfolgen in beiden Fällen gleich sind.
         var migrationRng = rng.Fork(70);
         if (migration) sim.InsertBefore(village, new MigrationSystem(migrationRng, creatures, animalSpecies));
+
+        // Fische (ADR 0015). Eigener Zufall aus dem Seed statt rng.Fork: Fork zieht aus dem Weltzufall und würde die
+        // Zufallsfolgen aller späteren Abzweigungen (auch der Ankunft) verschieben.
+        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), new SimRandom(seed ^ 0xF15C_0100UL));
+        sim.InsertBefore(creatures, new FishSystem(new SimRandom(seed ^ 0xF15C_0110UL)));
+        foreach (var f in world.Ecology.Fish)
+        {
+            var density = f.Density;
+            stats.Track(f.Species.Name, "Fische", _ => density.Sum());
+        }
         sim.Statistics = stats;
         sim.Creatures = creatures;
         return sim;

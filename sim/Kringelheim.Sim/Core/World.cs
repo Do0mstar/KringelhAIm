@@ -54,6 +54,7 @@ public sealed class World
         MixAll(Ecology.WaterDepth);
         MixAll(Ecology.Temperature);
         foreach (var p in Ecology.Plants) MixAll(p.Density);
+        foreach (var p in Ecology.Fish) MixAll(p.Density);
         foreach (var c in Creatures.All) { Mix((ulong)c.Id); Mix((ulong)c.Field); Mix((ulong)BitConverter.SingleToInt32Bits(c.Hunger)); }
         Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Temperature));
         Mix((ulong)BitConverter.SingleToInt32Bits(Ecology.Weather.Precipitation));

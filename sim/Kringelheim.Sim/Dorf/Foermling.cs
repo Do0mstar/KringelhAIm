@@ -47,6 +47,13 @@ public sealed class Foermling : Creature
     /// <summary>Wo der Förmling gerade Material holt (Stapel oder Fundort), sonst -1.</summary>
     public int WorkSource { get; internal set; } = -1;
 
+    /// <summary>Boot, an dem der Förmling gerade baut (Id), sonst -1.</summary>
+    public int WorkBoat { get; internal set; } = -1;
+    /// <summary>Das Boot, in dem der Förmling sitzt, sonst null (ADR 0015).</summary>
+    public Boat? Boat { get; internal set; }
+    /// <summary>Liegeplatz des Boots, mit dem der Förmling fischen will, sonst -1.</summary>
+    public int FishDock { get; internal set; } = -1;
+
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;

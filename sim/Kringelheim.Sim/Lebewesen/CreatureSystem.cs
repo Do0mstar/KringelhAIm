@@ -129,6 +129,8 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private static void Kill(World world, Creature c, DeathCause cause, Creature? by = null)
     {
+        // Das Boot treibt zurück an seinen Liegeplatz (vereinfacht), damit andere es weiter benutzen können
+        if (c is Dorf.Foermling { Boat: not null } inBoat) LeaveBoat(world, inBoat);
         c.Cause = cause;
         c.DiedAtTick = world.Tick;
         var topic = c is Dorf.Foermling ? LogTopic.Dorf : LogTopic.Tiere;
@@ -194,7 +196,7 @@ public sealed partial class CreatureSystem : ISimSystem
             Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
         };
         if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
-        bool eatsPlants = s.Diet.EatsPlants;
+        bool eatsPlants = s.Diet.Grazes; // Bewuchs oder Fische
         var foodMap = eatsPlants ? FoodMap(world, s) : null;
         float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
         var eats = s.Diet.Prey;
@@ -269,7 +271,7 @@ public sealed partial class CreatureSystem : ISimSystem
         if (_prefs.TryGetValue(s, out var a) && a.Length == plants.Count) return a;
         a = new float[plants.Count];
         // Gehölze bieten je Dichte über der Fraßgrenze mehr Futter, als sie an Bestand verlieren (BrowseLoss)
-        for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Plants!.GetValueOrDefault(plants[k].Species.Id) / plants[k].Species.BrowseLoss;
+        for (int k = 0; k < a.Length; k++) a[k] = (s.Diet.Plants?.GetValueOrDefault(plants[k].Species.Id) ?? 0f) / plants[k].Species.BrowseLoss;
         return _prefs[s] = a;
     }
 
@@ -285,8 +287,90 @@ public sealed partial class CreatureSystem : ISimSystem
         var prefs = PrefsOf(world, s);
         var plants = world.Ecology.Plants;
         FieldParallel.For(n, (start, end) => FillFoodMap(plants, prefs, map, start, end));
+        if (s.Diet.EatsFish) AddFishFood(world, s, map);
         _foodMaps[s] = (map, world.Tick);
         return map;
+    }
+
+    private float[] _fishValue = Array.Empty<float>();
+
+    private readonly Dictionary<CreatureSpecies, float[]> _fishPrefs = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Vorliebe der Art je Fischart, in der Reihenfolge von <c>Ecology.Fish</c> (einmal nachgeschlagen).</summary>
+    private float[] FishPrefs(Oekosystem.EcologyState eco, CreatureSpecies s)
+    {
+        if (_fishPrefs.TryGetValue(s, out var a) && a.Length == eco.Fish.Count) return a;
+        a = new float[eco.Fish.Count];
+        if (s.Diet.Fish != null)
+            for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Fish.GetValueOrDefault(eco.Fish[k].Species.Id);
+        return _fishPrefs[s] = a;
+    }
+
+    /// <summary>Fisch (Vorliebe × Dichte über der Fanggrenze) in einem Feld.</summary>
+    private static float FishValueAt(List<Oekosystem.FishPopulation> fish, float[] prefs, int i)
+    {
+        float sum = 0f;
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            float above = fish[k].Density[i] - fish[k].Species.CatchFloor;
+            if (above > 0f) sum += prefs[k] * above;
+        }
+        return sum;
+    }
+
+    /// <summary>
+    /// Fische zur Nahrungskarte: Ein Feld, auf dem das Lebewesen stehen kann, bietet den Fisch des besten Felds
+    /// unter sich selbst und seinen Nachbarn (fischen vom Ufer aus oder schwimmend).
+    /// </summary>
+    private void AddFishFood(World world, CreatureSpecies s, float[] map)
+    {
+        var t = world.Terrain;
+        var eco = world.Ecology;
+        int n = t.FieldCount;
+        var prefs = FishPrefs(eco, s);
+        if (_fishValue.Length != n) _fishValue = new float[n];
+        var value = _fishValue;
+        var fish = eco.Fish;
+        FieldParallel.For(n, (start, end) => { for (int i = start; i < end; i++) value[i] = FishValueAt(fish, prefs, i); });
+        var nb = t.NeighborIndices;
+        var layers = t.Layers;
+        var water = eco.WaterDepth;
+        bool swims = s.Swims;
+        float wade = WadeDepth;
+        FieldParallel.For(n, (start, end) =>
+        {
+            for (int i = start; i < end; i++)
+            {
+                if (layers[i] <= TerrainGrid.WaterLayer || (!swims && water[i] > wade)) continue;
+                float best = value[i];
+                for (int k = 0; k < 6; k++) { int j = nb[i * 6 + k]; if (j >= 0 && value[j] > best) best = value[j]; }
+                map[i] += best;
+            }
+        });
+    }
+
+    /// <summary>Bestes Fischfeld (eigenes oder Nachbar) und Fischart für diese Art, oder (-1, null).</summary>
+    private (int Field, Oekosystem.FishPopulation? Pop, float Value) BestFish(World world, CreatureSpecies s, int field)
+    {
+        if (!s.Diet.EatsFish) return (-1, null, 0f);
+        var t = world.Terrain;
+        var nb = t.NeighborIndices;
+        int bestField = -1;
+        Oekosystem.FishPopulation? bestPop = null;
+        float bestValue = 0f;
+        for (int k = -1; k < 6; k++)
+        {
+            int j = k < 0 ? field : nb[field * 6 + k];
+            if (j < 0) continue;
+            foreach (var pop in world.Ecology.Fish)
+            {
+                if (!s.Diet.Fish!.TryGetValue(pop.Species.Id, out float pref) || pref <= 0f) continue;
+                float v = pref * (pop.Density[j] - pop.Species.CatchFloor);
+                if (v > bestValue) { bestValue = v; bestField = j; bestPop = pop; }
+            }
+        }
+        return (bestField, bestPop, bestValue);
     }
 
     /// <summary>Wie <see cref="FoodOn"/>, für einen ganzen Bereich von Feldern (Arten außen, gleiche Summenreihenfolge).</summary>
@@ -320,6 +404,15 @@ public sealed partial class CreatureSystem : ISimSystem
             var pop = plants[k];
             float above = pop.Density[field] - pop.Species.GrazeFloor;
             if (above > 0f) sum += prefs[k] * above;
+        }
+        if (s.Diet.EatsFish)
+        {
+            var eco = world.Ecology;
+            var fishPrefs = FishPrefs(eco, s);
+            var nb = world.Terrain.NeighborIndices;
+            float best = FishValueAt(eco.Fish, fishPrefs, field);
+            for (int k = 0; k < 6; k++) { int j = nb[field * 6 + k]; if (j >= 0) best = Math.Max(best, FishValueAt(eco.Fish, fishPrefs, j)); }
+            sum += best;
         }
         return sum;
     }
@@ -372,9 +465,14 @@ public sealed partial class CreatureSystem : ISimSystem
             case ActionKind.Gather: c.TargetField = p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
+            case ActionKind.Fish:
+                c.TargetField = p.BoatFishField;
+                villager!.FishDock = villager.Boat?.Dock ?? p.BoatDock;
+                break;
             case ActionKind.Work:
-                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
+                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan || villager.WorkBoat != p.WorkBoat) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
                 villager.WorkPlan = p.WorkPlan;
+                villager.WorkBoat = p.WorkBoat;
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
@@ -549,11 +647,26 @@ public sealed partial class CreatureSystem : ISimSystem
         var diet = c.Species.Diet;
         Oekosystem.PlantPopulation? best = null;
         float bestValue = 0;
-        foreach (var pop in world.Ecology.Plants)
+        if (diet.Plants != null)
+            foreach (var pop in world.Ecology.Plants)
+            {
+                if (!diet.Plants.TryGetValue(pop.Species.Id, out float pref)) continue;
+                float v = pref / pop.Species.BrowseLoss * (pop.Density[c.Field] - pop.Species.GrazeFloor);
+                if (v > bestValue) { bestValue = v; best = pop; }
+            }
+        var (fishField, fishPop, fishValue) = BestFish(world, c.Species, c.Field);
+        if (fishPop != null && fishValue > bestValue)
         {
-            if (!diet.Plants!.TryGetValue(pop.Species.Id, out float pref)) continue;
-            float v = pref / pop.Species.BrowseLoss * (pop.Density[c.Field] - pop.Species.GrazeFloor);
-            if (v > bestValue) { bestValue = v; best = pop; }
+            // Fisch fangen, im eigenen Feld oder vom Ufer aus im Nachbarfeld (ADR 0015)
+            var fd = fishPop.Density;
+            float catchLife = world.Calendar.LifeScale;
+            float caught = Math.Min(Math.Max(0f, fd[fishField] - fishPop.Species.CatchFloor), diet.EatRate * dt * catchLife);
+            if (caught <= 0f) { c.DecisionCooldown = 0; return; }
+            fd[fishField] -= caught;
+            float fedFish = Feed(c, caught * diet.Nutrition / catchLife);
+            c.Thirst = Math.Max(0f, c.Thirst - fedFish * 0.4f); // frischer Fisch enthält Wasser, wie frische Pflanzen
+            if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
+            return;
         }
         if (best == null) { c.DecisionCooldown = 0; return; }
         // Wurzeln, Stämme und Reste bleiben stehen, damit der Bewuchs nachwachsen kann
@@ -590,6 +703,8 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private bool CanEnter(World world, Creature c, int from, int to)
     {
+        // Im Boot: nur befahrbares Wasser und zurück an den Liegeplatz (ADR 0015)
+        if (c is Dorf.Foermling { Boat: { } boat }) return to >= 0 && (to == boat.Dock || Dorf.Boat.IsWater(world, to));
         var t = world.Terrain;
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;
