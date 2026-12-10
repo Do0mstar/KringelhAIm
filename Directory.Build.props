@@ -5,4 +5,9 @@
     <EnableSourceLink>false</EnableSourceLink>
     <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
   </PropertyGroup>
+  <!-- Alle Projekte zielen auf .NET 8. Ist nur eine neuere Laufzeit installiert (z. B. nur .NET 9),
+       laufen Runner und Tests trotzdem, ohne DOTNET_ROLL_FORWARD setzen zu müssen. -->
+  <PropertyGroup>
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
 </Project>

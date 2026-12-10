@@ -53,7 +53,7 @@ public sealed class WeatherSystem : ISimSystem
         int hour = Math.Max(1, world.Calendar.TicksPerDay / 24);
         if (world.Tick % hour == 0)
         {
-            _windRng ??= new SimRandom(world.Seed ^ 0x57494E44UL);
+            _windRng ??= SimRandom.Derive(world.Seed, 0x57494E44UL);
             float season = SeasonWind[(int)world.Date.Season] + (w.Precipitation > 0 ? 0.25f * w.Precipitation + 0.1f : 0f);
             float swing = (float)(_windRng.NextDouble() - 0.5) * 0.3f;
             _windTarget = Math.Clamp(_windTarget + (season - _windTarget) * 0.3f + swing, 0f, 1f);

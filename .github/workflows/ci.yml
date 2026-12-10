@@ -1,0 +1,17 @@
+name: CI
+
+# Jeder Push auf jeden Branch (auch die Claude-Branches vor dem PR) baut und testet.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build Kringelheim.sln
+      - run: dotnet test sim/Kringelheim.Sim.Tests --no-build

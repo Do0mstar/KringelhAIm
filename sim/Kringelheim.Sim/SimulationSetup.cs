@@ -65,8 +65,8 @@ public static class SimulationSetup
 
         // Fische (ADR 0015). Eigener Zufall aus dem Seed statt rng.Fork: Fork zieht aus dem Weltzufall und würde die
         // Zufallsfolgen aller späteren Abzweigungen (auch der Ankunft) verschieben.
-        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), new SimRandom(seed ^ 0xF15C_0100UL));
-        sim.InsertBefore(creatures, new FishSystem(new SimRandom(seed ^ 0xF15C_0110UL)));
+        FishSystem.Seed(world, fish ?? FishCatalog.DefaultFish(), SimRandom.Derive(seed, 0xF15C_0100UL));
+        sim.InsertBefore(creatures, new FishSystem(SimRandom.Derive(seed, 0xF15C_0110UL)));
         foreach (var f in world.Ecology.Fish)
         {
             var density = f.Density;
