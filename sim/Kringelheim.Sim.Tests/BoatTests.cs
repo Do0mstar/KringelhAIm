@@ -22,16 +22,34 @@ public class BoatTests
         for (long i = 0; i < n; i++) sim.Step();
     }
 
-    /// <summary>Das Uferfeld (am Meer) am nächsten beim Lager; Gebiet drumherum wird bekannt.</summary>
+    /// <summary>
+    /// Das Uferfeld am Meer, das die Förmlinge vom Lager aus zu Fuß am schnellsten erreichen (Breitensuche über
+    /// begehbares Land; Bäche über 30 cm können sie nicht durchwaten). Das Gebiet drumherum wird bekannt.
+    /// </summary>
     private static int ShoreNearStorage(World w)
     {
         var t = w.Terrain;
-        var store = t.CoordOf(w.Village.StorageFields[0]);
-        int dock = Enumerable.Range(0, t.FieldCount)
-            .Where(i => Boat.IsShore(w, i) && Enumerable.Range(0, 6).Any(d => t.NeighborIndices[i * 6 + d] is var j && j >= 0 && t.Layers[j] <= TerrainGrid.WaterLayer))
-            .OrderBy(i => t.CoordOf(i).DistanceTo(store)).First();
-        w.Village.Reveal(t, dock, 12);
-        return dock;
+        int start = w.Village.StorageFields[0];
+        var seen = new HashSet<int> { start };
+        var queue = new Queue<int>();
+        queue.Enqueue(start);
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            if (Boat.IsShore(w, i) && Enumerable.Range(0, 6).Any(d => t.NeighborIndices[i * 6 + d] is var j && j >= 0 && t.Layers[j] <= TerrainGrid.WaterLayer))
+            {
+                w.Village.Reveal(t, i, 12);
+                return i;
+            }
+            for (int d = 0; d < 6; d++)
+            {
+                int j = t.NeighborIndices[i * 6 + d];
+                if (j < 0 || t.Layers[j] <= TerrainGrid.WaterLayer || w.Ecology.WaterDepth[j] > 0.25f) continue;
+                if (Math.Abs(t.Layers[j] - t.Layers[i]) > 2 || !seen.Add(j)) continue;
+                queue.Enqueue(j);
+            }
+        }
+        throw new InvalidOperationException("Kein erreichbares Ufer.");
     }
 
     [Fact]
@@ -70,8 +88,10 @@ public class BoatTests
         int dock = ShoreNearStorage(w);
         var boat = w.Village.PlanBoat(w, dock, 3)!;
         boat.Stage = BoatStage.Built;
-        // Lager leer: es lohnt sich, Nahrung zu holen
+        // Lager leer und keine Beeren oder Körner in der Gegend: Nahrung gibt es nur draußen auf dem Wasser
         foreach (var s in w.Stacks.All.Where(s => s.Good.IsFood).ToList()) w.Stacks.Take(s.Field, s.Good, s.Amount);
+        foreach (var id in new[] { "beerenstrauch", "wildgetreide" })
+            System.Array.Clear(w.Ecology.Plant(id)!.Density);
         // Fische nur draußen auf dem Wasser, nicht vom Ufer aus zu erreichen
         bool Offshore(int i) => Boat.IsWater(w, i) && Enumerable.Range(0, 6).All(d => t.NeighborIndices[i * 6 + d] is var j && (j < 0 || Boat.IsWater(w, j)));
         foreach (var pop in w.Ecology.Fish)
