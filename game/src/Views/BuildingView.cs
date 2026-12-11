@@ -16,6 +16,7 @@ public partial class BuildingView : Node3D
     [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
     [Export] public NodePath CameraRigPath { get; set; } = "../CameraRig";
     private int _focus = -1;
+    private bool _focusLast;
 
     private const float Wall = 0.07f;
     /// <summary>Dachhöhe im Verhältnis zur Spannweite.</summary>
@@ -31,7 +32,12 @@ public partial class BuildingView : Node3D
         _host = GetNode<SimulationHost>(HostPath);
         Position = GetNode<Node3D>(TerrainPath).Position;
         // für Bildprüfungen: mit "-- --haus" startet die Kamera beim ersten Haus
-        if (OS.GetCmdlineUserArgs().Contains("--haus")) CallDeferred(MethodName.FocusNext);
+        // mit "--bauen" zum zuletzt angelegten Bauplatz (dem Probehaus), sonst zum ersten
+        if (OS.GetCmdlineUserArgs().Contains("--haus"))
+        {
+            _focusLast = OS.GetCmdlineUserArgs().Contains("--bauen");
+            CallDeferred(MethodName.FocusNext);
+        }
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -44,7 +50,8 @@ public partial class BuildingView : Node3D
     {
         var sites = _host.Sim.World.Building.Sites;
         if (sites.Count == 0) return;
-        _focus = (_focus + 1) % sites.Count;
+        _focus = _focusLast ? sites.Count - 1 : (_focus + 1) % sites.Count;
+        _focusLast = false;
         var s = sites[_focus];
         var (x, y) = s.Center();
         var rig = GetNode<Node3D>(CameraRigPath);

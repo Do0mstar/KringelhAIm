@@ -34,6 +34,8 @@ public static class WorldBuilder
     public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
     /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
     public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
+    /// <summary>So lange bauen die Förmlinge am Probehaus, bevor das Bild erscheint; "-- --bautage=4" zeigt es fertig.</summary>
+    public static float DemoBuildDays => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--bautage="))?[10..] is { } d && float.TryParse(d, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 1.5f;
     /// <summary>"-- --boote": nach der Ankunft ein Boot am nächsten Ufer mit Holz daneben (zum Ansehen, ADR 0015).</summary>
     public static bool DemoBoat => OS.GetCmdlineUserArgs().Contains("--boote");
 
@@ -90,9 +92,12 @@ public static class WorldBuilder
             if (w.Building.Sites.Count > 0)
             {
                 var site = w.Building.Sites[^1];
-                foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3)) w.Building.PlanPart(w, site, k, mat, 3);
+                // nur Boden, Wände und Tür: das Dach plant sich selbst, sobald der Umriss geschlossen ist
+                foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3, roof: false)) w.Building.PlanPart(w, site, k, mat, 3);
+                // Holz daneben, damit das Probehaus auch in einem kurzen Vorlauf fertig wird
+                if (DemoBuildDays > 2f) w.Stacks.Put(site.WorkField(w.Terrain, new Sim.Bauen.PartKey(Sim.Bauen.PartKind.Floor, 2, 4)), Sim.Dorf.GoodsCatalog.Get("holz"), 60);
             }
-            for (int i = 0; i < (int)(1.5f * w.Calendar.TicksPerDay); i++) sim.Step();
+            for (int i = 0; i < (int)(DemoBuildDays * w.Calendar.TicksPerDay); i++) sim.Step();
         }
         if (DemoBoat && sim.World.Village.HasArrived)
         {

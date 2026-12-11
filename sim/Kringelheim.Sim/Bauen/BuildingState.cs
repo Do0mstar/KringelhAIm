@@ -106,7 +106,15 @@ public sealed class BuildingState
     /// </summary>
     public BuildPlan? PlanPart(World world, BuildSite site, PartKey k, BuildMaterial material, int urgency = 2)
     {
+        var plan = PlanPartOnly(world, site, k, material, urgency);
+        if (plan != null && k.OnEdge) UpdateAutoRoofs(world, site);
+        return plan;
+    }
+
+    private BuildPlan? PlanPartOnly(World world, BuildSite site, PartKey k, BuildMaterial material, int urgency)
+    {
         if (!CanPlan(world, site, k, material)) return null;
+        if (k.Kind == PartKind.Roof) site.NoAutoRoof.Remove(k.Cell); // von Hand geplant: wieder erlaubt
         if (!Sites.Contains(site)) { Sites.Add(site); Version++; } // Vorschau-Bauplatz wird echt
 
         // was schon auf dem Platz geplant ist, wird ersetzt
@@ -181,8 +189,9 @@ public sealed class BuildingState
             _nextSiteId++;
         }
         foreach (var (k, ok) in preview.Parts)
-            if (ok && PlanPart(world, site, k, material, urgency) is { } p) result.Add(p);
+            if (ok && PlanPartOnly(world, site, k, material, urgency) is { } p) result.Add(p);
         if (preview.NewSite && result.Count == 0) { Sites.Remove(site); }
+        if (result.Any(p => p.Key.OnEdge)) UpdateAutoRoofs(world, site);
         if (result.Count > 0 && world.Log.On(LogTopic.Bau))
             world.Log.Write(world, LogTopic.Bau, $"{result.Count} × {result[0].Key.Kind} aus {material.Name} geplant (Bauplatz {site.Id}, Dringlichkeit {urgency})");
         return result;
@@ -233,8 +242,60 @@ public sealed class BuildingState
         foreach (var p in site.Plans.Values.Where(p => p.Key.Slot == k.Slot && (p.Key.Kind == k.Kind || k.OnEdge)).ToList()) { RemovePlan(p, true); done = true; }
         if (!done && k.OnEdge) done = site.Demolish(PartKey.OfEdge(PartKind.Wall, k.Edge)) | site.Demolish(PartKey.OfEdge(PartKind.Door, k.Edge));
         else if (!done) done = site.Demolish(k);
-        if (done) { Version++; DropIfEmpty(site); }
+        if (done)
+        {
+            // eine entfernte Decke in einem geschlossenen Raum bleibt weg: kein neues automatisches Dach dort
+            if (k.Kind == PartKind.Roof && site.EnclosedCells(true).Contains(k.Cell)) site.NoAutoRoof.Add(k.Cell);
+            if (k.OnEdge) PruneAutoRoofs(site);
+            Version++;
+            DropIfEmpty(site);
+        }
         return done;
+    }
+
+    // ---------- Automatische Dächer ----------
+
+    /// <summary>Aus diesem Material entstehen automatische Dächer.</summary>
+    public const string AutoRoofMaterial = "holz";
+
+    /// <summary>
+    /// Schließen Wände und Türen (gebaut oder geplant) einen Raum, plant sich über jeder umschlossenen Bauzelle ein Dach.
+    /// Förmlinge bauen es erst, wenn die Wände ringsum stehen (<see cref="BuildPlan.NeedsWork"/>). Öffnet sich der
+    /// Raum wieder, verschwinden die noch nicht gebauten automatischen Dächer.
+    /// </summary>
+    public void UpdateAutoRoofs(World world, BuildSite site)
+    {
+        PruneAutoRoofs(site);
+        var mat = MaterialCatalog.Get(AutoRoofMaterial);
+        if (mat == null) return;
+        var enclosed = site.EnclosedCells(true);
+        if (enclosed.Count == 0) return;
+        // so dringlich wie die Wände, an denen gerade gebaut wird
+        int urgency = site.Plans.Values.Where(p => p.Key.OnEdge).Select(p => p.Urgency).DefaultIfEmpty(2).Max();
+        int added = 0;
+        foreach (var c in enclosed.OrderBy(c => c.Z).ThenBy(c => c.X))
+        {
+            var k = new PartKey(PartKind.Roof, c.X, c.Z);
+            if (site.Roofs.ContainsKey(c) || site.Plans.ContainsKey(k) || site.NoAutoRoof.Contains(c)) continue;
+            if (!CanPlan(world, site, k, mat)) continue;
+            var plan = new BuildPlan(_nextPlanId++, site, k, mat, urgency) { Auto = true };
+            site.Plans[k] = plan;
+            _plans[plan.Id] = plan;
+            added++;
+        }
+        if (added == 0) return;
+        site.Changed();
+        Version++;
+        if (world.Log.On(LogTopic.Bau))
+            world.Log.Write(world, LogTopic.Bau, $"Raum geschlossen: {added} × Dach aus {mat.Name} geplant (Bauplatz {site.Id})");
+    }
+
+    /// <summary>Automatische Dachpläne außerhalb geschlossener Räume entfernen.</summary>
+    private void PruneAutoRoofs(BuildSite site)
+    {
+        var enclosed = site.EnclosedCells(true);
+        foreach (var p in site.Plans.Values.Where(p => p.Auto && !enclosed.Contains(p.Key.Cell)).ToList()) RemovePlan(p, keepSite: true);
+        site.NoAutoRoof.IntersectWith(enclosed);
     }
 
     public void CycleUrgency(BuildPlan plan)

@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Kringelheim.Game.Views;
@@ -34,6 +35,8 @@ public partial class Cutaway : Node
         _host = GetNode<SimulationHost>(HostPath);
         _terrain = GetNode<Node3D>(TerrainPath);
         _cam = GetNode<Camera3D>(CameraPath);
+        // für Bildprüfungen von Dächern: "-- --ohne-schnitt" startet mit abgeschaltetem Schnitt (wie Taste X)
+        if (OS.GetCmdlineUserArgs().Contains("--ohne-schnitt")) Enabled = false;
     }
 
     public override void _UnhandledInput(InputEvent e)
