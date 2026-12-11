@@ -106,3 +106,6 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 - Der Schnitt in der Bildmitte blendet nur Häuser und Bäume aus, nicht das Gelände. Ein Hügel vor dem Haus
   verdeckt weiterhin die Sicht.
+- **Ruckler bei Tempo x20 durch die Simulation:** Einzelne Bilder brauchen 25–35 ms in `Sim.Advance` (Mittel 1,5–2 ms).
+  Ursache noch nicht gesucht; messen mit `Main.tscn -- --messen=10 --tempo=20` (Zeile `MESSUNG-ABSCHNITT Simulation`).
+- Ferne Bäume zeichnen vereinfachte LOD-Stufen; Tiere nutzen eine feste vereinfachte Fassung (siehe `docs/leistung.md`).
