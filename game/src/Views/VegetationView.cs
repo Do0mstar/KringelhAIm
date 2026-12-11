@@ -17,7 +17,7 @@ public partial class VegetationView : Node3D
     private const int Slots = 3;
     private SimulationHost _host = null!;
     private TerrainGrid _t = null!;
-    private readonly List<(PlantPopulation Pop, MultiMesh Trunk, MultiMesh Crown, Vector3[] Pos)> _layers = new();
+    private readonly List<(PlantPopulation Pop, MultiMesh Trunk, MultiMesh Crown, Vector3[] Pos, Color? ModelAvg)> _layers = new();
     private long _lastRefreshTick = -1000;
     [Export] public int RefreshTicks { get; set; } = 100;
 
@@ -33,7 +33,10 @@ public partial class VegetationView : Node3D
             speciesIndex++;
             if (pop.Species.Stratum != Stratum.Canopy) continue;
             var shape = pop.Species.Look?.Shape ?? "Round";
-            var (trunkMesh, crownMesh) = BuildShape(shape);
+            // Probe: Laub- und Nadelbaum als fertige CC0-Modelle, aufgeteilt in Holz (Stamm) und Rest (Krone)
+            var model = ModelShape(shape);
+            var (trunkMesh, crownMesh) = model ?? BuildShape(shape);
+            bool modelled = model != null;
 
             var pos = new Vector3[_t.FieldCount * Slots];
             for (int i = 0; i < _t.FieldCount; i++)
@@ -53,9 +56,14 @@ public partial class VegetationView : Node3D
             float sw = shape == "Bush" ? 1f : 0.22f;
             var trunk = NewMultiMesh(trunkMesh, false);
             var crown = NewMultiMesh(crownMesh, true);
-            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw, localWind: true) });
+            // Modelle werden auf die Farben des Spiels umgefärbt (Stamm: Palette, Krone: Farbe der Art), ihre
+            // Schattierung zwischen den Flächen bleibt erhalten
+            var trunkMat = modelled
+                ? Cutaway.Material(ModelLibrary.Tint(Palette.Trunk, ModelLibrary.AverageColor(trunkMesh)), vertexColor: true, roughness: 0.95f, sway: 0.15f * sw, localWind: true)
+                : Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw, localWind: true);
+            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = trunkMat });
             AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw, localWind: true) });
-            _layers.Add((pop, trunk, crown, pos));
+            _layers.Add((pop, trunk, crown, pos, modelled ? ModelLibrary.AverageColor(crownMesh) : null));
         }
         Refresh();
     }
@@ -79,11 +87,13 @@ public partial class VegetationView : Node3D
         var w = _host.Sim.World;
         _lastRefreshTick = w.Tick;
         var season = w.Date.Season;
-        foreach (var (pop, trunk, crown, pos) in _layers)
+        foreach (var (pop, trunk, crown, pos, modelAvg) in _layers)
         {
             var look = pop.Species.Look;
             var baseCol = new Color(look?.Color ?? "#4c6f38");
             var col = season == Sim.Core.Season.Autumn && look?.AutumnColor is { } ac ? new Color(ac) : baseCol;
+            // Modellkrone: Mittelfarbe auf die Farbe der Art (bzw. das Herbstlaub) bringen
+            if (modelAvg is { } avg) col = ModelLibrary.Tint(col, avg);
             bool bare = season == Sim.Core.Season.Winter && look?.AutumnColor != null; // Laub fällt im Winter
             var hidden = new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero);
             var exposure = w.Ecology.WindExposure;
@@ -109,6 +119,25 @@ public partial class VegetationView : Node3D
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Fertiges Baummodell, so hoch wie die bisherige Grundform (Laubbaum ca. 9 m, Nadelbaum ca. 12 m);
+    /// null für Büsche oder wenn die Datei fehlt.
+    /// </summary>
+    private static (Mesh Trunk, Mesh Crown)? ModelShape(string shape)
+    {
+        var (path, height) = shape switch
+        {
+            "Round" => (ModelLibrary.LeafTree, 3.1f),
+            "Cone" => (ModelLibrary.PineTree, 3.9f),
+            _ => ("", 0f),
+        };
+        if (path == "") return null;
+        var trunk = ModelLibrary.FitHeight(path, height, keep: ModelLibrary.IsWood, tag: "stamm");
+        var crown = ModelLibrary.FitHeight(path, height, keep: m => !ModelLibrary.IsWood(m), tag: "krone");
+        if (trunk == null || crown == null) return null;
+        return (trunk, crown);
     }
 
     private static (Mesh Trunk, Mesh Crown) BuildShape(string shape)

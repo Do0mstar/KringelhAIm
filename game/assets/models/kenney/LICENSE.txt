@@ -1,0 +1,4 @@
+Modelle in diesem Ordner: kenney, Lizenz Creative Commons Zero (CC0 1.0 Universal).
+Der Urheber hat die Werke gemeinfrei gestellt; sie dürfen ohne Namensnennung frei genutzt, verändert und
+verbreitet werden, auch kommerziell. Volltext: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Quelle je Datei: siehe ../QUELLEN.md

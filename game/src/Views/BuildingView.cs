@@ -97,7 +97,7 @@ public partial class BuildingView : Node3D
         foreach (var (e, m) in s.Walls)
         {
             var (center, size) = EdgeBox(e, cs, h);
-            AddBox(node, MatOf(m, 1.1f), center, size);
+            AddWall(node, MatOf(m, 1.1f), center, size, e.AlongX);
             posts.Add((e.X, e.Z));
             posts.Add(e.AlongX ? (e.X + 1, e.Z) : (e.X, e.Z + 1));
         }
@@ -195,6 +195,19 @@ public partial class BuildingView : Node3D
     private static (Vector3 Center, Vector3 Size) EdgeBox(GridEdge e, float cs, float h) => e.AlongX
         ? (new Vector3((e.X + 0.5f) * cs, h / 2, e.Z * cs), new Vector3(cs, h, Wall))
         : (new Vector3(e.X * cs, h / 2, (e.Z + 0.5f) * cs), new Vector3(Wall, h, cs));
+
+    /// <summary>
+    /// Wandstück: Probe mit dem Kenney-Paneel (CC0), auf Bauzellenlänge × Geschosshöhe × Wandstärke gestreckt.
+    /// Die Farbe bleibt die des Baumaterials, das Modell bringt nur die Form (Rahmen, Füllung). Fehlt es: Quader.
+    /// </summary>
+    private static void AddWall(Node3D parent, Material mat, Vector3 at, Vector3 size, bool alongX)
+    {
+        if (ModelLibrary.UnitBox(ModelLibrary.WallPanel) is not { } panel) { AddBox(parent, mat, at, size); return; }
+        // Das Paneel liegt der Länge nach auf X; Wände entlang Z werden um 90° gedreht
+        var dims = alongX ? size : new Vector3(size.Z, size.Y, size.X);
+        var basis = (alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2)) * Basis.Identity.Scaled(dims);
+        parent.AddChild(new MeshInstance3D { Mesh = panel, MaterialOverride = mat, Transform = new Transform3D(basis, at) });
+    }
 
     private static void AddBox(Node3D parent, Material mat, Vector3 at, Vector3 size) =>
         parent.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, MaterialOverride = mat, Position = at });

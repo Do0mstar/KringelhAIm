@@ -20,6 +20,16 @@ public partial class CreatureView : Node3D
     private TerrainGrid _t = null!;
     private readonly Dictionary<CreatureSpecies, MultiMesh> _meshes = new();
     private readonly Dictionary<int, float> _heading = new();
+    /// <summary>Arten mit fertigem Modell: deren Farbe kommt aus dem Modell, nicht aus Look.Color.</summary>
+    private readonly HashSet<CreatureSpecies> _modelled = new();
+
+    /// <summary>Fertiges Modell für eine Gestalt (bisher nur Reh), Länge wie die Grundform (Körper samt Kopf).</summary>
+    private static Mesh? ModelFor(string shape, float size) => shape switch
+    {
+        // Quaternius-Tiere blicken nach +Z, hier blickt alles nach -Z: halbe Drehung
+        "Deer" => ModelLibrary.FitLength(ModelLibrary.Deer, size * 1.1f, 180f),
+        _ => null,
+    };
 
     public override void _Ready()
     {
@@ -32,11 +42,16 @@ public partial class CreatureView : Node3D
     private MultiMesh EnsureSpecies(CreatureSpecies s)
     {
         if (_meshes.TryGetValue(s, out var mm)) return mm;
+        string shape = s.Look?.Shape ?? "Deer";
+        float size = s.Look?.Size ?? 0.2f;
+        // Probe: Reh als fertiges CC0-Modell (Farben stecken in den Ecken), sonst Grundformen
+        var model = ModelFor(shape, size);
+        if (model != null) _modelled.Add(s);
         mm = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
-            Mesh = BuildBody(s.Look?.Shape ?? "Deer", s.Look?.Size ?? 0.2f),
+            Mesh = model ?? BuildBody(shape, size),
             InstanceCount = 64,
             VisibleInstanceCount = 0,
         };
@@ -106,7 +121,7 @@ public partial class CreatureView : Node3D
             var scale = c.Action == ActionKind.Sleep ? new Vector3(grow, grow * 0.55f, grow) : new Vector3(grow, grow, grow);
             var basis = new Basis(Vector3.Up, yaw).Scaled(scale);
             mm.SetInstanceTransform(n, new Transform3D(basis, pos));
-            mm.SetInstanceColor(n, new Color(c.Species.Look?.Color ?? "#888888"));
+            mm.SetInstanceColor(n, _modelled.Contains(c.Species) ? Colors.White : new Color(c.Species.Look?.Color ?? "#888888"));
         }
         foreach (var (s, mm) in _meshes) mm.VisibleInstanceCount = counts.GetValueOrDefault(s);
         if (_heading.Count > all.Count * 2 + 100) _heading.Clear();
