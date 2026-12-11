@@ -34,6 +34,8 @@ public partial class Cutaway : Node
         _host = GetNode<SimulationHost>(HostPath);
         _terrain = GetNode<Node3D>(TerrainPath);
         _cam = GetNode<Camera3D>(CameraPath);
+        // für Bildprüfungen von Dächern: "-- --ohne-schnitt" startet mit abgeschaltetem Schnitt (wie Taste X)
+        if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), "--ohne-schnitt")) Enabled = false;
     }
 
     public override void _UnhandledInput(InputEvent e)

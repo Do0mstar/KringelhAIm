@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Godot;
 using Kringelheim.Sim.Lebewesen;
@@ -20,16 +21,41 @@ public partial class CreatureView : Node3D
     private TerrainGrid _t = null!;
     private readonly Dictionary<CreatureSpecies, MultiMesh> _meshes = new();
     private readonly Dictionary<int, float> _heading = new();
-    /// <summary>Arten mit fertigem Modell: deren Farbe kommt aus dem Modell, nicht aus Look.Color.</summary>
-    private readonly HashSet<CreatureSpecies> _modelled = new();
+    /// <summary>Instanzfarbe je Art: Grundfarbe der Art, bei Modellen der Umfärbe-Faktor (Modellfarben stecken in den Ecken).</summary>
+    private readonly Dictionary<CreatureSpecies, Color> _colors = new();
 
-    /// <summary>Fertiges Modell für eine Gestalt (bisher nur Reh), Länge wie die Grundform (Körper samt Kopf).</summary>
-    private static Mesh? ModelFor(string shape, float size) => shape switch
+    /// <summary>
+    /// Fertiges Modell (CC0, siehe assets/models/QUELLEN.md) für eine Tierart. Length: Länge im Verhältnis zur
+    /// Grundform (Schnauze bis Schwanzspitze); Tint: wie stark das Modell auf die Farbe der Art umgefärbt wird
+    /// (1 = ganz, für geliehene Modelle wie Fuchs → Marder; 0 = Modellfarben bleiben).
+    /// </summary>
+    private sealed record ModelSpec(string Path, float Length, float Tint);
+
+    private static ModelSpec? ModelFor(CreatureSpecies s) => (s.Look?.Shape ?? "Deer") switch
     {
-        // Quaternius-Tiere blicken nach +Z, hier blickt alles nach -Z: halbe Drehung
-        "Deer" => ModelLibrary.FitLength(ModelLibrary.Deer, size * 1.1f, 180f),
-        _ => null,
+        "Deer" => new(ModelLibrary.Deer, 1.1f, 0.4f),
+        "Fox" => new(ModelLibrary.Fox, 1f, s.Id == "fuchs" ? 0.3f : 1f), // Baummarder: Fuchs in dunklem Braun
+        "Wolf" => new(ModelLibrary.Wolf, 1f, 0.3f),
+        "Boar" => new(ModelLibrary.Pig, 1.05f, 1f),         // Wildschwein: Hausschwein, dunkel umgefärbt
+        "Mouse" => new(ModelLibrary.Rat, 1f, 0.8f),          // Feldmaus: Ratte, klein
+        "Otter" => new(ModelLibrary.Rat, 1f, 1f),            // Fischotter: Ratte, groß und dunkel (kein CC0-Otter)
+        _ => null, // Feldhase, Eichhörnchen, Stockente, Dachs, Waldkauz: kein passendes CC0-Modell, Grundform bleibt
     };
+
+    /// <summary>Mesh und Instanzfarbe einer Art; <paramref name="model"/> = false erzwingt die Grundform (Tierschau).</summary>
+    private static (Mesh Mesh, Color Color) LookOf(CreatureSpecies s, bool model = true)
+    {
+        string shape = s.Look?.Shape ?? "Deer";
+        float size = s.Look?.Size ?? 0.2f;
+        var color = new Color(s.Look?.Color ?? "#888888");
+        var basic = BuildBody(shape, size);
+        if (!model || ModelFor(s) is not { } spec) return (basic, color);
+        // so lang wie die Grundform; Quaternius-Tiere blicken nach +Z, hier blickt alles nach -Z: halbe Drehung
+        var mesh = ModelLibrary.FitLength(spec.Path, basic.GetAabb().Size.Z * spec.Length, 180f);
+        if (mesh == null) return (basic, color);
+        var tint = Colors.White.Lerp(ModelLibrary.Tint(color, ModelLibrary.AverageColor(mesh)), spec.Tint);
+        return (mesh, tint);
+    }
 
     public override void _Ready()
     {
@@ -37,31 +63,71 @@ public partial class CreatureView : Node3D
         _t = _host.Sim.World.Terrain;
         Position = GetNode<Node3D>(TerrainPath).Position;
         foreach (var s in _host.Sim.World.Creatures.All) if (s is not Kringelheim.Sim.Dorf.Foermling) EnsureSpecies(s.Species);
+        // für Bildprüfungen: "-- --tierschau" stellt jede Art zweimal neben die Spielfigur (Grundform / Modell)
+        if (OS.GetCmdlineUserArgs().Contains("--tierschau")) CallDeferred(MethodName.BuildGallery);
     }
+
+    private static StandardMaterial3D NewMaterial() =>
+        new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f };
 
     private MultiMesh EnsureSpecies(CreatureSpecies s)
     {
         if (_meshes.TryGetValue(s, out var mm)) return mm;
-        string shape = s.Look?.Shape ?? "Deer";
-        float size = s.Look?.Size ?? 0.2f;
-        // Probe: Reh als fertiges CC0-Modell (Farben stecken in den Ecken), sonst Grundformen
-        var model = ModelFor(shape, size);
-        if (model != null) _modelled.Add(s);
+        var (mesh, color) = LookOf(s);
+        _colors[s] = color;
         mm = new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
-            Mesh = model ?? BuildBody(shape, size),
+            Mesh = mesh,
             InstanceCount = 64,
             VisibleInstanceCount = 0,
         };
-        AddChild(new MultiMeshInstance3D
-        {
-            Multimesh = mm,
-            MaterialOverride = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f },
-        });
+        AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = NewMaterial() });
         _meshes[s] = mm;
         return mm;
+    }
+
+    /// <summary>
+    /// Tierschau: jede Art zweimal nebeneinander vor der Kamera, hinten die alte Grundform, vorn das Modell, alle mit
+    /// Blick nach rechts im Bild. Zeigt der Kopf eines Modells nach rechts, stimmt seine Blickrichtung (-Z) im Spiel.
+    /// </summary>
+    private void BuildGallery()
+    {
+        if (_host.Sim.World.Village.Player is not { } player || GetViewport().GetCamera3D() is not { } cam) return;
+        var origin = LocalPositionOf(player);
+        var right = cam.GlobalBasis.X with { Y = 0 };
+        right = right.Normalized();
+        var back = new Vector3(-right.Z, 0, right.X); // im Bild nach oben (von der Kamera weg)
+        if (back.Dot(cam.GlobalBasis.Z) > 0) back = -back;
+        float yaw = Mathf.Atan2(-right.X, -right.Z); // wie im Spiel: -Z zeigt in Laufrichtung
+        var species = CreatureCatalog.DefaultAnimals();
+        var gallery = new Node3D { Name = "Tierschau" };
+        AddChild(gallery);
+        const float step = 0.62f;
+        if (cam.Projection == Camera3D.ProjectionType.Orthogonal) cam.Size = 4.5f; // nah heran
+        // nur die Schau zeigen: Pflanzen, Förmlinge und die echten Tiere ausblenden
+        foreach (var name in new[] { "../VegetationView", "../VillagerView" }) if (GetNodeOrNull<Node3D>(name) is { } v) v.Visible = false;
+        foreach (var n in GetChildren()) if (n is MultiMeshInstance3D mmi) mmi.Visible = false;
+        for (int i = 0; i < species.Count; i++)
+        {
+            for (int row = 0; row < 2; row++)
+            {
+                var (mesh, color) = LookOf(species[i], model: row == 1);
+                var p = origin + right * ((i - (species.Count - 1) / 2f) * step) + back * (row == 0 ? 1.6f : 0.9f);
+                int f = HexMetrics.FieldAt(_t, p);
+                if (f >= 0) p.Y = _t.Layers[f] * HexMetrics.LayerStep;
+                var mat = NewMaterial();
+                mat.AlbedoColor = color;
+                gallery.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = mat, Transform = new Transform3D(new Basis(Vector3.Up, yaw), p) });
+                if (row == 1)
+                    gallery.AddChild(new Label3D
+                    {
+                        Text = species[i].Name, PixelSize = 0.0025f, FontSize = 32, OutlineSize = 10, NoDepthTest = true,
+                        Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, Position = p - back * 0.3f,
+                    });
+            }
+        }
     }
 
     /// <summary>Weltposition eines Lebewesens (ohne den Versatz dieser Ansicht).</summary>
@@ -121,7 +187,7 @@ public partial class CreatureView : Node3D
             var scale = c.Action == ActionKind.Sleep ? new Vector3(grow, grow * 0.55f, grow) : new Vector3(grow, grow, grow);
             var basis = new Basis(Vector3.Up, yaw).Scaled(scale);
             mm.SetInstanceTransform(n, new Transform3D(basis, pos));
-            mm.SetInstanceColor(n, _modelled.Contains(c.Species) ? Colors.White : new Color(c.Species.Look?.Color ?? "#888888"));
+            mm.SetInstanceColor(n, _colors[c.Species]);
         }
         foreach (var (s, mm) in _meshes) mm.VisibleInstanceCount = counts.GetValueOrDefault(s);
         if (_heading.Count > all.Count * 2 + 100) _heading.Clear();

@@ -40,6 +40,12 @@ public static class WorldBuilder
     /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
     public static double StartHour => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--uhr="))?[6..] is { } h && double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 9.0;
 
+    /// <summary>"-- --tag=30": so viele Tage länger Vorlauf, z. B. um Herbst (Tag 30–44) oder Winter (45–59) zu sehen.</summary>
+    public static float ExtraDays => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--tag="))?[6..] is { } d && float.TryParse(d, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
+
+    /// <summary>"-- --alles-sichtbar": nach der Ankunft ist die ganze Welt bekannt (kein Nebel des Unbekannten, für Bildprüfungen).</summary>
+    public static bool RevealAll => OS.GetCmdlineUserArgs().Contains("--alles-sichtbar");
+
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
     /// <summary>
@@ -62,7 +68,7 @@ public static class WorldBuilder
         var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
         AttachLog(sim);
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
-        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
+        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)
         {
             sim.Step();
@@ -110,6 +116,13 @@ public static class WorldBuilder
                 for (int i = 0; i < 4 * w.Calendar.TicksPerDay; i++) sim.Step();
             }
         }
+        // Die Probeläufe oben laufen ganze und halbe Tage weiter ("--bauen" anderthalb Tage): bis zur gewünschten
+        // Uhrzeit weiterlaufen lassen, sonst landet z. B. "--bauen --uhr=12" um 00:00 Uhr.
+        int perDay = sim.World.Calendar.TicksPerDay;
+        long wanted = (long)(StartHour / 24.0 * perDay) % perDay;
+        for (long i = ((wanted - sim.World.Tick % perDay) % perDay + perDay) % perDay; i > 0; i--) sim.Step();
+        if (RevealAll && sim.World.Village.HasArrived)
+            sim.World.Village.Reveal(sim.World.Terrain, sim.World.Village.StorageFields[0], Width + Depth);
         Progress = 1;
         return sim;
     }

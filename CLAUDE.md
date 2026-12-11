@@ -17,6 +17,9 @@
   (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an, `-- --bauen` plant ein Haus, `-- --boote` plant ein Boot am nächsten Ufer,
   `-- --uhr=H` startet zur Stunde H, `-- --nebel` zeigt den Bodennebel voll, `-- --fps` blendet die Bildrate ein,
   `-- --log=aus` schaltet das Ereignis-Log ab, `-- --zuschauer` startet den Zuschauer-Zugang (sonst F9, siehe `docs/zuschauer.md`).
+  Bildprüfung Grafik: `-- --tierschau` (jede Tierart als Grundform und Modell neben der Spielfigur), `-- --tag=N` (N Tage
+  mehr Vorlauf: 30 = Herbst, 45 = Winter), `-- --alles-sichtbar` (kein Nebel des Unbekannten), `-- --ohne-schnitt`,
+  `-- --ohne-baeume`. Modelle: `game/assets/models/QUELLEN.md` (nur CC0).
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse
   nur hinter `Log.On(thema)` formatieren.

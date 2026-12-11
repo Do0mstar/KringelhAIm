@@ -97,7 +97,7 @@ public partial class BuildingView : Node3D
         foreach (var (e, m) in s.Walls)
         {
             var (center, size) = EdgeBox(e, cs, h);
-            AddWall(node, MatOf(m, 1.1f), center, size, e.AlongX);
+            AddWall(node, MatOf(m, 1.1f), center, size, e.AlongX, ((e.X + e.Z) & 1) == 0);
             posts.Add((e.X, e.Z));
             posts.Add(e.AlongX ? (e.X + 1, e.Z) : (e.X, e.Z + 1));
         }
@@ -197,16 +197,36 @@ public partial class BuildingView : Node3D
         : (new Vector3(e.X * cs, h / 2, (e.Z + 0.5f) * cs), new Vector3(Wall, h, cs));
 
     /// <summary>
-    /// Wandstück: Probe mit dem Kenney-Paneel (CC0), auf Bauzellenlänge × Geschosshöhe × Wandstärke gestreckt.
-    /// Die Farbe bleibt die des Baumaterials, das Modell bringt nur die Form (Rahmen, Füllung). Fehlt es: Quader.
+    /// Wandstück als Fachwerk: Füllung im Baumaterial (Kenney-Paneel, CC0, auf Bauzellenlänge × Geschosshöhe ×
+    /// Wandstärke gestreckt; fehlt es: Quader), davor dunkle Balken (Schwelle, Riegel, Rähm und eine Strebe, deren
+    /// Richtung von Wandstück zu Wandstück wechselt). Die Balken stehen beidseitig etwas vor, damit der Rahmen von
+    /// innen und außen zu sehen ist.
     /// </summary>
-    private static void AddWall(Node3D parent, Material mat, Vector3 at, Vector3 size, bool alongX)
+    private static void AddWall(Node3D parent, Material mat, Vector3 at, Vector3 size, bool alongX, bool flip)
     {
-        if (ModelLibrary.UnitBox(ModelLibrary.WallPanel) is not { } panel) { AddBox(parent, mat, at, size); return; }
-        // Das Paneel liegt der Länge nach auf X; Wände entlang Z werden um 90° gedreht
-        var dims = alongX ? size : new Vector3(size.Z, size.Y, size.X);
-        var basis = (alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2)) * Basis.Identity.Scaled(dims);
-        parent.AddChild(new MeshInstance3D { Mesh = panel, MaterialOverride = mat, Transform = new Transform3D(basis, at) });
+        // alles in Wandkoordinaten: X entlang der Wand, Y hoch, Z quer; Wände entlang Z um 90° gedreht
+        var turn = alongX ? Basis.Identity : new Basis(Vector3.Up, Mathf.Pi / 2);
+        float len = alongX ? size.X : size.Z, h = size.Y;
+        var wall = new Node3D { Transform = new Transform3D(turn, at) };
+        parent.AddChild(wall);
+
+        var fill = new Vector3(len, h, Wall);
+        if (ModelLibrary.UnitBox(ModelLibrary.WallPanel) is { } panel)
+            wall.AddChild(new MeshInstance3D { Mesh = panel, MaterialOverride = mat, Transform = new Transform3D(Basis.Identity.Scaled(fill), Vector3.Zero) });
+        else AddBox(wall, mat, Vector3.Zero, fill);
+
+        float beam = 0.045f, depth = Wall * 1.35f;
+        AddBox(wall, BeamMat, new Vector3(0, -h / 2 + beam / 2, 0), new Vector3(len, beam, depth));       // Schwelle
+        AddBox(wall, BeamMat, new Vector3(0, h * 0.05f, 0), new Vector3(len, beam * 0.8f, depth));        // Riegel
+        AddBox(wall, BeamMat, new Vector3(0, h / 2 - beam / 2, 0), new Vector3(len, beam, depth));        // Rähm
+        // Strebe von Ecke zu Ecke zwischen Schwelle und Rähm
+        float rise = h - 2 * beam, angle = Mathf.Atan2(rise, len) * (flip ? -1 : 1);
+        wall.AddChild(new MeshInstance3D
+        {
+            Mesh = new BoxMesh { Size = new Vector3(Mathf.Sqrt(len * len + rise * rise), beam * 0.8f, depth * 0.95f) },
+            MaterialOverride = BeamMat,
+            Transform = new Transform3D(new Basis(Vector3.Back, angle), Vector3.Zero),
+        });
     }
 
     private static void AddBox(Node3D parent, Material mat, Vector3 at, Vector3 size) =>

@@ -13,6 +13,10 @@ namespace Kringelheim.Game.Views;
 public static class ModelLibrary
 {
     public const string Deer = "res://assets/models/quaternius/deer.glb";
+    public const string Fox = "res://assets/models/quaternius/fox.glb";
+    public const string Wolf = "res://assets/models/quaternius/wolf.glb";
+    public const string Pig = "res://assets/models/quaternius/pig.glb";
+    public const string Rat = "res://assets/models/quaternius/rat.glb";
     public const string LeafTree = "res://assets/models/quaternius/tree.glb";
     public const string PineTree = "res://assets/models/kenney/tree_pine.glb";
     public const string WallPanel = "res://assets/models/kenney/paneling.glb";

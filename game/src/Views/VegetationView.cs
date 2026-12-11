@@ -26,6 +26,8 @@ public partial class VegetationView : Node3D
         _host = GetNode<SimulationHost>(HostPath);
         _t = _host.Sim.World.Terrain;
         Position = GetNode<Node3D>(TerrainPath).Position;
+        // für Bildprüfungen von Häusern: "-- --ohne-baeume" blendet die Bäume aus
+        if (System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), "--ohne-baeume")) Visible = false;
 
         int speciesIndex = 0;
         foreach (var pop in _host.Sim.World.Ecology.Plants)
