@@ -53,7 +53,7 @@ Größere Themen stehen in [docs/offene-punkte.md](docs/offene-punkte.md) und we
 
 ## 002 – Tests für `Calendar`
 
-- **Status:** offen
+- **Status:** in Arbeit (PR #17)
 - **Ziel:** Das Zeitmaß der Welt absichern (Kalendertage vs. Lebenstage, siehe CLAUDE.md „Zeit“).
 - **Dateien:** neu `sim/Kringelheim.Sim.Tests/CalendarTests.cs`; lesen: `sim/Kringelheim.Sim/Core/Calendar.cs`.
 - **Zu testen (Standard-Kalender `new Calendar()`):**
