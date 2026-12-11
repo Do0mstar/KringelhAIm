@@ -99,7 +99,8 @@ public partial class Observer : Node
         if (_host.Sim.World.Village.Player is { } player)
         {
             _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
-            _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+            _cam.Size = OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--zoom="))?[7..] is { } z && float.TryParse(z, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var zs)
+                ? zs : OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f; // "-- --zoom=60": Bildhöhe in Einheiten
             // für Bildprüfungen: "-- --boote" schaut auf das erste Boot (ADR 0015)
             if (WorldBuilder.DemoBoat && _host.Sim.World.Village.Boats.Count > 0)
                 _rig.Position = HexMetrics.Center(_host.Sim.World.Terrain, _host.Sim.World.Village.Boats[0].Dock, 1f) + _terrain.Position;

@@ -108,14 +108,52 @@ public static class ModelLibrary
         }
         if (added == 0) return null;
         st.Index();
-        return st.Commit();
+        return WithLods(st.Commit());
+    }
+
+    /// <summary>
+    /// Erzeugt vereinfachte Stufen (Mesh-LOD): Godot zeichnet dann je nach Größe im Bild weniger Dreiecke, auch in
+    /// MultiMeshes. Die Modelle haben 15- bis 40-mal mehr Dreiecke als die alten Grundformen.
+    /// </summary>
+    private static Mesh WithLods(ArrayMesh mesh)
+    {
+        var im = new ImporterMesh();
+        im.AddSurface(Mesh.PrimitiveType.Triangles, mesh.SurfaceGetArrays(0));
+        im.GenerateLods(25f, 60f, new Godot.Collections.Array());
+        return im.GetMesh();
+    }
+
+    /// <summary>
+    /// Feste vereinfachte Fassung eines gebackenen Modells mit höchstens etwa <paramref name="maxTriangles"/> Dreiecken
+    /// (gröbste Stufe, falls keine so klein ist). Für Fälle, in denen die automatische Stufenwahl nicht greift, etwa
+    /// viele kleine Tiere in einer großen MultiMesh.
+    /// </summary>
+    public static Mesh Simplified(Mesh mesh, int maxTriangles)
+    {
+        var arrays = mesh.SurfaceGetArrays(0);
+        if (arrays[(int)Mesh.ArrayType.Index].AsInt32Array().Length / 3 <= maxTriangles) return mesh;
+        var im = new ImporterMesh();
+        im.AddSurface(Mesh.PrimitiveType.Triangles, arrays);
+        im.GenerateLods(25f, 60f, new Godot.Collections.Array());
+        int[]? best = null;
+        for (int l = 0; l < im.GetSurfaceLodCount(0); l++)
+        {
+            best = im.GetSurfaceLodIndices(0, l);
+            if (best.Length / 3 <= maxTriangles) break;
+        }
+        if (best == null) return mesh;
+        arrays[(int)Mesh.ArrayType.Index] = best;
+        var simple = new ArrayMesh();
+        simple.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arrays);
+        return simple;
     }
 
     private static List<Part>? Load(string path)
     {
         if (_raw.TryGetValue(path, out var cached)) return cached;
         List<Part>? parts = null;
-        if (ResourceLoader.Exists(path) && ResourceLoader.Load<PackedScene>(path) is { } scene)
+        // "-- --ohne-modelle": nur Grundformen (zum Vergleichen, etwa bei Leistungsmessungen)
+        if (!System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), "--ohne-modelle") && ResourceLoader.Exists(path) && ResourceLoader.Load<PackedScene>(path) is { } scene)
         {
             parts = new List<Part>();
             var root = scene.Instantiate<Node>();

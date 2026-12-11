@@ -73,7 +73,7 @@ void fragment() {
 
     public override void _Process(double delta)
     {
-        if (_host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) Refresh();
+        if (_host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) PerfProbe.Time(GetType().Name, Refresh);
     }
 
     private void Refresh()

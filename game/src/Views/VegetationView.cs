@@ -7,7 +7,11 @@ namespace Kringelheim.Game.Views;
 
 /// <summary>
 /// Zeigt Gehölze einzeln: je Feld bis zu drei Bäume oder Büsche pro Art, Anzahl und Größe nach Dichte.
-/// Eine MultiMesh je Art und Bauteil (Stamm, Krone). Aktualisiert einmal am Tag.
+/// Aktualisiert einmal am Tag.
+/// Leistung: Die Welt ist in Kacheln zu <see cref="Tile"/>×<see cref="Tile"/> Feldern geteilt, je Kachel, Art und
+/// Bauteil (Stamm, Krone) eine MultiMesh. So schneidet Godot Kacheln außerhalb des Bilds (und der Schattenkarte) weg,
+/// und jede MultiMesh enthält nur die Bäume, die gerade stehen (früher liefen auch ausgeblendete Plätze durch die GPU).
+/// Die Instanzdaten werden als ein Block (<see cref="MultiMesh.Buffer"/>) geschrieben statt Baum für Baum.
 /// </summary>
 public partial class VegetationView : Node3D
 {
@@ -15,9 +19,29 @@ public partial class VegetationView : Node3D
     [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
 
     private const int Slots = 3;
+    /// <summary>Kantenlänge einer Kachel in Feldern.</summary>
+    private const int Tile = 16;
+    // Floats je Instanz im MultiMesh-Puffer: Transform (12), Farbe (4, nur Krone), eigene Daten (4)
+    private const int TrunkStride = 16, CrownStride = 20;
+
+    private sealed class Chunk
+    {
+        public required int[] Fields;
+        public required MultiMesh Trunk, Crown;
+        public required float[] TrunkData, CrownData;
+    }
+
+    private sealed class Layer
+    {
+        public required PlantPopulation Pop;
+        public required Vector3[] Pos;
+        public Color? ModelAvg;
+        public readonly List<Chunk> Chunks = new();
+    }
+
     private SimulationHost _host = null!;
     private TerrainGrid _t = null!;
-    private readonly List<(PlantPopulation Pop, MultiMesh Trunk, MultiMesh Crown, Vector3[] Pos, Color? ModelAvg)> _layers = new();
+    private readonly List<Layer> _layers = new();
     private long _lastRefreshTick = -1000;
     [Export] public int RefreshTicks { get; set; } = 100;
 
@@ -35,7 +59,7 @@ public partial class VegetationView : Node3D
             speciesIndex++;
             if (pop.Species.Stratum != Stratum.Canopy) continue;
             var shape = pop.Species.Look?.Shape ?? "Round";
-            // Probe: Laub- und Nadelbaum als fertige CC0-Modelle, aufgeteilt in Holz (Stamm) und Rest (Krone)
+            // Laub- und Nadelbaum als fertige CC0-Modelle, aufgeteilt in Holz (Stamm) und Rest (Krone)
             var model = ModelShape(shape);
             var (trunkMesh, crownMesh) = model ?? BuildShape(shape);
             bool modelled = model != null;
@@ -56,70 +80,136 @@ public partial class VegetationView : Node3D
 
             // Das Wiegen wächst mit dem Quadrat der Höhe: hohe Bäume brauchen einen kleineren Faktor
             float sw = shape == "Bush" ? 1f : 0.22f;
-            var trunk = NewMultiMesh(trunkMesh, false);
-            var crown = NewMultiMesh(crownMesh, true);
             // Modelle werden auf die Farben des Spiels umgefärbt (Stamm: Palette, Krone: Farbe der Art), ihre
             // Schattierung zwischen den Flächen bleibt erhalten
             var trunkMat = modelled
                 ? Cutaway.Material(ModelLibrary.Tint(Palette.Trunk, ModelLibrary.AverageColor(trunkMesh)), vertexColor: true, roughness: 0.95f, sway: 0.15f * sw, localWind: true)
                 : Cutaway.Material(Palette.Trunk, roughness: 0.95f, sway: 0.15f * sw, localWind: true);
-            AddChild(new MultiMeshInstance3D { Multimesh = trunk, MaterialOverride = trunkMat });
-            AddChild(new MultiMeshInstance3D { Multimesh = crown, MaterialOverride = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw, localWind: true) });
-            _layers.Add((pop, trunk, crown, pos, modelled ? ModelLibrary.AverageColor(crownMesh) : null));
+            var crownMat = Cutaway.Material(Colors.White, vertexColor: true, sway: 0.35f * sw, localWind: true);
+
+            var layer = new Layer { Pop = pop, Pos = pos, ModelAvg = modelled ? ModelLibrary.AverageColor(crownMesh) : null };
+            // Höhe einer Kachel: höchster Baum der Art (Grundform oder Modell) bei voller Größe plus Schwanken
+            float treeTop = Mathf.Max(trunkMesh.GetAabb().End.Y, crownMesh.GetAabb().End.Y) * 1.3f + 0.5f;
+            for (int row0 = 0; row0 < _t.Height; row0 += Tile)
+            for (int col0 = 0; col0 < _t.Width; col0 += Tile)
+            {
+                var fields = new List<int>();
+                float minY = float.MaxValue, maxY = float.MinValue;
+                for (int row = row0; row < Mathf.Min(row0 + Tile, _t.Height); row++)
+                for (int col = col0; col < Mathf.Min(col0 + Tile, _t.Width); col++)
+                {
+                    int i = row * _t.Width + col;
+                    fields.Add(i);
+                    minY = Mathf.Min(minY, _t.Layers[i] * HexMetrics.LayerStep);
+                    maxY = Mathf.Max(maxY, _t.Layers[i] * HexMetrics.LayerStep);
+                }
+                // feste Grenzen je Kachel (Felder ± Baumkrone, Schichten können sich durch Erosion etwas ändern)
+                var lo = HexMetrics.Center(_t, fields[0], 0);
+                var hi = HexMetrics.Center(_t, fields[^1], 0);
+                var box = new Aabb(new Vector3(lo.X - 2, minY - 2, lo.Z - 2),
+                    new Vector3(hi.X - lo.X + 4, maxY - minY + treeTop + 4, hi.Z - lo.Z + 4));
+                int capacity = fields.Count * Slots;
+                var chunk = new Chunk
+                {
+                    Fields = fields.ToArray(),
+                    Trunk = NewMultiMesh(trunkMesh, false, capacity, box),
+                    Crown = NewMultiMesh(crownMesh, true, capacity, box),
+                    TrunkData = new float[capacity * TrunkStride],
+                    CrownData = new float[capacity * CrownStride],
+                };
+                AddChild(new MultiMeshInstance3D { Multimesh = chunk.Trunk, MaterialOverride = trunkMat });
+                AddChild(new MultiMeshInstance3D { Multimesh = chunk.Crown, MaterialOverride = crownMat });
+                layer.Chunks.Add(chunk);
+            }
+            _layers.Add(layer);
         }
         Refresh();
     }
 
     public override void _Process(double delta)
     {
-        if (_host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) Refresh();
+        if (_pending.Count == 0 && _host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) Refresh(all: false);
+        // Kacheln über mehrere Bilder verteilt auffrischen: alle auf einmal kostete rund 16 ms (ein Ruckler)
+        if (_pending.Count > 0) PerfProbe.Time(GetType().Name, () => FillSome(_chunksPerFrame));
     }
 
-    private MultiMesh NewMultiMesh(Mesh mesh, bool colors) => new()
+    private static MultiMesh NewMultiMesh(Mesh mesh, bool colors, int capacity, Aabb box) => new()
     {
         TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
         UseColors = colors,
         UseCustomData = true, // x: örtlicher Wind des Felds
         Mesh = mesh,
-        InstanceCount = _t.FieldCount * Slots,
+        InstanceCount = capacity,
+        VisibleInstanceCount = 0,
+        CustomAabb = box,
     };
 
-    private void Refresh()
+    /// <summary>Schreibt eine Instanz in den Puffer: Transform zeilenweise (3×4), dann Farbe und eigene Daten.</summary>
+    private static void Put(float[] data, int at, in Transform3D xf, Color? color, float gust)
+    {
+        var b = xf.Basis;
+        data[at + 0] = b.X.X; data[at + 1] = b.Y.X; data[at + 2] = b.Z.X; data[at + 3] = xf.Origin.X;
+        data[at + 4] = b.X.Y; data[at + 5] = b.Y.Y; data[at + 6] = b.Z.Y; data[at + 7] = xf.Origin.Y;
+        data[at + 8] = b.X.Z; data[at + 9] = b.Y.Z; data[at + 10] = b.Z.Z; data[at + 11] = xf.Origin.Z;
+        int k = at + 12;
+        if (color is { } c) { data[k] = c.R; data[k + 1] = c.G; data[k + 2] = c.B; data[k + 3] = c.A; k += 4; }
+        data[k] = gust; data[k + 1] = 0; data[k + 2] = 0; data[k + 3] = 0;
+    }
+
+    private readonly Queue<(Layer Layer, Chunk Chunk, Color Color, bool Bare)> _pending = new();
+    private int _chunksPerFrame = 1;
+
+    /// <summary>Plant alle Kacheln zum Auffrischen ein; <paramref name="all"/> rechnet sie sofort (beim Start).</summary>
+    private void Refresh(bool all = true)
     {
         var w = _host.Sim.World;
         _lastRefreshTick = w.Tick;
         var season = w.Date.Season;
-        foreach (var (pop, trunk, crown, pos, modelAvg) in _layers)
+        _pending.Clear();
+        foreach (var layer in _layers)
         {
-            var look = pop.Species.Look;
+            var look = layer.Pop.Species.Look;
             var baseCol = new Color(look?.Color ?? "#4c6f38");
             var col = season == Sim.Core.Season.Autumn && look?.AutumnColor is { } ac ? new Color(ac) : baseCol;
             // Modellkrone: Mittelfarbe auf die Farbe der Art (bzw. das Herbstlaub) bringen
-            if (modelAvg is { } avg) col = ModelLibrary.Tint(col, avg);
+            if (layer.ModelAvg is { } avg) col = ModelLibrary.Tint(col, avg);
             bool bare = season == Sim.Core.Season.Winter && look?.AutumnColor != null; // Laub fällt im Winter
-            var hidden = new Transform3D(Basis.Identity.Scaled(Vector3.Zero), Vector3.Zero);
-            var exposure = w.Ecology.WindExposure;
+            foreach (var chunk in layer.Chunks) _pending.Enqueue((layer, chunk, col, bare));
+        }
+        // in etwa zehn Bildern fertig, also weit vor der nächsten Runde
+        _chunksPerFrame = Mathf.Max(1, Mathf.CeilToInt(_pending.Count / 10f));
+        if (all) FillSome(int.MaxValue);
+    }
 
-            for (int i = 0; i < _t.FieldCount; i++)
+    private void FillSome(int max)
+    {
+        var exposure = _host.Sim.World.Ecology.WindExposure;
+        while (max-- > 0 && _pending.TryDequeue(out var job))
+        {
+            var (layer, chunk, col, bare) = job;
+            var pop = layer.Pop;
+            int n = 0;
+            foreach (int i in chunk.Fields)
             {
                 float d = pop.Density[i];
-                int count = d < 0.05f ? 0 : Mathf.Clamp(Mathf.CeilToInt(d * Slots), 1, Slots);
+                if (d < 0.05f) continue;
+                int count = Mathf.Clamp(Mathf.CeilToInt(d * Slots), 1, Slots);
                 float scale = 0.55f + 0.6f * Mathf.Clamp(d, 0, 1);
-                for (int s = 0; s < Slots; s++)
+                for (int s = 0; s < count; s++)
                 {
                     int k = i * Slots + s;
-                    if (s >= count) { trunk.SetInstanceTransform(k, hidden); crown.SetInstanceTransform(k, hidden); continue; }
                     float sv = scale * (0.85f + 0.1f * s);
-                    var p = pos[k]; p.Y = _t.Layers[i] * HexMetrics.LayerStep; // Schicht kann sich durch Erosion ändern
+                    var p = layer.Pos[k]; p.Y = _t.Layers[i] * HexMetrics.LayerStep; // Schicht kann sich durch Erosion ändern
                     var xf = new Transform3D(Basis.Identity.Scaled(new Vector3(sv, sv, sv)).Rotated(Vector3.Up, k * 1.7f), p);
-                    trunk.SetInstanceTransform(k, xf);
-                    crown.SetInstanceTransform(k, bare ? hidden : xf);
-                    var gust = new Color(exposure[i], 0, 0, 0);
-                    trunk.SetInstanceCustomData(k, gust);
-                    crown.SetInstanceCustomData(k, gust);
-                    crown.SetInstanceColor(k, col.Darkened(((k * 7) % 5) * 0.03f));
+                    Put(chunk.TrunkData, n * TrunkStride, xf, null, exposure[i]);
+                    Put(chunk.CrownData, n * CrownStride, xf, col.Darkened(((k * 7) % 5) * 0.03f), exposure[i]);
+                    n++;
                 }
             }
+            chunk.Trunk.Buffer = chunk.TrunkData;
+            chunk.Trunk.VisibleInstanceCount = n;
+            chunk.Crown.Buffer = chunk.CrownData;
+            chunk.Crown.VisibleInstanceCount = bare ? 0 : n;
         }
     }
 

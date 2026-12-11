@@ -53,6 +53,9 @@ public partial class CreatureView : Node3D
         // so lang wie die Grundform; Quaternius-Tiere blicken nach +Z, hier blickt alles nach -Z: halbe Drehung
         var mesh = ModelLibrary.FitLength(spec.Path, basic.GetAabb().Size.Z * spec.Length, 180f);
         if (mesh == null) return (basic, color);
+        // Alle Tiere einer Art teilen eine große MultiMesh, dort greift die automatische Stufenwahl nicht: feste
+        // vereinfachte Fassung, kleine Tiere (Mäuse, oft rund 1000 Stück) besonders grob
+        mesh = ModelLibrary.Simplified(mesh, size < 0.2f ? 300 : 1200);
         var tint = Colors.White.Lerp(ModelLibrary.Tint(color, ModelLibrary.AverageColor(mesh)), spec.Tint);
         return (mesh, tint);
     }
