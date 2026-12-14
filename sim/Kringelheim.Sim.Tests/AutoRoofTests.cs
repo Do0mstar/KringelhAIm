@@ -105,6 +105,31 @@ public class AutoRoofTests
         Assert.Equal(3, site.Plans.Keys.Count(k => k.Kind == PartKind.Roof));
     }
 
+    /// <summary>So baut der Architekt: vier gezogene Wände, die letzte schließt den Umriss.</summary>
+    [Fact]
+    public void GezogeneWaende_DachKommtMitDerLetztenWand()
+    {
+        var sim = Arrived();
+        var w = sim.World;
+        var site = Site(w);
+        var mat = MaterialCatalog.Get("holz")!;
+        bool Roofed() => site.Plans.Keys.Any(k => k.Kind == PartKind.Roof);
+        void Drag(int x0, int z0, int x1, int z1) =>
+            Assert.NotEmpty(w.Building.PlanWall(w, site.ToPlane(x0, z0), site.ToPlane(x1, z1), mat));
+        Drag(0, 0, 3, 0);
+        Drag(3, 0, 3, 2);
+        Drag(3, 2, 0, 2);
+        Assert.False(Roofed());
+        Drag(0, 2, 0, 0);
+        Assert.Equal(6, site.Plans.Keys.Count(k => k.Kind == PartKind.Roof));
+        // erkannter Raum: geplant schon da, gebaut noch nicht
+        Assert.Equal(6, Assert.Single(site.FindRooms(withPlans: true)).Cells.Count);
+        Assert.Empty(site.FindRooms());
+        // eine Tür statt einer Wand lässt den Raum geschlossen
+        Assert.NotEmpty(w.Building.PlanWall(w, site.ToPlane(1, 0), site.ToPlane(2, 0), mat, kind: PartKind.Door));
+        Assert.Equal(6, site.Plans.Keys.Count(k => k.Kind == PartKind.Roof));
+    }
+
     [Fact]
     public void Foermlinge_BauenWaende_DannDasDach_RaumEntsteht()
     {

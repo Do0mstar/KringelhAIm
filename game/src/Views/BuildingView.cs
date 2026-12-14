@@ -31,15 +31,24 @@ public partial class BuildingView : Node3D
     private int _version = -1;
     private readonly Dictionary<BuildSite, (Node3D Node, int Version)> _sites = new();
 
-    /// <summary>Dachfläche eines Raums als Mesh: Höhe steigt je Bauzelle Abstand zur Traufe um 2 · <see cref="RoofPitch"/> · Bauzellenlänge.</summary>
-    private static ArrayMesh RoofMesh(IReadOnlyList<GridCell> cells, float cs, float eaves)
+    /// <summary>
+    /// Dachfläche eines Raums als Mesh: Höhe steigt je Bauzelle Abstand zur Traufe um 2 · <see cref="RoofPitch"/> · Bauzellenlänge.
+    /// Mit <paramref name="only"/> nur der Teil über diesen Bauzellen (null = der Überstand ringsum).
+    /// </summary>
+    private static ArrayMesh RoofMesh(IReadOnlyList<GridCell> cells, float cs, float eaves, Func<GridCell?, bool>? only = null)
     {
-        var tris = RoofShape.Triangles(new HashSet<GridCell>(cells), RoofOverhang);
+        var room = new HashSet<GridCell>(cells);
+        var tris = RoofShape.Triangles(room, RoofOverhang);
         float rise = cs * 2 * RoofPitch;
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         for (int i = 0; i < tris.Count; i += 3)
         {
+            if (only != null)
+            {
+                var mid = new GridCell((int)MathF.Floor((tris[i].X + tris[i + 1].X + tris[i + 2].X) / 3), (int)MathF.Floor((tris[i].Z + tris[i + 1].Z + tris[i + 2].Z) / 3));
+                if (!only(room.Contains(mid) ? mid : null)) continue;
+            }
             var a = ToLocal(tris[i]); var b = ToLocal(tris[i + 1]); var c = ToLocal(tris[i + 2]);
             var n = (c - a).Cross(b - a).Normalized(); // im Uhrzeigersinn von oben: zeigt nach oben
             foreach (var p in new[] { a, b, c }) { st.SetNormal(n); st.AddVertex(p); }
@@ -148,6 +157,26 @@ public partial class BuildingView : Node3D
             var roofMat = MatOf(s.Roofs.GetValueOrDefault(room.Cells[0], "holz"), 0.75f);
             node.AddChild(new MeshInstance3D { Mesh = RoofMesh(room.Cells, cs, h + RoofLift), MaterialOverride = roofMat });
         }
+        // Erkannter, noch nicht fertig gedeckter Raum: das künftige Dach durchscheinend, gedeckte Bauzellen schon fest.
+        // So sieht man sofort, dass die Wände einen Raum schließen (ADR 0016).
+        foreach (var room in s.FindRooms(withPlans: true))
+        {
+            if (room.Cells.Any(inRoom.Contains)) continue;
+            inRoom.UnionWith(room.Cells);
+            if (NoRoofs) continue;
+            foreach (var group in room.Cells.Where(s.Roofs.ContainsKey).GroupBy(c => s.Roofs[c]))
+            {
+                var built = group.ToHashSet();
+                node.AddChild(new MeshInstance3D { Mesh = RoofMesh(room.Cells, cs, h + RoofLift, c => c is { } x && built.Contains(x)), MaterialOverride = MatOf(group.Key, 0.75f) });
+            }
+            var plan = room.Cells.Select(c => s.Plans.GetValueOrDefault(PartKey.OfCell(PartKind.Roof, c))).FirstOrDefault(p => p != null);
+            if (plan == null) continue;
+            node.AddChild(new MeshInstance3D
+            {
+                Mesh = RoofMesh(room.Cells, cs, h + RoofLift, c => c is not { } x || !s.Roofs.ContainsKey(x)),
+                MaterialOverride = Ghost(plan.Material, roof: true), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            });
+        }
         foreach (var (c, m) in s.Roofs)
             if (!inRoom.Contains(c))
                 AddBox(node, MatOf(m, 0.75f), new Vector3((c.X + 0.5f) * cs, h + 0.03f, (c.Z + 0.5f) * cs), new Vector3(cs, 0.06f, cs));
@@ -172,6 +201,7 @@ public partial class BuildingView : Node3D
                     AddBox(node, ghost, new Vector3((k.X + 0.5f) * cs, 0.02f, (k.Z + 0.5f) * cs), new Vector3(cs * 0.92f, 0.03f, cs * 0.92f));
                     break;
                 default:
+                    if (inRoom.Contains(k.Cell)) break; // schon als durchscheinendes Walmdach zu sehen
                     AddBox(node, ghost, new Vector3((k.X + 0.5f) * cs, h + 0.02f, (k.Z + 0.5f) * cs), new Vector3(cs * 0.92f, 0.02f, cs * 0.92f));
                     break;
             }
@@ -196,13 +226,16 @@ public partial class BuildingView : Node3D
         return _mats[key] = Cutaway.Material(col);
     }
 
-    private static Material Ghost(BuildMaterial mat)
+    /// <summary>Durchscheinendes Material für Baupläne; Dächer etwas heller und beleuchtet, damit man ihre Flächen unterscheidet.</summary>
+    private static Material Ghost(BuildMaterial mat, bool roof = false)
     {
-        if (_ghosts.TryGetValue(mat.Id, out var m)) return m;
-        var col = new Color(mat.Look?.Color ?? "#b0a090") with { A = 0.45f };
-        return _ghosts[mat.Id] = new StandardMaterial3D
+        string key = mat.Id + (roof ? "|dach" : "");
+        if (_ghosts.TryGetValue(key, out var m)) return m;
+        var col = new Color(mat.Look?.Color ?? "#b0a090");
+        return _ghosts[key] = new StandardMaterial3D
         {
-            AlbedoColor = col, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+            AlbedoColor = (roof ? col.Lightened(0.35f) : col) with { A = roof ? 0.5f : 0.45f }, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = roof ? BaseMaterial3D.ShadingModeEnum.PerPixel : BaseMaterial3D.ShadingModeEnum.Unshaded,
         };
     }
 

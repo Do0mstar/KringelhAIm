@@ -333,14 +333,19 @@ public sealed class BuildSite
 
     /// <summary>
     /// Räume finden: von jeder überdachten Bauzelle aus über Kanten ohne Wand ausbreiten. Erreicht die Suche
-    /// eine Bauzelle ohne Decke, ist es kein Raum. Türen schließen den Raum wie Wände.
+    /// eine Bauzelle ohne Decke, ist es kein Raum. Türen schließen den Raum wie Wände. Mit <paramref name="withPlans"/>
+    /// zählen auch geplante Wände, Türen und Decken: so zeigt die Ansicht das künftige Dach eines erkannten Raums.
     /// </summary>
-    public List<Room> FindRooms()
+    public List<Room> FindRooms(bool withPlans = false)
     {
+        bool HasRoof(GridCell c) => Roofs.ContainsKey(c) || withPlans && Plans.ContainsKey(PartKey.OfCell(PartKind.Roof, c));
+        bool HasWall(GridEdge e) => Walls.ContainsKey(e) || Doors.ContainsKey(e)
+            || withPlans && (Plans.ContainsKey(PartKey.OfEdge(PartKind.Wall, e)) || Plans.ContainsKey(PartKey.OfEdge(PartKind.Door, e)));
+        var starts = withPlans ? Roofs.Keys.Union(Plans.Keys.Where(k => k.Kind == PartKind.Roof).Select(k => k.Cell)) : Roofs.Keys;
         var rooms = new List<Room>();
         var seen = new HashSet<GridCell>();
         var stack = new Stack<GridCell>();
-        foreach (var start in Roofs.Keys.OrderBy(c => c.Z).ThenBy(c => c.X))
+        foreach (var start in starts.OrderBy(c => c.Z).ThenBy(c => c.X))
         {
             if (!seen.Add(start)) continue;
             var cells = new List<GridCell>();
@@ -352,8 +357,8 @@ public sealed class BuildSite
                 cells.Add(c);
                 foreach (var (n, edge) in Neighbors(c))
                 {
-                    if (Walls.ContainsKey(edge) || Doors.ContainsKey(edge)) continue;
-                    if (!Roofs.ContainsKey(n)) { closed = false; continue; }
+                    if (HasWall(edge)) continue;
+                    if (!HasRoof(n)) { closed = false; continue; }
                     if (seen.Add(n)) stack.Push(n);
                 }
             }
