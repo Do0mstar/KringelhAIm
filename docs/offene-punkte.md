@@ -2,7 +2,7 @@
 
 Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
-Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013). Offen: Decken automatisch, Flüsse, Pfützen-Krankheit.
+Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
@@ -101,14 +101,26 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Abriss gibt kein Material zurück**, Geschosse, Treppen und Möbel fehlen noch.
 - Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen (gewollt: eine Bauzelle Abstand).
 - Häuser sind innen leer, man sieht nur den Boden.
+- **Dächer (14.12.2026):** Jeder Raum bekommt ein Walmdach nach seinem Umriss (`RoofShape`, gleiche Neigung wie
+  Straight Skeleton, exakt für achsparallele Grundrisse). Offen: Satteldach mit Giebel als Wahl, Dachhöhe bei großen
+  Räumen begrenzen (ein 12 × 8 Raum wird rund 2 m hoch), ein gemeinsames Dach über mehrere Räume eines Hauses.
+  Decken plant der Bauplatz selbst (ADR 0016); der Architekt kann eine Decke derzeit nicht mehr von Hand entfernen
+  (Tab bietet nur Wand, Tür, Boden).
+- **Wandstöße (14.12.2026):** Ecken, T-, Kreuzstöße und freie Enden schließen nach Stoßtyp (`WallJoints`), stumpf statt
+  auf Gehrung. Offen: Geplante Wände zeigen weiterhin einfache Quader ohne Stöße.
 
 ## Darstellung
 
 - Der Schnitt in der Bildmitte blendet nur Häuser und Bäume aus, nicht das Gelände. Ein Hügel vor dem Haus
   verdeckt weiterhin die Sicht.
+- **Ruckler bei Tempo x20 durch die Simulation:** Einzelne Bilder brauchen 25–35 ms in `Sim.Advance` (Mittel 1,5–2 ms).
+  Ursache noch nicht gesucht; messen mit `Main.tscn -- --messen=10 --tempo=20` (Zeile `MESSUNG-ABSCHNITT Simulation`).
+- Ferne Bäume zeichnen vereinfachte LOD-Stufen; Tiere nutzen eine feste vereinfachte Fassung (siehe `docs/leistung.md`).
+- **Viele Tiere im Bild:** Mit `--alles-sichtbar --ohne-baeume` zeigt die Messung 8,3 Mio. Dreiecke (134 FPS), vermutlich weil
+  alle Tiere einer Art eine MultiMesh ohne Kacheln sind und nichts wegfällt. Noch nicht untersucht.
 
 ## Benutzeroberfläche (14.12.2026, ADR 0017)
 
-- **GUI in sechs Schritten** nach ADR 0017; Schritt 1 erst nach dem Merge des Dächer-Branchs (`claude/project-thread-f2zg5e`).
+- **GUI in sechs Schritten** nach ADR 0017; der Dächer-Branch ist gemergt (PR #18), Schritt 1 kann starten.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
 - **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.

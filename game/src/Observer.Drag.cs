@@ -132,7 +132,7 @@ public partial class Observer
             ResetPreviewNode();
             if (p == null)
             {
-                DragInfo = BuildKind is PartKind.Floor or PartKind.Roof ? $"{PartName(BuildKind)}: erst eine Wand ziehen, sie legt den Bauplatz fest" : "hier geht es nicht";
+                DragInfo = BuildKind is PartKind.Floor ? $"{PartName(BuildKind)}: erst eine Wand ziehen, sie legt den Bauplatz fest" : "hier geht es nicht";
                 return;
             }
             int ok = p.Parts.Count(x => x.Ok);

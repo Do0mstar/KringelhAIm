@@ -25,20 +25,33 @@ public static class WorldBuilder
     public static volatile float Progress;
 
     /// <summary>"-- --schnell": nur wenige Tage Vorlauf (für Bildprüfungen).</summary>
-    public static bool Quick => OS.GetCmdlineUserArgs().Contains("--schnell");
+    public static bool Quick => Switches.Has("--schnell");
     /// <summary>"-- --haus": ein paar Probehäuser (ADR 0010) und Kamera beim ersten Haus.</summary>
-    public static bool Houses => OS.GetCmdlineUserArgs().Contains("--haus");
+    public static bool Houses => Switches.Has("--haus");
+
+    /// <summary>"-- --dachprobe": Probehäuser mit L-, T-, U-Grundriss und Innenhof, Kamera beim ersten Haus.</summary>
+    public static bool RoofProbe => Switches.Has("--dachprobe");
+    /// <summary>"-- --wandprobe": ein Haus mit allen Wandstößen (Ecke, T, Kreuz, freies Ende), Kamera darauf.</summary>
+    public static bool WallProbe => Switches.Has("--wandprobe");
     /// <summary>"-- --beobachter": ohne Ankunft, nur die Welt.</summary>
-    public static bool ObserverOnly => OS.GetCmdlineUserArgs().Contains("--beobachter");
+    public static bool ObserverOnly => Switches.Has("--beobachter");
     /// <summary>"-- --aecker": nach der Ankunft ein paar geplante Äcker (zum Ansehen).</summary>
-    public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
+    public static bool DemoFarms => Switches.Has("--aecker");
     /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
-    public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
+    public static bool DemoBuild => Switches.Has("--bauen");
+    /// <summary>So lange bauen die Förmlinge am Probehaus, bevor das Bild erscheint; "-- --bautage=4" zeigt es fertig.</summary>
+    public static float DemoBuildDays => Switches.Number("--bautage") ?? 1.5f;
     /// <summary>"-- --boote": nach der Ankunft ein Boot am nächsten Ufer mit Holz daneben (zum Ansehen, ADR 0015).</summary>
-    public static bool DemoBoat => OS.GetCmdlineUserArgs().Contains("--boote");
+    public static bool DemoBoat => Switches.Has("--boote");
 
     /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
-    public static double StartHour => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--uhr="))?[6..] is { } h && double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 9.0;
+    public static double StartHour => Switches.Number("--uhr") ?? 9.0;
+
+    /// <summary>"-- --tag=30": so viele Tage länger Vorlauf, z. B. um Herbst (Tag 30–44) oder Winter (45–59) zu sehen.</summary>
+    public static float ExtraDays => Switches.Number("--tag") ?? 0f;
+
+    /// <summary>"-- --alles-sichtbar": nach der Ankunft ist die ganze Welt bekannt (kein Nebel des Unbekannten, für Bildprüfungen).</summary>
+    public static bool RevealAll => Switches.Has("--alles-sichtbar");
 
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
@@ -50,7 +63,7 @@ public static class WorldBuilder
 
     private static void AttachLog(Simulation sim)
     {
-        if (OS.GetCmdlineUserArgs().Contains("--log=aus")) return;
+        if (Switches.Text("--log") == "aus") return;
         LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
         sim.World.Log.Sink = LogFile;
         LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {Width}×{Depth} ===");
@@ -61,8 +74,10 @@ public static class WorldBuilder
         Progress = 0;
         var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
         AttachLog(sim);
+        if (RoofProbe) Sim.Bauen.DemoBuildings.BuildShapes(sim.World, new Sim.Core.SimRandom(Seed + 81));
+        if (WallProbe) Sim.Bauen.DemoBuildings.BuildWallSample(sim.World, new Sim.Core.SimRandom(Seed + 82));
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
-        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
+        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)
         {
             sim.Step();
@@ -90,9 +105,12 @@ public static class WorldBuilder
             if (w.Building.Sites.Count > 0)
             {
                 var site = w.Building.Sites[^1];
-                foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3)) w.Building.PlanPart(w, site, k, mat, 3);
+                // nur Boden, Wände und Tür: das Dach plant sich selbst, sobald der Umriss geschlossen ist
+                foreach (var k in Sim.Bauen.BuildSite.RectangleRoom(0, 0, 4, 3, roof: false)) w.Building.PlanPart(w, site, k, mat, 3);
+                // Holz daneben, damit das Probehaus auch in einem kurzen Vorlauf fertig wird
+                if (DemoBuildDays > 2f) w.Stacks.Put(site.WorkField(w.Terrain, new Sim.Bauen.PartKey(Sim.Bauen.PartKind.Floor, 2, 4)), Sim.Dorf.GoodsCatalog.Get("holz"), 60);
             }
-            for (int i = 0; i < (int)(1.5f * w.Calendar.TicksPerDay); i++) sim.Step();
+            for (int i = 0; i < (int)(DemoBuildDays * w.Calendar.TicksPerDay); i++) sim.Step();
         }
         if (DemoBoat && sim.World.Village.HasArrived)
         {
@@ -110,6 +128,13 @@ public static class WorldBuilder
                 for (int i = 0; i < 4 * w.Calendar.TicksPerDay; i++) sim.Step();
             }
         }
+        // Die Probeläufe oben laufen ganze und halbe Tage weiter ("--bauen" anderthalb Tage): bis zur gewünschten
+        // Uhrzeit weiterlaufen lassen, sonst landet z. B. "--bauen --uhr=12" um 00:00 Uhr.
+        int perDay = sim.World.Calendar.TicksPerDay;
+        long wanted = (long)(StartHour / 24.0 * perDay) % perDay;
+        for (long i = ((wanted - sim.World.Tick % perDay) % perDay + perDay) % perDay; i > 0; i--) sim.Step();
+        if (RevealAll && sim.World.Village.HasArrived)
+            sim.World.Village.Reveal(sim.World.Terrain, sim.World.Village.StorageFields[0], Width + Depth);
         Progress = 1;
         return sim;
     }

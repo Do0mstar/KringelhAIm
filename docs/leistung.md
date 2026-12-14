@@ -79,3 +79,40 @@ Was geändert wurde:
   entscheiden. Vorher und nachher mit `lauf` vergleichen.
 - Das neue `WindSystem` (aus PR 4) kostet nur 0,02 ms je Tick und bleibt darum auf einem Kern.
 - **Wasser** wie Feuchte und Bewuchs gestaffelt rechnen (ändert die Ergebnisse leicht, mit `lauf` vergleichen).
+
+## Darstellung: Stand 11.12.2026, nach „Grafik-Probe schneller“ (Adrians PC, RTX 4060, Debug-Build, 1280×720, ohne VSync)
+
+Gemessen mit dem Spiel selbst: `Main.tscn -- --messen=10 …` läuft 3 s an, misst 10 s und schreibt eine Zeile
+`MESSUNG …` (mittlere Bildrate, langsamstes Prozent, GPU-Zeit, Draw Calls, Dreiecke) plus die teuersten Abschnitte
+(`MESSUNG-ABSCHNITT …`, über `PerfProbe.Time`). Weitere Schalter: `--zoom=60` (Bildhöhe in Einheiten, Standard 28,
+`--nah` = 9), `--tempo=20`, `--ohne-modelle` (nur Grundformen), `--messbild=<pfad.png>` (Bild vom letzten Frame,
+mit `--fps` samt Bildrate). Alle Läufe mit `--uhr=12`, Seed 1337, Welt 192×128.
+
+| Ansicht | vorher ohne Modelle (main) | vorher mit Modellen (d6d265c) | nachher mit Modellen | nachher ohne Modelle |
+|---|---|---|---|---|
+| nah (`--nah`) | 77 FPS | 8,7 FPS | **325 FPS** | 500 FPS |
+| weit (Standard) | 74 FPS | 8,9 FPS | **179 FPS** | 403 FPS |
+| sehr weit (`--zoom=60`) | 67 FPS | 7,5 FPS | **113 FPS** | 323 FPS |
+| weit, Tempo x20 | 77 FPS (1 %: 13) | 8,8 FPS | **171 FPS (1 %: 91)** | 314 FPS (1 %: 102) |
+| Dreiecke je Bild (weit) | 60 Mio. | 471 Mio. | 1,3 Mio. | 2,1 Mio. |
+
+Ursache: Jede Baumart war **eine** MultiMesh über die ganze Welt mit festen 3 Plätzen je Feld (rund 74 000 Plätze je
+Art); leere Plätze waren nur auf Größe 0 gesetzt und liefen trotzdem durch die GPU, samt Schattenkarte, ohne dass
+Godot etwas wegschneiden konnte. Mit dem Laubbaum-Modell (1366 Dreiecke statt der Kugelkrone) wurden daraus
+471 Mio. Dreiecke je Bild.
+
+Was geändert wurde:
+
+- **Bäume in Kacheln** zu 16×16 Feldern (VegetationView), je Kachel, Art und Bauteil eine MultiMesh mit fester
+  Begrenzung: Kacheln außerhalb von Bild und Schattenkarte fallen weg, und es stehen nur Bäume darin, die es gibt
+  (`VisibleInstanceCount`). Instanzdaten als ein Block (`MultiMesh.Buffer`).
+- **Mesh-LOD** für alle Modelle (`ModelLibrary.WithLods`, `ImporterMesh.GenerateLods`): Kleine oder ferne Kacheln
+  zeichnen vereinfachte Stufen. Tiere teilen sich je Art eine große MultiMesh, dort greift die Stufenwahl nicht:
+  feste vereinfachte Fassung (`ModelLibrary.Simplified`, Mäuse höchstens ~300, andere ~1200 Dreiecke).
+- **Ruckler bei hohem Tempo:** Bäume frischen ihre Kacheln über zehn Bilder verteilt auf (vorher 16 ms am Stück),
+  die Bodenfarben rechnen auf allen Kernen und laden nur noch den Farbpuffer hoch (34 ms → 3 ms).
+
+Noch offen: Die Simulation selbst braucht in einzelnen Bildern bis 25–35 ms (Mittel 1,5–2 ms), das ist jetzt der
+größte Ruckler bei Tempo x20. Ursache noch nicht gesucht (vermutlich ein System, das einmal am Tag rechnet);
+`leistung` im Runner zeigt nur Mittelwerte. Die Messwerte schwanken je Lauf um 10–20 %, wenn der Rechner nebenbei
+arbeitet.

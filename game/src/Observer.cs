@@ -99,12 +99,12 @@ public partial class Observer : Node
         if (_host.Sim.World.Village.Player is { } player)
         {
             _rig.Position = _creatures.LocalPositionOf(player) + _creatures.Position;
-            _cam.Size = OS.GetCmdlineUserArgs().Contains("--nah") ? 9f : 28f;
+            _cam.Size = Switches.Number("--zoom") ?? (Switches.Has("--nah") ? 9f : 28f); // "-- --zoom=60": Bildhöhe in Einheiten
             // für Bildprüfungen: "-- --boote" schaut auf das erste Boot (ADR 0015)
             if (WorldBuilder.DemoBoat && _host.Sim.World.Village.Boats.Count > 0)
                 _rig.Position = HexMetrics.Center(_host.Sim.World.Terrain, _host.Sim.World.Village.Boats[0].Dock, 1f) + _terrain.Position;
             // für Bildprüfungen: "-- --vorschau" zeigt ein laufendes Ziehen im Bau-Modus neben der Spielfigur
-            if (OS.GetCmdlineUserArgs().Contains("--vorschau"))
+            if (Switches.Has("--vorschau"))
             {
                 var t = _host.Sim.World.Terrain;
                 var c = t.CoordOf(player.Field);
@@ -135,7 +135,7 @@ public partial class Observer : Node
 
     public string FarmCropName => _host.Sim.World.Ecology.Plant(FarmCrop)?.Species.Name ?? FarmCrop;
 
-    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen, Böden oder Decken; Tab Bauteil, M Material, U Dringlichkeit.</summary>
+    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen oder Böden; Decken plant der Bauplatz selbst über geschlossenen Räumen (ADR 0016); Tab Bauteil, M Material, U Dringlichkeit.</summary>
     public bool BuildMode { get; private set; }
     public PartKind BuildKind { get; private set; } = PartKind.Wall;
     public string BuildMaterialId { get; private set; } = "holz";
@@ -213,7 +213,7 @@ public partial class Observer : Node
             {
                 if (k.Keycode == Key.Tab)
                 {
-                    BuildKind = (PartKind)(((int)BuildKind + 1) % 4);
+                    BuildKind = BuildKind switch { PartKind.Wall => PartKind.Door, PartKind.Door => PartKind.Floor, _ => PartKind.Wall };
                     FitMaterial();
                     GetViewport().SetInputAsHandled();
                 }

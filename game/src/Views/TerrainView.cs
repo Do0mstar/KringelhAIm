@@ -21,6 +21,8 @@ public partial class TerrainView : Node3D
     private ArrayMesh _topMesh = null!, _waterMesh = null!;
     private Godot.Collections.Array _topArrays = null!;
     private Color[] _topColors = null!;
+    private byte[]? _topColorBytes;
+    private uint[]? _topPacked;
     private Color[] _groundLook = null!, _canopyLook = null!;
     private long _lastColorTick = -1000, _lastWaterTick = -1;
     private int _version;
@@ -71,8 +73,8 @@ public partial class TerrainView : Node3D
             BuildTops();
             RefreshTops();
         }
-        if (w.Tick - _lastColorTick >= ColorRefreshTicks) RefreshTops();
-        if (w.Tick - _lastWaterTick >= WaterRefreshTicks) RefreshWater();
+        if (w.Tick - _lastColorTick >= ColorRefreshTicks) PerfProbe.Time("TerrainView.Tops", RefreshTops);
+        if (w.Tick - _lastWaterTick >= WaterRefreshTicks) PerfProbe.Time("TerrainView.Water", RefreshWater);
     }
 
     // Gelände wird nicht geschnitten, aber vom Nebel verschleiert
@@ -151,19 +153,24 @@ public partial class TerrainView : Node3D
         var eco = w.Ecology;
         _lastColorTick = w.Tick;
         bool autumn = w.Date.Season == Sim.Core.Season.Autumn;
+        var plants = eco.Plants;
+        bool[] ground = new bool[plants.Count];
+        for (int p = 0; p < plants.Count; p++) ground[p] = plants[p].Species.Stratum == Stratum.Ground;
+        bool first = _topMesh.GetSurfaceCount() == 0;
+        _topPacked ??= new uint[_t.FieldCount * 18];
 
-        for (int i = 0; i < _t.FieldCount; i++)
+        // jedes Feld unabhängig: auf alle Kerne verteilt (auf 192×128 sonst rund 10 ms je Auffrischung)
+        System.Threading.Tasks.Parallel.For(0, _t.FieldCount, i =>
         {
             float elev = _t.Elevation(i);
             var col = Palette.Soil(elev);
 
             // Bodendecker: gewichtete Mischfarbe nach Dichte
             float groundTotal = 0, canopyTotal = 0; Color mix = new(0, 0, 0);
-            for (int p = 0; p < eco.Plants.Count; p++)
+            for (int p = 0; p < plants.Count; p++)
             {
-                var pop = eco.Plants[p];
-                float d = pop.Density[i];
-                if (pop.Species.Stratum == Stratum.Ground) { mix += _groundLook[p] * d; groundTotal += d; }
+                float d = plants[p].Density[i];
+                if (ground[p]) { mix += _groundLook[p] * d; groundTotal += d; }
                 else canopyTotal += d;
             }
             if (groundTotal > 0.001f)
@@ -179,13 +186,26 @@ public partial class TerrainView : Node3D
             // leichte Variation je Feld gegen den Fliesenlook
             float v = (((uint)i * 2654435761u) >> 28) / 15f * 0.05f;
             col = col.Lightened(v);
-            for (int k = 0; k < 18; k++) _topColors[i * 18 + k] = col;
-        }
+            if (first) for (int k = 0; k < 18; k++) _topColors[i * 18 + k] = col;
+            // Ecke als RGBA8 (Bytefolge R, G, B, A), so wie Godot die Farben im Attribut-Puffer ablegt
+            uint packed = Byte(col.R) | Byte(col.G) << 8 | Byte(col.B) << 16 | Byte(col.A) << 24;
+            for (int k = 0; k < 18; k++) _topPacked[i * 18 + k] = packed;
+        });
 
-        _topArrays[(int)Mesh.ArrayType.Color] = _topColors;
-        _topMesh.ClearSurfaces();
-        _topMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, _topArrays);
+        if (first)
+        {
+            _topArrays[(int)Mesh.ArrayType.Color] = _topColors;
+            _topMesh.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, _topArrays);
+            return;
+        }
+        // Danach nur noch die Farben hochladen: Sie bilden allein den Attribut-Puffer (je Ecke 4 Bytes).
+        // Die ganze Fläche neu anzulegen kostete auf 192×128 zusätzlich rund 25 ms und ruckelte bei hohem Tempo.
+        _topColorBytes ??= new byte[_topPacked.Length * 4];
+        System.Buffer.BlockCopy(_topPacked, 0, _topColorBytes, 0, _topColorBytes.Length);
+        _topMesh.SurfaceUpdateAttributeRegion(0, 0, _topColorBytes);
     }
+
+    private static uint Byte(float c) => (uint)Mathf.RoundToInt(Mathf.Clamp(c, 0f, 1f) * 255f);
 
     private void RefreshWater()
     {

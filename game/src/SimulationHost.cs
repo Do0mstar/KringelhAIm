@@ -29,10 +29,20 @@ public partial class SimulationHost : Node
         WorldBuilder.Prepared = null;
     }
 
+    public override void _Ready()
+    {
+        Switches.Report();
+        // für Leistungsmessungen: "-- --messen=N" (siehe PerfProbe)
+        if (PerfProbe.Seconds != null) AddChild(new PerfProbe());
+        // "-- --tempo=20": mit diesem Tempo starten (Messungen, Bildprüfungen)
+        if (Switches.Number("--tempo") is { } speed) Sim.Speed = speed;
+    }
+
     public override void _Process(double delta)
     {
         // Zeitbudget je Bild: bei x100 lieber etwas langsamer als ruckelig
-        int n = Sim.Advance(delta, maxTicksPerCall: 64, budgetMs: FrameBudgetMs);
+        int n = 0;
+        PerfProbe.Time("Simulation", () => n = Sim.Advance(delta, maxTicksPerCall: 64, budgetMs: FrameBudgetMs));
         // tatsächlich erreichtes Tempo für die Anzeige, gemessen über halbe Sekunden
         if (Sim.Paused || Sim.Speed != _measuredSpeed) { _measuredSpeed = Sim.Speed; ActualSpeed = Sim.Speed; _windowTicks = 0; _windowTime = 0; }
         _windowTicks += n;

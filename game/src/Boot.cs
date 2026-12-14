@@ -22,6 +22,7 @@ public partial class Boot : Control
         box.AddChild(_label);
         _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10) };
         box.AddChild(_bar);
+        Switches.Report();
         _task = Task.Run(() => WorldBuilder.Build());
     }
 

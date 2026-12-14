@@ -1,0 +1,61 @@
+# Bildprüfung und Bildrate
+
+## Prüflauf
+
+```powershell
+$env:KRINGELHEIM_GODOT = "C:\Pfad\zu\Godot_v4.4-stable_mono_win64_console.exe"
+powershell -ExecutionPolicy Bypass -File tools\bildpruefung\pruefen.ps1 -Name nachher-nah -Schalter "--nah --uhr=12 --ohne-hud"
+```
+
+Das Skript baut, startet `Main.tscn` in einem Fenster (1280×720, ohne VSync), misst nach 3 s Anlauf 5 s lang und speichert
+das letzte Bild. Ergebnis: `<Name>.png`, `<Name>.log` und eine Zeile in `messung.csv`, ohne `-Ausgabe` in
+`screenshots\pruefung` neben dem Repo. Unter 60 FPS (`-MinFps`) warnt es und endet mit Rückgabewert 2.
+
+Weitere Parameter: `-Sekunden`, `-Aufloesung`, `-Importieren` (nach neuen Assets nötig), `-OhneBauen`, `-Godot`.
+
+Bei einer Grafikänderung vorher und nachher mit denselben Schaltern messen, nah (`--nah`) und weit (ohne). Das Fenster
+muss sichtbar bleiben. Nur Werte vergleichen, die direkt nacheinander gemessen sind: Läuft nebenbei etwas auf der
+Grafikkarte (z. B. Godot selbst), halbiert sich die Bildrate leicht (am 14.12.2026: 157 statt 325 FPS bei gleichem Stand).
+Für den Stand vorher notfalls einen älteren Commit in einem `git worktree` mitmessen. Vergleichswerte: [leistung.md](leistung.md).
+
+## Startschalter
+
+Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 Jahre Vorlauf) anhängen. Die Liste steht in
+`game/src/Switches.cs`; unbekannte oder falsch benutzte Schalter melden sich beim Start in der Konsole und im HUD.
+
+| Schalter | Wirkung |
+|---|---|
+| **Welt und Vorlauf** | |
+| `--uhr=H` | Start zur Stunde H (Standard 9) |
+| `--tag=N` | N Tage mehr Vorlauf: 30 = Herbst, 45 = Winter |
+| `--schnell` | über den Ladebildschirm nur 8 Tage statt 2 Jahre Vorlauf |
+| `--beobachter` | ohne Ankunft: nur die Welt, keine Förmlinge |
+| `--alles-sichtbar` | kein Nebel des Unbekannten |
+| `--tempo=X` | Start mit Tempo X |
+| `--log=aus` | kein Ereignis-Log |
+| **Probeaufbauten** | |
+| `--aecker` | zehn Probeäcker am Lager |
+| `--bauen` | geplantes kleines Haus am Lager, Dach entsteht automatisch |
+| `--bautage=N` | so lange wird daran gebaut (Standard 1,5; ab 2 liegt Holz bereit, nach etwa 9 Tagen fertig) |
+| `--boote` | Boot am nächsten Ufer, Kamera darauf |
+| `--haus` | sechs fertige Probehäuser, Kamera beim ersten; mit `--bauen` beim geplanten |
+| `--dachprobe` | Häuser mit L-, T-, U-Grundriss und Innenhof |
+| `--wandprobe` | ein Haus mit allen Wandstößen |
+| `--haus-nr=N` | Kamera beim N-ten Haus (Taste H springt weiter) |
+| `--tierschau` | jede Tierart als Grundform und als Modell |
+| `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
+| **Kamera und Darstellung** | |
+| `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |
+| `--zoom=S` | Bildhöhe S in Feldbreiten, hat Vorrang vor `--nah` |
+| `--ohne-hud` | alle Anzeigen aus, für freie Prüfbilder |
+| `--fps` | Bildrate in der Kopfzeile (Taste F3) |
+| `--nebel` | Bodennebel voll |
+| `--ohne-schnitt` | Schnitt-Ansicht aus (Taste X) |
+| `--ohne-baeume`, `--ohne-dach` | Bäume bzw. Dächer weglassen |
+| `--ohne-modelle` | Grundformen statt der CC0-Modelle |
+| **Messung** | |
+| `--messen=N` | N Sekunden messen, Ergebnis als Zeile `MESSUNG …`, dann beenden |
+| `--messbild=<png>` | dabei das letzte Bild speichern |
+| **Zuschauer** (siehe [zuschauer.md](zuschauer.md)) | |
+| `--zuschauer` | Zuschauer-Zugang starten (Taste F9) |
+| `--zuschauer-port=P` | anderer Port dafür |

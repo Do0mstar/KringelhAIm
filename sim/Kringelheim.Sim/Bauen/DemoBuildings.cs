@@ -40,12 +40,103 @@ public static class DemoBuildings
     /// <summary>Ein fertiges Haus mit einem oder zwei Räumen; das Gelände darunter wird sofort eingeebnet.</summary>
     public static BuildSite? TryHouse(World world, float ox, float oy, float angle, int w, int d, int rooms = 1, string material = "holz")
     {
-        var t = world.Terrain;
-        var b = world.Building;
-        var probe = new BuildSite(0, ox, oy, angle, 0);
         var parts = rooms == 1
             ? BuildSite.RectangleRoom(0, 0, w, d).ToList()
             : BuildSite.RectangleRoom(0, 0, w / 2, d).Concat(BuildSite.RectangleRoom(w / 2, 0, w - w / 2, d, door: false)).ToList();
+        // Durchgang in der Trennwand
+        if (rooms > 1) parts.Add(new PartKey(PartKind.Door, w / 2, d / 2, false));
+        return Place(world, ox, oy, angle, parts, material);
+    }
+
+    /// <summary>Grundrisse für die Dachprobe: L, T, U und ein Haus mit Innenhof ('#' = Bauzelle des Raums).</summary>
+    public static readonly string[][] Shapes =
+    {
+        new[] { "####....", "####....", "########", "########" },
+        new[] { "########", "########", "..####..", "..####..", "..####.." },
+        new[] { "##....##", "##....##", "##....##", "########", "########" },
+        new[] { "########", "##....##", "##....##", "########" },
+    };
+
+    /// <summary>Probehäuser mit den Grundrissen aus <see cref="Shapes"/>, zum Ansehen der Dächer. Kein Spielinhalt.</summary>
+    public static void BuildShapes(World world, SimRandom rng)
+    {
+        var t = world.Terrain;
+        var spots = Enumerable.Range(0, t.FieldCount)
+            .Where(i => t.Elevation(i) is > 0.05f and < 0.4f)
+            .Select(i => (Index: i, Order: rng.NextDouble())).OrderBy(s => s.Order).Take(400).Select(s => s.Index).ToList();
+        int built = 0;
+        foreach (int spot in spots)
+        {
+            if (built >= Shapes.Length) break;
+            var (cx, cy) = t.CoordOf(spot).Center();
+            float angle = (float)(rng.NextDouble() * Math.PI / 2);
+            if (TryShape(world, cx, cy, angle, Shapes[built], built % 2 == 0 ? "holz" : "lehm") != null) built++;
+        }
+    }
+
+    /// <summary>
+    /// Wandprobe: ein Haus mit vier Räumen und einer Mauer, die nach außen absteht. Enthält jeden Wandstoß
+    /// (Ecke, T, Kreuz, gerade, freies Ende, Tür). Zum Ansehen der Wandecken, kein Spielinhalt.
+    /// </summary>
+    public static BuildSite? BuildWallSample(World world, SimRandom rng)
+    {
+        var parts = new List<PartKey>();
+        foreach (var (x, z) in new[] { (0, 0), (4, 0), (0, 3), (4, 3) }) parts.AddRange(BuildSite.RectangleRoom(x, z, 4, 3, door: false));
+        parts.Add(new PartKey(PartKind.Door, 1, 6, true));  // Haustür
+        parts.Add(new PartKey(PartKind.Door, 4, 4, false)); // Durchgänge
+        parts.Add(new PartKey(PartKind.Door, 2, 3, true));
+        parts.Add(new PartKey(PartKind.Door, 6, 3, true));
+        for (int x = 8; x < 11; x++) parts.Add(new PartKey(PartKind.Wall, x, 3, true)); // Mauer mit freiem Ende
+
+        var t = world.Terrain;
+        foreach (int spot in Enumerable.Range(0, t.FieldCount)
+                     .Where(i => t.Elevation(i) is > 0.05f and < 0.4f)
+                     .Select(i => (Index: i, Order: rng.NextDouble())).OrderBy(s => s.Order).Take(400).Select(s => s.Index).ToList())
+        {
+            var (cx, cy) = t.CoordOf(spot).Center();
+            if (Place(world, cx, cy, 0.35f, parts, "lehm") is { } site) return site;
+        }
+        return null;
+    }
+
+    /// <summary>Ein fertiges Haus mit einem Raum beliebigen Grundrisses und einer Tür in der ersten Außenwand.</summary>
+    public static BuildSite? TryShape(World world, float ox, float oy, float angle, string[] rows, string material = "holz")
+    {
+        var cells = new HashSet<GridCell>();
+        for (int z = 0; z < rows.Length; z++)
+            for (int x = 0; x < rows[z].Length; x++)
+                if (rows[z][x] == '#') cells.Add(new GridCell(x, z));
+        var parts = new List<PartKey>();
+        bool door = false;
+        foreach (var c in cells.OrderBy(c => c.Z).ThenBy(c => c.X))
+        {
+            parts.Add(PartKey.OfCell(PartKind.Floor, c));
+            parts.Add(PartKey.OfCell(PartKind.Roof, c));
+            var sides = new[]
+            {
+                (new GridCell(c.X, c.Z - 1), new GridEdge(c.X, c.Z, true)),
+                (new GridCell(c.X, c.Z + 1), new GridEdge(c.X, c.Z + 1, true)),
+                (new GridCell(c.X - 1, c.Z), new GridEdge(c.X, c.Z, false)),
+                (new GridCell(c.X + 1, c.Z), new GridEdge(c.X + 1, c.Z, false)),
+            };
+            foreach (var (n, e) in sides)
+            {
+                if (cells.Contains(n)) continue;
+                // Tür in der Mitte der obersten Außenwand
+                bool isDoor = !door && e.AlongX && e.Z == 0 && c.X == rows[0].IndexOf('#') + 1;
+                door |= isDoor;
+                parts.Add(PartKey.OfEdge(isDoor ? PartKind.Door : PartKind.Wall, e));
+            }
+        }
+        return Place(world, ox, oy, angle, parts, material);
+    }
+
+    /// <summary>Bauteile als fertiges Haus setzen, wenn der Platz taugt; das Gelände darunter wird sofort eingeebnet.</summary>
+    private static BuildSite? Place(World world, float ox, float oy, float angle, List<PartKey> parts, string material)
+    {
+        var t = world.Terrain;
+        var b = world.Building;
+        var probe = new BuildSite(0, ox, oy, angle, 0);
         foreach (var k in parts) probe.Build(k, material);
         var fields = probe.FieldsUnder(t); // samt der Bauzellen außen an den Wänden
         if (fields.Contains(-1) || fields.Any(i => t.Layers[i] <= TerrainGrid.WaterLayer || world.Ecology.WaterDepth[i] > 0.3f)) return null;
@@ -59,12 +150,7 @@ public static class DemoBuildings
         BuildingState.Level(world, fields, layer);
         var site = b.CreateSite(ox, oy, angle, layer);
         if (site == null) return null;
-        foreach (var k in parts) site.Build(k, material);
-        if (rooms > 1)
-        {
-            // Durchgang in der Trennwand
-            site.Build(new PartKey(PartKind.Door, w / 2, d / 2, false), "holz");
-        }
+        foreach (var k in parts) site.Build(k, k.Kind == PartKind.Door ? "holz" : material);
         return site;
     }
 }

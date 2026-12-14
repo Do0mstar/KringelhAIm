@@ -6,3 +6,16 @@ obj/
 *.user
 mono_crash.*
 export/
+
+# Ausgaben von Prüfläufen (tools/bildpruefung): Bilder, Messtabellen, Logs
+/screenshots/
+messung.csv
+*.log
+*.log.err
+
+# Zwischendateien von Editoren und Windows
+*.tmp
+*~
+Thumbs.db
+Desktop.ini
+.vscode/

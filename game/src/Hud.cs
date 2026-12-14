@@ -19,11 +19,18 @@ public partial class Hud : Label
     {
         _host = GetNode<SimulationHost>(HostPath);
         _observer = GetNodeOrNull<Observer>("../../Observer");
+        // "-- --ohne-hud": alle Anzeigen ausblenden, für freie Prüfbilder (erst nach den _Ready der anderen Knoten)
+        if (Switches.Has("--ohne-hud")) Callable.From(() =>
+        {
+            foreach (var layer in GetTree().Root.FindChildren("*", "CanvasLayer", recursive: true, owned: false)) ((CanvasLayer)layer).Visible = false;
+        }).CallDeferred();
+        _warnings = string.Concat(Switches.Problems.Select(p => $"\nACHTUNG: {p}"));
     }
 
+    private string _warnings = "";
 
     /// <summary>F3 blendet die Bildrate ein und aus.</summary>
-    public bool ShowFps { get; private set; } = OS.GetCmdlineUserArgs().Contains("--fps");
+    public bool ShowFps { get; private set; } = Switches.Has("--fps");
     private double _fpsTimer;
     private string _fps = "";
 
@@ -64,6 +71,6 @@ public partial class Hud : Label
                (_observer?.FarmMode == true ? $"\nACKER-MODUS ({_observer.FarmCropName}): Ziehen plant Äcker (Klick auf einen Acker hebt ihn auf) · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab Pflanze · Esc/Rücktaste/Rechtsklick bricht ab · G beendet" : "") +
                (_observer?.BoatMode == true ? "\nBOOT-MODUS: Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz), Klick auf ein Boot nimmt es zurück · Strg+Klick: Dringlichkeit · N oder Esc beendet" : "") +
                (_observer?.BuildMode == true ? $"\nBAU-MODUS: {Observer.PartName(_observer.BuildKind)} aus {_observer.BuildMaterialName}, Dringlichkeit {_observer.BuildUrgency} · Ziehen plant · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab Bauteil · M Material · U Dringlichkeit · Esc/Rücktaste/Rechtsklick bricht ab · B beendet" : "") +
-               (_observer?.Dragging == true && _observer.DragInfo.Length > 0 ? $"\n→ {_observer.DragInfo}" : "");
+               (_observer?.Dragging == true && _observer.DragInfo.Length > 0 ? $"\n→ {_observer.DragInfo}" : "") + _warnings;
     }
 }

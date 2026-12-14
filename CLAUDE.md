@@ -5,7 +5,6 @@
 - Neue Regeln als `ISimSystem` mit Test in `sim/Kringelheim.Sim.Tests`.
 - Prüfen: `dotnet build Kringelheim.sln` und `dotnet test sim/Kringelheim.Sim.Tests`.
 - Godot 4.4 .NET: `C:\Users\leoni\Desktop\Godot_v4.4-stable_mono_win64\Godot_v4.4-stable_mono_win64_console.exe`.
-  Bild prüfen: im Ordner `game/` mit `--path . --write-movie <ordner>/f.png --quit-after 20 --resolution 1280x720`.
 - Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
   hatten sonst schon dieselbe Nummer vergeben (0011/0012).
 - Tasten: F5–F8 gehören dem Godot-Editor (F8 stoppt das laufende Spiel). Spielfunktionen nicht darauf legen.
@@ -13,10 +12,13 @@
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,
   Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`.
-- Spiel starten: `Boot.tscn` baut die Welt (2 Jahre Vorlauf). Für Bildprüfungen `res://scenes/Main.tscn` direkt starten
-  (8 Tage Vorlauf), `-- --nah` zoomt auf das Dorf, `-- --aecker` legt Probeäcker an, `-- --bauen` plant ein Haus, `-- --boote` plant ein Boot am nächsten Ufer,
-  `-- --uhr=H` startet zur Stunde H, `-- --nebel` zeigt den Bodennebel voll, `-- --fps` blendet die Bildrate ein,
-  `-- --log=aus` schaltet das Ereignis-Log ab, `-- --zuschauer` startet den Zuschauer-Zugang (sonst F9, siehe `docs/zuschauer.md`).
+- Spiel starten, Startschalter, Bilder und Bildrate prüfen: `docs/bildpruefung.md` (Skript `tools/bildpruefung/pruefen.ps1`).
+  Nach jeder Grafikänderung vorher und nachher messen (`--messen`) und die Bildrate im Bericht nennen.
+  Neue Schalter in `game/src/Switches.cs` und in der Tabelle dort eintragen.
+- Modelle nur CC0, Quelle und Lizenz je Datei in `game/assets/models/QUELLEN.md`.
+- Ein Branch je Thema, nach Adrians Test-OK gleich mergen statt sammeln. Vor der Arbeit an einem Bereich nachsehen, ob ein
+  anderer Thread dort einen ungemergten Branch hat (`git fetch`, `git branch -r --no-merged origin/main`).
+- Code-Aufgaben macht entweder die Cloud oder der PC; vor Beginn festlegen, wer.
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse
   nur hinter `Log.On(thema)` formatieren.
