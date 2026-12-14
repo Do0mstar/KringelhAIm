@@ -38,5 +38,11 @@ public sealed class BuildPlan : IMaterialOrder
     /// <summary>Bis zu diesem Tick hat niemand Material gefunden; bis dahin wartet der Bauplan.</summary>
     public long NoMaterialUntil { get; set; } = -1;
 
-    public bool NeedsWork(long tick) => tick >= NoMaterialUntil;
+    /// <summary>Automatisch geplantes Dach eines geschlossenen Raums.</summary>
+    public bool Auto { get; internal set; }
+
+    /// <summary>
+    /// Ein automatisches Dach wartet, bis die Wände um seine Bauzelle stehen; sonst baute man das Dach in die Luft.
+    /// </summary>
+    public bool NeedsWork(long tick) => tick >= NoMaterialUntil && (!Auto || Site.EnclosedCells(false).Contains(Key.Cell));
 }

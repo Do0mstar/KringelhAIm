@@ -16,6 +16,7 @@ public partial class BuildingView : Node3D
     [Export] public NodePath TerrainPath { get; set; } = "../TerrainView";
     [Export] public NodePath CameraRigPath { get; set; } = "../CameraRig";
     private int _focus = -1;
+    private bool _focusLast;
 
     private const float Wall = 0.07f;
     /// <summary>Fachwerk: Balkenbreite, Tiefe quer zur Wand (steht beidseitig vor) und Kantenlänge der Eckpfosten.</summary>
@@ -55,10 +56,15 @@ public partial class BuildingView : Node3D
     {
         _host = GetNode<SimulationHost>(HostPath);
         Position = GetNode<Node3D>(TerrainPath).Position;
-        // für Bildprüfungen: mit "-- --haus" oder "-- --dachprobe" startet die Kamera beim ersten Haus
-        // ("-- --haus-nr=N": beim N-ten)
-        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--haus-nr="))?[10..] is { } nr && int.TryParse(nr, out int first)) _focus = first - 2;
-        if (OS.GetCmdlineUserArgs().Contains("--haus") || WorldBuilder.RoofProbe || WorldBuilder.WallProbe) CallDeferred(MethodName.FocusNext);
+        // für Bildprüfungen: mit "-- --haus", "-- --dachprobe" oder "-- --wandprobe" startet die Kamera beim ersten Haus
+        // ("-- --haus-nr=N": beim N-ten; "--haus --bauen": beim zuletzt angelegten Bauplatz, dem Probehaus)
+        var args = OS.GetCmdlineUserArgs();
+        if (args.FirstOrDefault(a => a.StartsWith("--haus-nr="))?[10..] is { } nr && int.TryParse(nr, out int first)) _focus = first - 2;
+        if (args.Contains("--haus") || WorldBuilder.RoofProbe || WorldBuilder.WallProbe)
+        {
+            _focusLast = args.Contains("--haus") && args.Contains("--bauen");
+            CallDeferred(MethodName.FocusNext);
+        }
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -71,7 +77,8 @@ public partial class BuildingView : Node3D
     {
         var sites = _host.Sim.World.Building.Sites;
         if (sites.Count == 0) return;
-        _focus = (_focus + 1) % sites.Count;
+        _focus = _focusLast ? sites.Count - 1 : (_focus + 1) % sites.Count;
+        _focusLast = false;
         var s = sites[_focus];
         var (x, y) = s.Center();
         var rig = GetNode<Node3D>(CameraRigPath);

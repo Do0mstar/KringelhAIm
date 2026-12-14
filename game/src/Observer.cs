@@ -136,7 +136,7 @@ public partial class Observer : Node
 
     public string FarmCropName => _host.Sim.World.Ecology.Plant(FarmCrop)?.Species.Name ?? FarmCrop;
 
-    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen, Böden oder Decken; Tab Bauteil, M Material, U Dringlichkeit.</summary>
+    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen oder Böden; Decken plant der Bauplatz selbst über geschlossenen Räumen (ADR 0016); Tab Bauteil, M Material, U Dringlichkeit.</summary>
     public bool BuildMode { get; private set; }
     public PartKind BuildKind { get; private set; } = PartKind.Wall;
     public string BuildMaterialId { get; private set; } = "holz";
@@ -214,7 +214,7 @@ public partial class Observer : Node
             {
                 if (k.Keycode == Key.Tab)
                 {
-                    BuildKind = (PartKind)(((int)BuildKind + 1) % 4);
+                    BuildKind = BuildKind switch { PartKind.Wall => PartKind.Door, PartKind.Door => PartKind.Floor, _ => PartKind.Wall };
                     FitMaterial();
                     GetViewport().SetInputAsHandled();
                 }

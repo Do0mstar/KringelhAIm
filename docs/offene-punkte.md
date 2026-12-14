@@ -2,7 +2,7 @@
 
 Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
-Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013). Offen: Decken automatisch, Flüsse, Pfützen-Krankheit.
+Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
@@ -103,8 +103,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - Häuser sind innen leer, man sieht nur den Boden.
 - **Dächer (14.12.2026):** Jeder Raum bekommt ein Walmdach nach seinem Umriss (`RoofShape`, gleiche Neigung wie
   Straight Skeleton, exakt für achsparallele Grundrisse). Offen: Satteldach mit Giebel als Wahl, Dachhöhe bei großen
-  Räumen begrenzen (ein 12 × 8 Raum wird rund 2 m hoch), Zusammenführen mit den automatischen Dächern
-  (Branch `claude/daecher-automatisch`, zeichnet bisher Satteldach über dem umschließenden Rechteck).
+  Räumen begrenzen (ein 12 × 8 Raum wird rund 2 m hoch), ein gemeinsames Dach über mehrere Räume eines Hauses.
+  Decken plant der Bauplatz selbst (ADR 0016); der Architekt kann eine Decke derzeit nicht mehr von Hand entfernen
+  (Tab bietet nur Wand, Tür, Boden).
 - **Wandstöße (14.12.2026):** Ecken, T-, Kreuzstöße und freie Enden schließen nach Stoßtyp (`WallJoints`), stumpf statt
   auf Gehrung. Offen: Geplante Wände zeigen weiterhin einfache Quader ohne Stöße.
 

@@ -231,6 +231,7 @@ public sealed class BuildSite
     internal void Changed()
     {
         _footprint = null;
+        _enclosedPlanned = _enclosedBuilt = null;
         Version++;
     }
 
@@ -250,14 +251,14 @@ public sealed class BuildSite
         foreach (var k in RectangleRoom(x0, z0, w, d, door)) Build(k, material);
     }
 
-    /// <summary>Die Bauteile eines rechteckigen Raums.</summary>
-    public static IEnumerable<PartKey> RectangleRoom(int x0, int z0, int w, int d, bool door = true)
+    /// <summary>Die Bauteile eines rechteckigen Raums; ohne <paramref name="roof"/> plant das Dach sich selbst, sobald die Wände den Raum schließen.</summary>
+    public static IEnumerable<PartKey> RectangleRoom(int x0, int z0, int w, int d, bool door = true, bool roof = true)
     {
         for (int z = z0; z < z0 + d; z++)
         for (int x = x0; x < x0 + w; x++)
         {
             yield return new PartKey(PartKind.Floor, x, z);
-            yield return new PartKey(PartKind.Roof, x, z);
+            if (roof) yield return new PartKey(PartKind.Roof, x, z);
         }
         int doorX = x0 + w / 2;
         for (int x = x0; x < x0 + w; x++)
@@ -270,6 +271,62 @@ public sealed class BuildSite
             yield return new PartKey(PartKind.Wall, x0, z, false);
             yield return new PartKey(PartKind.Wall, x0 + w, z, false);
         }
+    }
+
+    // ---------- Geschlossene Bereiche (automatische Dächer) ----------
+
+    /// <summary>Bauzellen, in denen der Architekt ein automatisches Dach abgelehnt hat (Decke entfernt).</summary>
+    public HashSet<GridCell> NoAutoRoof { get; } = new();
+
+    private HashSet<GridCell>? _enclosedPlanned, _enclosedBuilt;
+
+    /// <summary>
+    /// Bauzellen, die rundum von Wänden und Türen umschlossen sind, mit Decke oder ohne. Mit <paramref name="withPlans"/>
+    /// zählen auch geplante Wände: so entsteht der Dachplan, sobald der Architekt den Umriss schließt.
+    /// </summary>
+    public IReadOnlySet<GridCell> EnclosedCells(bool withPlans) => withPlans
+        ? _enclosedPlanned ??= FindEnclosed(true)
+        : _enclosedBuilt ??= FindEnclosed(false);
+
+    private HashSet<GridCell> FindEnclosed(bool withPlans)
+    {
+        var edges = new HashSet<GridEdge>(Walls.Keys);
+        edges.UnionWith(Doors.Keys);
+        if (withPlans) foreach (var k in Plans.Keys) if (k.OnEdge) edges.Add(k.Edge);
+        var result = new HashSet<GridCell>();
+        if (edges.Count < 4) return result;
+
+        // Rahmen um alle Wände, eine Bauzelle breiter; von dessen Rand aus über Kanten ohne Wand ausbreiten.
+        // Was die Suche nicht erreicht, ist umschlossen.
+        int minX = int.MaxValue, minZ = int.MaxValue, maxX = int.MinValue, maxZ = int.MinValue;
+        foreach (var e in edges)
+        {
+            var (a, b) = e.Cells;
+            minX = Math.Min(minX, Math.Min(a.X, b.X)); maxX = Math.Max(maxX, Math.Max(a.X, b.X));
+            minZ = Math.Min(minZ, Math.Min(a.Z, b.Z)); maxZ = Math.Max(maxZ, Math.Max(a.Z, b.Z));
+        }
+        minX--; minZ--; maxX++; maxZ++;
+        var outside = new HashSet<GridCell>();
+        var stack = new Stack<GridCell>();
+        for (int x = minX; x <= maxX; x++) { stack.Push(new GridCell(x, minZ)); stack.Push(new GridCell(x, maxZ)); }
+        for (int z = minZ; z <= maxZ; z++) { stack.Push(new GridCell(minX, z)); stack.Push(new GridCell(maxX, z)); }
+        while (stack.Count > 0)
+        {
+            var c = stack.Pop();
+            if (!outside.Add(c)) continue;
+            foreach (var (n, edge) in Neighbors(c))
+            {
+                if (n.X < minX || n.X > maxX || n.Z < minZ || n.Z > maxZ || edges.Contains(edge)) continue;
+                if (!outside.Contains(n)) stack.Push(n);
+            }
+        }
+        for (int z = minZ; z <= maxZ; z++)
+        for (int x = minX; x <= maxX; x++)
+        {
+            var c = new GridCell(x, z);
+            if (!outside.Contains(c)) result.Add(c);
+        }
+        return result;
     }
 
     // ---------- Räume ----------
