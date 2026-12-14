@@ -253,3 +253,29 @@ _Vermeiden_: Game Over, Absetzung, Rauswurf
 **Herausforderer**:
 Ein Förmling, der Anhänger gegen den Architekten sammelt, um selbst das Amt zu übernehmen.
 _Vermeiden_: Rivale, Gegenkandidat, Rebell
+
+### Oberfläche
+
+**Werkzeug**:
+Eine Art, mit der Maus in die Welt einzugreifen, etwa Bauen, Acker, Lager oder Boot; es ist immer genau ein Werkzeug aktiv, sonst Auswählen (ADR 0017).
+_Vermeiden_: Modus, Tool, Cursor
+
+**Werkzeugleiste**:
+Die Leiste unten mit einem Knopf je Werkzeug; das aktive Werkzeug öffnet darüber seine Unterleiste (Bauteil, Material, Dringlichkeit, Pflanze).
+_Vermeiden_: Toolbar, Baumenü, Hotbar
+
+**Infofenster**:
+Das Fenster rechts, das zeigt, was angeklickt ist: Förmling, Tier, Feld, Raum oder Bauplan, mit Reitern und passenden Knöpfen.
+_Vermeiden_: Tooltip, Inspektor, Detailansicht
+
+**Dorfleiste**:
+Die einklappbare Leiste links mit allen Förmlingen des Heimatdorfs, dem Lagerbestand und den offenen Bauplänen.
+_Vermeiden_: Bewohnerliste, Kolonistenleiste, Übersicht
+
+**Meldung**:
+Ein kurzer Hinweis auf ein wichtiges Ereignis (Geburt, Tod, Raum erkannt), der zum Ort springt; jede Meldung steht auch in der Chronik.
+_Vermeiden_: Benachrichtigung, Popup, Toast, Alert
+
+**Entwickleransicht**:
+Die Einblendung auf F3 mit allen Zahlen, Seed, Bildrate und Tierkurven; Spieler sehen sonst nur Worte und Symbole.
+_Vermeiden_: Debug-Menü, Cheat-Ansicht
