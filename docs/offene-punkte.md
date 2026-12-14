@@ -106,3 +106,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 - Der Schnitt in der Bildmitte blendet nur Häuser und Bäume aus, nicht das Gelände. Ein Hügel vor dem Haus
   verdeckt weiterhin die Sicht.
+
+## Benutzeroberfläche (14.12.2026, ADR 0017)
+
+- **GUI in sechs Schritten** nach ADR 0017; Schritt 1 erst nach dem Merge des Dächer-Branchs (`claude/project-thread-f2zg5e`).
+- **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
+- **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
