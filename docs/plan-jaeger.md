@@ -1,64 +1,53 @@
-# Plan: Warum verhungern die Jäger? (Stand 14.12.2026)
+# Plan: Tier-Mechanik, dann gemeinsames Balancing (Stand 15.12.2026)
 
-Anlass: Waldkauz und Baummarder sterben ohne Zuwanderung in jedem Lauf aus, fast immer an Hunger (Waldkauz 97 %),
-siehe [offene-punkte.md](offene-punkte.md), Abschnitt Ökosystem. Automatisches Balancing (Optuna o. ä.) ist
-**zurückgestellt**: Ein Optimierer würde fehlende Mechanik mit extremen Zahlen überdecken. Erst verstehen, dann
-reparieren, zuletzt fein einstellen. Alles in der bestehenden C#-Werkzeugkette (`tools/Kringelheim.Runner`).
+> Leitfrage: **Welche Arten geraten zuerst unter Druck, zu welcher Jahreszeit und wodurch?**
+
+Anlass: Waldkauz und Wolf sterben ohne Zuwanderung in fast jedem Lauf aus, der Baummarder in zwei von dreien. Entscheidung Adrian
+(15.12.2026): Erst alle Mechaniken vollständig bauen, danach **ein** gemeinsames Balancing, aber von Anfang an
+messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in der C#-Werkzeugkette
+(`tools/Kringelheim.Runner`).
 
 ## Grundregeln
 
-- **Eine Phase, eine Änderung:** Wind kommt erst nach der Jäger-Mechanik, sonst ändern sich zu viele Größen auf einmal.
-- **Gleiche Referenzläufe nach jeder Phase** (vorher/nachher, Ergebnis nach `docs/messungen/`):
-  - `lauf --jahre 5 --seeds 1-3 --zuwanderung aus` (Arten am Ende, Todesursachen je Art)
-  - `teststand` mit allen Szenarien (ab Phase 0)
-  - `jaeger --jahre 2 --seeds 1-3` (ab Phase 1)
+- **Funktionstest und Balancing trennen.**
+  - Funktionstest: Wirkt die Mechanik wie vorgesehen? Beispiel: Ein Waldkauz ist nach einem Fang weniger hungrig.
+    Geprüft im Teststand und in `sim/Kringelheim.Sim.Tests`.
+  - Balancing: Läuft das ganze Ökosystem mit diesen Werten auf Dauer stabil? Erst ab Phase 9.
+- **Bis Phase 9 nur plausible vorläufige Werte.** Keine Zahl nachstellen, um einen Bestand zu retten.
+- **Nach jeder größeren Änderung der Mechanik ein Referenzlauf** (`referenz`, immer gleich), automatisch archiviert in
+  [messungen/referenz](messungen/referenz/README.md).
+- **Eine Mechanik je Schritt**, sonst lässt sich eine Folge keiner Ursache zuordnen.
 - Neue Rechenarbeit mit `leistung` gegen das Budget in [leistung.md](leistung.md) prüfen.
 - Neue große Themen (Geruch, Fliegen) erst als ADR klären, dann bauen.
 
 ## Phasen
 
-| Phase | Ziel | Was es im Code schon gibt |
+| Phase | Aufgabe | Was es im Code schon gibt |
 |---|---|---|
-| 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | `Alone(...)` in `WinterFoodTests.cs` (48×48, Welt leer, ein Tier); keine Schalter für Jahreszeit, Wetter, Fortpflanzung |
-| 1 Diagnose | Wo reißt die Nahrungskette der Jäger ab? | Todesursachen und Geburten je Art im `lauf`; Ereignis-Log `Tiere`; keine Zähler für Sichtungen, Jagdversuche, Erfolg |
-| 2 Hunger und Sättigung | Plausible Zyklen statt Pendeln | Jagdwert = `Urgency(Hunger)`, ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Förmlinge haben schon einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
-| 3 Wahrnehmung und Gedächtnis | Sinnvoll handeln mit begrenztem Wissen | Sichtweite je Art (`perception`), Aktivitätszeit (`activity`, `Wakefulness`), Deckung senkt Jagderfolg; Gedächtnis nur für Wasser (`KnownWater`) |
-| 4 Wind und Geruch | Geruchsfeld auf dem Sechseck-Raster, vom Wind getragen | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung (Tiere sind schon 51 % der Tickzeit) |
-| 5 Arten unterscheiden | Waldkauz hört/sieht, Marder riecht; Fliegen vs. Boden/Baum | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
-| 6 Automatisches Balancing | Werte je Lauf überschreiben, Bewertungszahl, Empfindlichkeitsmatrix, CSV, Studien über Nacht | `lauf` mit Seeds und Zuwanderung an/aus; deterministisch (bitgleich) |
+| 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | **fertig:** `Auswertung/Teststand`, Runner-Modus `teststand` |
+| 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
+| 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
+| 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (`KnownWater`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
+| 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
+| 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
+| 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit, ohne Ermüdung und unbegrenzt |
+| 7 Fortpflanzung und Populationsmechaniken | Vermehrung mit Blick auf Nahrung und Winter | `MateScore`: gut genährt, Revier, Nahrung in Sichtweite (`BreedFoodDays`), Brutzeiten je Art |
+| 8 Statistik und Empfindlichkeitsanalyse | Werte je Lauf überschreiben, messen, was wirkt | Vorstufe da: `referenz` (Bilanz je Art und Jahreszeit, CSV), `jaeger` (Nahrungskette je Jägerart); Läufe sind bitgleich wiederholbar |
+| 9 Gemeinsames Balancing | Alle Werte zusammen einstellen | – |
+| 10 Langzeitvalidierung | 20 Jahre und mehr, andere Seeds | `lauf --jahre 20 --zuwanderung aus` |
 
-### Phase 0: Teststand
+Was die Jäger heute scheitern lässt, steht mit Zahlen in
+[messungen/2026-12-15-jaeger-diagnose.md](messungen/2026-12-15-jaeger-diagnose.md).
 
-Klasse `Auswertung/Teststand` im Kern, Runner-Modus `teststand`:
+### Phase 0: Teststand (fertig)
 
-- Kleine Welt, Tiere/Bewuchs/Wasser geleert, Futter, Wasser und Tiere gezielt gesetzt.
-- Schalter in der Simulation: Jahreszeit und Tageszeit festhalten, Wetter aus, Fortpflanzung aus, Zuwanderung aus.
-- Szenarien mit Messwerten statt Ja/Nein, z. B.
-  - Waldkauz und 20 Feldmäuse: Fänge je Tag, Hungerverlauf, Tage bis satt bzw. bis zum Hungertod.
-  - Fuchs bei 5, 10, 20, 40 Feldhasen: ab welcher Beutedichte reicht es?
-  - Reh bei abnehmendem Futter: wann zieht es weiter, wann verhungert es?
-- Die wichtigsten Ergebnisse zusätzlich als Tests in `sim/Kringelheim.Sim.Tests`.
+48×48 Felder eben, ein Tier mit Beute oder Futter. Feste Jahreszeit und kein Wetter, auf Wunsch feste Tageszeit, keine
+Fortpflanzung, Bewuchs wächst nicht nach, Wasser überall nah. Szenarien je Sommer und Winter: Waldkauz mit 20
+Feldmäusen, Fuchs mit 5/10/20/40 Feldhasen, Baummarder mit 20 Eichhörnchen, Reh bei abnehmendem Futter.
+Jede neue Mechanik bekommt hier ein Szenario oder einen Test. Schalter: `World.FixedSeason`, `World.FixedTimeOfDay`,
+`WeatherSystem.Fixed`, `CreatureSystem.BreedingEnabled`; im normalen Spiel alle aus.
 
-### Phase 1: Diagnose je Jägerart
-
-Zähler je Art (nur Arten mit `diet.prey`), je Tag gemittelt über die lebenden Tiere:
-
-| Messgröße | Frage | Im Modell |
-|---|---|---|
-| Beutesichtungen je Tag | Finden sie Nahrung? | Ticks mit `Perception.Prey != null`, neue Sichtungen |
-| Jagdversuche je Tag | Entscheiden sie sich zur Jagd? | Wechsel zu `ActionKind.Hunt`, Fangwürfe |
-| Erfolgsquote | Gelingen die Versuche? | Fänge / Fangwürfe |
-| Nahrungsaufnahme je Tag | Reicht der Ertrag? | Hunger-Einheiten aus Beute (`preyNutrition`) |
-| Verbrauch je Tag | Ist der Bedarf zu hoch? | `hungerRate` (Kalendertage) |
-| Zeitanteil je Handlung | Bleibt Zeit für Anderes? | Ticks je `ActionKind` |
-| Mittlere Sättigung, Reserve | Bauen sie Vorräte auf? | `1 − Hunger`, `Reserve` |
-
-Es gibt kein Energiekonto mit Grundumsatz und Thermoregulation; Hunger-Einheiten sind die Energie im Modell.
-Ausgabe als Runner-Modus `jaeger` (Tabelle je Art und Jahreszeit) und im Teststand.
-Damit lässt sich trennen: Wahrnehmungsproblem (keine Sichtungen), Entscheidungsproblem (Sichtungen, aber keine
-Versuche), Fangproblem (Versuche, aber kein Erfolg) oder Bilanzproblem (Erfolg, aber Ertrag unter Bedarf).
-
-### Phase 2: Hysterese (Vorschlag, Werte vorläufig)
+### Phase 1: Hysterese (Vorschlag, Werte vorläufig)
 
 | Sättigung | Verhalten |
 |---|---|
@@ -67,5 +56,33 @@ Versuche), Fangproblem (Versuche, aber kein Erfolg) oder Bilanzproblem (Erfolg, 
 | über 80 % | Nahrungssuche beenden |
 | unter 15 % | Nahrung hat Vorrang |
 
-Danach prüfen, ob ein Fang die nächste Hungerphase überbrückt. Aus den offenen Punkten dazu: Sättigung der Jäger,
-Beute nur jagen, wenn hungrig genug, Tragfähigkeit mit Blick auf den Winter.
+Funktionstest dazu: Ein Fang überbrückt die Zeit bis zur nächsten Nahrungssuche, und das Tier pendelt nicht.
+
+### Phase 2 und 3: Reihenfolge
+
+Sichtweite und Sichtbehinderung, Kurzzeitgedächtnis für zuletzt Gesehenes, Erinnerung an ergiebige Gebiete,
+verschiedene Sinne je Art, Tag- und Nachtaktivität.
+
+### Phase 4: Geruchsfeld
+
+Quellen durch Lebewesen, Transport mit dem Wind je Feld, Diffusion auf Nachbarfelder, Zerfall mit der Zeit,
+Empfindlichkeit je Art.
+
+### Phase 8: Statistik und Empfindlichkeit
+
+- Werte je Lauf überschreiben; jeden Parametersatz mit Seeds und Commit speichern.
+- Empfindlichkeit **je Seed gegen die eigene Referenz** rechnen, dann Median und Spannweite angeben. Ist der
+  Referenzwert 0, die absolute Differenz nehmen.
+- Für die zwei auffälligsten Parameter eine 3×3-Matrix (90/100/110 %).
+- Diagnose mit schrittweise zugeschalteten Ebenen: nur Vegetation, dazu Pflanzenfresser, dazu Räuber.
+- Startbestand halb, einfach, doppelt: Zeigt der Endbestand die Tragfähigkeit oder nur die Startpopulation?
+- Ergebnisse als CSV, Versuche nach der [Vorlage](messungen/protokoll-vorlage.md) festhalten.
+
+### Phase 9: Gemeinsames Balancing
+
+- **Ziele vorher festlegen:** Welche Arten sollen dauerhaft bleiben, wo sind örtliche Ausfälle erwünscht?
+- Überleben, Trend, Winterminimum und Erholung getrennt bewerten, nicht in einer einzigen Zahl verstecken.
+- Zuerst Zufallssuche als Vergleich; Optuna nur, wenn es sie schlägt.
+- Früh verworfene Kandidaten stichprobenhaft trotzdem lang laufen lassen.
+- Harter Winter mit anschließender Erholungszeit als eigener Prüffall.
+- Endbewertung immer im vollständigen Ökosystem.
