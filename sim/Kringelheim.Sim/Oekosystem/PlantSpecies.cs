@@ -75,6 +75,10 @@ public static class SpeciesCatalog
     /// <summary>Der im Kern eingebettete Standardkatalog (Daten/pflanzen.json).</summary>
     public static IReadOnlyList<PlantSpecies> DefaultPlants() => LoadPlants(ReadEmbedded("pflanzen.json"));
 
+    /// <summary>Kurze SHA-256-Prüfsumme einer Datendatei (z. B. tiere.json), unabhängig von Zeilenenden; zeigt Datenänderungen zwischen Messungen.</summary>
+    public static string DataHash(string file) => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+        System.Text.Encoding.UTF8.GetBytes(ReadEmbedded(file).Replace("\r\n", "\n"))))[..12].ToLowerInvariant();
+
     internal static string ReadEmbedded(string file)
     {
         using var s = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Kringelheim.Daten.{file}")

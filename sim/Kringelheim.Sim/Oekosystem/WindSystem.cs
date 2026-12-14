@@ -101,7 +101,7 @@ public sealed class WindSystem : ISimSystem
     {
         EnsureTables(world);
         var w = world.Ecology.Weather;
-        float u10 = WindProfile.StormSpeed * w.WindStrength * WindProfile.Diurnal(world.Calendar.TimeOfDay(world.Tick));
+        float u10 = WindProfile.StormSpeed * w.WindStrength * WindProfile.Diurnal(world.TimeOfDay);
         float sector = Wrap(w.WindDirection) / (2f * MathF.PI) * Sectors;
         int k0 = (int)sector % Sectors, k1 = (k0 + 1) % Sectors;
         float t = sector - MathF.Floor(sector);

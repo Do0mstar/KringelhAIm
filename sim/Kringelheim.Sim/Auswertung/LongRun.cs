@@ -24,6 +24,23 @@ public sealed record SpeciesRecord(string Id, string Name, int Start, int Min, i
 /// <summary>Bewuchs einer Pflanzenart (Summe der Dichte über alle Felder), einmal pro Tag gemessen.</summary>
 public sealed record PlantRecord(string Id, string Name, float Start, float Min, float End, float? GoneYear);
 
+/// <summary>
+/// Bilanz einer Tierart über eine Jahreszeit, Bestand einmal am Tag gezählt. Geburten, Tode und Zuzüge zählt die
+/// Simulation unabhängig vom Bestand; <see cref="Gap"/> prüft beides gegeneinander.
+/// </summary>
+public sealed record SpeciesSeason(string Id, int Year, Season Season, int Start, int Min, int Max, double Mean, int End, int DaysExtinct,
+    int Births, int Arrivals, int Departures, IReadOnlyDictionary<Lebewesen.DeathCause, int> Deaths)
+{
+    /// <summary>Kontrollrechnung: (Ende − Anfang) − (Geburten − Tode + Zuzüge − Abgänge). Ungleich 0 heißt: zuerst die Zählung prüfen.</summary>
+    public int Gap => End - Start - (Births - Deaths.Values.Sum() + Arrivals - Departures);
+}
+
+/// <summary>Bewuchs einer Pflanzenart über eine Jahreszeit (Summe der Dichte). Zuwachs ist netto, also nach natürlichem Absterben.</summary>
+public sealed record PlantSeason(string Id, int Year, Season Season, float Start, float End, double Grazed)
+{
+    public double NetGrowth => End - Start + Grazed;
+}
+
 /// <summary>Ergebnis eines Langzeitlaufs: Tierbestände, Zuwanderungen und optional Zeit je System.</summary>
 public sealed record LongRunResult(LongRunOptions Options, IReadOnlyList<SpeciesRecord> Species,
     IReadOnlyList<PlantRecord> Plants, int Arrivals,
@@ -31,6 +48,11 @@ public sealed record LongRunResult(LongRunOptions Options, IReadOnlyList<Species
 {
     public double MsPerTick => Ticks == 0 ? 0 : Seconds * 1000 / Ticks;
     public int Survivors => Species.Count(s => s.Survived);
+    /// <summary>Bilanz je Art, Jahr und Jahreszeit.</summary>
+    public IReadOnlyList<SpeciesSeason> Seasons { get; init; } = Array.Empty<SpeciesSeason>();
+    public IReadOnlyList<PlantSeason> PlantSeasons { get; init; } = Array.Empty<PlantSeason>();
+    /// <summary>Prüfsumme der Welt am Ende; gleiche Regeln und Daten ergeben denselben Wert.</summary>
+    public ulong Checksum { get; init; }
 }
 
 /// <summary>
@@ -68,6 +90,48 @@ public static class LongRun
         var plantLast = (float[])plantStart.Clone();
         var plantGone = new float?[plants.Count];
 
+        var seasons = new List<SpeciesSeason>();
+        var plantSeasons = new List<PlantSeason>();
+        var seasonStart = (int[])start.Clone();
+        var seasonMin = (int[])start.Clone();
+        var seasonMax = (int[])start.Clone();
+        var seasonSum = new double[n];
+        var seasonEmpty = new int[n];
+        var births = new Dictionary<string, int>();
+        var arrived = new Dictionary<string, int>();
+        var deaths = new Dictionary<(string Species, Lebewesen.DeathCause Cause), int>();
+        var plantSeasonStart = (float[])plantStart.Clone();
+        var grazed = new double[plants.Count];
+
+        // Schließt eine Jahreszeit ab: Zählerstände minus Stand am Anfang der Jahreszeit
+        void CloseSeason(int index)
+        {
+            int year = index / 4 + 1;
+            var season = (Season)(index % 4);
+            for (int k = 0; k < n; k++)
+            {
+                string id = species[k].Id;
+                int b = w.Creatures.BirthCounts.GetValueOrDefault(id), a = w.Creatures.ArrivalCounts.GetValueOrDefault(id);
+                var died = w.Creatures.DeathCounts.Where(d => d.Key.Species == id)
+                    .ToDictionary(d => d.Key.Cause, d => d.Value - deaths.GetValueOrDefault(d.Key));
+                seasons.Add(new SpeciesSeason(id, year, season, seasonStart[k], seasonMin[k], seasonMax[k], seasonSum[k] / w.Calendar.DaysPerSeason,
+                    last[k], seasonEmpty[k], b - births.GetValueOrDefault(id), a - arrived.GetValueOrDefault(id), 0, died));
+                births[id] = b;
+                arrived[id] = a;
+                seasonStart[k] = last[k];
+                seasonMin[k] = int.MaxValue;
+                seasonMax[k] = seasonEmpty[k] = 0;
+                seasonSum[k] = 0;
+            }
+            foreach (var d in w.Creatures.DeathCounts) deaths[d.Key] = d.Value;
+            for (int p = 0; p < plants.Count; p++)
+            {
+                plantSeasons.Add(new PlantSeason(plants[p].Species.Id, year, season, plantSeasonStart[p], plantLast[p], plants[p].Grazed - grazed[p]));
+                plantSeasonStart[p] = plantLast[p];
+                grazed[p] = plants[p].Grazed;
+            }
+        }
+
         long ticksPerDay = w.Calendar.TicksPerDay;
         long total = (long)o.Years * w.Calendar.TicksPerYear;
         int days = 0;
@@ -88,6 +152,10 @@ public static class LongRun
                 min[k] = Math.Min(min[k], c);
                 max[k] = Math.Max(max[k], c);
                 sum[k] += c;
+                seasonMin[k] = Math.Min(seasonMin[k], c);
+                seasonMax[k] = Math.Max(seasonMax[k], c);
+                seasonSum[k] += c;
+                if (c == 0) seasonEmpty[k]++;
                 if (c == 0)
                 {
                     daysExtinct[k]++;
@@ -107,6 +175,7 @@ public static class LongRun
                 // "Verschwunden": unter 1 % des Startbewuchses
                 if (d < plantStart[p] * 0.01f) plantGone[p] ??= (float)i / w.Calendar.TicksPerYear;
             }
+            if (days % w.Calendar.DaysPerSeason == 0) CloseSeason(days / w.Calendar.DaysPerSeason - 1);
             if (i % w.Calendar.TicksPerYear == 0) onYear?.Invoke((int)(i / w.Calendar.TicksPerYear));
         }
         watch.Stop();
@@ -131,6 +200,7 @@ public static class LongRun
             new PlantRecord(p.Species.Id, p.Species.Name, plantStart[k], plantMin[k], plantLast[k], plantGone[k])).ToList();
 
         int arrivals = sim.Systems.OfType<Lebewesen.MigrationSystem>().Sum(m => m.Arrivals);
-        return new LongRunResult(o, records, plantRecords, arrivals, total, watch.Elapsed.TotalSeconds, timings);
+        return new LongRunResult(o, records, plantRecords, arrivals, total, watch.Elapsed.TotalSeconds, timings)
+            { Seasons = seasons, PlantSeasons = plantSeasons, Checksum = w.Checksum() };
     }
 }
