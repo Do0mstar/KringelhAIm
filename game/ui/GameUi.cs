@@ -3,7 +3,7 @@ using Godot;
 namespace Kringelheim.Game.Ui;
 
 /// <summary>
-/// Wurzel der Benutzeroberfläche (ADR 0017): verbindet Leiste und Fenster mit dem Spiel und verteilt Esc, F1 und F3.
+/// Wurzel der Benutzeroberfläche (ADR 0017): verbindet Leiste und Fenster mit dem Spiel und verteilt Esc, F1, F3 und C.
 /// Steht in Main.tscn als letzter Knoten und bekommt Tasten deshalb vor dem <see cref="Observer"/>.
 /// </summary>
 public partial class GameUi : CanvasLayer
@@ -55,6 +55,7 @@ public partial class GameUi : CanvasLayer
         if (e.IsActionPressed("ui_step_back")) StepBack();
         else if (e.IsActionPressed("toggle_help")) ToggleHelp();
         else if (e.IsActionPressed("toggle_dev_view")) _dev.Toggle();
+        else if (e.IsActionPressed("cycle_charts")) _dev.CycleChart();
         else return;
         GetViewport().SetInputAsHandled();
     }

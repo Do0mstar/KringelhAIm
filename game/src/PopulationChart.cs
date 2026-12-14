@@ -4,12 +4,12 @@ using Kringelheim.Sim.Core;
 
 namespace Kringelheim.Game;
 
-/// <summary>Populationskurven aus <see cref="Statistics"/>: Tiere oder Bewuchs, jede Gruppe mit eigener Skala.</summary>
+/// <summary>Populationskurven aus <see cref="Statistics"/>, Teil der Entwickleransicht (F3): Tiere, Bewuchs oder Fische, jede Gruppe mit eigener Skala.</summary>
 public partial class PopulationChart : Control
 {
     public Simulation Sim { get; set; } = null!;
-    private int _mode; // 0 Tiere, 1 Bewuchs, 2 Fische, 3 Dorf, 4 aus
-    private static readonly string[] Groups = { "Tiere", "Bewuchs", "Fische", "Dorf" };
+    private int _mode; // Index in Groups, danach aus
+    private static readonly string[] Groups = { "Tiere", "Bewuchs", "Fische" };
     private double _redraw;
 
     public void Cycle()
@@ -22,15 +22,13 @@ public partial class PopulationChart : Control
     public override void _Process(double delta)
     {
         _redraw += delta;
-        if (_redraw > 0.25) { _redraw = 0; QueueRedraw(); }
+        if (_redraw > 0.25 && IsVisibleInTree()) { _redraw = 0; QueueRedraw(); }
     }
 
     public override void _Draw()
     {
         var stats = Sim.Statistics;
-        if (stats == null || _mode >= Groups.Length || Groups[_mode] == "Dorf") return;
-        var rect = new Rect2(Vector2.Zero, Size);
-        DrawRect(rect, new Color(0.12f, 0.13f, 0.12f, 0.78f));
+        if (stats == null || _mode >= Groups.Length) return;
         var font = GetThemeDefaultFont();
         string group = Groups[_mode];
         DrawString(font, new Vector2(10, 18), $"{group} (C: umschalten)", HorizontalAlignment.Left, -1, 16, new Color(0.9f, 0.9f, 0.85f));

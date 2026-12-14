@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://ui/DevView.cs" id="script"]
+[ext_resource type="Script" path="res://src/PopulationChart.cs" id="kurven"]
 
 [node name="DevView" type="PanelContainer"]
 visible = false
@@ -23,3 +24,9 @@ custom_minimum_size = Vector2(360, 0)
 theme_override_colors/font_color = Color(1, 0.68, 0.45, 1)
 theme_override_font_sizes/font_size = 17
 autowrap_mode = 3
+
+[node name="Chart" type="Control" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(568, 290)
+mouse_filter = 2
+script = ExtResource("kurven")

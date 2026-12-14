@@ -30,7 +30,6 @@ public partial class Observer : Node
     private CreatureView _creatures = null!;
     private Label _info = null!;
     private PanelContainer _panel = null!;
-    private PopulationChart _chart = null!;
     private MeshInstance3D _marker = null!;
     private PanelContainer _chronicle = null!;
     private Label _chronicleText = null!;
@@ -71,12 +70,6 @@ public partial class Observer : Node
         _info.AddThemeFontSizeOverride("font_size", 18);
         _panel.AddChild(_info);
         layer.AddChild(_panel);
-
-        _chart = new PopulationChart { Sim = _host.Sim, MouseForcePassScrollEvents = false };
-        _chart.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
-        _chart.Position = new Vector2(12, -302);
-        _chart.Size = new Vector2(568, 290);
-        layer.AddChild(_chart);
 
         _marker = new MeshInstance3D
         {
@@ -203,7 +196,6 @@ public partial class Observer : Node
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
-            if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
             if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
             if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }

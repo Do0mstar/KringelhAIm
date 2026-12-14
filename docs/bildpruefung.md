@@ -49,7 +49,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--zoom=S` | Bildhöhe S in Feldbreiten, hat Vorrang vor `--nah` |
 | `--ohne-hud` | alle Anzeigen aus, für freie Prüfbilder |
 | `--fenster=hilfe`, `--fenster=pause` | Hilfe-Fenster bzw. Pausemenü beim Start offen |
-| `--fps` | Entwickleransicht beim Start offen: Bildrate, Seed, Tick, Tempo, alle Zahlen (Taste F3) |
+| `--fps` | Entwickleransicht beim Start offen: Bildrate, Seed, Tick, Tempo, alle Zahlen, Populationskurven (Taste F3, C wechselt die Kurven) |
 | `--nebel` | Bodennebel voll |
 | `--ohne-schnitt` | Schnitt-Ansicht aus (Taste X) |
 | `--ohne-baeume`, `--ohne-dach` | Bäume bzw. Dächer weglassen |

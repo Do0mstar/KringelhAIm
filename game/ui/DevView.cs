@@ -5,27 +5,41 @@ using Kringelheim.Sim.Oekosystem;
 
 namespace Kringelheim.Game.Ui;
 
-/// <summary>Entwickleransicht (F3 oder Startschalter --fps): Bildrate, Seed, Tick, Tempo, alle Zahlen und Schalter-Warnungen.</summary>
+/// <summary>Entwickleransicht (F3 oder Startschalter --fps): Bildrate, Seed, Tick, Tempo, alle Zahlen, Schalter-Warnungen und Populationskurven (C wechselt die Gruppe).</summary>
 public partial class DevView : PanelContainer
 {
     private SimulationHost _host = null!;
     private Label _numbers = null!;
+    private PopulationChart _chart = null!;
     private double _timer;
 
     public override void _Ready()
     {
         _numbers = GetNode<Label>("%Numbers");
+        _chart = GetNode<PopulationChart>("%Chart");
         Visible = Switches.Has("--fps");
         var warnings = GetNode<Label>("%Warnings");
         warnings.Text = string.Join("\n", Switches.Problems.Select(p => $"ACHTUNG: {p}"));
         warnings.Visible = warnings.Text.Length > 0;
     }
 
-    public void Setup(SimulationHost host) => _host = host;
+    public void Setup(SimulationHost host)
+    {
+        _host = host;
+        _chart.Sim = host.Sim;
+    }
 
     public void Toggle()
     {
         Visible = !Visible;
+        _timer = 0;
+    }
+
+    /// <summary>Nächste Kurvengruppe, zuletzt aus; die Kurven gibt es nur in der offenen Entwickleransicht.</summary>
+    public void CycleChart()
+    {
+        if (!Visible) return;
+        _chart.Cycle();
         _timer = 0;
     }
 

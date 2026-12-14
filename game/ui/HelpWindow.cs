@@ -35,7 +35,7 @@ public partial class HelpWindow : PanelContainer
             }),
             ("Fenster", new[]
             {
-                ("K", "Chronik"), ("C", "Kurven"), ("F1", "Hilfe"), ("F3", "Entwickleransicht"), ("F9", "Zuschauer (Handy)"),
+                ("K", "Chronik"), ("F1", "Hilfe"), ("F3", "Entwickleransicht"), ("C", "Kurven wechseln (Entwickleransicht)"), ("F9", "Zuschauer (Handy)"),
                 ("Esc", "Schritt zurück, dann Menü"),
             }),
         },

@@ -39,6 +39,6 @@ docs/
 - Leistung: `dotnet run -c Release --project tools/Kringelheim.Runner -- leistung`
 
 Steuerung: Im Spiel zeigt F1 (oder der Knopf „?“) alle Tasten, Esc geht schrittweise zurück bis zum Pausemenü,
-F3 öffnet die Entwickleransicht mit allen Zahlen.
+F3 öffnet die Entwickleransicht mit allen Zahlen und Populationskurven (C wechselt die Gruppe).
 
 Siehe [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), das Glossar [CONTEXT.md](CONTEXT.md) und die Entscheidungen in [docs/adr/](docs/adr/).
