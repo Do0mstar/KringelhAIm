@@ -19,7 +19,8 @@
   `-- --log=aus` schaltet das Ereignis-Log ab, `-- --zuschauer` startet den Zuschauer-Zugang (sonst F9, siehe `docs/zuschauer.md`).
   Bildprüfung Grafik: `-- --tierschau` (jede Tierart als Grundform und Modell neben der Spielfigur), `-- --tag=N` (N Tage
   mehr Vorlauf: 30 = Herbst, 45 = Winter), `-- --alles-sichtbar` (kein Nebel des Unbekannten), `-- --ohne-schnitt`,
-  `-- --ohne-baeume`, `-- --tempo=X`, `-- --dachprobe` (mit `--haus-nr=N` beim N-ten Haus, auch zu `--haus`) (Häuser mit L-, T-, U-Grundriss und Innenhof, Kamera beim ersten, H springt weiter). Modelle: `game/assets/models/QUELLEN.md` (nur CC0).
+  `-- --ohne-baeume`, `-- --tempo=X`, `-- --dachprobe` (Häuser mit L-, T-, U-Grundriss und Innenhof), `-- --wandprobe` (ein Haus mit allen Wandstößen),
+  dazu `--haus-nr=N` (Kamera beim N-ten Haus, H springt weiter) und `--ohne-dach`. Modelle: `game/assets/models/QUELLEN.md` (nur CC0).
   Leistung der Darstellung messen: `-- --messen=10` (optional `--zoom=60`, `--ohne-modelle`, `--messbild=<png>`), siehe `docs/leistung.md`.
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse

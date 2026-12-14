@@ -74,6 +74,31 @@ public static class DemoBuildings
         }
     }
 
+    /// <summary>
+    /// Wandprobe: ein Haus mit vier Räumen und einer Mauer, die nach außen absteht. Enthält jeden Wandstoß
+    /// (Ecke, T, Kreuz, gerade, freies Ende, Tür). Zum Ansehen der Wandecken, kein Spielinhalt.
+    /// </summary>
+    public static BuildSite? BuildWallSample(World world, SimRandom rng)
+    {
+        var parts = new List<PartKey>();
+        foreach (var (x, z) in new[] { (0, 0), (4, 0), (0, 3), (4, 3) }) parts.AddRange(BuildSite.RectangleRoom(x, z, 4, 3, door: false));
+        parts.Add(new PartKey(PartKind.Door, 1, 6, true));  // Haustür
+        parts.Add(new PartKey(PartKind.Door, 4, 4, false)); // Durchgänge
+        parts.Add(new PartKey(PartKind.Door, 2, 3, true));
+        parts.Add(new PartKey(PartKind.Door, 6, 3, true));
+        for (int x = 8; x < 11; x++) parts.Add(new PartKey(PartKind.Wall, x, 3, true)); // Mauer mit freiem Ende
+
+        var t = world.Terrain;
+        foreach (int spot in Enumerable.Range(0, t.FieldCount)
+                     .Where(i => t.Elevation(i) is > 0.05f and < 0.4f)
+                     .Select(i => (Index: i, Order: rng.NextDouble())).OrderBy(s => s.Order).Take(400).Select(s => s.Index).ToList())
+        {
+            var (cx, cy) = t.CoordOf(spot).Center();
+            if (Place(world, cx, cy, 0.35f, parts, "lehm") is { } site) return site;
+        }
+        return null;
+    }
+
     /// <summary>Ein fertiges Haus mit einem Raum beliebigen Grundrisses und einer Tür in der ersten Außenwand.</summary>
     public static BuildSite? TryShape(World world, float ox, float oy, float angle, string[] rows, string material = "holz")
     {

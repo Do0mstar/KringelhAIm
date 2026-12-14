@@ -105,8 +105,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Straight Skeleton, exakt für achsparallele Grundrisse). Offen: Satteldach mit Giebel als Wahl, Dachhöhe bei großen
   Räumen begrenzen (ein 12 × 8 Raum wird rund 2 m hoch), Zusammenführen mit den automatischen Dächern
   (Branch `claude/daecher-automatisch`, zeichnet bisher Satteldach über dem umschließenden Rechteck).
-- **Wandecken:** Ecken an L-, T- und Kreuzstößen schließen nur über einen Pfosten; nach dem Vorbild von Home Builder (MIT)
-  sauber auf Gehrung schließen und je Ecke das passende Bauteil wählen.
+- **Wandstöße (14.12.2026):** Ecken, T-, Kreuzstöße und freie Enden schließen nach Stoßtyp (`WallJoints`), stumpf statt
+  auf Gehrung. Offen: Geplante Wände zeigen weiterhin einfache Quader ohne Stöße.
 
 ## Darstellung
 
