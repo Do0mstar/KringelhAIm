@@ -20,6 +20,10 @@ public partial class BuildingView : Node3D
     private const float Wall = 0.07f;
     /// <summary>Dachhöhe im Verhältnis zur Spannweite.</summary>
     private const float RoofPitch = 0.25f;
+    /// <summary>So viel liegt das Dach über der Wandoberkante, damit Rähm und Pfosten an der Traufe nicht durchstechen.</summary>
+    private const float RoofLift = 0.05f;
+    /// <summary>Dachüberstand in Bauzellen.</summary>
+    private const float RoofOverhang = 0.3f;
     private SimulationHost _host = null!;
     private int _version = -1;
     private readonly Dictionary<BuildSite, (Node3D Node, int Version)> _sites = new();
@@ -27,7 +31,7 @@ public partial class BuildingView : Node3D
     /// <summary>Dachfläche eines Raums als Mesh: Höhe steigt je Bauzelle Abstand zur Traufe um 2 · <see cref="RoofPitch"/> · Bauzellenlänge.</summary>
     private static ArrayMesh RoofMesh(IReadOnlyList<GridCell> cells, float cs, float eaves)
     {
-        var tris = RoofShape.Triangles(new HashSet<GridCell>(cells));
+        var tris = RoofShape.Triangles(new HashSet<GridCell>(cells), RoofOverhang);
         float rise = cs * 2 * RoofPitch;
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
@@ -48,6 +52,8 @@ public partial class BuildingView : Node3D
         _host = GetNode<SimulationHost>(HostPath);
         Position = GetNode<Node3D>(TerrainPath).Position;
         // für Bildprüfungen: mit "-- --haus" oder "-- --dachprobe" startet die Kamera beim ersten Haus
+        // ("-- --haus-nr=N": beim N-ten)
+        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--haus-nr="))?[10..] is { } nr && int.TryParse(nr, out int first)) _focus = first - 2;
         if (OS.GetCmdlineUserArgs().Contains("--haus") || WorldBuilder.RoofProbe) CallDeferred(MethodName.FocusNext);
     }
 
@@ -137,7 +143,7 @@ public partial class BuildingView : Node3D
         {
             inRoom.UnionWith(room.Cells);
             var roofMat = MatOf(s.Roofs.GetValueOrDefault(room.Cells[0], "holz"), 0.75f);
-            node.AddChild(new MeshInstance3D { Mesh = RoofMesh(room.Cells, cs, h), MaterialOverride = roofMat });
+            node.AddChild(new MeshInstance3D { Mesh = RoofMesh(room.Cells, cs, h + RoofLift), MaterialOverride = roofMat });
         }
         foreach (var (c, m) in s.Roofs)
             if (!inRoom.Contains(c))
