@@ -108,7 +108,7 @@ static class HunterReports
         sb.AppendLine();
         sb.AppendLine("Hungrig = Hunger ab 0,5. Fressen enthält die Suche nach Pflanzen, auch wenn keine in Sicht sind. „Hungrig mit Beute in Sicht“ zeigt, womit ein hungriger Jäger diese Zeit verbringt.");
         sb.AppendLine();
-        sb.AppendLine("| Art | Zeit | Suche | Verfolgung | Fressen | Trinken | Schlafen | Umherziehen | Sättigung Ø | Reserve Ø | Zeit hungrig | hungrig mit Beute in Sicht: jagt / schläft / trinkt / anderes | Geburten | Tode: Hunger / Durst / Alter / Kälte / gefressen |");
+        sb.AppendLine("| Art | Zeit | Suche | Verfolgung | Fressen | Trinken | Schlafen | Umherziehen | Sättigung Ø | Reserve Ø | Zeit hungrig (davon Beute in Sicht) | hungrig mit Beute in Sicht: jagt / schläft / trinkt / anderes | Geburten | Tode: Hunger / Durst / Alter / Kälte / gefressen |");
         sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (var (name, time, t, _, _) in rows)
         {
@@ -119,7 +119,7 @@ static class HunterReports
             long rest = near - Near(ActionKind.Hunt) - Near(ActionKind.Sleep) - Near(ActionKind.Drink);
             int Dead(DeathCause c) => t.Deaths[(int)c];
             sb.AppendLine($"| {name} | {time} | {Share(t.ActionTicks[(int)ActionKind.Hunt] - t.PursuitTicks, t.Ticks)} | {Share(t.PursuitTicks, t.Ticks)} | {Act(ActionKind.Eat)} | {Act(ActionKind.Drink)} | " +
-                          $"{Act(ActionKind.Sleep)} | {Act(ActionKind.Wander)} | {t.MeanSatiety:P0} | {t.MeanReserve:P0} | {Share(t.HungryTicks, t.Ticks)} | " +
+                          $"{Act(ActionKind.Sleep)} | {Act(ActionKind.Wander)} | {t.MeanSatiety:P0} | {t.MeanReserve:P0} | {Share(t.HungryTicks, t.Ticks)} ({Share(near, t.HungryTicks)}) | " +
                           $"{Share(Near(ActionKind.Hunt), near)} / {Share(Near(ActionKind.Sleep), near)} / {Share(Near(ActionKind.Drink), near)} / {Share(rest, near)} | {t.Births} | " +
                           $"{Dead(DeathCause.Hunger)} / {Dead(DeathCause.Thirst)} / {Dead(DeathCause.Age)} / {Dead(DeathCause.Cold)} / {Dead(DeathCause.Eaten)} |");
         }
