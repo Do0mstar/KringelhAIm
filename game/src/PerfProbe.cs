@@ -11,8 +11,7 @@ namespace Kringelheim.Game;
 /// </summary>
 public partial class PerfProbe : Node
 {
-    public static float? Seconds => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--messen="))?[9..] is { } s
-        && float.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : null;
+    public static float? Seconds => Switches.Number("--messen");
 
     /// <summary>Teuerste Einzelaufrufe je Name (ms), nur während einer Messung; für Ruckler-Suche.</summary>
     private static readonly Dictionary<string, (double Max, double Sum, int Count)> _spans = new();
@@ -48,7 +47,6 @@ public partial class PerfProbe : Node
         Active = true;
         var vp = GetViewport().GetViewportRid();
         _frames.Add(delta * 1000);
-        
         _cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vp) + RenderingServer.GetFrameSetupTimeCpu();
         _gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vp);
         _draws += Performance.GetMonitor(Performance.Monitor.RenderTotalDrawCallsInFrame);
@@ -61,12 +59,12 @@ public partial class PerfProbe : Node
         double worst1 = sorted.Take(System.Math.Max(1, n / 100)).Average();
         var ci = System.Globalization.CultureInfo.InvariantCulture;
         GD.Print(string.Format(ci,
-            "MESSUNG bilder={0} fps={1:0.0} fps_1%={2:0.0} bild_ms={3:0.00} render_cpu_ms={5:0.00} gpu_ms={6:0.00} drawcalls={7:0} dreiecke={8:0}",
-            n, 1000 / avg, 1000 / worst1, avg, 0, _cpu / n, _gpu / n, _draws / n, _prims / n));
+            "MESSUNG bilder={0} fps={1:0.0} fps_1%={2:0.0} bild_ms={3:0.00} render_cpu_ms={4:0.00} gpu_ms={5:0.00} drawcalls={6:0} dreiecke={7:0}",
+            n, 1000 / avg, 1000 / worst1, avg, _cpu / n, _gpu / n, _draws / n, _prims / n));
         foreach (var (name, (max, sum, count)) in _spans.OrderByDescending(s => s.Value.Max))
             GD.Print(string.Format(ci, "MESSUNG-ABSCHNITT {0}: max {1:0.0} ms, mittel {2:0.00} ms, {3}×", name, max, sum / count, count));
         // "-- --messbild=<pfad.png>": Bild vom letzten gemessenen Frame (mit "--fps" samt Bildrate in der Kopfzeile)
-        if (OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--messbild="))?[11..] is { } png)
+        if (Switches.Text("--messbild") is { } png)
             GetViewport().GetTexture().GetImage().SavePng(png);
         GetTree().Quit();
     }

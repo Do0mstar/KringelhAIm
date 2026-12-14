@@ -31,12 +31,11 @@ public partial class SimulationHost : Node
 
     public override void _Ready()
     {
+        Switches.Report();
         // für Leistungsmessungen: "-- --messen=N" (siehe PerfProbe)
         if (PerfProbe.Seconds != null) AddChild(new PerfProbe());
         // "-- --tempo=20": mit diesem Tempo starten (Messungen, Bildprüfungen)
-        if (System.Linq.Enumerable.FirstOrDefault(OS.GetCmdlineUserArgs(), a => a.StartsWith("--tempo="))?[8..] is { } t
-            && double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var speed))
-            Sim.Speed = speed;
+        if (Switches.Number("--tempo") is { } speed) Sim.Speed = speed;
     }
 
     public override void _Process(double delta)

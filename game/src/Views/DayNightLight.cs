@@ -20,7 +20,7 @@ public partial class DayNightLight : DirectionalLight3D
     private Vector2 _wind = new(1, 0);
     private float _windStrength = 0.2f, _mist;
     // Bildprüfung: `--nebel` zeigt den Bodennebel in voller Stärke
-    private static readonly bool ForceMist = System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), "--nebel");
+    private static readonly bool ForceMist = Switches.Has("--nebel");
 
     private static readonly Color Noon = new("fff4e6");
     private static readonly Color Golden = new("ffc48a");

@@ -43,7 +43,7 @@ public partial class ViewerServer : Node
         _label.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.7f));
         _label.AddThemeConstantOverride("outline_size", 6);
         GetNode(UiPath).CallDeferred(Node.MethodName.AddChild, _label); // UI ist beim eigenen _Ready noch nicht fertig
-        if (OS.GetCmdlineUserArgs().Contains("--zuschauer")) Start();
+        if (Switches.Has("--zuschauer")) Start();
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -54,7 +54,7 @@ public partial class ViewerServer : Node
     }
 
     private static int Port =>
-        OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--zuschauer-port="))?[17..] is { } p && int.TryParse(p, out var v) ? v : DefaultPort;
+        (int)(Switches.Number("--zuschauer-port") ?? DefaultPort);
 
     private void Start()
     {

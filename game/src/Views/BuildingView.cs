@@ -58,7 +58,7 @@ public partial class BuildingView : Node3D
     }
 
     /// <summary>"-- --ohne-dach": Dächer weglassen, um in die Räume und auf die Wandecken zu sehen.</summary>
-    private static readonly bool NoRoofs = OS.GetCmdlineUserArgs().Contains("--ohne-dach");
+    private static readonly bool NoRoofs = Switches.Has("--ohne-dach");
     private static readonly Material BeamMat = Mat("#5e4636");
 
     public override void _Ready()
@@ -67,11 +67,10 @@ public partial class BuildingView : Node3D
         Position = GetNode<Node3D>(TerrainPath).Position;
         // für Bildprüfungen: mit "-- --haus", "-- --dachprobe" oder "-- --wandprobe" startet die Kamera beim ersten Haus
         // ("-- --haus-nr=N": beim N-ten; "--haus --bauen": beim zuletzt angelegten Bauplatz, dem Probehaus)
-        var args = OS.GetCmdlineUserArgs();
-        if (args.FirstOrDefault(a => a.StartsWith("--haus-nr="))?[10..] is { } nr && int.TryParse(nr, out int first)) _focus = first - 2;
-        if (args.Contains("--haus") || WorldBuilder.RoofProbe || WorldBuilder.WallProbe)
+        if (Switches.Number("--haus-nr") is { } first) _focus = (int)first - 2;
+        if (Switches.Has("--haus") || WorldBuilder.RoofProbe || WorldBuilder.WallProbe)
         {
-            _focusLast = args.Contains("--haus") && args.Contains("--bauen");
+            _focusLast = Switches.Has("--haus") && Switches.Has("--bauen");
             CallDeferred(MethodName.FocusNext);
         }
     }

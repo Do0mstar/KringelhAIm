@@ -67,7 +67,7 @@ public partial class CreatureView : Node3D
         Position = GetNode<Node3D>(TerrainPath).Position;
         foreach (var s in _host.Sim.World.Creatures.All) if (s is not Kringelheim.Sim.Dorf.Foermling) EnsureSpecies(s.Species);
         // für Bildprüfungen: "-- --tierschau" stellt jede Art zweimal neben die Spielfigur (Grundform / Modell)
-        if (OS.GetCmdlineUserArgs().Contains("--tierschau")) CallDeferred(MethodName.BuildGallery);
+        if (Switches.Has("--tierschau")) CallDeferred(MethodName.BuildGallery);
     }
 
     private static StandardMaterial3D NewMaterial() =>

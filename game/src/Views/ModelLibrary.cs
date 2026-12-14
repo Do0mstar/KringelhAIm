@@ -153,7 +153,7 @@ public static class ModelLibrary
         if (_raw.TryGetValue(path, out var cached)) return cached;
         List<Part>? parts = null;
         // "-- --ohne-modelle": nur Grundformen (zum Vergleichen, etwa bei Leistungsmessungen)
-        if (!System.Linq.Enumerable.Contains(OS.GetCmdlineUserArgs(), "--ohne-modelle") && ResourceLoader.Exists(path) && ResourceLoader.Load<PackedScene>(path) is { } scene)
+        if (!Switches.Has("--ohne-modelle") && ResourceLoader.Exists(path) && ResourceLoader.Load<PackedScene>(path) is { } scene)
         {
             parts = new List<Part>();
             var root = scene.Instantiate<Node>();

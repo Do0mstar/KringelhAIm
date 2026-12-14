@@ -116,3 +116,5 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Ruckler bei Tempo x20 durch die Simulation:** Einzelne Bilder brauchen 25–35 ms in `Sim.Advance` (Mittel 1,5–2 ms).
   Ursache noch nicht gesucht; messen mit `Main.tscn -- --messen=10 --tempo=20` (Zeile `MESSUNG-ABSCHNITT Simulation`).
 - Ferne Bäume zeichnen vereinfachte LOD-Stufen; Tiere nutzen eine feste vereinfachte Fassung (siehe `docs/leistung.md`).
+- **Viele Tiere im Bild:** Mit `--alles-sichtbar --ohne-baeume` zeigt die Messung 8,3 Mio. Dreiecke (134 FPS), vermutlich weil
+  alle Tiere einer Art eine MultiMesh ohne Kacheln sind und nichts wegfällt. Noch nicht untersucht.

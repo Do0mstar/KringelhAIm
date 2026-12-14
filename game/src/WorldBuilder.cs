@@ -25,33 +25,33 @@ public static class WorldBuilder
     public static volatile float Progress;
 
     /// <summary>"-- --schnell": nur wenige Tage Vorlauf (für Bildprüfungen).</summary>
-    public static bool Quick => OS.GetCmdlineUserArgs().Contains("--schnell");
+    public static bool Quick => Switches.Has("--schnell");
     /// <summary>"-- --haus": ein paar Probehäuser (ADR 0010) und Kamera beim ersten Haus.</summary>
-    public static bool Houses => OS.GetCmdlineUserArgs().Contains("--haus");
+    public static bool Houses => Switches.Has("--haus");
 
     /// <summary>"-- --dachprobe": Probehäuser mit L-, T-, U-Grundriss und Innenhof, Kamera beim ersten Haus.</summary>
-    public static bool RoofProbe => OS.GetCmdlineUserArgs().Contains("--dachprobe");
+    public static bool RoofProbe => Switches.Has("--dachprobe");
     /// <summary>"-- --wandprobe": ein Haus mit allen Wandstößen (Ecke, T, Kreuz, freies Ende), Kamera darauf.</summary>
-    public static bool WallProbe => OS.GetCmdlineUserArgs().Contains("--wandprobe");
+    public static bool WallProbe => Switches.Has("--wandprobe");
     /// <summary>"-- --beobachter": ohne Ankunft, nur die Welt.</summary>
-    public static bool ObserverOnly => OS.GetCmdlineUserArgs().Contains("--beobachter");
+    public static bool ObserverOnly => Switches.Has("--beobachter");
     /// <summary>"-- --aecker": nach der Ankunft ein paar geplante Äcker (zum Ansehen).</summary>
-    public static bool DemoFarms => OS.GetCmdlineUserArgs().Contains("--aecker");
+    public static bool DemoFarms => Switches.Has("--aecker");
     /// <summary>"-- --bauen": nach der Ankunft ein geplantes kleines Haus (zum Ansehen).</summary>
-    public static bool DemoBuild => OS.GetCmdlineUserArgs().Contains("--bauen");
+    public static bool DemoBuild => Switches.Has("--bauen");
     /// <summary>So lange bauen die Förmlinge am Probehaus, bevor das Bild erscheint; "-- --bautage=4" zeigt es fertig.</summary>
-    public static float DemoBuildDays => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--bautage="))?[10..] is { } d && float.TryParse(d, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 1.5f;
+    public static float DemoBuildDays => Switches.Number("--bautage") ?? 1.5f;
     /// <summary>"-- --boote": nach der Ankunft ein Boot am nächsten Ufer mit Holz daneben (zum Ansehen, ADR 0015).</summary>
-    public static bool DemoBoat => OS.GetCmdlineUserArgs().Contains("--boote");
+    public static bool DemoBoat => Switches.Has("--boote");
 
     /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
-    public static double StartHour => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--uhr="))?[6..] is { } h && double.TryParse(h, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 9.0;
+    public static double StartHour => Switches.Number("--uhr") ?? 9.0;
 
     /// <summary>"-- --tag=30": so viele Tage länger Vorlauf, z. B. um Herbst (Tag 30–44) oder Winter (45–59) zu sehen.</summary>
-    public static float ExtraDays => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith("--tag="))?[6..] is { } d && float.TryParse(d, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0f;
+    public static float ExtraDays => Switches.Number("--tag") ?? 0f;
 
     /// <summary>"-- --alles-sichtbar": nach der Ankunft ist die ganze Welt bekannt (kein Nebel des Unbekannten, für Bildprüfungen).</summary>
-    public static bool RevealAll => OS.GetCmdlineUserArgs().Contains("--alles-sichtbar");
+    public static bool RevealAll => Switches.Has("--alles-sichtbar");
 
     public static float WarmupDays(Simulation sim) => Quick ? 8 : WarmupYears * sim.World.Calendar.DaysPerYear;
 
@@ -63,7 +63,7 @@ public static class WorldBuilder
 
     private static void AttachLog(Simulation sim)
     {
-        if (OS.GetCmdlineUserArgs().Contains("--log=aus")) return;
+        if (Switches.Text("--log") == "aus") return;
         LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
         sim.World.Log.Sink = LogFile;
         LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {Width}×{Depth} ===");
