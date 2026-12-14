@@ -28,6 +28,9 @@ public static class WorldBuilder
     public static bool Quick => OS.GetCmdlineUserArgs().Contains("--schnell");
     /// <summary>"-- --haus": ein paar Probehäuser (ADR 0010) und Kamera beim ersten Haus.</summary>
     public static bool Houses => OS.GetCmdlineUserArgs().Contains("--haus");
+
+    /// <summary>"-- --dachprobe": Probehäuser mit L-, T-, U-Grundriss und Innenhof, Kamera beim ersten Haus.</summary>
+    public static bool RoofProbe => OS.GetCmdlineUserArgs().Contains("--dachprobe");
     /// <summary>"-- --beobachter": ohne Ankunft, nur die Welt.</summary>
     public static bool ObserverOnly => OS.GetCmdlineUserArgs().Contains("--beobachter");
     /// <summary>"-- --aecker": nach der Ankunft ein paar geplante Äcker (zum Ansehen).</summary>
@@ -67,6 +70,7 @@ public static class WorldBuilder
         Progress = 0;
         var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
         AttachLog(sim);
+        if (RoofProbe) Sim.Bauen.DemoBuildings.BuildShapes(sim.World, new Sim.Core.SimRandom(Seed + 81));
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
         long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)

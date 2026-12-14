@@ -8,7 +8,7 @@ namespace Kringelheim.Game.Views;
 
 /// <summary>
 /// Zeigt Bauplätze (ADR 0010): Böden, Wände und Türen auf dem gedrehten Bauraster, über jedem Raum ein
-/// Satteldach. Ein Knoten je Bauplatz; seine Drehung ist die des Bauraster.
+/// Walmdach. Ein Knoten je Bauplatz; seine Drehung ist die des Bauraster.
 /// </summary>
 public partial class BuildingView : Node3D
 {
@@ -24,14 +24,31 @@ public partial class BuildingView : Node3D
     private int _version = -1;
     private readonly Dictionary<BuildSite, (Node3D Node, int Version)> _sites = new();
 
+    /// <summary>Dachfläche eines Raums als Mesh: Höhe steigt je Bauzelle Abstand zur Traufe um 2 · <see cref="RoofPitch"/> · Bauzellenlänge.</summary>
+    private static ArrayMesh RoofMesh(IReadOnlyList<GridCell> cells, float cs, float eaves)
+    {
+        var tris = RoofShape.Triangles(new HashSet<GridCell>(cells));
+        float rise = cs * 2 * RoofPitch;
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i < tris.Count; i += 3)
+        {
+            var a = ToLocal(tris[i]); var b = ToLocal(tris[i + 1]); var c = ToLocal(tris[i + 2]);
+            var n = (c - a).Cross(b - a).Normalized(); // im Uhrzeigersinn von oben: zeigt nach oben
+            foreach (var p in new[] { a, b, c }) { st.SetNormal(n); st.AddVertex(p); }
+        }
+        return st.Commit();
+        Vector3 ToLocal(RoofPoint p) => new(p.X * cs, eaves + p.H * rise, p.Z * cs);
+    }
+
     private static readonly Material BeamMat = Mat("#5e4636");
 
     public override void _Ready()
     {
         _host = GetNode<SimulationHost>(HostPath);
         Position = GetNode<Node3D>(TerrainPath).Position;
-        // für Bildprüfungen: mit "-- --haus" startet die Kamera beim ersten Haus
-        if (OS.GetCmdlineUserArgs().Contains("--haus")) CallDeferred(MethodName.FocusNext);
+        // für Bildprüfungen: mit "-- --haus" oder "-- --dachprobe" startet die Kamera beim ersten Haus
+        if (OS.GetCmdlineUserArgs().Contains("--haus") || WorldBuilder.RoofProbe) CallDeferred(MethodName.FocusNext);
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -114,25 +131,13 @@ public partial class BuildingView : Node3D
         foreach (var (px, pz) in posts)
             AddBox(node, BeamMat, new Vector3(px * cs, h / 2, pz * cs), new Vector3(Wall * 1.6f, h + 0.02f, Wall * 1.6f));
 
-        // Satteldach über jedem Raum, First entlang der längeren Seite; Decken außerhalb von Räumen als flache Platte
+        // Walmdach über jedem Raum, passend zu seinem Umriss (L, T, U, Innenhof; RoofShape); Decken außerhalb von Räumen als flache Platte
         var inRoom = new HashSet<GridCell>();
         foreach (var room in s.FindRooms())
         {
             inRoom.UnionWith(room.Cells);
-            int minX = room.Cells.Min(c => c.X), maxX = room.Cells.Max(c => c.X);
-            int minZ = room.Cells.Min(c => c.Z), maxZ = room.Cells.Max(c => c.Z);
-            float w = (maxX - minX + 1) * cs, d = (maxZ - minZ + 1) * cs;
-            var center = new Vector3((minX * cs + w / 2), h, (minZ * cs + d / 2));
-            bool ridgeAlongX = w >= d;
-            float span = (ridgeAlongX ? d : w) + 0.2f, length = (ridgeAlongX ? w : d) + 0.2f;
             var roofMat = MatOf(s.Roofs.GetValueOrDefault(room.Cells[0], "holz"), 0.75f);
-            node.AddChild(new MeshInstance3D
-            {
-                Mesh = new PrismMesh { Size = new Vector3(span, span * RoofPitch, length) },
-                MaterialOverride = roofMat,
-                Position = center + new Vector3(0, span * RoofPitch / 2, 0),
-                Rotation = ridgeAlongX ? new Vector3(0, Mathf.Pi / 2, 0) : Vector3.Zero,
-            });
+            node.AddChild(new MeshInstance3D { Mesh = RoofMesh(room.Cells, cs, h), MaterialOverride = roofMat });
         }
         foreach (var (c, m) in s.Roofs)
             if (!inRoom.Contains(c))

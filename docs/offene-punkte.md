@@ -101,6 +101,12 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Abriss gibt kein Material zurück**, Geschosse, Treppen und Möbel fehlen noch.
 - Unterschiedlich gedrehte Bauplätze können nicht direkt aneinanderstoßen (gewollt: eine Bauzelle Abstand).
 - Häuser sind innen leer, man sieht nur den Boden.
+- **Dächer (14.12.2026):** Jeder Raum bekommt ein Walmdach nach seinem Umriss (`RoofShape`, gleiche Neigung wie
+  Straight Skeleton, exakt für achsparallele Grundrisse). Offen: Satteldach mit Giebel als Wahl, Dachhöhe bei großen
+  Räumen begrenzen (ein 12 × 8 Raum wird rund 2 m hoch), Zusammenführen mit den automatischen Dächern
+  (Branch `claude/daecher-automatisch`, zeichnet bisher Satteldach über dem umschließenden Rechteck).
+- **Wandecken:** Ecken an L-, T- und Kreuzstößen schließen nur über einen Pfosten; nach dem Vorbild von Home Builder (MIT)
+  sauber auf Gehrung schließen und je Ecke das passende Bauteil wählen.
 
 ## Darstellung
 
