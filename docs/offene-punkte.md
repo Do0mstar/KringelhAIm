@@ -118,3 +118,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - Ferne Bäume zeichnen vereinfachte LOD-Stufen; Tiere nutzen eine feste vereinfachte Fassung (siehe `docs/leistung.md`).
 - **Viele Tiere im Bild:** Mit `--alles-sichtbar --ohne-baeume` zeigt die Messung 8,3 Mio. Dreiecke (134 FPS), vermutlich weil
   alle Tiere einer Art eine MultiMesh ohne Kacheln sind und nichts wegfällt. Noch nicht untersucht.
+
+## Benutzeroberfläche (14.12.2026, ADR 0017)
+
+- **GUI in sechs Schritten** nach ADR 0017; der Dächer-Branch ist gemergt (PR #18), Schritt 1 kann starten.
+- **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
+- **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
