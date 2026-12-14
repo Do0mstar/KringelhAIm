@@ -10,7 +10,7 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Ziehen als Grundsteuerung (Feedback der Testsession): Linksklick setzt den Start, beim Ziehen zeigt eine Vorschau,
-/// was entsteht (grün geht, rot nicht), Loslassen platziert. Esc, Rücktaste oder Rechtsklick brechen ab.
+/// was entsteht (grün geht, rot nicht), Loslassen platziert. Esc (über die GUI), Rücktaste oder Rechtsklick brechen ab.
 /// Mit Umschalt entfernt das Ziehen, Strg+Klick ändert die Dringlichkeit. Gilt für Bauteile und Äcker.
 /// </summary>
 public partial class Observer
@@ -58,7 +58,7 @@ public partial class Observer
                 CancelDrag();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when _dragStart != null:
-            case InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Backspace } when _dragStart != null:
+            case InputEventKey { Pressed: true, Keycode: Key.Backspace } when _dragStart != null:
                 CancelDrag();
                 GetViewport().SetInputAsHandled();
                 return true;

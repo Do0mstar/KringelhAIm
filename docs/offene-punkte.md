@@ -121,6 +121,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Benutzeroberfläche (14.12.2026, ADR 0017)
 
-- **GUI in sechs Schritten** nach ADR 0017; der Dächer-Branch ist gemergt (PR #18), Schritt 1 kann starten.
+- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst) ist gebaut, als Nächstes die Werkzeugleiste mit `ToolState`.
+  Bis dahin: Modus-Zeile unten mittig, und nur Zeit-, Esc-, F1- und F3-Tasten laufen über InputMap-Aktionen.
+- **Populationskurven** (Taste C) sind beim Start noch offen und zeigen Zahlen; laut ADR 0017 gehören sie in die Entwickleransicht.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
-- **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.

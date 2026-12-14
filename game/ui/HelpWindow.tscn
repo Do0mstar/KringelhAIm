@@ -1,0 +1,39 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/HelpWindow.cs" id="script"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/iconCross_brown.png" id="kreuz"]
+
+[node name="HelpWindow" type="PanelContainer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_force_pass_scroll_events = false
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Head" type="HBoxContainer" parent="Box"]
+
+[node name="Title" type="Label" parent="Box/Head"]
+size_flags_horizontal = 3
+theme_type_variation = &"WoodTitle"
+text = "Hilfe"
+
+[node name="CloseButton" type="Button" parent="Box/Head"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(54, 50)
+size_flags_vertical = 4
+tooltip_text = "Schließen (Esc oder F1)"
+focus_mode = 0
+icon = ExtResource("kreuz")
+icon_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="Box"]
+unique_name_in_owner = true
+theme_override_constants/separation = 12

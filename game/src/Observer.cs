@@ -65,17 +65,17 @@ public partial class Observer : Node
         _panel = MakePanel();
         _panel.Visible = false;
         _panel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _panel.Position = new Vector2(-330, 70);
-        _panel.CustomMinimumSize = new Vector2(310, 0);
+        _panel.Position = new Vector2(-392, 112);
+        _panel.CustomMinimumSize = new Vector2(380, 0);
         _info = new Label();
-        _info.AddThemeFontSizeOverride("font_size", 14);
+        _info.AddThemeFontSizeOverride("font_size", 18);
         _panel.AddChild(_info);
         layer.AddChild(_panel);
 
-        _chart = new PopulationChart { Sim = _host.Sim };
+        _chart = new PopulationChart { Sim = _host.Sim, MouseForcePassScrollEvents = false };
         _chart.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
-        _chart.Position = new Vector2(12, -252);
-        _chart.Size = new Vector2(560, 240);
+        _chart.Position = new Vector2(12, -302);
+        _chart.Size = new Vector2(568, 290);
         layer.AddChild(_chart);
 
         _marker = new MeshInstance3D
@@ -88,9 +88,9 @@ public partial class Observer : Node
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
-        _chronicle.CustomMinimumSize = new Vector2(450, 0);
-        _chronicleText = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(426, 0) };
-        _chronicleText.AddThemeFontSizeOverride("font_size", 13);
+        _chronicle.CustomMinimumSize = new Vector2(540, 0);
+        _chronicleText = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(504, 0) };
+        _chronicleText.AddThemeFontSizeOverride("font_size", 17);
         _chronicle.AddChild(_chronicleText);
         layer.AddChild(_chronicle);
         _chronicle.Visible = _host.Sim.World.Village.HasArrived;
@@ -227,9 +227,19 @@ public partial class Observer : Node
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
-            if (k.Keycode == Key.Escape) { _selected = null; _field = -1; _follow = false; StorageMode = false; FarmMode = false; BuildMode = false; BoatMode = false; CancelDrag(); }
             if (k.Keycode is Key.W or Key.A or Key.S or Key.D) _follow = false;
         }
+    }
+
+    /// <summary>Eine Stufe zurück (Esc): Ziehen abbrechen, sonst Modus beenden, sonst Auswahl aufheben.</summary>
+    /// <returns>false, wenn es nichts zurückzunehmen gab.</returns>
+    public bool StepBack()
+    {
+        if (Dragging) CancelDrag();
+        else if (StorageMode || FarmMode || BuildMode || BoatMode) StorageMode = FarmMode = BuildMode = BoatMode = false;
+        else if (_selected != null || _field >= 0) { _selected = null; _field = -1; _follow = false; }
+        else return false;
+        return true;
     }
 
     /// <summary>Feld unter dem Mauszeiger, oder -1; <paramref name="hit"/> ist der Punkt auf der Deckfläche.</summary>
@@ -426,17 +436,8 @@ public partial class Observer : Node
         return sb.ToString();
     }
 
-    private static PanelContainer MakePanel()
-    {
-        var p = new PanelContainer();
-        p.AddThemeStyleboxOverride("panel", new StyleBoxFlat
-        {
-            BgColor = new Color(0.12f, 0.13f, 0.12f, 0.82f), ContentMarginLeft = 12, ContentMarginRight = 12,
-            ContentMarginTop = 10, ContentMarginBottom = 10, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-            CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6,
-        });
-        return p;
-    }
+    /// <summary>Holzfenster aus dem Theme; schluckt Klicks und Mausrad.</summary>
+    private static PanelContainer MakePanel() => new() { MouseForcePassScrollEvents = false };
 
     private static readonly string[] SeasonShort = { "Frühling", "Sommer", "Herbst", "Winter" };
 

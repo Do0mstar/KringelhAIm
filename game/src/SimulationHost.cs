@@ -69,14 +69,20 @@ public partial class SimulationHost : Node
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (e is not InputEventKey { Pressed: true, Echo: false } k) return;
-        switch (k.Keycode)
-        {
-            case Key.Space: Sim.Paused = !Sim.Paused; break;
-            case Key.Key1: Sim.Speed = 1; break;
-            case Key.Key2: Sim.Speed = 4; break;
-            case Key.Key3: Sim.Speed = 20; break;
-            case Key.Key4: Sim.Speed = 100; break;
-        }
+        if (e.IsActionPressed("time_pause")) TogglePause();
+        for (int i = 0; i < Speeds.Length; i++)
+            if (e.IsActionPressed($"time_speed_{i + 1}")) SetSpeed(Speeds[i]);
+    }
+
+    /// <summary>Wählbare Tempi, in der Reihenfolge der Tasten 1–4 und der Zeitknöpfe.</summary>
+    public static readonly double[] Speeds = { 1, 4, 20, 100 };
+
+    public void TogglePause() => Sim.Paused = !Sim.Paused;
+
+    /// <summary>Tempo wählen; hebt eine Pause auf.</summary>
+    public void SetSpeed(double speed)
+    {
+        Sim.Speed = speed;
+        Sim.Paused = false;
     }
 }

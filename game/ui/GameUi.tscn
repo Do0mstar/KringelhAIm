@@ -1,0 +1,23 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://ui/GameUi.cs" id="script"]
+[ext_resource type="PackedScene" path="res://ui/TopBar.tscn" id="leiste"]
+[ext_resource type="PackedScene" path="res://ui/DevView.tscn" id="entwickler"]
+[ext_resource type="PackedScene" path="res://ui/ModeLine.tscn" id="modus"]
+[ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="pause"]
+[ext_resource type="PackedScene" path="res://ui/HelpWindow.tscn" id="hilfe"]
+
+[node name="UI" type="CanvasLayer"]
+process_mode = 3
+layer = 10
+script = ExtResource("script")
+
+[node name="DevView" parent="." instance=ExtResource("entwickler")]
+
+[node name="ModeLine" parent="." instance=ExtResource("modus")]
+
+[node name="TopBar" parent="." instance=ExtResource("leiste")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause")]
+
+[node name="HelpWindow" parent="." instance=ExtResource("hilfe")]

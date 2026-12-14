@@ -1,0 +1,32 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/ModeLine.cs" id="script"]
+
+[node name="ModeLine" type="PanelContainer"]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"PaperCard"
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 0
+
+[node name="TitleLabel" type="Label" parent="Box"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+horizontal_alignment = 1
+
+[node name="HintLabel" type="Label" parent="Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(720, 0)
+theme_type_variation = &"PaperLabel"
+horizontal_alignment = 1
+autowrap_mode = 3

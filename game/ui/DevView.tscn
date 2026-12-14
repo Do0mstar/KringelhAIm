@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/DevView.cs" id="script"]
+
+[node name="DevView" type="PanelContainer"]
+visible = false
+offset_left = 12.0
+offset_top = 112.0
+mouse_force_pass_scroll_events = false
+theme_type_variation = &"DevPanel"
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+
+[node name="Numbers" type="Label" parent="Box"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 17
+
+[node name="Warnings" type="Label" parent="Box"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(360, 0)
+theme_override_colors/font_color = Color(1, 0.68, 0.45, 1)
+theme_override_font_sizes/font_size = 17
+autowrap_mode = 3

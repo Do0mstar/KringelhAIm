@@ -35,6 +35,7 @@ public partial class PerfProbe : Node
 
     public override void _Ready()
     {
+        ProcessMode = ProcessModeEnum.Always; // auch mit offenem Pausemenü messen (--fenster=pause)
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         Engine.MaxFps = 0;
         RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
@@ -63,7 +64,7 @@ public partial class PerfProbe : Node
             n, 1000 / avg, 1000 / worst1, avg, _cpu / n, _gpu / n, _draws / n, _prims / n));
         foreach (var (name, (max, sum, count)) in _spans.OrderByDescending(s => s.Value.Max))
             GD.Print(string.Format(ci, "MESSUNG-ABSCHNITT {0}: max {1:0.0} ms, mittel {2:0.00} ms, {3}×", name, max, sum / count, count));
-        // "-- --messbild=<pfad.png>": Bild vom letzten gemessenen Frame (mit "--fps" samt Bildrate in der Kopfzeile)
+        // "-- --messbild=<pfad.png>": Bild vom letzten gemessenen Frame (mit "--fps" samt Entwickleransicht)
         if (Switches.Text("--messbild") is { } png)
             GetViewport().GetTexture().GetImage().SavePng(png);
         GetTree().Quit();

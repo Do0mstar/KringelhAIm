@@ -22,7 +22,8 @@ tools/
 game/                     Godot-Projekt = Präsentation
   project.godot
   scenes/Main.tscn
-  src/                    SimulationHost (Brücke), CameraRig, Hud
+  src/                    SimulationHost (Brücke), CameraRig, Observer
+  ui/                     Benutzeroberfläche: Theme, obere Leiste, Hilfe, Pausemenü, Entwickleransicht (ADR 0017)
   src/Views/              TerrainView, VegetationView, Palette, HexMetrics
   assets/
 docs/
@@ -37,7 +38,7 @@ docs/
 - Langzeitlauf: `dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5`
 - Leistung: `dotnet run -c Release --project tools/Kringelheim.Runner -- leistung`
 
-Steuerung: WASD schwenken, Mausrad zoomen, Q/E drehen, Linksklick Infos zu Feld oder Tier, Rechtsklick abwählen,
-F Kamera folgt dem Tier, C Populationskurven (Tiere / Bewuchs / aus), Leertaste Pause, 1–4 Tempo (x1, x3, x10, x100).
+Steuerung: Im Spiel zeigt F1 (oder der Knopf „?“) alle Tasten, Esc geht schrittweise zurück bis zum Pausemenü,
+F3 öffnet die Entwickleransicht mit allen Zahlen.
 
 Siehe [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md), das Glossar [CONTEXT.md](CONTEXT.md) und die Entscheidungen in [docs/adr/](docs/adr/).

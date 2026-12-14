@@ -21,7 +21,7 @@ Für den Stand vorher notfalls einen älteren Commit in einem `git worktree` mit
 ## Startschalter
 
 Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 Jahre Vorlauf) anhängen. Die Liste steht in
-`game/src/Switches.cs`; unbekannte oder falsch benutzte Schalter melden sich beim Start in der Konsole und im HUD.
+`game/src/Switches.cs`; unbekannte oder falsch benutzte Schalter melden sich beim Start in der Konsole und in der Entwickleransicht (F3).
 
 | Schalter | Wirkung |
 |---|---|
@@ -48,7 +48,8 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |
 | `--zoom=S` | Bildhöhe S in Feldbreiten, hat Vorrang vor `--nah` |
 | `--ohne-hud` | alle Anzeigen aus, für freie Prüfbilder |
-| `--fps` | Bildrate in der Kopfzeile (Taste F3) |
+| `--fenster=hilfe`, `--fenster=pause` | Hilfe-Fenster bzw. Pausemenü beim Start offen |
+| `--fps` | Entwickleransicht beim Start offen: Bildrate, Seed, Tick, Tempo, alle Zahlen (Taste F3) |
 | `--nebel` | Bodennebel voll |
 | `--ohne-schnitt` | Schnitt-Ansicht aus (Taste X) |
 | `--ohne-baeume`, `--ohne-dach` | Bäume bzw. Dächer weglassen |

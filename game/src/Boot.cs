@@ -18,9 +18,9 @@ public partial class Boot : Control
         var box = new VBoxContainer { AnchorLeft = 0.3f, AnchorRight = 0.7f, AnchorTop = 0.45f, AnchorBottom = 0.55f };
         AddChild(box);
         _label = new Label { Text = "Die Welt entsteht …", HorizontalAlignment = HorizontalAlignment.Center };
-        _label.AddThemeFontSizeOverride("font_size", 20);
+        _label.AddThemeFontSizeOverride("font_size", 28);
         box.AddChild(_label);
-        _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10) };
+        _bar = new ProgressBar { MinValue = 0, MaxValue = 1, Step = 0.001, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 14) };
         box.AddChild(_bar);
         Switches.Report();
         _task = Task.Run(() => WorldBuilder.Build());
