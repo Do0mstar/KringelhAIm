@@ -56,6 +56,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   brechen ein (Seed 3, Herbst Jahr 4). Nächster Schritt: Jagderfolg gegen Vermehrung der Beute abgleichen
   (Sättigung der Jäger, Beute nur jagen, wenn hungrig genug, Tragfähigkeit vorausschauend auf den Winter).
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
+  Vorgehen in Phasen (Teststand, Diagnose, Hysterese, Gedächtnis, Geruch, Balancing): [plan-jaeger.md](plan-jaeger.md).
 - **Durst im ersten Sommer** ist auf der Küste-Gebirge-Welt die häufigste Todesursache (Feldhase, Reh, Stockente):
   rund 3500 Tiere in Jahr 1, Sommer (Seeds 1–3). Prüfen, ob Trinkstellen im Sommer austrocknen oder zu weit weg liegen.
 - **Zeitskala 15 Tage je Jahreszeit (06.12.2026):** Mit der Lebensuhr (`Calendar.LifeScale`) liegt der Langzeitlauf
