@@ -33,13 +33,16 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
-                + (f == null ? CriticalThirstWeight * Math.Max(0f, c.Thirst - CriticalThirst) / (1f - CriticalThirst) : 0f),
-            ActionKind.Eat => s.Diet.Grazes
+                + (f == null && c.Thirst >= CriticalThirst ? CriticalThirstWeight : 0f),
+            ActionKind.Eat when f != null => s.Diet.Grazes
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
-                  + (p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f) // Vorrat anfressen, solange es Futter gibt
+                  + (p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f)
                 : 0f,
-            ActionKind.Hunt => s.Diet.Hunts && c.HuntCooldown <= 0 ? Urgency(c.Hunger) * (p.Prey != null ? 1f : 0.35f) * (0.4f + 0.6f * p.Wakefulness) : 0f,
-            ActionKind.Sleep => c.Tiredness * (1.6f - 1.2f * p.Wakefulness),
+            ActionKind.Eat => AnimalEat(c, p),
+            ActionKind.Hunt => s.Diet.Hunts && c.HuntCooldown <= 0 && (f != null || c.Foraging)
+                ? (Urgency(c.Hunger) * (p.Prey != null ? 1f : 0.35f) + (f == null ? Commit(c) + HungerPriority(c) : 0f)) * (0.4f + 0.6f * p.Wakefulness)
+                : 0f,
+            ActionKind.Sleep => f != null ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : AnimalSleep(c, p),
             ActionKind.Mate => MateScore(c, p),
             ActionKind.Wander => 0.08f + 0.05f * p.Wakefulness,
             _ => 0f,
@@ -55,8 +58,53 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>Ab diesem Durst geht Trinken eines Tiers vor Fressen und Schlafen: Durst tötet schneller als Hunger, und Trinken geht schnell.</summary>
     public float CriticalThirst { get; set; } = 0.8f;
 
-    /// <summary>Zuschlag auf das Trinken bei größtem Durst; wächst ab <see cref="CriticalThirst"/> von null an.</summary>
-    public float CriticalThirstWeight { get; set; } = 0.6f;
+    /// <summary>Zuschlag auf das Trinken ab <see cref="CriticalThirst"/>: Dann geht Trinken auch vor Fressen bei größtem Hunger, aber nicht vor Flucht.</summary>
+    public float CriticalThirstWeight { get; set; } = 0.75f;
+
+    /// <summary>Solange ein Tier auf Nahrungssuche ist (<see cref="Creature.Foraging"/>), zählen Fressen und Jagen so viel mehr.</summary>
+    public float ForageCommit { get; set; } = 0.3f;
+
+    /// <summary>Ab diesem Hunger (Sättigung unter 15 %) geht Nahrung vor allem außer Flucht und großem Durst.</summary>
+    public float StarvingFrom { get; set; } = 0.85f;
+
+    /// <summary>Zuschlag auf Fressen und Jagen bei größtem Hunger; wächst ab <see cref="StarvingFrom"/> von null an.</summary>
+    public float StarvingWeight { get; set; } = 0.4f;
+
+    /// <summary>Ab dieser Müdigkeit schläft ein Tier ein; einmal eingeschlafen, schläft es sich aus (Hysterese wie beim Fressen).</summary>
+    public float SleepFrom { get; set; } = 0.35f;
+
+    /// <summary>Zuschlag für ein schlafendes Tier, solange es noch müde ist.</summary>
+    public float SleepCommit { get; set; } = 0.3f;
+
+    private float AnimalSleep(Creature c, in Perception p)
+    {
+        bool asleep = c.Action == ActionKind.Sleep && c.Tiredness > 0.02f;
+        if (!asleep && c.Tiredness < SleepFrom) return 0f;
+        return c.Tiredness * (1.6f - 1.2f * p.Wakefulness) + (asleep ? SleepCommit : 0f);
+    }
+
+    /// <summary>Bei großem Durst hält die Nahrungssuche nicht mehr fest.</summary>
+    private float Commit(Creature c) => c.Thirst >= CriticalThirst ? 0f : ForageCommit;
+
+    private float HungerPriority(Creature c) =>
+        c.Hunger <= StarvingFrom || c.Thirst >= CriticalThirst ? 0f : StarvingWeight * (c.Hunger - StarvingFrom) / (1f - StarvingFrom);
+
+    /// <summary>
+    /// Fressen eines Tiers (Phase 1): nur auf Nahrungssuche, dann mit festem Zuschlag, damit es dabei bleibt. Ein Kadaver in
+    /// Sicht lockt schon ab <see cref="CreatureSystem.ForageStop"/> Hunger: Der Jäger frisst über mehrere Mahlzeiten daran.
+    /// Pflanzenfresser fressen sich weiter Vorrat an, solange Futter in Sicht ist.
+    /// </summary>
+    private float AnimalEat(Creature c, in Perception p)
+    {
+        var s = c.Species;
+        bool carcass = p.CarcassField >= 0;
+        if (!s.Diet.Grazes && !carcass) return 0f;
+        float sight = carcass ? 1f : p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f;
+        bool hungry = c.Foraging || (carcass && c.Hunger > CreatureSystem.ForageStop);
+        float need = hungry ? Urgency(c.Hunger) * sight + Commit(c) + HungerPriority(c) : 0f;
+        float fatten = s.Diet.Grazes && p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f; // Vorrat anfressen, solange es Futter gibt
+        return need + fatten;
+    }
 
     /// <summary>Bonus für die laufende Handlung eines Förmlings.</summary>
     public float Commitment { get; set; } = 0.2f;

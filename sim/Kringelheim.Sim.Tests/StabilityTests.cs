@@ -62,7 +62,7 @@ public class StabilityTests
     {
         var eval = new UtilityEvaluator();
         var fox = CreatureCatalog.DefaultAnimals().First(a => a.Id == "fuchs");
-        var c = new Creature(1, fox, 0, true, 50) { Hunger = 0.8f };
+        var c = new Creature(1, fox, 0, true, 50) { Hunger = 0.8f, Foraging = true };
         var prey = new Creature(2, CreatureCatalog.DefaultAnimals().First(a => a.Id == "feldhase"), 0, false, 20);
         var p = new Perception { Prey = prey, PreyDistance = 1, Wakefulness = 1f, FoodField = -1, WaterField = -1 };
         Assert.True(eval.Score(c, ActionKind.Hunt, p) > 0);

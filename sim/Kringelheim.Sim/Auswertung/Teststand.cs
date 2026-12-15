@@ -102,6 +102,9 @@ public static class Teststand
         return (sim, subject);
     }
 
+    /// <summary>So viele Ticks nach dem Fang muss der Hunger gesunken sein (Hinlaufen zum Kadaver und erste Bissen).</summary>
+    public const int MealTicks = 50;
+
     public static TeststandRun Run(TeststandScenario s, ulong seed)
     {
         var (sim, c) = Create(s, seed);
@@ -111,6 +114,8 @@ public static class Teststand
         var density = w.Ecology.Plant(s.Plant)!.Density;
         double? sighting = null, pursuit = null, firstCatch = null, hungryAt = null, densityThen = null;
         bool fell = false;
+        int caughtAt = -1;
+        float hungerAtCatch = 0f;
         double hungerSum = 0;
         int lived = 0, walked = 0;
         for (int i = 1; i <= s.Days * w.Calendar.TicksPerDay && c.Alive; i++)
@@ -125,10 +130,12 @@ public static class Teststand
             if (c.Field != field) walked++;
             double day = i / perDay;
             if (hungryAt == null && c.Hunger >= 0.9f) { hungryAt = day; densityThen = fade; }
+            // Die Beute bleibt als Kadaver liegen: gefressen wird in den Ticks danach
+            if (caughtAt > 0 && i == caughtAt + MealTicks) fell = c.Hunger < hungerAtCatch;
             if (firstCatch != null || !stats.Tallies.TryGetValue((s.Subject, s.Season), out var tally)) continue;
             if (tally.Sightings > 0) sighting ??= day;
             if (tally.Pursuits > 0) pursuit ??= day;
-            if (tally.Catches > 0) { firstCatch = day; fell = c.Hunger < hunger; }
+            if (tally.Catches > 0) { firstCatch = day; caughtAt = i; hungerAtCatch = hunger; }
         }
         return new TeststandRun(stats.Total(s.Subject), c.Alive, lived / perDay, hungerSum / lived, c.Hunger, sighting, pursuit, firstCatch,
             fell, s.Prey == null ? 0 : w.Creatures.Count(s.Prey), walked, hungryAt, densityThen, w.Checksum());

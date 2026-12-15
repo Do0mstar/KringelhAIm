@@ -11,11 +11,14 @@ public sealed class CreatureState
 
     public CreatureState(int fieldCount)
     {
+        Carcasses = new Carcasses(fieldCount);
         _byField = new List<Creature>?[fieldCount];
         _occupied = new bool[fieldCount];
     }
 
     public List<Creature> All { get; } = new();
+    /// <summary>Reste gerissener Beute.</summary>
+    public Carcasses Carcasses { get; }
     /// <summary>Die zuletzt gestorbenen Lebewesen (neueste zuerst), für den Beobachter.</summary>
     public LinkedList<Creature> RecentDeaths { get; } = new();
     internal int NextId = 1;
