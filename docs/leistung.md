@@ -116,3 +116,9 @@ Noch offen: Die Simulation selbst braucht in einzelnen Bildern bis 25–35 ms (M
 größte Ruckler bei Tempo x20. Ursache noch nicht gesucht (vermutlich ein System, das einmal am Tag rechnet);
 `leistung` im Runner zeigt nur Mittelwerte. Die Messwerte schwanken je Lauf um 10–20 %, wenn der Rechner nebenbei
 arbeitet.
+
+## Stand 15.12.2026: Jäger-Zähler und reparierter Pool (Adrians PC, 16 Kerne)
+
+`leistung --tage 4`, fünf Läufe abwechselnd: vorher im Mittel 1,32 ms je Tick (1,26–1,38), nachher 1,26 ms (1,18–1,30).
+Der Unterschied liegt im Rauschen. Die Zähler (`CreatureSystem.Hunters`) sind im Spiel aus. Nach jeder größeren Änderung
+der Mechanik `referenz` laufen lassen, siehe [messungen/referenz](messungen/referenz/README.md).

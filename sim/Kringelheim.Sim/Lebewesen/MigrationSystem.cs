@@ -59,6 +59,7 @@ public sealed class MigrationSystem : ISimSystem
                 world.Creatures.All.Add(c);
             }
             Arrivals++;
+            world.Creatures.ArrivalCounts[s.Id] = world.Creatures.ArrivalCounts.GetValueOrDefault(s.Id) + n;
         }
     }
 

@@ -28,6 +28,11 @@ public sealed partial class CreatureSystem : ISimSystem
     /// <summary>So viele Schichten kann ein Tier in einem Schritt hinauf oder hinab.</summary>
     public int MaxClimb { get; set; } = 2;
 
+    /// <summary>Nur für den Teststand: aus = niemand findet einen Partner, es gibt keine neuen Trächtigkeiten.</summary>
+    public bool BreedingEnabled { get; set; } = true;
+    /// <summary>Zähler je Jägerart (Runner-Modi jaeger und teststand); null = aus, dann wird nichts gezählt.</summary>
+    public HunterStats? Hunters { get; set; }
+
     private static readonly ActionKind[] Actions = Enum.GetValues<ActionKind>();
     /// <summary>Lebenstage je Kalendertag (siehe <see cref="Calendar.LifeScale"/>), für den laufenden Tick.</summary>
     private float _life = 1f;
@@ -39,8 +44,9 @@ public sealed partial class CreatureSystem : ISimSystem
         var cs = world.Creatures;
         float dt = world.Calendar.DayFraction;
         _life = world.Calendar.LifeScale;
-        float tod = world.Calendar.TimeOfDay(world.Tick);
+        float tod = world.TimeOfDay;
         cs.RebuildIndex();
+        Hunters?.BeginTick(world.Date.Season);
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
         if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
 
@@ -57,6 +63,7 @@ public sealed partial class CreatureSystem : ISimSystem
             }
             Act(world, c, dt);
             AdvanceStep(c);
+            Hunters?.Tick(c);
         }
 
         // Tote entfernen, Neugeborene aufnehmen
@@ -66,11 +73,12 @@ public sealed partial class CreatureSystem : ISimSystem
             if (c.Alive) continue;
             cs.All.RemoveAt(i);
             cs.RecentDeaths.AddFirst(c);
+            Hunters?.Died(c);
             var key = (c.Species.Id, c.Cause);
             cs.DeathCounts[key] = cs.DeathCounts.GetValueOrDefault(key) + 1;
             if (cs.RecentDeaths.Count > 50) cs.RecentDeaths.RemoveLast();
         }
-        foreach (var b in _born) cs.BirthCounts[b.Species.Id] = cs.BirthCounts.GetValueOrDefault(b.Species.Id) + 1;
+        foreach (var b in _born) { cs.BirthCounts[b.Species.Id] = cs.BirthCounts.GetValueOrDefault(b.Species.Id) + 1; Hunters?.Born(b); }
         cs.All.AddRange(_born);
         _born.Clear();
     }
@@ -88,6 +96,7 @@ public sealed partial class CreatureSystem : ISimSystem
         float life = dt * world.Calendar.LifeScale; // Alter, Tragzeit und Erholung laufen auf der Lebensuhr
         c.Age += life;
         float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt;
+        Hunters?.Need(c, burn);
         // Fettreserve: ist das Tier hungrig, zehrt es zuerst von ihr (über magere Zeiten wie den Spätwinter)
         if (c.Hunger >= ReserveUseFrom && c.Reserve > 0f)
         {
@@ -200,7 +209,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var foodMap = eatsPlants ? FoodMap(world, s) : null;
         float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
         var eats = s.Diet.Prey;
-        bool breeding = Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
+        bool breeding = BreedingEnabled && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
         var water = eco.WaterDepth;
         var layers = t.Layers;
         var drinkable = _drinkable;
@@ -449,6 +458,7 @@ public sealed partial class CreatureSystem : ISimSystem
             if (score > bestScore) { bestScore = score; best = a; }
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
+        Hunters?.Decided(c, best, p.Prey != null);
         c.Action = best;
         c.TargetCreature = null;
         c.TargetField = -1;
@@ -598,7 +608,10 @@ public sealed partial class CreatureSystem : ISimSystem
                     {
                         // Ein Zugriff pro Anlauf; Gehölz gibt der Beute Deckung. Misslingt er,
                         // entkommt die Beute und der Jäger muss sich erst erholen.
-                        if (_rng.NextDouble() < HuntChance(world, c, prey))
+                        float chance = HuntChance(world, c, prey);
+                        bool caught = _rng.NextDouble() < chance;
+                        Hunters?.Strike(c, chance, caught);
+                        if (caught)
                         {
                             Kill(world, prey, DeathCause.Eaten, c);
                             Feed(c, prey.Species.PreyNutrition / world.Calendar.LifeScale); // eine Beute reicht für gleich viele Lebenstage
@@ -677,7 +690,9 @@ public sealed partial class CreatureSystem : ISimSystem
         float loss = best.Species.BrowseLoss;
         float take = Math.Min(Math.Max(0f, density[c.Field] - best.Species.GrazeFloor) / loss, diet.EatRate * dt * life);
         if (take <= 0f) { c.DecisionCooldown = 0; return; }
-        density[c.Field] = Math.Max(best.Species.GrazeFloor, density[c.Field] - take * loss);
+        float stood = density[c.Field];
+        density[c.Field] = Math.Max(best.Species.GrazeFloor, stood - take * loss);
+        best.Grazed += stood - density[c.Field];
         float fed = Feed(c, take * diet.Nutrition / life);
         c.Thirst = Math.Max(0f, c.Thirst - fed * 0.4f); // frische Pflanzen enthalten etwas Wasser
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
@@ -694,8 +709,10 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         float fed = Math.Min(c.Hunger, amount);
         c.Hunger -= fed;
+        float before = c.Reserve;
         float extra = (amount - fed) * ReserveGain;
         if (extra > 0) c.Reserve = Math.Min(1f, c.Reserve + extra / (c.Species.HungerRate * ReserveDays(c.Species)));
+        Hunters?.Fed(c, amount, fed, (c.Reserve - before) * c.Species.HungerRate * ReserveDays(c.Species));
         return fed;
     }
 

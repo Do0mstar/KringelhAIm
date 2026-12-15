@@ -35,6 +35,8 @@ public sealed class PlantPopulation
 
     public PlantSpecies Species { get; }
     public float[] Density { get; }
+    /// <summary>Von Tieren seit Beginn abgefressene Dichte, nur zum Auswerten.</summary>
+    public double Grazed { get; internal set; }
 }
 
 /// <summary>Zustand des Ökosystems je Feld. Index wie <see cref="TerrainGrid"/>.</summary>

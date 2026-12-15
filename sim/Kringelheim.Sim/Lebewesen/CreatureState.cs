@@ -23,6 +23,8 @@ public sealed class CreatureState
     public Dictionary<(string Species, DeathCause Cause), int> DeathCounts { get; } = new();
     /// <summary>Geburten seit Beginn je Art.</summary>
     public Dictionary<string, int> BirthCounts { get; } = new();
+    /// <summary>Zugewanderte Tiere seit Beginn je Art (<see cref="MigrationSystem"/>). Abwandern gibt es bisher nicht.</summary>
+    public Dictionary<string, int> ArrivalCounts { get; } = new();
 
     public IReadOnlyList<Creature> On(int field) => (IReadOnlyList<Creature>?)_byField[field] ?? Array.Empty<Creature>();
 

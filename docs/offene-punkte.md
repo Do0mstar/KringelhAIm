@@ -51,10 +51,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   hungrige Tiere ohne Futter in Sicht ziehen in fester Richtung weiter (`Forage`), Feldmäuse sind unter Schnee
   geschützt (`underSnow`). Ohne Zuwanderung bleiben nach 5 Jahren (Seeds 1–5) im Mittel 5,8 statt 3,2 von 11 Arten.
   Die Pflanzenfresser verhungern nicht mehr zu Winterbeginn; Eichhörnchen fressen den Wald nicht mehr kahl.
-- **Räuber und Beute gleichen sich nicht aus:** Waldkauz und Baummarder sterben ohne Zuwanderung in jedem Lauf aus
-  (ab Jahr 1,2), die Feldmaus in 4 von 5 Läufen (66 % gefressen). Ohne Räuber laufen die Pflanzenfresser über und
-  brechen ein (Seed 3, Herbst Jahr 4). Nächster Schritt: Jagderfolg gegen Vermehrung der Beute abgleichen
-  (Sättigung der Jäger, Beute nur jagen, wenn hungrig genug, Tragfähigkeit vorausschauend auf den Winter).
+- **Räuber und Beute gleichen sich nicht aus.** Erst alle Tier-Mechaniken bauen, dann ein gemeinsames Balancing in
+  Phasen: [plan-jaeger.md](plan-jaeger.md). Woran die Jäger scheitern: [Diagnose](messungen/2026-12-15-jaeger-diagnose.md).
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
 - **Durst im ersten Sommer** ist auf der Küste-Gebirge-Welt die häufigste Todesursache (Feldhase, Reh, Stockente):
   rund 3500 Tiere in Jahr 1, Sommer (Seeds 1–3). Prüfen, ob Trinkstellen im Sommer austrocknen oder zu weit weg liegen.
@@ -63,8 +61,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
   Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
   längere Jahreszeit mehr.
-- **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg),
-  sie verhungern fast immer.
+- **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg).
+  Ohne Zuwanderung verhungert der Waldkauz (88 %), der Baummarder verdurstet (79 %).
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
   zeitweise unter 1 %. Wiesengras, Laub- und Nadelbäume nehmen dagegen zu.
 
@@ -124,3 +122,20 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **GUI in sechs Schritten** nach ADR 0017; der Dächer-Branch ist gemergt (PR #18), Schritt 1 kann starten.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
 - **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
+
+## Ideen für später (Notizen 14.12.2026)
+
+Erst nach dem Ökosystem-Balancing (Phase 9 in [plan-jaeger.md](plan-jaeger.md)), das Gedächtnis schon in Phase 3.
+Je Idee der kleinste sinnvolle Versuch.
+
+- **Bodenfruchtbarkeit:** Nährstoffvorrat und tote Biomasse je Feld; Entnahme und Rückführung bilanzieren.
+- **Trampelpfade:** Nutzung je Feld zählen und abklingen lassen; viel begangene Felder kosten weniger Weg.
+- **Landschaft und Feuer:** Sedimenttransport, vom Wind getriebene Brände, Erholung danach; ein Brand auf einer Testwelt.
+- **Gedächtnis (Phase 3):** Futterstellen mit Zeitstempel merken; Probe: eine Quelle versiegen lassen.
+- **Genetik:** eine vererbbare Eigenschaft mit Kosten, z. B. Tempo gegen Nahrungsbedarf.
+- **Ereignisprotokoll mit Ursache und Folge:** Ereignisse verketten, vermutete Ursachen gesondert markieren.
+- **Förmlinge lernen durch Zuschauen:** eine Tätigkeit; Wissen, Können und erwarteten Nutzen trennen; zwei Gruppen vergleichen.
+- **Sozialregeln:** fünf einzeln abschaltbare Regeln (bei Gefahr Nähe suchen, Bekannte bevorzugen, Erfolg wiederholen,
+  letzte Begegnung je Gegenüber merken, gelegentlich nachahmen); Gegenprobe an einer Wasserstelle, Spieltheorie
+  (Gefangenendilemma, Hirschjagd) als Vergleich.
+- **Kriegskunst als erlernbare Fähigkeit:** Können und Bereitschaft zur Eskalation getrennt führen.
