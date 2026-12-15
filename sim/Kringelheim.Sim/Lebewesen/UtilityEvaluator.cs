@@ -32,7 +32,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Work => f != null && p.WorkField >= 0 ? (0.1f + 0.12f * p.WorkUrgency) * (0.6f + 0.8f * f.Diligence) * p.Wakefulness : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
-            ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : 0.4f),
+            ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
+                + (f == null ? CriticalThirstWeight * Math.Max(0f, c.Thirst - CriticalThirst) / (1f - CriticalThirst) : 0f),
             ActionKind.Eat => s.Diet.Grazes
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
                   + (p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f) // Vorrat anfressen, solange es Futter gibt
@@ -47,6 +48,15 @@ public sealed class UtilityEvaluator : IActionEvaluator
         if (f != null && raw > 0f && action == c.Action && action is not (ActionKind.Wander or ActionKind.Idle)) raw += Commitment;
         return raw * s.Weight(action);
     }
+
+    /// <summary>Wie stark Durst ein Tier treibt, das keine Trinkstelle kennt (1 = wie mit Wasser in Sicht). Suchen dauert, also nicht zu spät los.</summary>
+    public float SearchWaterWeight { get; set; } = 0.7f;
+
+    /// <summary>Ab diesem Durst geht Trinken eines Tiers vor Fressen und Schlafen: Durst tötet schneller als Hunger, und Trinken geht schnell.</summary>
+    public float CriticalThirst { get; set; } = 0.8f;
+
+    /// <summary>Zuschlag auf das Trinken bei größtem Durst; wächst ab <see cref="CriticalThirst"/> von null an.</summary>
+    public float CriticalThirstWeight { get; set; } = 0.6f;
 
     /// <summary>Bonus für die laufende Handlung eines Förmlings.</summary>
     public float Commitment { get; set; } = 0.2f;

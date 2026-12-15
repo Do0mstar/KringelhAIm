@@ -27,7 +27,7 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 | 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | **fertig:** `Auswertung/Teststand`, Runner-Modus `teststand` |
 | 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
 | 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
-| 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (`KnownWater`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
+| 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
 | 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
 | 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
 | 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit, ohne Ermüdung und unbegrenzt |
@@ -46,6 +46,13 @@ Fortpflanzung, Bewuchs wächst nicht nach, Wasser überall nah. Szenarien je Som
 Feldmäusen, Fuchs mit 5/10/20/40 Feldhasen, Baummarder mit 20 Eichhörnchen, Reh bei abnehmendem Futter.
 Jede neue Mechanik bekommt hier ein Szenario oder einen Test. Schalter: `World.FixedSeason`, `World.FixedTimeOfDay`,
 `WeatherSystem.Fixed`, `CreatureSystem.BreedingEnabled`; im normalen Spiel alle aus.
+
+### Vorstufe: Sommerdurst (15.12.2026, erledigt)
+
+Vor Phase 1 nachgezogen, weil Durst bei fünf Arten die häufigste Todesursache war. Tiere merken sich bis zu vier
+Trinkstellen (Vorgriff auf Phase 3, nur für Wasser), suchen gerichtet und talwärts, großer Durst geht vor Fressen und
+Schlafen. Durst-Tode im Referenzlauf 12006 → 3056. Funktionstests: `ThirstTests`, Messung: Runner-Modus `durst`,
+Bericht: [messungen/2026-12-15-durst-sommer.md](messungen/2026-12-15-durst-sommer.md).
 
 ### Phase 1: Hysterese (Vorschlag, Werte vorläufig)
 

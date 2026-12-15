@@ -9,6 +9,7 @@ using Kringelheim.Sim.Auswertung;
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
 //   jaeger    Zähler je Jägerart und Jahreszeit: sehen, verfolgen, fangen, satt werden (--jahre 2 --seeds 1-3, ohne Zuwanderung)
+//   durst     Wasser in der Landschaft, Wissen und Verhalten durstiger Tiere, Lage beim Durst-Tod (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
 //             ohne Optionen, nach jeder größeren Änderung der Mechanik laufen lassen (siehe README dort)
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
@@ -28,8 +29,9 @@ string report = mode switch
     "fische" => Fish(opts),
     "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
     "jaeger" => Hunters(opts),
+    "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
     "referenz" => ReferenceArchive.Run(),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, jaeger, referenz."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, jaeger, durst, referenz."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
