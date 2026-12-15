@@ -37,7 +37,23 @@ public sealed class World
     public EventLog Log { get; } = new();
 
     /// <summary>Datum zum aktuellen Tick.</summary>
-    public CalendarDate Date => Calendar.DateAt(Tick);
+    public CalendarDate Date
+    {
+        get
+        {
+            var d = Calendar.DateAt(Tick);
+            if (FixedSeason is not { } s) return d;
+            int day = Calendar.DaysPerSeason / 2;
+            return d with { Season = s, DayOfSeason = day, DayOfYear = (int)s * Calendar.DaysPerSeason + day, YearFraction = ((int)s + 0.5f) / 4f };
+        }
+    }
+
+    /// <summary>Nur für den Teststand: hält die Jahreszeit in ihrer Mitte fest (null = normaler Jahreslauf).</summary>
+    public Season? FixedSeason { get; set; }
+    /// <summary>Nur für den Teststand: hält die Tageszeit 0..1 fest (null = normaler Tageslauf).</summary>
+    public float? FixedTimeOfDay { get; set; }
+    /// <summary>Tageszeit 0..1 zum aktuellen Tick, 0 = Mitternacht.</summary>
+    public float TimeOfDay => FixedTimeOfDay ?? Calendar.TimeOfDay(Tick);
 
     /// <summary>Prüfsumme über den Zustand, für Determinismus-Tests und später Replays.</summary>
     public ulong Checksum()

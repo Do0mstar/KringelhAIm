@@ -14,10 +14,20 @@ public sealed class WeatherSystem : ISimSystem
 
     public WeatherSystem(SimRandom rng) => _rng = rng;
 
+    /// <summary>Nur für den Teststand: klar, trocken und windstill, Temperatur genau nach Jahreszeit. Standard aus.</summary>
+    public bool Fixed { get; set; }
+
     public void Tick(World world)
     {
         var date = world.Date;
         var w = world.Ecology.Weather;
+        if (Fixed)
+        {
+            w.Kind = WeatherKind.Clear;
+            w.Precipitation = w.Spell = w.WindStrength = w.Mist = 0f;
+            w.Temperature = Calendar.SeasonalTemperature(date.YearFraction);
+            return;
+        }
 
         if (date.IsNewDay)
         {
@@ -74,7 +84,7 @@ public sealed class WeatherSystem : ISimSystem
     /// </summary>
     private static void UpdateMist(World world, WeatherState w)
     {
-        float tod = world.Calendar.TimeOfDay(world.Tick);
+        float tod = world.TimeOfDay;
         // Verlauf über den Tag: ab 22 Uhr langsam, Höhepunkt gegen 6 Uhr, bis 10 Uhr fort
         float night = tod >= 0.9f ? (tod - 0.9f) / 0.35f : tod < 0.25f ? (tod + 0.1f) / 0.35f : tod < 0.42f ? 1f - (tod - 0.25f) / 0.17f : 0f;
         night = Math.Clamp(night, 0f, 1f);

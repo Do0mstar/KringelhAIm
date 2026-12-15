@@ -20,7 +20,7 @@ public sealed class TemperatureSystem : ISimSystem
         var t = world.Terrain;
         var eco = world.Ecology;
         float dt = world.Calendar.DayFraction;
-        float tod = world.Calendar.TimeOfDay(world.Tick);
+        float tod = world.TimeOfDay;
         // wärmster Zeitpunkt am Nachmittag (ca. 15 Uhr), kältester vor Sonnenaufgang
         float diurnal = DailySwing * MathF.Cos(2 * MathF.PI * (tod - 0.625f));
         float air = eco.Weather.Temperature;

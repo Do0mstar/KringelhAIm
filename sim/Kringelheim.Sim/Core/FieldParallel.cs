@@ -78,8 +78,34 @@ public static class FieldParallel
         private static readonly long SpinTicks = Stopwatch.Frequency / 4000; // 0,25 ms
 
         private readonly object _sleepLock = new();
-        private int _generation, _sleeping, _next, _pending, _items;
-        private Action<int>? _body;
+        private int _generation, _sleeping;
+        private Round? _round;
+
+        /// <summary>
+        /// Eine verteilte Arbeit mit eigenen Zählern. Ein verspäteter Helfer hält noch die alte Runde und findet dort
+        /// nichts mehr; mit gemeinsamen Zählern konnte er ein Stück der neuen Runde doppelt rechnen.
+        /// </summary>
+        private sealed class Round
+        {
+            private readonly int _items;
+            private readonly Action<int> _body;
+            private int _next, _pending;
+
+            public Round(int items, Action<int> body) { _items = _pending = items; _body = body; }
+
+            public bool Done => Volatile.Read(ref _pending) <= 0;
+
+            public void Work()
+            {
+                while (true)
+                {
+                    int k = Interlocked.Increment(ref _next) - 1;
+                    if (k >= _items) return;
+                    _body(k);
+                    Interlocked.Decrement(ref _pending);
+                }
+            }
+        }
 
         public WorkerPool(int workers, WorkerPool? previous)
         {
@@ -101,30 +127,14 @@ public static class FieldParallel
 
         public void Run(int items, Action<int> body)
         {
-            // Erst die Vergabe sperren, dann die neue Arbeit eintragen und freigeben: ein verspäteter Helfer
-            // aus der letzten Runde kann so kein Stück doppelt holen.
-            Interlocked.Exchange(ref _next, int.MaxValue / 2);
-            _body = body;
-            _items = items;
-            Volatile.Write(ref _pending, items);
-            Interlocked.Exchange(ref _next, 0);
+            var round = new Round(items, body);
+            Volatile.Write(ref _round, round);
             Interlocked.Increment(ref _generation);
             if (Volatile.Read(ref _sleeping) > 0) lock (_sleepLock) Monitor.PulseAll(_sleepLock);
 
-            Work(); // der Aufrufer rechnet mit
+            round.Work(); // der Aufrufer rechnet mit
             var spin = new SpinWait();
-            while (Volatile.Read(ref _pending) > 0) spin.SpinOnce(-1);
-        }
-
-        private void Work()
-        {
-            while (true)
-            {
-                int k = Interlocked.Increment(ref _next) - 1;
-                if (k >= Volatile.Read(ref _items)) return;
-                _body!(k);
-                Interlocked.Decrement(ref _pending);
-            }
+            while (!round.Done) spin.SpinOnce(-1);
         }
 
         private void Loop()
@@ -145,7 +155,7 @@ public static class FieldParallel
                 }
                 seen = Volatile.Read(ref _generation);
                 if (_retired) return;
-                Work();
+                Volatile.Read(ref _round)?.Work();
             }
         }
     }
