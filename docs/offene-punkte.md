@@ -56,8 +56,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
-  Sommer noch 801 Tode (2 Jahre, Seeds 1–3), weil die Landschaft im ersten Sommer viel trockener ist als später und die
-  Tiere ohne Rücksicht auf Wasser starten (Wasser einschwingen oder Start am Wasser, Entscheidung Adrian). Hitze erhöht
+  Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
   den Durst nicht. Hunger ist jetzt bei fast allen Arten die häufigste Todesursache.
 - **Zeitskala 15 Tage je Jahreszeit (06.12.2026):** Mit der Lebensuhr (`Calendar.LifeScale`) liegt der Langzeitlauf
   (5 Jahre, Seeds 1–3, Zuwanderung an) nahe am alten Stand: am Ende 11, 11 und 8 von 11 Arten (vorher 10, 11, 11),

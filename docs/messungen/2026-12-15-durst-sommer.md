@@ -105,7 +105,28 @@ der Wolf verliert seinen letzten Lauf (Hunger 96 %), der Baummarder hält sich i
 - **Hitze** erhöht den Durst nicht. Wasser aus Nahrung ist für alle Pflanzen gleich.
 - **Leistung:** `leistung` 1,28 → 1,31 ms je Tick (+2 %), über dem Budget wie vorher.
 
+## Nachtrag: Start am Wasser (8db7b1b)
+
+Entscheidung Adrian (15.12.2026): Tiere starten nahe Wasser, die Landschaft bleibt. Beim Start führen nur die gegrabenen
+Teiche offenes Wasser (150–220 Felder je Seed, 20–25 % des Landes in 6 Schritten). Startfeld jetzt höchstens 8 Schritte
+über Land von einem Teichufer (`StartWaterSteps`, nasser Boden zählt nicht, wie Ansatz `job/009b`), das Ufer steht als
+gemerkte Trinkstelle im Gedächtnis. Ohne Ufer im Lebensraum startet eine Art wie bisher. Zuwanderer bleiben unverändert
+(sie kommen von außen). Test: `StartAmWasserTests`. [Tabellen](durst/2026-12-15-start-am-wasser-8db7b1b.md).
+
+| Durst-Tode, 2 Jahre, Seeds 1–3 | Frühling | Sommer | Herbst | Winter | Sommer J1 | Sommer J2 |
+|---|---|---|---|---|---|---|
+| 2aba9d9 | 248 | 828 | 353 | 466 | 801 | 27 |
+| 8db7b1b | 83 | 346 | 185 | 674 | 327 | 19 |
+
+Die meisten übrigen Durst-Toten im ersten Sommer sehen Wasser und verhungern zugleich (am Ufer drängen sich mehr
+Tiere); im Winter steigen die Durst-Tode, ebenfalls mit Hunger. Das ist Phase 1.
+
+Referenzlauf [8db7b1b](referenz/2026-12-15-8db7b1b.md) (5 Jahre, Seeds 1–3) gegen 2aba9d9: Durst-Tode 3056 → 2555
+(Frühling / Sommer / Herbst / Winter 485 / 577 / 278 / 1215), Hunger 21953 → 24587. Arten am Ende 9 / 9 / 10 → 10 / 9 / 9.
+Stockente wieder 3/3 Läufe, Feldmaus 2/3 → 1/3, Waldkauz und Wolf 0/3.
+
 ## Bilder
 
-Keine Godot-Bilder: Ein Standbild zeigt keinen Unterschied, nur wohin ein durstiges Tier über Tage läuft. Prüfen im
+Spielstart nach dem Start am Wasser (8db7b1b, `--beobachter --alles-sichtbar --ohne-hud --zoom=40 --uhr=12`): 143–149 FPS,
+langsamstes 1 % 100–138 FPS. Bild liegt neben dem Repo (`durst-start-nachher.png`). Zum Gedächtnis und zur Suche selbst: Ein Standbild zeigt keinen Unterschied, nur wohin ein durstiges Tier über Tage läuft. Prüfen im
 Spiel: Tiere im Sommer (`--tag=15`) beobachten; durstige laufen geradlinig bergab statt auf der Stelle zu tappen.
