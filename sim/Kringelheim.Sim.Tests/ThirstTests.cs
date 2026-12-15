@@ -185,3 +185,31 @@ public class ThirstTests
         Assert.NotNull(Until(sim, 1, () => c.Action == ActionKind.Eat && c.Thirst < 0.25f));
     }
 }
+
+public class StartAmWasserTests
+{
+    [Theory]
+    [InlineData(1UL)]
+    [InlineData(2UL)]
+    public void Starttiere_LebenNaheOffenemWasser_UndKennenDasUfer(ulong seed)
+    {
+        var sim = SimulationSetup.CreateStandard(96, 64, seed, migration: false);
+        var w = sim.World;
+        var creatures = sim.Creatures!;
+        var (steps, _) = creatures.ShoreMap(w, 100);
+        var animals = w.Creatures.All;
+        Assert.NotEmpty(animals);
+        foreach (var c in animals)
+        {
+            Assert.True(c.Species.LivesAt(w.Terrain.Elevation(c.Field)), $"{c.Species.Name} außerhalb seines Höhenbands");
+            if (steps[c.Field] < 0 || steps[c.Field] > creatures.StartWaterSteps) continue; // Art ohne Ufer im Lebensraum
+            int known = Assert.Single(c.WaterPlaces);
+            Assert.True(creatures.CanDrinkAt(w, known));
+        }
+        var near = animals.Where(c => steps[c.Field] >= 0 && steps[c.Field] <= creatures.StartWaterSteps).ToList();
+        Assert.True(near.Count >= animals.Count * 0.9, $"{near.Count} von {animals.Count} nahe am Wasser");
+        Assert.True(near.Average(c => steps[c.Field]) <= creatures.StartWaterSteps / 2.0 + 1);
+        // nicht alle an einem Teich: die Starttiere verteilen sich über viele Ufer
+        Assert.True(animals.Select(c => c.KnownWater).Where(k => k >= 0).Distinct().Count() >= 30);
+    }
+}

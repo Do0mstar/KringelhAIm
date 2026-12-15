@@ -182,21 +182,78 @@ public sealed partial class CreatureSystem : ISimSystem
         return c;
     }
 
-    /// <summary>Startbestand gemäß "start" der Arten (Anzahl je 2000 Landfelder), auf zufälligen passenden Feldern.</summary>
+    /// <summary>
+    /// Höchstens so viele Schritte über Land liegt das Startfeld eines Tiers von einem Ufer mit offenem Wasser. Beim Start
+    /// führen nur die Teiche Wasser; nasser Boden zählt nicht, er trocknet im ersten Sommer aus (Entscheidung Adrian 15.12.2026).
+    /// </summary>
+    public int StartWaterSteps { get; set; } = 8;
+
+    /// <summary>
+    /// Startbestand gemäß "start" der Arten (Anzahl je 2000 Landfelder), auf zufälligen passenden Feldern in der Nähe von
+    /// offenem Wasser (<see cref="StartWaterSteps"/>). Jedes Tier kennt das nächste Ufer als Trinkstelle. Gibt es für eine
+    /// Art kein solches Feld, startet sie auf allen Feldern ihres Lebensraums.
+    /// </summary>
     public void Populate(World world, IEnumerable<CreatureSpecies> species)
     {
         var t = world.Terrain;
         float area = Enumerable.Range(0, t.FieldCount).Count(i => t.Layers[i] > 0) / 2000f;
+        var (steps, shore) = ShoreMap(world, StartWaterSteps);
         foreach (var s in species)
         {
             var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] > 0 && s.LivesAt(t.Elevation(i)) && !world.Building.IsBlocked(t, i)).ToList();
             if (fields.Count == 0) continue;
+            var nearWater = fields.Where(i => steps[i] >= 0).ToList();
+            if (nearWater.Count > 0) fields = nearWater;
             for (int k = 0, count = (int)MathF.Round(s.Start * area); k < count; k++)
             {
                 int f = fields[_rng.Range(0, fields.Count)];
-                world.Creatures.All.Add(Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f));
+                var c = Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f);
+                if (shore[f] >= 0) { c.WaterPlaces.Add(shore[f]); c.KnownWater = shore[f]; }
+                world.Creatures.All.Add(c);
             }
         }
+    }
+
+    /// <summary>
+    /// Breitensuche über Land von allen Ufern aus: Felder, die ein Tier ohne Schwimmen betreten kann und an denen es offenes
+    /// Wasser trinkt (auf dem Feld oder daneben). Je Feld die Schritte bis zum nächsten Ufer und dieses Ufer, -1 = weiter als
+    /// <paramref name="maxSteps"/>.
+    /// </summary>
+    internal (int[] Steps, int[] Shore) ShoreMap(World world, int maxSteps)
+    {
+        var t = world.Terrain;
+        var water = world.Ecology.WaterDepth;
+        var steps = new int[t.FieldCount];
+        var shore = new int[t.FieldCount];
+        Array.Fill(steps, -1);
+        Array.Fill(shore, -1);
+        var queue = new Queue<int>();
+        for (int i = 0; i < t.FieldCount; i++)
+        {
+            if (t.Layers[i] <= TerrainGrid.WaterLayer || water[i] > WadeDepth) continue;
+            bool open = HasFreshWater(world, i);
+            for (int d = 0; d < 6 && !open; d++)
+            {
+                int j = t.NeighborIndices[i * 6 + d];
+                open = j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer && HasFreshWater(world, j);
+            }
+            if (!open) continue;
+            steps[i] = 0; shore[i] = i;
+            queue.Enqueue(i);
+        }
+        while (queue.Count > 0)
+        {
+            int i = queue.Dequeue();
+            if (steps[i] >= maxSteps) continue;
+            for (int d = 0; d < 6; d++)
+            {
+                int j = t.NeighborIndices[i * 6 + d];
+                if (j < 0 || steps[j] >= 0 || t.Layers[j] <= TerrainGrid.WaterLayer || water[j] > WadeDepth) continue;
+                steps[j] = steps[i] + 1; shore[j] = shore[i];
+                queue.Enqueue(j);
+            }
+        }
+        return (steps, shore);
     }
 
     // ---------- Wahrnehmen und Entscheiden ----------
