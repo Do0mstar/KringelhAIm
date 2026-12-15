@@ -32,6 +32,8 @@ public sealed partial class CreatureSystem : ISimSystem
     public bool BreedingEnabled { get; set; } = true;
     /// <summary>Zähler je Jägerart (Runner-Modi jaeger und teststand); null = aus, dann wird nichts gezählt.</summary>
     public HunterStats? Hunters { get; set; }
+    /// <summary>Zähler zum Trinken (Runner-Modus durst); null = aus.</summary>
+    public ThirstStats? Thirst { get; set; }
 
     private static readonly ActionKind[] Actions = Enum.GetValues<ActionKind>();
     /// <summary>Lebenstage je Kalendertag (siehe <see cref="Calendar.LifeScale"/>), für den laufenden Tick.</summary>
@@ -47,6 +49,7 @@ public sealed partial class CreatureSystem : ISimSystem
         float tod = world.TimeOfDay;
         cs.RebuildIndex();
         Hunters?.BeginTick(world.Date.Season);
+        Thirst?.BeginTick(world.Date);
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
         if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
 
@@ -64,6 +67,7 @@ public sealed partial class CreatureSystem : ISimSystem
             Act(world, c, dt);
             AdvanceStep(c);
             Hunters?.Tick(c);
+            Thirst?.Tick(this, world, c);
         }
 
         // Tote entfernen, Neugeborene aufnehmen
@@ -74,6 +78,7 @@ public sealed partial class CreatureSystem : ISimSystem
             cs.All.RemoveAt(i);
             cs.RecentDeaths.AddFirst(c);
             Hunters?.Died(c);
+            Thirst?.Died(this, world, c);
             var key = (c.Species.Id, c.Cause);
             cs.DeathCounts[key] = cs.DeathCounts.GetValueOrDefault(key) + 1;
             if (cs.RecentDeaths.Count > 50) cs.RecentDeaths.RemoveLast();
@@ -129,7 +134,12 @@ public sealed partial class CreatureSystem : ISimSystem
             if (c.PregnantDays >= s.Gestation)
             {
                 int n = _rng.Range(s.Litter[0], s.Litter[1] + 1);
-                for (int k = 0; k < n; k++) _born.Add(Spawn(world, s, c.Field, 0f));
+                for (int k = 0; k < n; k++)
+                {
+                    var young = Spawn(world, s, c.Field, 0f);
+                    if (InheritWater) { young.WaterPlaces.AddRange(c.WaterPlaces); young.KnownWater = c.KnownWater; } // Junge kennen die Trinkstellen der Mutter
+                    _born.Add(young);
+                }
                 c.PregnantDays = -1f;
                 c.FatherlessCooldown = s.Gestation; // Erholung nach der Geburt
             }
@@ -446,8 +456,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var p = Perceive(world, c, tod);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
-        if (p.WaterField >= 0) c.KnownWater = p.WaterField;
-        else if (c.KnownWater >= 0 && !CanDrinkAt(world, c.KnownWater) && c.KnownWater == c.Field) c.KnownWater = -1; // ausgetrocknet
+        RememberWater(world, c, p.WaterField);
         var best = ActionKind.Wander;
         float bestScore = float.MinValue;
         bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
@@ -459,6 +468,7 @@ public sealed partial class CreatureSystem : ISimSystem
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
         Hunters?.Decided(c, best, p.Prey != null);
+        Thirst?.Decided(c, p.WaterField >= 0);
         c.Action = best;
         c.TargetCreature = null;
         c.TargetField = -1;
@@ -489,6 +499,47 @@ public sealed partial class CreatureSystem : ISimSystem
         }
     }
 
+    /// <summary>So viele Trinkstellen merkt sich ein Lebewesen.</summary>
+    public int WaterMemory { get; set; } = 4;
+    /// <summary>Junge übernehmen bei der Geburt die Trinkstellen der Mutter.</summary>
+    public bool InheritWater { get; set; } = true;
+
+    /// <summary>
+    /// Gedächtnis für Trinkstellen: Gesehenes Wasser wird gemerkt, je Gegend (Sichtweite) nur eine Stelle. Liegt eine
+    /// gemerkte Stelle in Sicht und ist trocken, vergisst das Tier sie und nimmt die nächste andere.
+    /// </summary>
+    private void RememberWater(World world, Creature c, int seen)
+    {
+        var t = world.Terrain;
+        var places = c.WaterPlaces;
+        int sight = c.Species.Perception;
+        if (places.Count > 0)
+        {
+            var here = t.CoordOf(c.Field);
+            for (int k = places.Count - 1; k >= 0; k--)
+                if (t.CoordOf(places[k]).DistanceTo(here) <= sight && !CanDrinkAt(world, places[k])) places.RemoveAt(k);
+        }
+        if (seen >= 0)
+        {
+            var at = t.CoordOf(seen);
+            for (int k = places.Count - 1; k >= 0; k--)
+                if (t.CoordOf(places[k]).DistanceTo(at) <= sight) places.RemoveAt(k);
+            places.Add(seen);
+            if (places.Count > WaterMemory) places.RemoveAt(0);
+            c.KnownWater = seen;
+            return;
+        }
+        c.KnownWater = -1;
+        if (places.Count == 0) return;
+        var from = t.CoordOf(c.Field);
+        int nearest = int.MaxValue;
+        foreach (int place in places)
+        {
+            int dist = t.CoordOf(place).DistanceTo(from);
+            if (dist < nearest) { nearest = dist; c.KnownWater = place; }
+        }
+    }
+
     /// <summary>
     /// Süßwasser auf oder neben dem Feld: offenes Wasser auf Land (Rinnsal, Teich), oder sehr nasser Boden
     /// (Pfütze, Quellgrund). Am Teichufer trinkt ein Tier, ohne hineinzuwaten.
@@ -504,6 +555,32 @@ public sealed partial class CreatureSystem : ISimSystem
             if (j >= 0 && t.Layers[j] > TerrainGrid.WaterLayer && HasFreshWater(world, j)) return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Schritte über Felder, die dieses Lebewesen betreten kann, bis zu einer Stelle, an der es trinken kann; 0 = hier,
+    /// -1 = keine innerhalb von <paramref name="maxSteps"/>. Nur zum Auswerten: Die Tiere wissen das nicht.
+    /// </summary>
+    public int StepsToWater(World world, Creature c, int maxSteps)
+    {
+        var seen = new HashSet<int> { c.Field };
+        var ring = new List<int> { c.Field };
+        var nb = world.Terrain.NeighborIndices;
+        for (int steps = 0; steps <= maxSteps && ring.Count > 0; steps++)
+        {
+            var next = new List<int>();
+            foreach (int i in ring)
+            {
+                if (CanDrinkAt(world, i)) return steps;
+                for (int d = 0; d < 6; d++)
+                {
+                    int j = nb[i * 6 + d];
+                    if (j >= 0 && CanEnter(world, c, i, j) && seen.Add(j)) next.Add(j);
+                }
+            }
+            ring = next;
+        }
+        return -1;
     }
 
     private bool HasFreshWater(World world, int field) => world.Ecology.WaterDepth[field] > DrinkDepth;
@@ -586,8 +663,8 @@ public sealed partial class CreatureSystem : ISimSystem
                     c.Thirst = Math.Max(0f, c.Thirst - 6f * dt);
                     if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
                 }
-                else if (c.TargetField >= 0) Step(world, c, c.TargetField, false);
-                else Wander(world, c);
+                else if (c.TargetField >= 0) { c.Heading = -1; Step(world, c, c.TargetField, false); }
+                else SeekWater(world, c);
                 break;
 
             case ActionKind.Eat:
@@ -793,11 +870,11 @@ public sealed partial class CreatureSystem : ISimSystem
     /// Futtersuche ohne Futter in Sicht: zügig in eine Richtung ziehen, nur ab und zu abbiegen. So erreicht ein
     /// hungriges Tier neue Weiden, statt auf der abgefressenen Fläche umherzutappen.
     /// </summary>
-    private void Forage(World world, Creature c)
+    private void Forage(World world, Creature c, float? turnChance = null)
     {
         if (c.StepCooldown > 0) return;
         var nb = world.Terrain.NeighborIndices;
-        if (c.Heading < 0 || _rng.NextDouble() < ForageTurn) c.Heading = _rng.Range(0, 6);
+        if (c.Heading < 0 || _rng.NextDouble() < (turnChance ?? ForageTurn)) c.Heading = _rng.Range(0, 6);
         // geradeaus, sonst leicht links oder rechts, sonst eine neue Richtung
         int side = _rng.NextDouble() < 0.5 ? 1 : 5;
         foreach (int turn in stackalloc int[] { 0, side, 6 - side, 2, 4, 3 })
@@ -811,6 +888,33 @@ public sealed partial class CreatureSystem : ISimSystem
         }
         c.Heading = -1;
         c.StepCooldown = c.Species.StepTicks; c.LastStepTicks = c.StepCooldown; // eingeschlossen: warten
+    }
+
+    /// <summary>Wie oft (je Schritt) ein Tier auf Wassersuche abbiegt: seltener als bei der Futtersuche, denn Trinkstellen liegen weiter auseinander als Weiden.</summary>
+    public float SeekTurn { get; set; } = 0.05f;
+
+    /// <summary>
+    /// Wassersuche ohne bekannte Trinkstelle: zügig in eine Richtung ziehen wie bei <see cref="Forage"/>, bei jeder
+    /// neuen Richtung talwärts, denn Wasser sammelt sich unten. Die Richtung bleibt auch aus einer trockenen Mulde
+    /// hinaus bestehen, sonst käme das Tier dort nicht mehr weg.
+    /// </summary>
+    private void SeekWater(World world, Creature c)
+    {
+        if (c.StepCooldown > 0) return;
+        if (c.Heading < 0)
+        {
+            var nb = world.Terrain.NeighborIndices;
+            var heights = world.Terrain.Heights;
+            float lowest = heights[c.Field];
+            for (int d = 0; d < 6; d++)
+            {
+                int j = nb[c.Field * 6 + d];
+                if (j < 0 || heights[j] >= lowest || !CanEnter(world, c, c.Field, j)) continue;
+                lowest = heights[j];
+                c.Heading = d;
+            }
+        }
+        Forage(world, c, SeekTurn);
     }
 
     private static void MoveTo(Creature c, int field, bool run)
