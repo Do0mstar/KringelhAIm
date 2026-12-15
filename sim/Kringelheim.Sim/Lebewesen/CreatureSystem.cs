@@ -101,11 +101,12 @@ public sealed partial class CreatureSystem : ISimSystem
 
         float life = dt * world.Calendar.LifeScale; // Alter, Tragzeit und Erholung laufen auf der Lebensuhr
         c.Age += life;
-        bool running = c.Ran && c.StepCooldown > 0;
+        bool animal = c is not Dorf.Foermling; // Phase 1 gilt für Tiere; Förmlinge kommen nach dem Ökosystem dran
+        bool running = animal && c.Ran && c.StepCooldown > 0;
         float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : running ? RunCost : 1f) * dt;
         Hunters?.Need(c, burn);
         // Fettreserve: ist das Tier hungrig, zehrt es zuerst von ihr (über magere Zeiten wie den Spätwinter)
-        if (c.Hunger >= ReserveUseFrom && c.Reserve > 0f)
+        if (c.Hunger >= (animal ? ReserveUseFrom : VillagerReserveUseFrom) && c.Reserve > 0f)
         {
             float use = Math.Min(c.Reserve, burn / (s.HungerRate * ReserveDays(s)));
             c.Reserve -= use;
@@ -871,6 +872,8 @@ public sealed partial class CreatureSystem : ISimSystem
     /// nicht gleich etwas bringt, nicht schon im gewöhnlichen Auf und Ab dazwischen (Phase 1).
     /// </summary>
     public float ReserveUseFrom { get; set; } = ForageStart;
+    /// <summary>Wie <see cref="ReserveUseFrom"/> für Förmlinge (Stand vor Phase 1).</summary>
+    public float VillagerReserveUseFrom { get; set; } = 0.5f;
 
     /// <summary>Anteil überschüssiger Nahrung, der als Fett angesetzt wird.</summary>
     public float ReserveGain { get; set; } = 0.5f;
@@ -1013,7 +1016,7 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private void MoveTo(Creature c, int field, bool run)
     {
-        run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
+        if (c is not Dorf.Foermling) run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
         c.Ran = run;
         c.PreviousField = c.Field;
         c.Field = field;
