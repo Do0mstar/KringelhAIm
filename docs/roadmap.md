@@ -1,124 +1,128 @@
 # Roadmap Kringelheim (Stand 15.12.2026)
 
-Gesamtplan aus drei Strängen: **Ökosystem** (Adrians Phasen 0–10), **Benutzeroberfläche** (ADR 0017, sechs Schritte)
-und **Kampf/Begegnungen** (Entwurf 0.2 „Plan für das Kampfsystem“). Ideen aus den Arbeitsnotizen vom 14.12.2026 kommen
-nach dem Ökosystem-Balancing. Alle Zeitangaben sind **Schätzungen** aus dem bisherigen Tempo, keine Zusagen.
+Gesamtplan aus vier Strängen: **Ökosystem** (Phasen 0–10 nach [plan-jaeger.md](plan-jaeger.md) und Gesamtplan 0.3),
+**Benutzeroberfläche** (ADR 0017, sechs Schritte), **Kampf und Begegnungen** (Gesamtplan 0.3, Kapitel 4) und
+**Förmlinge lernen** (Skillsystem und Kampfsport, Gesamtplan 0.3, Kapitel 5 und 6). Alle Zeitangaben sind
+**Schätzungen** aus dem bisherigen Tempo, keine Zusagen.
 
 ## Grundsätze
 
-- **Erst Mechanik, dann gemeinsames Balancing.** Während der Phasen 1–8 nur plausible vorläufige Werte.
+- **Erst Mechanik, dann gemeinsames Balancing.** Während der Phasen 0,5–8 nur plausible vorläufige Werte.
   Jede Phase hat einen **Funktionstest** (tut die Mechanik, was sie soll?), das Balancing (bleibt das Ökosystem
   langfristig stabil?) kommt gebündelt in Phase 9.
-- **Von Anfang an messen.** Nach jeder größeren Änderung derselbe Referenzlauf, Ergebnis automatisch archiviert,
-  ohne nachzujustieren. So lässt sich später nachvollziehen, welche Mechanik eine Population kippen ließ.
+- **Von Anfang an messen.** Nach jeder größeren Änderung derselbe Referenzlauf (5 Jahre, Seeds 1–3, ohne Zuwanderung),
+  automatisch archiviert unter `docs/messungen/referenz/`, ohne nachzujustieren.
 - **Eine Phase, eine Änderung.** Neue große Themen (Geruch, Fliegen, Speicherformat) zuerst als ADR.
+- **Ein gemeinsamer Ablauf je Entscheidung:** wahrnehmen, erinnern, entscheiden, ausführen, genau einmal verbuchen,
+  darstellen. Kein Tier und kein Förmling bekommt verdecktes Wissen.
+- **Lernen bleibt abschaltbar.** Solange Skillsystem und Kampfsport im Versuch sind, läuft der ökologische
+  Referenzlauf ohne Trainingseffekte und bleibt bitgleich.
 - **Ablauf je Schritt:** auf Adrians PC bauen, in Godot testen (Screenshots), nach Adrians OK PR und Merge.
 
 ## Zeitmaß
 
-Ein **Abend** = ein, zwei größere Funktionen samt Test bei Adrian. Annahme: **2–3 Abende pro Woche**, davon etwa
-zwei Drittel Ökosystem und ein Drittel GUI/Kampf. Engpass ist Adrians Testzeit, nicht das Programmieren: Die Cloud
-kann vorarbeiten, gemergt wird trotzdem nur nach Test.
+Ein **Abend** = ein, zwei größere Funktionen samt Test bei Adrian. Annahme: **2–3 Abende pro Woche**. Engpass ist
+Adrians Testzeit, nicht das Programmieren: Die Cloud kann vorarbeiten, gemergt wird trotzdem nur nach Test.
 
 | Strang | Abende (Schätzung) |
 |---|---|
-| Ökosystem Phasen 0–8 | 13–20 |
-| GUI Schritte 2–6 (Schritt 1 ist fertig) | 8–12 |
+| Ökosystem Phasen 0,5–8 (Phase 0 ist fertig) | 14–22 |
+| GUI Schritte 2–6 (Schritt 1 wartet auf Test) | 8–12 |
 | Kampf Schritte 0–6 | 6–9 |
-| **Summe bis zum Balancing** | **27–41**, also etwa 10–14 Wochen |
+| **Summe bis zum Balancing** | **28–43**, also etwa 11–15 Wochen |
+| Förmlinge lernen (Skill-Versuch Bauen, Kampfsport) | 6–9, während der Rechennächte von Phase 9 |
 | Ökosystem Phasen 9–10 | Wochen, vor allem Rechenzeit und Ausprobieren |
 
-Nur das Ökosystem allein wäre in 6–8 Wochen bis zum Beginn des Balancings machbar. Mit GUI und Kampf auf denselben
-Abenden verschiebt sich das ausbalancierte Ökosystem eher auf **Ende März bis April 2027**. Die frühere Schätzung
-„1–2 Monate“ galt nur für das Ökosystem.
+Phase 9 beginnt damit etwa **Mitte bis Ende März 2027**, ein ausbalanciertes Ökosystem gibt es eher **April bis
+Mai 2027**. Die Förmlinge-Versuche liegen bewusst in Phase 9: Dann rechnet der Rechner nachts, und die Abende sind frei
+für Mechanik, die den Referenzlauf nicht berührt.
 
 ## Etappen
 
-### Etappe A · 15.12.–28.12.2026 (≈ 5 Abende)
+### Erledigt
+
+- **Phase 0** Teststand, Jäger-Zähler und Referenz-Archiv (PR #20, 15.12.2026), Diagnose in
+  [messungen/2026-12-15-jaeger-diagnose.md](messungen/2026-12-15-jaeger-diagnose.md).
+
+### Etappe A · 15.12.2026–02.01.2027 (≈ 6 Abende)
 
 | Strang | Aufgabe | Fertig, wenn … |
 |---|---|---|
 | GUI | Schritt 1 testen und mergen (Branch `claude/gui-schritt-1`) | Adrians Test-OK |
-| Ökosystem | **Phase 0** Teststand und Referenz-Archiv (läuft, Branch `claude/project-thread-8hapt3`) | Szenarien laufen in Sekunden, Referenzlauf landet automatisch in `docs/messungen/` |
-| Ökosystem | **Phase 1** Hunger, Sättigung, Energiestoffwechsel (inkl. Jäger-Diagnose und Hysterese aus `plan-jaeger.md`) | ein Waldkauz gewinnt nach dem Fressen Energie; Zähler Sichtung → Versuch → Fang → Aufnahme |
-| Kampf | Schritt 0 (Uhr prüfen, Tickdauer und Intervalllänge dokumentieren), **Schritt 1** reine C#-Kontaktfunktion mit zwei anonymen Zahlenprofilen, Schritt 2 Begegnungsphasen im Teststand | Abnahmetests „Phase 0“ grün (Rechenprobe 33/0 und 64 Ausdauer, Rückzug, Symmetrie, Gleichstand, Erschöpfung, keine Doppelereignisse); globale Tickrate unverändert |
+| Ökosystem | **Phase 0,5 Sommerdurst** (vorgezogen): Versuche D1–D5 im Teststand (Trinken fest vorgegeben, freie Wahl, Barriere, Ente, Sommerbelastung). Vorher Branch `job/011-durst-verhalten` sichten | für jeden Fehlschlag ist die unterbrochene Teilhandlung erkennbar (kritischer Tick, Sicht, Ziel, Weg, Ankunft, Aufnahme, Abbruchgrund) |
+| Ökosystem | **Phase 1** Hunger, Sättigung, Reserve, Restnahrung, Aktivitätskosten. Fangressource mit ID und Restmenge, zwei Hunger-Schwellen | aufgenommene und verbliebene Nahrung ergeben die Bilanz; ein erzwungener Testfang reicht zur Prüfung |
+| Kampf | Schritte 0–2: Uhr prüfen, reine C#-Kontaktfunktion mit zwei anonymen Zahlenprofilen, Begegnungsphasen im Teststand | Abnahmetests „Phase 0“ grün (Rechenprobe 33/0 und 64 Ausdauer, Rückzug, Symmetrie, Gleichstand, Erschöpfung, keine Doppelereignisse); globale Tickrate unverändert |
 
-### Etappe B · 29.12.2026–17.01.2027 (≈ 7 Abende)
-
-| Strang | Aufgabe | Fertig, wenn … |
-|---|---|---|
-| Ökosystem | **Phase 2** Wahrnehmung: Sehen, Hören, Riechen (Riechen zunächst ohne Wind) | Tier kennt nur, was es wahrnimmt; Deckung und Tageszeit wirken |
-| Ökosystem | **Phase 3** Kurz- und Langzeitgedächtnis | versiegte Futterstelle: Tier sucht neu statt festzuhängen |
-| GUI | Schritt 2 Werkzeugleiste mit `ToolState` | alle Werkzeuge per Maus, Tasten als Kürzel |
-| GUI | Schritt 3 Infofenster neu | Bedürfnisse und Wissen eines Tiers als Worte sichtbar |
-| Kampf | Schritt 4 Fang und Abbruch durch die Nahrungslogik (nach Phase 1) | vorgegebener Fang erzeugt genau eine Ressource, Energie einmal verbucht |
-| Kampf | Schritt 3 (optional) Godot-Szene mit zwei Rehböcken oder Platzhaltern | Taumeln, Rückzug, Haltverlust ohne Zahlen erkennbar |
-| Kampf | Schritt 5 Gegnerschätzung aus sichtbaren Signalen (ab Phase 2) | Nutzenbewertung ersetzt Testskript, keine verdeckten Gegnerwerte |
-
-### Etappe C · 18.01.–21.02.2027 (≈ 12 Abende)
+### Etappe B · 02.01.–24.01.2027 (≈ 7 Abende)
 
 | Strang | Aufgabe | Fertig, wenn … |
 |---|---|---|
-| Ökosystem | **Phase 4** Wind, Geruchstransport, Geruchsspuren (ADR zuerst, Overlay in Godot, Leistung messen) | Spur folgt dem Wind (ADR 0011), Tickbudget eingehalten |
-| Ökosystem | **Phase 5** Artspezifisches Verhalten (Waldkauz hört/sieht, Marder riecht; Fliegen braucht ADR) | gleiche Szenarien zeigen je Art eigenes Verhalten |
-| Ökosystem | **Phase 6** Flucht und Gefahrenwahrnehmung | Beute flieht vor wahrgenommenem Räuber, nicht vor versteckten |
+| Ökosystem | **Phase 2** Beobachtungen und gerichtete Suche getrennt; sichtbare Ticks unabhängig vom Entscheidungstakt zählen | kein Zugriff auf verdeckte Informationen |
+| Ökosystem | **Phase 3** Gedächtnis: fünf Plätze (Wasser, Nahrung, Schutz, Gefahr, Sichtung) und ein aktiver Plan, Alter beim Lesen, negative Befunde. Zuerst die Versuche „letzte Sichtung“ und „trockener Bach“ (D6) | Sommerbeispiel inkl. Wiederentdeckung; verdeckte Bewegung ändert die Sichtung nicht; kein Pendeln zwischen zwei Zielen |
+| Kampf | Schritt 4 Fang und Abbruch durch die Nahrungslogik (nach Phase 1); Schritt 3 optional Godot-Szene mit zwei Rehböcken | vorgegebener Fang erzeugt genau eine Ressource, Energie einmal verbucht |
+| Kampf | Schritt 5 Gegnerschätzung aus sichtbaren Signalen (ab Phase 2, verlorene Sichtungen ab Phase 3) | Nutzenbewertung ersetzt Testskript, keine verdeckten Gegnerwerte |
+| GUI | Schritt 2 Werkzeugleiste mit `ToolState`, Schritt 3 Infofenster | alle Werkzeuge per Maus; Bedürfnisse und Wissen eines Tiers als Worte |
+
+### Etappe C · 24.01.–27.02.2027 (≈ 12 Abende)
+
+| Strang | Aufgabe | Fertig, wenn … |
+|---|---|---|
+| Ökosystem | **Phase 4** Wind, Geruch, Spuren (ADR zuerst). Erst ruhende Quelle auf ebenem Gitter, Verdunstung durch Wind separat | Verschiebung mit dem Wind, Mengenbilanz stimmt, kein Positionswissen durch Geruch allein, Tickbudget eingehalten |
+| Ökosystem | **Phase 5** Aktivitätsprofile und erlernte Nahrungsvorlieben (Erwartungswert je Nahrungskategorie) | Unterschiede bei gleichen Angeboten messbar |
+| Ökosystem | **Phase 6** Flucht, Ausdauer und Kontakt | eine Begegnung endet genau einmal, auch bei Unterbrechung |
 | Kampf | Schritt 6 Vollintegration mit Phase 6: Räuber-Beute vom ersten Hinweis bis Flucht, Abbruch oder Nahrungsaufnahme | entkommene Beute: keine Ressource, Aufwand bleibt verbucht |
 | GUI | Schritt 4 Dorfleiste, Schritt 5 Meldungen, Chronik, Statistik | Warnsymbole, Chronik- und Statistikfenster |
 
-### Etappe D · 22.02.–14.03.2027 (≈ 6 Abende)
+### Etappe D · 27.02.–19.03.2027 (≈ 6 Abende)
 
 | Strang | Aufgabe | Fertig, wenn … |
 |---|---|---|
-| Ökosystem | **Phase 7** Fortpflanzung und Populationsmechanik | Geburten kosten Energie, Bilanz Bestand = Geburten − Tode ± Wanderung geht auf |
-| Ökosystem | **Phase 8** Statistik und automatisierte Empfindlichkeitsanalyse (Werte je Lauf überschreiben, ±10 %, 3×3-Matrix, JSON/CSV) | Empfindlichkeit je Parameter über 5 Seeds, Läufe über Nacht |
-| GUI | Schritt 6 Hauptmenü, Spielstände, Einstellungen (Speicherformat-ADR vorher; kann ab Etappe B in der Cloud entstehen) | speichern, laden, bitgleich weiterlaufen, auch mitten in einer Begegnung |
+| Ökosystem | **Phase 7** Fortpflanzung und Populationsmechanik | Bestandsänderungen vollständig erklärt (Bestand = Geburten − Tode ± Wanderung) |
+| Ökosystem | **Phase 8** C#-Runner mit Überschreibungen und Empfindlichkeitsmatrix (±10 %, 3×3), JSON/CSV. Laufzahl s × (1 + 2k), vorher Probelauf | Konfiguration und Ergebnisse reproduzierbar |
+| GUI | Schritt 6 Hauptmenü, Spielstände, Einstellungen (Speicherformat-ADR vorher, kann ab Etappe B in der Cloud entstehen) | speichern, laden, bitgleich weiterlaufen, auch mit Begegnung, Erinnerungen und Sperrfristen |
 
-### Etappe E · ab Mitte März 2027 (Wochen)
+### Etappe E · ab Mitte/Ende März 2027 (Wochen)
 
 | Strang | Aufgabe | Fertig, wenn … |
 |---|---|---|
-| Ökosystem | **Phase 9** Gemeinsames Balancing aller Mechaniken (Zufallssuche, danach optional Optuna/TPE; Kampf-Schritt 7, weitere Arten, Gelände, Erinnerung, gehört hierher) | Zielarten bleiben ohne Zuwanderung erhalten, Winterminima und Erholung bewertet |
+| Ökosystem | **Phase 9** gemeinsames Balancing. Ziele je Art vorher festlegen; nur Empfindlichkeitsmatrix, **Optuna bleibt zurückgestellt**. Kampf Schritt 7 (weitere Arten, Gelände, Erinnerung) gehört hierher | Aussterberate, erster Ausfall und Winterminimum je Zielart vor Mittelwerten bewertet |
 | Ökosystem | **Phase 10** Langzeitvalidierung | 20 Jahre auf neuen Seeds, harter Winter, halber/doppelter Startbestand kehren in ähnliche Bereiche zurück |
+| Förmlinge | **Skill-Versuch Bauen**: Wissen, Können, Routine; nur „Holzbauteil errichten“ und „Übungsrunde“; `Effizienz = 0,8 + 0,4 P + 0,1 R`, ohne Skillsystem exakt 1 | Abnahme Kapitel 5 grün, u. a. vier Viertel = eine Einheit, Warten erzeugt keine Übung, Referenzlauf mit Lernen aus unverändert |
+| Förmlinge | **Kampfsport**: Drängen, Nachgeben (`GiveWay`), Sammeln im freiwilligen Übungsmodus; baut auf Kampf Schritt 1–2 und Skill-Versuch auf | alle neun Paarungen getestet, beide Varianten in Godot nebeneinander, keine Aktion verdrängt alle anderen |
 
 ### Danach · offen nach hinten
 
 | Idee | Kleinster Versuch | Schätzung |
 |---|---|---|
-| Lernen durch Zuschauen | eine Tätigkeit (Obst pflücken), zwei Gruppen mit und ohne Beobachten | 2–3 Abende, System eher Wochen |
+| Lernen durch Zuschauen | eine Tätigkeit (Obst pflücken), zwei Gruppen mit und ohne Beobachten; nutzt das Skillsystem | 2–3 Abende |
+| Kampfsport-Training | vier Gruppen: keine Übung, Zuschauen, feste und wechselnde Partner | 2–3 Abende |
+| Gedächtnis-Abkürzungen | gemeinsame Wegfelder, verteilte Entscheidungen, Herdenwissen; nur bei gemessenem Engpass | je 1–2 Abende |
+| Stoffkreislauf | ein abstrakter Nährstoff, geschlossene Testwelt, Pilze und Wirbellose als Biomasse je Feld | 2–4 Abende |
 | Sozialregeln und Spieltheorie | fünf abschaltbare Regeln, je eine weglassen | mehrere Wochen |
-| Bodenfruchtbarkeit | Nährstoffvorrat und Biomasse je Feld bilanzieren | 1–3 Abende |
-| Trampelpfade | Nutzung je Feld, abklingend, geringere Wegkosten | 1–3 Abende |
-| Landschaft und Feuer | Sediment und windabhängiger Brand einzeln | 1–3 Abende je Thema |
-| Genetik | eine vererbbare Eigenschaft mit Kosten | 1–3 Abende |
-| Kriegskunst | erlernbar, Können und Eskalationsbereitschaft getrennt | nach Sozialregeln |
+| Bodenfruchtbarkeit, Trampelpfade, Feuer, Genetik | je ein kleiner Einzelversuch | je 1–3 Abende |
+| Kriegskunst | erlernbar, Können und Eskalationsbereitschaft getrennt | nach den Sozialregeln |
 
 ## Abhängigkeiten
 
-- Phase 0 → alle weiteren Phasen (Teststand und Referenz-Archiv), Kampf Schritte 0–2.
-- Phase 1 → Phase 6 (Flucht kostet Energie), Phase 7 (Fortpflanzung kostet Energie), Kampf Schritt 4 (Fang wird Nahrung).
-- Phase 2 → Phase 3, Phase 4 (Riechen), Phase 6, Kampf Schritt 5 (Gegner nur aus sichtbaren Signalen schätzen).
+- Phase 0 → alles Weitere; Phase 0,5 → Phase 1 (erst Durst verstehen, dann Hunger).
+- Phase 1 → Phase 6, Phase 7, Kampf Schritt 4 (Fang wird Nahrung).
+- Phase 2 → Phase 3, Phase 4, Phase 6, Kampf Schritt 5. Phase 3 → Versuch D6 (trockener Bach).
+- ADR 0011 Wind + neue ADR Geruch → Phase 4.
 - Phase 6 → Kampf Schritt 6 (Jagd mit Wahrnehmung und Flucht).
-- ADR 0011 Wind + neue ADR Geruch → Phase 4. Neue ADR Fliegen → Phase 5 (Waldkauz).
-- Kampf Schritte 0–2 sind isoliert: anonyme Zahlenprofile, keine Artendaten, Welt oder Uhr. Rehböcke sind erst das Zielbild für Godot. Offen: wie viele Ticks ein Intervall sind.
-- Phasen 1–8 → Phase 9 → Phase 10 → Ideen für später.
-- GUI Schritt 2 → 3 → 4/5. Speicherformat-ADR → GUI Schritt 6; das Format muss den Begegnungszustand (Kampf Schritt 2) mit sichern.
+- Phasen 0,5–8 → Phase 9 → Phase 10 → Ideen für später.
+- Kampf Schritte 1–2 + Skill-Versuch → Kampfsport. Skill-Versuch → Lernen durch Zuschauen.
+- GUI Schritt 2 → 3 → 4/5. Speicherformat-ADR → GUI Schritt 6; das Format sichert Begegnungen, Erinnerungen,
+  Sperrfristen und angefangene Übungszeit.
 
-## Zuordnung zu `plan-jaeger.md`
+## Offene Punkte zur Roadmap
 
-Der Jäger-Plan (Branch `claude/project-thread-8hapt3`) hat noch die ältere Zählung 0–6. Maßgeblich ist diese Roadmap:
-
-| plan-jaeger.md | Roadmap |
-|---|---|
-| 0 Teststand | Phase 0 |
-| 1 Diagnose | Phase 0 (Referenz-Archiv) und Phase 1 (Jäger-Zähler) |
-| 2 Hunger und Sättigung | Phase 1 |
-| 3 Wahrnehmung und Gedächtnis | Phasen 2 und 3 |
-| 4 Wind und Geruch | Phase 4 |
-| 5 Arten unterscheiden | Phase 5 |
-| 6 Automatisches Balancing | Phasen 8 und 9 |
+- **Fliegen und Sinne je Art:** In Adrians erster Phasenliste war Phase 5 „Artspezifische Verhaltensweisen“
+  (Waldkauz fliegt und hört, Marder riecht und klettert). Der Gesamtplan 0.3 belegt Phase 5 mit Aktivitätsprofilen und
+  erlernten Vorlieben. Das Bewegungsmodell „fliegend“ braucht noch einen Platz und eine ADR.
+- **Gedächtnis-Abkürzungen** (Wegfelder, Herde, Dichten) nur nach Messung eines Engpasses.
 
 ## Größte Unsicherheiten
 
 1. Dauer des Balancings (Phase 9): hängt von Rechenzeit und davon ab, wie viele Mechaniken nachgebessert werden müssen.
-2. Leistung bei Geruch und Wind (Phase 4): Tiere sind schon rund die Hälfte der Tickzeit.
+2. Leistung bei Gedächtnis, Geruch und Wind (Phasen 3 und 4): Tiere sind schon rund die Hälfte der Tickzeit.
 3. Feiertage und Abende ohne Testzeit verschieben alles gleichmäßig nach hinten.
