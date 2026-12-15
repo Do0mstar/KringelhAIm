@@ -856,18 +856,21 @@ public sealed partial class CreatureSystem : ISimSystem
     public float Exhausted { get; set; } = 0.9f;
 
     /// <summary>
-    /// Am Kadaver fressen, bis der Magen voll ist (Hunger null). Was dann noch liegt, bleibt für die nächste Mahlzeit oder
-    /// andere Fleischfresser.
+    /// Am Kadaver fressen. Ist der Hunger gestillt, geht der Rest als Vorrat in die Reserve (wie bei Pflanzenfressern an
+    /// Futter in Sicht), solange der Jäger dabei bleibt; was liegen bleibt, ist für die nächste Mahlzeit oder andere.
     /// </summary>
     private void EatCarcass(World world, Creature c, float dt)
     {
-        float taken = world.Creatures.Carcasses.Take(c.Field, Math.Min(c.Hunger + 0.01f, CarcassBite * dt));
+        float taken = world.Creatures.Carcasses.Take(c.Field, CarcassBite * dt);
         Feed(c, taken, prey: true);
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
     }
 
-    /// <summary>Ab diesem Hunger zehrt ein Tier von seiner Fettreserve.</summary>
-    public float ReserveUseFrom { get; set; } = 0.5f;
+    /// <summary>
+    /// Ab diesem Hunger zehrt ein Tier von seiner Fettreserve: erst, wenn die Nahrungssuche (ab <see cref="ForageStart"/>)
+    /// nicht gleich etwas bringt, nicht schon im gewöhnlichen Auf und Ab dazwischen (Phase 1).
+    /// </summary>
+    public float ReserveUseFrom { get; set; } = ForageStart;
 
     /// <summary>Anteil überschüssiger Nahrung, der als Fett angesetzt wird.</summary>
     public float ReserveGain { get; set; } = 0.5f;

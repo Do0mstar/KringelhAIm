@@ -92,7 +92,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>
     /// Fressen eines Tiers (Phase 1): nur auf Nahrungssuche, dann mit festem Zuschlag, damit es dabei bleibt. Ein Kadaver in
     /// Sicht lockt schon ab <see cref="CreatureSystem.ForageStop"/> Hunger: Der Jäger frisst über mehrere Mahlzeiten daran.
-    /// Pflanzenfresser fressen sich weiter Vorrat an, solange Futter in Sicht ist.
+    /// Solange Futter oder ein Kadaver in Sicht ist, fressen sich Tiere weiter Vorrat an.
     /// </summary>
     private float AnimalEat(Creature c, in Perception p)
     {
@@ -102,7 +102,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
         float sight = carcass ? 1f : p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f;
         bool hungry = c.Foraging || (carcass && c.Hunger > CreatureSystem.ForageStop);
         float need = hungry ? Urgency(c.Hunger) * sight + Commit(c) + HungerPriority(c) : 0f;
-        float fatten = s.Diet.Grazes && p.FoodField >= 0 ? FattenWeight * (1f - c.Reserve) : 0f; // Vorrat anfressen, solange es Futter gibt
+        // Vorrat anfressen, solange es Futter gibt: Pflanzen und Fisch in Sicht oder ein Kadaver
+        float fatten = carcass || (s.Diet.Grazes && p.FoodField >= 0) ? FattenWeight * (1f - c.Reserve) : 0f;
         return need + fatten;
     }
 
