@@ -23,7 +23,10 @@ public sealed class UtilityEvaluator : IActionEvaluator
         if (f is { Boat: not null }) return action switch { ActionKind.Fish => 3f, ActionKind.Eat => Urgency(c.Hunger) * (p.CarriesFood ? 1f : 0f), _ => 0f };
         float raw = action switch
         {
-            ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f),
+            ActionKind.Flee => p.Threat != null ? 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
+                // eben aus dem Blick verloren (Kurzzeitgedächtnis): die Stelle meiden, halb so dringend
+                : p.ThreatMemoryField != null ? RememberedThreatWeight * 2.5f * Math.Max(0f, 1f - (float)p.ThreatMemoryDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
+                : 0f,
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
             ActionKind.Fish => f != null ? BoatFishScore(f, p) : 0f,
@@ -40,7 +43,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
                 : 0f,
             ActionKind.Eat => AnimalEat(c, p),
             ActionKind.Hunt => s.Diet.Hunts && c.HuntCooldown <= 0 && (f != null || c.Foraging)
-                ? (Urgency(c.Hunger) * (p.Prey != null ? 1f : 0.35f) + (f == null ? Commit(c) + HungerPriority(c) : 0f)) * (0.4f + 0.6f * p.Wakefulness)
+                ? (Urgency(c.Hunger) * (p.Prey != null ? 1f : p.PreyMemoryField != null ? RememberedPreyWeight : 0.35f) + (f == null ? Commit(c) + HungerPriority(c) : 0f)) * (0.4f + 0.6f * p.Wakefulness)
                 : 0f,
             ActionKind.Sleep => f != null ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : AnimalSleep(c, p),
             ActionKind.Mate => MateScore(c, p),
@@ -63,6 +66,10 @@ public sealed class UtilityEvaluator : IActionEvaluator
 
     /// <summary>Solange ein Tier auf Nahrungssuche ist (<see cref="Creature.Foraging"/>), zählen Fressen und Jagen so viel mehr.</summary>
     public float ForageCommit { get; set; } = 0.3f;
+    /// <summary>Jagdlust, wenn die Beute eben aus dem Blick verschwand (Kurzzeitgedächtnis), statt 1 für Beute in Sicht.</summary>
+    public float RememberedPreyWeight { get; set; } = 0.8f;
+    /// <summary>Fluchtlust vor einem eben aus dem Blick verlorenen Räuber, als Anteil der Flucht vor einem gesehenen.</summary>
+    public float RememberedThreatWeight { get; set; } = 0.5f;
 
     /// <summary>Ab diesem Hunger (Sättigung unter 15 %) geht Nahrung vor allem außer Flucht und großem Durst.</summary>
     public float StarvingFrom { get; set; } = 0.85f;

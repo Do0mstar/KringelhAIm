@@ -142,7 +142,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 for (int k = 0; k < n; k++)
                 {
                     var young = Spawn(world, s, c.Field, 0f);
-                    if (InheritWater) { young.WaterPlaces.AddRange(c.WaterPlaces); young.KnownWater = c.KnownWater; } // Junge kennen die Trinkstellen der Mutter
+                    Inherit(c, young); // Junge kennen die Orte der Mutter
                     _born.Add(young);
                 }
                 c.PregnantDays = -1f;
@@ -185,6 +185,7 @@ public sealed partial class CreatureSystem : ISimSystem
             DecisionCooldown = _rng.Range(0, DecisionInterval),
         };
         c.Senses = Senses.Draw(s, _rng, SenseSpread);
+        c.Capacity = c.Capacity.Draw(_rng, SenseSpread);
         c.Facing = AngleDiff((float)_rng.NextDouble() * 2f * MathF.PI, 0f);
         return c;
     }
@@ -215,7 +216,7 @@ public sealed partial class CreatureSystem : ISimSystem
             {
                 int f = fields[_rng.Range(0, fields.Count)];
                 var c = Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f);
-                if (shore[f] >= 0) { c.WaterPlaces.Add(shore[f]); c.KnownWater = shore[f]; }
+                if (shore[f] >= 0) { c.Places.Add(new Place(PlaceKind.Water, shore[f], world.Tick, 1f, 1f)); c.KnownWater = shore[f]; }
                 world.Creatures.All.Add(c);
             }
         }
@@ -338,7 +339,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 float onField = foodMap![j];
                 if (knows) p.FoodSupply += onField * nutrition / life;
                 float food = seen && onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
-                if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
+                if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; p.FoodYield = onField; }
             }
             if (seen)
             {
@@ -626,7 +627,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var p = Perceive(world, c, tod);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
-        RememberWater(world, c, p.WaterField);
+        UpdateMemory(world, c, ref p);
         if (c.Hunger >= ForageStart) c.Foraging = true;
         else if (c.Hunger <= ForageStop) c.Foraging = false;
         var best = ActionKind.Wander;
@@ -646,13 +647,21 @@ public sealed partial class CreatureSystem : ISimSystem
         c.TargetField = -1;
         switch (best)
         {
-            case ActionKind.Flee: c.TargetCreature = p.Threat; break;
-            case ActionKind.Hunt: c.TargetCreature = p.Prey; break;
+            case ActionKind.Flee:
+                c.TargetCreature = p.Threat;
+                if (p.Threat == null) c.TargetField = p.ThreatMemoryField ?? -1; // aus dem Blick: weg von der letzten Stelle
+                break;
+            case ActionKind.Hunt:
+                c.TargetCreature = p.Prey;
+                // aus dem Blick: dorthin, wo sie hinlief; sonst zum besten gemerkten Jagdort
+                if (p.Prey == null) c.TargetField = p.PreyMemoryField ?? BestPlace(world, c, PlaceKind.Hunt);
+                break;
             case ActionKind.Mate: c.TargetCreature = p.Mate; break;
             case ActionKind.Eat:
                 // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
                 bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;
                 c.TargetField = p.CarcassField >= 0 ? p.CarcassField : p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
+                if (c.TargetField < 0) c.TargetField = BestPlace(world, c, PlaceKind.Food); // nichts in Sicht: zum besten gemerkten Futterort
                 break;
             case ActionKind.Gather: c.TargetField = p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
@@ -668,47 +677,6 @@ public sealed partial class CreatureSystem : ISimSystem
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
-        }
-    }
-
-    /// <summary>So viele Trinkstellen merkt sich ein Lebewesen.</summary>
-    public int WaterMemory { get; set; } = 4;
-    /// <summary>Junge übernehmen bei der Geburt die Trinkstellen der Mutter.</summary>
-    public bool InheritWater { get; set; } = true;
-
-    /// <summary>
-    /// Gedächtnis für Trinkstellen: Gesehenes Wasser wird gemerkt, je Gegend (Sichtweite) nur eine Stelle. Liegt eine
-    /// gemerkte Stelle in Sicht und ist trocken, vergisst das Tier sie und nimmt die nächste andere.
-    /// </summary>
-    private void RememberWater(World world, Creature c, int seen)
-    {
-        var t = world.Terrain;
-        var places = c.WaterPlaces;
-        int sight = Math.Max(1, (int)MathF.Round(c.Senses.SightRange(c.Species)));
-        if (places.Count > 0)
-        {
-            var here = t.CoordOf(c.Field);
-            for (int k = places.Count - 1; k >= 0; k--)
-                if (t.CoordOf(places[k]).DistanceTo(here) <= sight && !CanDrinkAt(world, places[k])) places.RemoveAt(k);
-        }
-        if (seen >= 0)
-        {
-            var at = t.CoordOf(seen);
-            for (int k = places.Count - 1; k >= 0; k--)
-                if (t.CoordOf(places[k]).DistanceTo(at) <= sight) places.RemoveAt(k);
-            places.Add(seen);
-            if (places.Count > WaterMemory) places.RemoveAt(0);
-            c.KnownWater = seen;
-            return;
-        }
-        c.KnownWater = -1;
-        if (places.Count == 0) return;
-        var from = t.CoordOf(c.Field);
-        int nearest = int.MaxValue;
-        foreach (int place in places)
-        {
-            int dist = t.CoordOf(place).DistanceTo(from);
-            if (dist < nearest) { nearest = dist; c.KnownWater = place; }
         }
     }
 
@@ -848,6 +816,7 @@ public sealed partial class CreatureSystem : ISimSystem
 
             case ActionKind.Flee:
                 if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
+                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField);
                 else c.DecisionCooldown = 0;
                 break;
 
@@ -864,6 +833,8 @@ public sealed partial class CreatureSystem : ISimSystem
                         if (caught)
                         {
                             Kill(world, prey, DeathCause.Eaten, c);
+                            RememberCatch(world, c, c.Field);
+                            RememberKill(world, prey);
                             // Die Beute bleibt als Kadaver liegen; der Jäger frisst gleich daran (eine Beute reicht für gleich viele Lebenstage)
                             float food = prey.Species.PreyNutrition / world.Calendar.LifeScale;
                             world.Creatures.Carcasses.Add(c.Field, food);
@@ -875,11 +846,13 @@ public sealed partial class CreatureSystem : ISimSystem
                             c.HuntCooldown = HuntRecovery;
                             c.Tiredness = Math.Min(1f, c.Tiredness + 0.1f);
                             prey.DecisionCooldown = 0;
+                            Remember(world, prey, PlaceKind.Danger, prey.Field, 1f, 1f); // knapp entkommen
                         }
                         c.DecisionCooldown = 0;
                     }
                     else Step(world, c, prey.Field, true);
                 }
+                else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.LastPrey.Who != null && c.TargetField == Predict(world, c.LastPrey));
                 else Wander(world, c);
                 break;
 

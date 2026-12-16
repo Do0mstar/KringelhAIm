@@ -6,6 +6,10 @@ public record struct Perception
     public int FoodField;        // bestes Feld mit Pflanzennahrung, -1 keins
     public int CarcassField;     // nächster Kadaver (nur Fleischfresser), -1 keiner
     public float FoodScore;      // Vorliebe × Dichte, abgeschwächt mit dem Abstand
+    public float FoodYield;      // Vorliebe × Dichte auf FoodField (ohne Abstand)
+    public int? PreyMemoryField;  // Beute eben aus der Wahrnehmung verschwunden: wohin sie vermutlich lief
+    public int? ThreatMemoryField; // Räuber eben aus der Wahrnehmung verschwunden: wo er zuletzt war
+    public int ThreatMemoryDistance;
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins
     public int WaterDistance;
     public Creature? Threat;     // nächster Fressfeind

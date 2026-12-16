@@ -1,0 +1,44 @@
+namespace Kringelheim.Sim.Lebewesen;
+
+/// <summary>Art eines gemerkten Ortes (Ortsgedächtnis, Phase 3, ADR 0019).</summary>
+public enum PlaceKind { Water, Food, Hunt, Danger }
+
+/// <summary>
+/// Ein gemerkter Ort: wo (<see cref="Field"/>), wann zuletzt gesehen (<see cref="Seen"/>, Tick) und was es dort gab
+/// (<see cref="Yield"/>; Wasser 1, Futter in Vorliebe × Dichte, Jagd in Fängen bzw. halben für Beute in Sicht, Gefahr 1).
+/// <see cref="Peak"/> ist der beste Ertrag, den das Tier dort gesehen hat: Ein leer vorgefundener Futterort wird mit der Zeit
+/// wieder so attraktiv (Nachwachsen).
+/// </summary>
+public readonly record struct Place(PlaceKind Kind, int Field, long Seen, float Yield, float Peak);
+
+/// <summary>So viele Orte je Art des Ortes merkt sich ein Lebewesen.</summary>
+public sealed record MemoryCapacity(int Water = 4, int Food = 4, int Hunt = 0, int Danger = 2)
+{
+    public int Of(PlaceKind kind) => kind switch
+    {
+        PlaceKind.Water => Water, PlaceKind.Food => Food, PlaceKind.Hunt => Hunt, _ => Danger,
+    };
+
+    /// <summary>
+    /// Eigene Plätze eines Lebewesens: Artwert × Streuung (±<paramref name="spread"/>), zufällig gerundet, damit auch kleine
+    /// Zahlen streuen (4 ± 10 % ergibt meist 4, manchmal 3 oder 5). Vererbung kommt in Phase 7.
+    /// </summary>
+    public MemoryCapacity Draw(Core.SimRandom rng, float spread)
+    {
+        int V(int n)
+        {
+            if (n <= 0) return 0;
+            float x = n * (1f + spread * (2f * (float)rng.NextDouble() - 1f));
+            int whole = (int)x;
+            return Math.Max(1, whole + (rng.NextDouble() < x - whole ? 1 : 0));
+        }
+        return new(V(Water), V(Food), V(Hunt), V(Danger));
+    }
+}
+
+/// <summary>
+/// Kurzzeitgedächtnis: zuletzt wahrgenommenes Tier (Beute oder Räuber), wo es war, woher es kam und wann. Ist es aus der
+/// Wahrnehmung verschwunden, rechnet das Tier für <see cref="CreatureSystem.ShortMemoryHours"/> mit seiner letzten
+/// Position und Richtung.
+/// </summary>
+public readonly record struct Sighting(Creature? Who, int Field, int From, long Tick);

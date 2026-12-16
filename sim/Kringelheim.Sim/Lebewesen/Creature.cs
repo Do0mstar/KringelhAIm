@@ -23,6 +23,7 @@ public class Creature
         Female = female;
         Age = ageDays;
         Senses = Senses.Of(species);
+        Capacity = species.Memory ?? new MemoryCapacity();
     }
 
     public int Id { get; }
@@ -56,10 +57,20 @@ public class Creature
     // Entscheidung
     public ActionKind Action { get; internal set; } = ActionKind.Wander;
     public int TargetField { get; internal set; } = -1;
-    /// <summary>Trinkstelle, zu der es geht, wenn gerade keine in Sicht ist: die nächste aus <see cref="WaterPlaces"/>, -1 = keine bekannt.</summary>
+    /// <summary>Trinkstelle, zu der es geht, wenn gerade keine in Sicht ist: die nächste gemerkte, -1 = keine bekannt.</summary>
     public int KnownWater { get; internal set; } = -1;
-    /// <summary>Gemerkte Trinkstellen aus verschiedenen Gegenden, die zuletzt gesehene am Ende (<see cref="CreatureSystem.WaterMemory"/>).</summary>
-    internal readonly List<int> WaterPlaces = new();
+    /// <summary>
+    /// Ortsgedächtnis (Phase 3, ADR 0019): gemerkte Orte aller Arten, je Art des Ortes der zuletzt gemerkte am Ende, höchstens
+    /// <see cref="Capacity"/> je Art.
+    /// </summary>
+    internal readonly List<Place> Places = new();
+    public IReadOnlyList<Place> Memory => Places;
+    /// <summary>Eigene Zahl der Plätze je Art des Ortes (Artwert mit Streuung).</summary>
+    public MemoryCapacity Capacity { get; internal set; } = new();
+    /// <summary>Gemerkte Trinkstellen, die zuletzt gesehene am Ende.</summary>
+    internal IReadOnlyList<int> WaterPlaces => Places.Where(p => p.Kind == PlaceKind.Water).Select(p => p.Field).ToList();
+    /// <summary>Kurzzeitgedächtnis: zuletzt wahrgenommene Beute und zuletzt wahrgenommener Räuber.</summary>
+    internal Sighting LastPrey, LastThreat;
     /// <summary>Richtung (0..5) der Futtersuche, -1 = keine. Ein suchendes Tier hält seine Richtung, statt im Kreis zu tappen.</summary>
     public int Heading { get; internal set; } = -1;
     public Creature? TargetCreature { get; internal set; }
