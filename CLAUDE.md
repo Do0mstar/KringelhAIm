@@ -8,6 +8,8 @@
 - Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
   hatten sonst schon dieselbe Nummer vergeben (0011/0012).
 - Tasten: F5–F8 gehören dem Godot-Editor (F8 stoppt das laufende Spiel). Spielfunktionen nicht darauf legen.
+- Verhalten: Lebewesen reagieren nur auf Wahrgenommenes/Gelerntes, Erinnerungen dürfen falsch sein, Scheitern muss
+  nachvollziehbar sein (ADR 0020). Entscheidungen lesen nur `Perception` und Gedächtnis, nie direkt die Welt.
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,

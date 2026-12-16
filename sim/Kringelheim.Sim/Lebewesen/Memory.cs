@@ -37,8 +37,13 @@ public sealed record MemoryCapacity(int Water = 4, int Food = 4, int Hunt = 0, i
 }
 
 /// <summary>
-/// Kurzzeitgedächtnis: zuletzt wahrgenommenes Tier (Beute oder Räuber), wo es war, woher es kam und wann. Ist es aus der
-/// Wahrnehmung verschwunden, rechnet das Tier für <see cref="CreatureSystem.ShortMemoryHours"/> mit seiner letzten
-/// Position und Richtung.
+/// Kurzzeitgedächtnis: Momentaufnahme des zuletzt wahrgenommenen Tiers (Beute oder Räuber): wo es war, woher es kam und
+/// wann. Ist es aus der Wahrnehmung verschwunden, rechnet das Tier für <see cref="CreatureSystem.ShortMemoryHours"/> mit
+/// seiner letzten Position und Richtung. Kein Verweis auf das Tier selbst: Was ihm danach geschieht, erfährt der
+/// Beobachter nicht (Grundregel 1, ADR 0020). <c>default</c> heißt: nichts gemerkt.
 /// </summary>
-public readonly record struct Sighting(Creature? Who, int Field, int From, long Tick);
+public readonly record struct Sighting(int Field, int From, long Tick)
+{
+    /// <summary>Etwas gemerkt (nicht <c>default</c>).</summary>
+    public bool Valid { get; init; } = true;
+}

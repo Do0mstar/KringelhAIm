@@ -97,7 +97,7 @@ public sealed partial class CreatureSystem
     /// </summary>
     private void UpdateMemory(World world, Creature c, ref Perception p)
     {
-        RememberWater(world, c, p.WaterField);
+        RememberWater(world, c, p.WaterField, p.SeenPlaces);
         var s = c.Species;
         if (s.Diet.Grazes) CheckPlace(world, c, PlaceKind.Food, FoodOn(world, s, c.Field) > MinFoodFor(c));
         if (p.FoodField >= 0 && p.FoodYield > 0f)
@@ -119,10 +119,21 @@ public sealed partial class CreatureSystem
         // Kurzzeitgedächtnis
         long now = world.Tick;
         long span = (long)(ShortMemoryHours / 24f * world.Calendar.TicksPerDay);
-        if (p.Prey != null) c.LastPrey = new Sighting(p.Prey, p.Prey.Field, p.Prey.PreviousField, now);
-        else if (c.LastPrey.Who is { Alive: true } && now - c.LastPrey.Tick <= span) p.PreyMemoryField = Predict(world, c.LastPrey);
-        if (p.Threat != null) c.LastThreat = new Sighting(p.Threat, p.Threat.Field, p.Threat.PreviousField, now);
-        else if (c.LastThreat.Who is { Alive: true } && now - c.LastThreat.Tick <= span)
+        // Nur die eigene Momentaufnahme zählt (Grundregel 1, ADR 0020): Ob die Beute inzwischen woanders ist oder tot,
+        // weiß das Tier nicht; es geht hin und vergisst die Spur erst, wenn es dort nichts findet.
+        if (p.Prey != null) c.LastPrey = new Sighting(p.Prey.Field, p.Prey.PreviousField, now);
+        else if (c.LastPrey.Valid && now - c.LastPrey.Tick <= span)
+        {
+            int guess = Predict(world, c.LastPrey);
+            if (guess == c.Field)
+            {
+                c.LastPrey = default; // angekommen, nichts da: Spur verloren
+                if (world.Log.On(LogTopic.Tiere)) world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} verliert die Spur bei Feld {guess}");
+            }
+            else p.PreyMemoryField = guess;
+        }
+        if (p.Threat != null) c.LastThreat = new Sighting(p.Threat.Field, p.Threat.PreviousField, now);
+        else if (c.LastThreat.Valid && now - c.LastThreat.Tick <= span)
         {
             p.ThreatMemoryField = c.LastThreat.Field;
             p.ThreatMemoryDistance = world.Terrain.CoordOf(c.LastThreat.Field).DistanceTo(world.Terrain.CoordOf(c.Field));
@@ -134,13 +145,17 @@ public sealed partial class CreatureSystem
     /// </summary>
     private void CheckPlace(World world, Creature c, PlaceKind kind, bool found)
     {
-        if (found) return;
         var t = world.Terrain;
         var here = t.CoordOf(c.Field);
+        // Einmal je Besuch: weggegangen (mehr als ein Feld weg), zählt der nächste leere Fund wieder
+        ref int visited = ref c.CheckedPlace[(int)kind];
+        if (visited >= 0 && t.CoordOf(visited).DistanceTo(here) > 1) visited = -1;
+        if (found) return;
         for (int k = c.Places.Count - 1; k >= 0; k--)
         {
             var pl = c.Places[k];
-            if (pl.Kind != kind || t.CoordOf(pl.Field).DistanceTo(here) > 1 || pl.Seen == world.Tick) continue;
+            if (pl.Kind != kind || t.CoordOf(pl.Field).DistanceTo(here) > 1 || pl.Seen == world.Tick || pl.Field == visited) continue;
+            visited = pl.Field;
             float yield = PlaceValue(world, pl) * EmptyKeep;
             if (yield < ForgetBelow * pl.Peak) c.Places.RemoveAt(k);
             else c.Places[k] = pl with { Seen = world.Tick, Yield = yield };
@@ -172,8 +187,9 @@ public sealed partial class CreatureSystem
     /// <summary>
     /// Gefahrenort (wirkt erst in Phase 6): Artgenossen, die das Fressen sehen, merken sich die Stelle.
     /// </summary>
-    private void RememberKill(World world, Creature prey)
+    internal void RememberKill(World world, Creature prey)
     {
+        float tod = world.TimeOfDay;
         var t = world.Terrain;
         var at = t.CoordOf(prey.Field);
         const int radius = 10;
@@ -185,23 +201,23 @@ public sealed partial class CreatureSystem
             var here = world.Creatures.At(row * width + col);
             if (here == null) continue;
             foreach (var o in here)
-                if (o != prey && o.Alive && ReferenceEquals(o.Species, prey.Species) && step.Distance <= o.Senses.SightRange(o.Species))
+                if (o != prey && o.Alive && ReferenceEquals(o.Species, prey.Species) && Perceives(world, o, prey.Field, tod, loud: true))
                     Remember(world, o, PlaceKind.Danger, prey.Field, 1f, 1f);
         }
     }
 
     /// <summary>
-    /// Gedächtnis für Trinkstellen (Durst-Arbeit, unverändert): Gesehenes Wasser wird gemerkt, je Gegend (Sichtweite) nur eine
-    /// Stelle. Liegt eine gemerkte Stelle in Sicht und ist trocken, vergisst das Tier sie und nimmt die nächste andere.
+    /// Gedächtnis für Trinkstellen (Durst-Arbeit): Gesehenes Wasser wird gemerkt, je Gegend (Sichtweite) nur eine Stelle.
+    /// Sieht das Tier eine gemerkte Stelle trocken (wirklich gesehen: Licht, Kegel, Deckung, Phase 3.1), vergisst es sie
+    /// und nimmt die nächste andere. <paramref name="inView"/>: Bit k = Places[k] in Sicht.
     /// </summary>
-    private void RememberWater(World world, Creature c, int seen)
+    private void RememberWater(World world, Creature c, int seen, ulong inView)
     {
         var t = world.Terrain;
         var places = c.Places;
-        int sight = Region(c);
         var here = t.CoordOf(c.Field);
-        for (int k = places.Count - 1; k >= 0; k--)
-            if (places[k].Kind == PlaceKind.Water && t.CoordOf(places[k].Field).DistanceTo(here) <= sight && !CanDrinkAt(world, places[k].Field))
+        for (int k = Math.Min(places.Count, 64) - 1; k >= 0; k--)
+            if (places[k].Kind == PlaceKind.Water && (inView & (1UL << k)) != 0 && !CanDrinkAt(world, places[k].Field))
                 places.RemoveAt(k);
         if (seen >= 0)
         {

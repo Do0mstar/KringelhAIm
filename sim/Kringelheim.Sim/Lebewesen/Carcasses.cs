@@ -8,8 +8,13 @@ namespace Kringelheim.Sim.Lebewesen;
 public sealed class Carcasses
 {
     private readonly List<int> _fields = new();
+    private readonly bool[] _listed; // Feld steht in _fields (auch wenn sein Kadaver schon ganz aufgefressen ist)
 
-    public Carcasses(int fieldCount) => Food = new float[fieldCount];
+    public Carcasses(int fieldCount)
+    {
+        Food = new float[fieldCount];
+        _listed = new bool[fieldCount];
+    }
 
     /// <summary>Essbares je Feld in Hunger-Einheiten, 0 = kein Kadaver.</summary>
     public float[] Food { get; }
@@ -26,7 +31,7 @@ public sealed class Carcasses
     public void Add(int field, float food)
     {
         if (food <= 0f) return;
-        if (Food[field] <= 0f) _fields.Add(field);
+        if (!_listed[field]) { _fields.Add(field); _listed[field] = true; }
         Food[field] += food;
     }
 
@@ -48,6 +53,7 @@ public sealed class Carcasses
             if (Food[f] >= Scraps) continue;
             Food[f] = 0f;
             _fields.RemoveAt(k);
+            _listed[f] = false;
         }
     }
 }

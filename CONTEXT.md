@@ -2,6 +2,14 @@
 
 Ein PC-Spiel, in dem der Spieler als Architekt ein Dorf plant und am Leben hält, das in einem lebendigen Ökosystem steckt. Darunter läuft eine emergente Simulation, darüber liegt eine 2,5D-Optik mit Höhe in Schichten.
 
+## Grundregeln
+
+Für jedes Lebewesen (Tier, Förmling) gilt ([ADR 0020](docs/adr/0020-grundregeln-fuer-verhalten.md)):
+
+1. Ein Lebewesen darf nur auf Informationen reagieren, die es tatsächlich wahrgenommen oder gelernt hat.
+2. Erinnerungen dürfen falsch, unvollständig und veraltet sein.
+3. Verhalten darf scheitern, solange die Ursache nachvollziehbar ist.
+
 ## Sprache
 
 ### Welt

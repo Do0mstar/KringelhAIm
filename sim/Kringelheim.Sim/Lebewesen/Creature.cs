@@ -71,6 +71,13 @@ public class Creature
     internal IReadOnlyList<int> WaterPlaces => Places.Where(p => p.Kind == PlaceKind.Water).Select(p => p.Field).ToList();
     /// <summary>Kurzzeitgedächtnis: zuletzt wahrgenommene Beute und zuletzt wahrgenommener Räuber.</summary>
     internal Sighting LastPrey, LastThreat;
+    /// <summary>Jagt gerade einer eben aus der Wahrnehmung verschwundenen Beute nach (rennt); bei einem gemerkten Jagdort nicht.</summary>
+    internal bool Chasing;
+    /// <summary>
+    /// Je Art des Ortes das Feld, das bei diesem Besuch schon leer vorgefunden und abgewertet wurde (-1 = keins). Erst wenn
+    /// das Tier den Ort verlassen hat, zählt der nächste leere Fund wieder.
+    /// </summary>
+    internal readonly int[] CheckedPlace = { -1, -1, -1, -1 };
     /// <summary>Richtung (0..5) der Futtersuche, -1 = keine. Ein suchendes Tier hält seine Richtung, statt im Kreis zu tappen.</summary>
     public int Heading { get; internal set; } = -1;
     public Creature? TargetCreature { get; internal set; }
