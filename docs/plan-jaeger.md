@@ -119,6 +119,14 @@ Ortsgedächtnis für Wasser, Futterstellen und Jagdgebiete verallgemeinern? In P
 Quellen durch Lebewesen, Transport mit dem Wind je Feld, Diffusion auf Nachbarfelder, Zerfall mit der Zeit,
 Empfindlichkeit je Art.
 
+### Phase 5: Artspezifische Verhaltensweisen – Befund Waldkauz (16.12.2026)
+
+Nach Phase 3 (`jaeger`, 2 Jahre, Seeds 1–3): Der Waldkauz sieht 55 % der Zeit Beute, hat 1,96 neue Sichtungen, 0,94
+Zugriffe und 0,32 Fänge je Tag, Bilanz −0,07 je Tag; er verhungert in allen Läufen (Hungertote je 1.000 Tiertage
+25,2 → 24,8, praktisch unverändert). Am Sehen liegt es nicht mehr. In Phase 5 untersuchen: **Jagdentscheidung** (warum
+nur gut jede zweite Sichtung zu einem Zugriff führt), **Jagderfolg** (ein Drittel der Zugriffe trifft) und
+**Energieertrag** je Fang (reicht eine Maus für den Bedarf?). Gefahrenorte bleiben Phase 6.
+
 ### Phase 8: Statistik und Empfindlichkeit
 
 - Werte je Lauf überschreiben; jeden Parametersatz mit Seeds und Commit speichern.
