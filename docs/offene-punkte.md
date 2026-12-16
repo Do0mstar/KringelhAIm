@@ -67,6 +67,21 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Kurzzeitgedächtnis. Offen: Feldmaus stirbt in allen Referenzläufen aus (gefressen, Phase 6); Durst-Tode im Sommer leicht
   höher bei mehr Tieren, beobachten; Bildrate 145 → 134 FPS, Mehrkosten in `CreatureView` (4,1 → 4,5 ms je Bild, Ursache
   offen); Gefahrenorte wirken erst in Phase 6; Hör-Suche aus Phase 2 (+16 %) noch nicht billiger.
+- **Phase 3.1 Korrekturen (16.12.2026, [Messung](messungen/2026-12-16-phase3-1-korrekturen.md), ADR 0020):** Erledigt:
+  Wissen über den Tod außer Sicht, mehrfaches Abwerten, Kadaver doppelt, Rennen zum alten Jagdort, Gefahrenorte und
+  trockene Trinkstellen nur nach Abstand. **Noch nicht nach Grundregel 1** (ADR 0020), größer, je mit Phase:
+  - *Vorrat und Gedränge* (`FoodSupply`, `Crowding`): rundum in Tagessichtweite gezählt, ohne Kegel, Licht und Deckung.
+    Steuert die Fortpflanzung (`BreedFoodDays`); sauber wäre ein gelerntes Bild der Gegend (gemittelt über das Gesehene).
+    Ändert die Bestände, deshalb **Phase 7** (Fortpflanzung) mit Messung.
+  - *Verfolgen zwischen zwei Entscheidungen*: `Act` folgt `TargetCreature` an seinen echten Standort und merkt sofort, wenn
+    es tot ist, auch wenn es inzwischen außer Sicht ist. Bis zur nächsten Entscheidung (wenige Schritte) gilt das als
+    „noch im Blick“. Sauber: vor jedem Schritt prüfen, ob das Ziel noch wahrgenommen wird, sonst aufs Kurzzeitgedächtnis
+    umschalten. **Phase 6** (Flucht) zusammen mit der Verfolgung.
+  - *Paarung*: Der Partner-Check liest `IsPregnant` und `FatherlessCooldown` des anderen Tieres (innere Zustände).
+    Vertretbar als „sichtbar/riechbar paarungsbereit“, gehört aber als eigenes Signal in **Phase 7**.
+  - *Kadaver*: gefunden über die Sicht (`CarcassField` nur wenn gesehen), in Ordnung; Geruch kommt in **Phase 4**.
+  - *Förmlinge* sehen rundum ohne Licht und Deckung und kennen Lager und Stapel des Dorfs; so gewollt (Dorfwissen), bei
+    Bedarf eigene ADR.
 - **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
   Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
   Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6). Leistung +16 % (1,29 → 1,50 ms je Tick).

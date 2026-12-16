@@ -1,0 +1,22 @@
+merkmal,wert
+datum,2026-12-16
+commit,e4875e7
+ungespeicherte_aenderungen,nein
+breite,192
+tiefe,128
+jahre,5
+seeds,1 2 3
+zuwanderung,aus
+sha256_tiere.json,f4e617f9245e
+sha256_pflanzen.json,c961fdacb266
+sha256_fische.json,517a7bcd9aab
+pruefsumme_seed1,dd5b97e56b1f044e
+sekunden_je_inseljahr_seed1,122.63
+pruefsumme_seed2,837940bda427ac10
+sekunden_je_inseljahr_seed2,110.18
+pruefsumme_seed3,18434537debbaa58
+sekunden_je_inseljahr_seed3,102.42
+sekunden_je_inseljahr_mittel,111.74
+ms_je_tick_CreatureSystem,2.5942
+ms_je_tick_HydrologySystem,0.4902
+ms_je_tick_TemperatureSystem,0.1589
