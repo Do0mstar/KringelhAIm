@@ -63,6 +63,10 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
   Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
   längere Jahreszeit mehr.
+- **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
+  Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
+  Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6). Leistung +16 % (1,29 → 1,50 ms je Tick).
+  Waldkauz verhungert weiter (mehr Fänge, Bilanz unverändert −0,08 je Tag).
 - **Phase 1 Hunger (15.12.2026, [Messung](messungen/2026-12-15-phase1-hunger.md)):** Hysterese, Kadaver, Rennen kostet.
   Offen: Kadaver im Spiel zeichnen, Hysterese fürs Trinken, Stoffwechsel für Förmlinge. Arten am Ende 10/9/9 → 10/8/11;
   Waldkauz und Wolf verhungern weiter, Baummarder 3/3 → 2/3 Läufe (nicht nachgestellt, Balancing in Phase 9).
