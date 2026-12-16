@@ -1,0 +1,135 @@
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Lebewesen;
+
+/// <summary>
+/// Entscheiden (Nutzen je Handlung, ADR 0007) und Handeln: die gewählte Handlung Schritt für Schritt ausführen.
+/// </summary>
+public sealed partial class CreatureSystem
+{
+    private readonly float[] _scores = new float[Enum.GetValues<ActionKind>().Length];
+
+    /// <summary>Wechsel der Handlung eines Förmlings mit den drei besten Nutzenwerten und dem, was er wahrnimmt.</summary>
+    private void LogDecision(World world, Dorf.Foermling f, ActionKind best, in Perception p)
+    {
+        var top = Actions.Where(a => _scores[(int)a] > 0f).OrderByDescending(a => _scores[(int)a]).Take(3)
+            .Select(a => $"{a} {EventLog.Num(_scores[(int)a])}");
+        string seen = $"Futter {(p.FoodField >= 0 ? p.FoodField : "-")}, Wasser {(p.WaterField >= 0 ? p.WaterField : "-")}, " +
+                      $"Lager {(p.StorageField >= 0 ? p.StorageField : "-")} ({EventLog.Num(p.StorageFoodPerHead, "0")} je Kopf), " +
+                      $"Arbeit {(p.WorkField >= 0 ? p.WorkField : "-")}{(p.Threat != null ? $", Gefahr {Who(p.Threat)}" : "")}";
+        world.Log.Write(world, LogTopic.Entscheidung,
+            $"{Who(f)}: {f.Action} → {best} ({string.Join(", ", top)}) · Hunger {EventLog.Num(f.Hunger)}, Durst {EventLog.Num(f.Thirst)}, " +
+            $"Müdigkeit {EventLog.Num(f.Tiredness)}, trägt {(f.Carried != null ? $"{EventLog.Num(f.CarriedAmount, "0.#")} {f.Carried.Name}" : "nichts")} · sieht {seen}");
+    }
+
+    private void Decide(World world, Creature c, float tod)
+    {
+        // Umschauen: Ein stehendes Tier dreht den Blick ab und zu in eine andere Richtung (Sichern)
+        if (c is not Dorf.Foermling && c.MoveProgress >= 1f && _rng.NextDouble() < LookAroundChance)
+            c.Facing = AngleDiff(c.Facing + MathF.PI * (0.5f + (float)_rng.NextDouble()), 0f);
+        var p = Perceive(world, c, tod);
+        var villager = c as Dorf.Foermling;
+        if (villager != null) PerceiveVillage(world, villager, ref p);
+        UpdateMemory(world, c, ref p);
+        if (c.Hunger >= ForageStart) c.Foraging = true;
+        else if (c.Hunger <= ForageStop) c.Foraging = false;
+        var best = ActionKind.Wander;
+        float bestScore = float.MinValue;
+        bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
+        foreach (var a in Actions)
+        {
+            float score = Evaluator.Score(c, a, p);
+            if (logIt) _scores[(int)a] = score;
+            if (score > bestScore) { bestScore = score; best = a; }
+        }
+        if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
+        Hunters?.Decided(c, best, p.Prey != null);
+        Thirst?.Decided(c, p.WaterField >= 0);
+        c.Action = best;
+        c.TargetCreature = null;
+        c.TargetField = -1;
+        c.Chasing = false;
+        switch (best)
+        {
+            case ActionKind.Flee:
+                c.TargetCreature = p.Threat;
+                if (p.Threat == null) c.TargetField = p.ThreatMemoryField ?? -1; // aus dem Blick: weg von der letzten Stelle
+                break;
+            case ActionKind.Hunt:
+                c.TargetCreature = p.Prey;
+                // aus dem Blick: dorthin, wo sie hinlief; sonst zum besten gemerkten Jagdort
+                if (p.Prey == null) c.TargetField = p.PreyMemoryField ?? BestPlace(world, c, PlaceKind.Hunt);
+                c.Chasing = p.Prey == null && p.PreyMemoryField != null; // frische Spur: rennen, gemerkter Jagdort: gehen
+                break;
+            case ActionKind.Mate: c.TargetCreature = p.Mate; break;
+            case ActionKind.Eat:
+                // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
+                bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;
+                c.TargetField = p.CarcassField >= 0 ? p.CarcassField : p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
+                if (c.TargetField < 0) c.TargetField = BestPlace(world, c, PlaceKind.Food); // nichts in Sicht: zum besten gemerkten Futterort
+                break;
+            case ActionKind.Gather: c.TargetField = p.FoodField; break;
+            case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
+            case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
+            case ActionKind.Fish:
+                c.TargetField = p.BoatFishField;
+                villager!.FishDock = villager.Boat?.Dock ?? p.BoatDock;
+                break;
+            case ActionKind.Work:
+                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan || villager.WorkBoat != p.WorkBoat) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
+                villager.WorkPlan = p.WorkPlan;
+                villager.WorkBoat = p.WorkBoat;
+                villager.WorkPlot = c.TargetField = p.WorkField;
+                break;
+            case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+        }
+    }
+
+    // ---------- Handeln ----------
+
+    private void Act(World world, Creature c, float dt)
+    {
+        if (c is Dorf.Foermling f && ActVillager(world, f, dt)) return;
+        var s = c.Species;
+        var eco = world.Ecology;
+        switch (c.Action)
+        {
+            case ActionKind.Sleep:
+                c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt);
+                if (c.Tiredness <= 0f) c.DecisionCooldown = 0;
+                break;
+
+            case ActionKind.Drink:
+                if (CanDrinkAt(world, c.Field))
+                {
+                    c.Thirst = Math.Max(0f, c.Thirst - 6f * dt);
+                    if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
+                }
+                else if (c.TargetField >= 0) { c.Heading = -1; Step(world, c, c.TargetField, false); }
+                else SeekWater(world, c);
+                break;
+
+            case ActionKind.Eat:
+                if (s.Diet.Hunts && world.Creatures.Carcasses.Food[c.Field] >= Carcasses.Scraps) EatCarcass(world, c, dt);
+                else if (FoodOn(world, s, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
+                else if (c.TargetField >= 0 && c.TargetField != c.Field) { c.Heading = -1; Step(world, c, c.TargetField, false); }
+                else Forage(world, c);
+                break;
+
+            case ActionKind.Flee:
+                if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
+                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField);
+                else c.DecisionCooldown = 0;
+                break;
+
+            case ActionKind.Hunt: ActHunt(world, c); break;
+
+            case ActionKind.Mate: ActMate(world, c); break;
+
+            default:
+                Wander(world, c);
+                break;
+        }
+    }
+}
