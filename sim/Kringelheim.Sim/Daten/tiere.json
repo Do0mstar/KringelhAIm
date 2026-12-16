@@ -1,10 +1,10 @@
 {
-  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.fish = Fischart -> Vorliebe (im eigenen Feld oder vom Ufer aus), diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. look = nur Darstellung.",
+  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.fish = Fischart -> Vorliebe (im eigenen Feld oder vom Ufer aus), diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. sight = Sichtweite in Feldern bei Tag ohne Deckung, sightAngle = Breite des Sichtkegels in Grad (Beutetiere fast rundum, Jäger nach vorn), hearing = so weit hört die Art ein rennendes Tier (ein gehendes halb so weit), smell = Riechweite (wirkt erst mit dem Geruchsfeld). Jedes Tier streut um ±10 %. look = nur Darstellung.",
   "animals": [
     {
       "id": "feldhase", "name": "Feldhase",
       "diet": { "plants": { "wiesengras": 1.0, "wildblumen": 1.3, "wildgetreide": 1.0, "beerenstrauch": 0.5, "laubbaum": 0.35, "nadelbaum": 0.25 }, "eatRate": 1.0, "nutrition": 4.0 },
-      "elevation": [0.0, 0.7], "activity": "Dusk", "stepTicks": 8, "perception": 5,
+      "elevation": [0.0, 0.7], "activity": "Dusk", "stepTicks": 8, "sight": 5, "sightAngle": 350, "hearing": 6, "smell": 4,
       "hungerRate": 0.7, "thirstRate": 0.3, "tirednessRate": 1.2, "coldTolerance": 0.0,
       "maxAge": 80, "maturity": 10, "gestation": 5, "litter": [2, 4], "breedingSeasons": ["Spring", "Summer"],
       "preyNutrition": 0.6, "start": 60, "territory": 3,
@@ -13,7 +13,7 @@
     {
       "id": "reh", "name": "Reh",
       "diet": { "plants": { "wiesengras": 0.8, "beerenstrauch": 1.2, "laubbaum": 0.5, "wildblumen": 0.8, "nadelbaum": 0.35 }, "eatRate": 0.8, "nutrition": 2.5 },
-      "elevation": [0.0, 0.8], "activity": "Dusk", "stepTicks": 9, "perception": 6,
+      "elevation": [0.0, 0.8], "activity": "Dusk", "stepTicks": 9, "sight": 6, "sightAngle": 320, "hearing": 6, "smell": 6,
       "hungerRate": 0.5, "thirstRate": 0.35, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 200, "maturity": 15, "gestation": 6, "litter": [1, 3], "breedingSeasons": ["Spring", "Summer"],
       "preyNutrition": 1.0, "start": 20, "territory": 3,
@@ -22,7 +22,7 @@
     {
       "id": "wildschwein", "name": "Wildschwein",
       "diet": { "plants": { "beerenstrauch": 1.3, "wiesengras": 0.8, "schilf": 0.6, "wildgetreide": 1.0, "laubbaum": 0.6 }, "eatRate": 0.8, "nutrition": 2.5 },
-      "elevation": [0.0, 0.6], "activity": "Night", "stepTicks": 12, "perception": 5,
+      "elevation": [0.0, 0.6], "activity": "Night", "stepTicks": 12, "sight": 5, "sightAngle": 300, "hearing": 5, "smell": 8,
       "hungerRate": 0.5, "thirstRate": 0.35, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 220, "maturity": 25, "gestation": 8, "litter": [3, 6], "breedingSeasons": ["Spring", "Autumn"],
       "preyNutrition": 1.0, "start": 12, "territory": 3,
@@ -31,7 +31,7 @@
     {
       "id": "feldmaus", "name": "Feldmaus",
       "diet": { "plants": { "wiesengras": 1.0, "wildblumen": 0.8, "wildgetreide": 1.4, "schilf": 0.4 }, "eatRate": 0.5, "nutrition": 6.0 },
-      "elevation": [0.0, 0.65], "activity": "Night", "stepTicks": 10, "perception": 3,
+      "elevation": [0.0, 0.65], "activity": "Night", "stepTicks": 10, "sight": 3, "sightAngle": 300, "hearing": 4, "smell": 3,
       "hungerRate": 0.9, "thirstRate": 0.2, "tirednessRate": 1.2, "coldTolerance": 0.0,
       "maxAge": 50, "maturity": 5, "gestation": 3, "litter": [2, 5], "breedingSeasons": ["Spring", "Summer", "Autumn"],
       "preyNutrition": 0.3, "start": 80, "territory": 3, "underSnow": true,
@@ -40,7 +40,7 @@
     {
       "id": "eichhoernchen", "name": "Eichhörnchen",
       "diet": { "plants": { "laubbaum": 1.0, "nadelbaum": 1.0, "beerenstrauch": 0.9, "wildblumen": 0.5 }, "eatRate": 0.5, "nutrition": 4.0 },
-      "elevation": [0.05, 0.9], "activity": "Day", "stepTicks": 7, "perception": 4,
+      "elevation": [0.05, 0.9], "activity": "Day", "stepTicks": 7, "sight": 4, "sightAngle": 300, "hearing": 4, "smell": 3,
       "hungerRate": 0.7, "thirstRate": 0.25, "tirednessRate": 1.1, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 10, "gestation": 4, "litter": [2, 4], "breedingSeasons": ["Spring", "Summer"],
       "preyNutrition": 0.35, "start": 24, "territory": 3,
@@ -49,7 +49,7 @@
     {
       "id": "ente", "name": "Stockente",
       "diet": { "plants": { "schilf": 1.4, "wiesengras": 0.6, "wildblumen": 0.4 }, "fish": { "bachforelle": 0.4, "hecht": 0.2 }, "eatRate": 0.6, "nutrition": 3.5 },
-      "elevation": [0.0, 0.5], "activity": "Day", "stepTicks": 8, "perception": 5,
+      "elevation": [0.0, 0.5], "activity": "Day", "stepTicks": 8, "sight": 5, "sightAngle": 340, "hearing": 4, "smell": 2,
       "hungerRate": 0.6, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 12, "gestation": 4, "litter": [3, 6], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.5, "start": 16, "swims": true, "territory": 4,
@@ -58,7 +58,7 @@
     {
       "id": "dachs", "name": "Dachs",
       "diet": { "prey": ["feldmaus"], "plants": { "beerenstrauch": 1.0, "wildblumen": 0.6, "wiesengras": 0.4 }, "eatRate": 0.6, "nutrition": 2.5 },
-      "elevation": [0.1, 0.75], "activity": "Night", "stepTicks": 11, "perception": 4,
+      "elevation": [0.1, 0.75], "activity": "Night", "stepTicks": 11, "sight": 4, "sightAngle": 180, "hearing": 5, "smell": 8,
       "hungerRate": 0.35, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 220, "maturity": 25, "gestation": 7, "litter": [2, 4], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.8, "start": 8, "huntSkill": 0.3, "territory": 3, "reserveDays": 10,
@@ -67,7 +67,7 @@
     {
       "id": "eule", "name": "Waldkauz",
       "diet": { "prey": ["feldmaus"], "eatRate": 0, "nutrition": 0 },
-      "elevation": [0.0, 1.0], "activity": "Night", "stepTicks": 4, "perception": 7,
+      "elevation": [0.0, 1.0], "activity": "Night", "stepTicks": 4, "sight": 7, "sightAngle": 120, "hearing": 12, "smell": 1,
       "hungerRate": 0.25, "thirstRate": 0.15, "tirednessRate": 0.9, "coldTolerance": 0.0,
       "maxAge": 200, "maturity": 20, "gestation": 5, "litter": [1, 3], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.3, "start": 6, "huntSkill": 0.5, "territory": 2, "reserveDays": 10,
@@ -76,7 +76,7 @@
     {
       "id": "marder", "name": "Baummarder",
       "diet": { "prey": ["eichhoernchen", "feldmaus"], "plants": { "beerenstrauch": 0.5 }, "eatRate": 0.5, "nutrition": 2.0 },
-      "elevation": [0.05, 0.9], "activity": "Night", "stepTicks": 7, "perception": 5,
+      "elevation": [0.05, 0.9], "activity": "Night", "stepTicks": 7, "sight": 5, "sightAngle": 160, "hearing": 6, "smell": 6,
       "hungerRate": 0.22, "thirstRate": 0.25, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 160, "maturity": 20, "gestation": 6, "litter": [2, 4], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.4, "start": 5, "huntSkill": 0.35, "territory": 2, "reserveDays": 10,
@@ -85,7 +85,7 @@
     {
       "id": "fuchs", "name": "Fuchs",
       "diet": { "prey": ["feldhase", "feldmaus", "ente"], "plants": { "beerenstrauch": 0.6 }, "eatRate": 0.6, "nutrition": 2.0 },
-      "elevation": [0.0, 0.85], "activity": "Night", "stepTicks": 8, "perception": 6,
+      "elevation": [0.0, 0.85], "activity": "Night", "stepTicks": 8, "sight": 6, "sightAngle": 150, "hearing": 9, "smell": 8,
       "hungerRate": 0.16, "thirstRate": 0.25, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 160, "maturity": 20, "gestation": 6, "litter": [2, 4], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.4, "start": 6, "huntSkill": 0.3, "territory": 2, "reserveDays": 10,
@@ -94,7 +94,7 @@
     {
       "id": "wolf", "name": "Wolf",
       "diet": { "prey": ["reh", "wildschwein", "feldhase"], "eatRate": 0, "nutrition": 0 },
-      "elevation": [0.0, 1.0], "activity": "Dusk", "stepTicks": 7, "perception": 8,
+      "elevation": [0.0, 1.0], "activity": "Dusk", "stepTicks": 7, "sight": 8, "sightAngle": 150, "hearing": 8, "smell": 10,
       "hungerRate": 0.14, "thirstRate": 0.25, "tirednessRate": 0.9, "coldTolerance": 0.0,
       "maxAge": 260, "maturity": 30, "gestation": 8, "litter": [2, 3], "breedingSeasons": ["Winter"],
       "preyNutrition": 1.0, "start": 5, "huntSkill": 0.3, "territory": 3, "reserveDays": 10,
@@ -103,7 +103,7 @@
     {
       "id": "fischotter", "name": "Fischotter",
       "diet": { "fish": { "bachforelle": 1.0, "hecht": 0.9, "hering": 0.8 }, "eatRate": 1.0, "nutrition": 4.5 },
-      "elevation": [0.0, 0.8], "activity": "Dusk", "stepTicks": 6, "perception": 9,
+      "elevation": [0.0, 0.8], "activity": "Dusk", "stepTicks": 6, "sight": 9, "sightAngle": 180, "hearing": 5, "smell": 5,
       "hungerRate": 0.3, "thirstRate": 0.2, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 200, "maturity": 20, "gestation": 6, "litter": [1, 3], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.6, "start": 5, "swims": true, "territory": 2, "reserveDays": 8,

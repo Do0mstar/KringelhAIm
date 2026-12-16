@@ -140,11 +140,14 @@ public class HungerTests
         // Ein Hase flieht vor einem Fuchs, ein zweiter Hase daneben weiß von nichts
         var (sim, hare) = Plain("feldhase", 0.3f, seed: 3);
         var calm = Put(sim, "feldhase", Field(4, 4), 0.3f);
-        var fox = Put(sim, "fuchs", Field(Middle + 1, Middle), 0.9f);
-        fox.Foraging = true;
+        // Der Fuchs verfehlt immer und gibt nie auf: Die Hatz dauert die ganze Zeit
+        var kind = CreatureCatalog.DefaultAnimals().First(a => a.Id == "fuchs") with { HuntSkill = 0f };
+        var fox = sim.Creatures!.Spawn(sim.World, kind, Field(Middle + 1, Middle), kind.Maturity + 1f);
+        fox.Hunger = 0.9f; fox.Thirst = 0f; fox.Foraging = true;
+        sim.World.Creatures.All.Add(fox);
         hare.Tiredness = calm.Tiredness = 0.2f;
         float hunger0 = hare.Hunger, calm0 = calm.Hunger;
-        Days(sim, 0.1);
+        Days(sim, 0.1, () => { fox.HuntCooldown = 0f; fox.Tiredness = 0.2f; });
         Assert.True(hare.Tiredness > calm.Tiredness + 0.1f, $"Flucht {hare.Tiredness:0.00}, ruhig {calm.Tiredness:0.00}");
         Assert.True(hare.Hunger - hunger0 > calm.Hunger - calm0, "Rennen verbraucht mehr");
     }

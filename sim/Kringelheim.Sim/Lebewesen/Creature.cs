@@ -22,6 +22,7 @@ public class Creature
         Field = PreviousField = field;
         Female = female;
         Age = ageDays;
+        Senses = Senses.Of(species);
     }
 
     public int Id { get; }
@@ -70,6 +71,11 @@ public class Creature
     /// <summary>Der laufende Schritt ist gerannt (Jagd, Flucht).</summary>
     internal bool Ran;
     internal int DecisionCooldown;
+
+    /// <summary>Eigene Sinneswerte (Phase 2): Artwert mit individueller Streuung, später vererbt.</summary>
+    public Senses Senses { get; internal set; }
+    /// <summary>Blickrichtung im Bogenmaß (0 = Osten, positiv nach Süden wie <see cref="Welt.HexCoord.Center"/>).</summary>
+    public float Facing { get; internal set; }
 
     // Fortpflanzung
     public float PregnantDays { get; internal set; } = -1f;

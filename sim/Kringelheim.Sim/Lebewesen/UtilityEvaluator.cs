@@ -23,7 +23,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
         if (f is { Boat: not null }) return action switch { ActionKind.Fish => 3f, ActionKind.Eat => Urgency(c.Hunger) * (p.CarriesFood ? 1f : 0f), _ => 0f };
         float raw = action switch
         {
-            ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (s.Perception + 1)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f),
+            ActionKind.Flee => p.Threat == null ? 0f : 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f),
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
             ActionKind.Fish => f != null ? BoatFishScore(f, p) : 0f,
@@ -149,6 +149,10 @@ public sealed class UtilityEvaluator : IActionEvaluator
 
     /// <summary>Bedürfnisse wirken erst spürbar, dann immer dringlicher.</summary>
     private static float Urgency(float need) => need * need * 1.5f + need * 0.2f;
+
+    /// <summary>So weit nimmt ein Lebewesen Gefahr wahr: Sichtweite bei Tag, bei Tieren auch Gehör (Phase 2).</summary>
+    private static float AwareRange(Creature c) =>
+        c is Dorf.Foermling ? c.Senses.SightRange(c.Species) : Math.Max(c.Senses.SightRange(c.Species), c.Senses.HearingRange);
 
     /// <summary>Wie gern ein sattes Tier trotzdem frisst, um Fett anzusetzen (bei leerer Reserve).</summary>
     public float FattenWeight { get; set; } = 0.12f;

@@ -58,10 +58,11 @@ public class WinterFoodTests
         {
             var (sim, c) = Alone(species);
             var w = sim.World;
-            w.Ecology.Plant("wiesengras")!.Density[c.Field] = 0.12f; // dünnes Wintergras, knapp über der Fraßgrenze
-            sim.Creatures!.Tick(w); // Lebensuhr setzen
+            int grass = c.Field;
+            w.Ecology.Plant("wiesengras")!.Density[grass] = 0.12f; // dünnes Wintergras, knapp über der Fraßgrenze
+            sim.Creatures!.Tick(w); // Lebensuhr setzen (das Tier kann dabei einen Schritt tun)
             var p = sim.Creatures.Perceive(w, c, 0.5f);
-            Assert.Equal(isFood, p.FoodField == c.Field);
+            Assert.Equal(isFood, p.FoodField == grass);
         }
     }
 
