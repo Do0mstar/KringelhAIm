@@ -75,14 +75,14 @@ static class ReferenceArchive
 
     /// <summary>Werte einer Art über mehrere Jahreszeiten zusammengefasst.</summary>
     private sealed record Span(int Start, int Min, int Max, double Mean, int End, int DaysExtinct, int Births, int Arrivals, int Departures,
-        Dictionary<DeathCause, int> Deaths, int Gap)
+        Dictionary<DeathCause, int> Deaths, int Gap, double AnimalDays)
     {
         public static Span Of(IEnumerable<SpeciesSeason> seasons)
         {
             var s = seasons.ToList();
             return new Span(s[0].Start, s.Min(x => x.Min), s.Max(x => x.Max), s.Average(x => x.Mean), s[^1].End, s.Sum(x => x.DaysExtinct),
                 s.Sum(x => x.Births), s.Sum(x => x.Arrivals), s.Sum(x => x.Departures),
-                s.SelectMany(x => x.Deaths).GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.Sum(d => d.Value)), s.Sum(x => x.Gap));
+                s.SelectMany(x => x.Deaths).GroupBy(d => d.Key).ToDictionary(g => g.Key, g => g.Sum(d => d.Value)), s.Sum(x => x.Gap), s.Sum(x => x.AnimalDays));
         }
 
         public int Dead(DeathCause c) => Deaths.GetValueOrDefault(c);
@@ -124,6 +124,22 @@ static class ReferenceArchive
                 sb.AppendLine($"| {sp.Name} | {y} | {Each(s => $"{s.Start}")} | {Each(s => $"{s.Mean:0}")} | {winter} | {Each(s => $"{s.End}")} | {Each(s => $"{s.Births}")} | {Each(s => $"{s.Deaths.Values.Sum()}")} | {gap} | {gone} |");
             }
         sb.AppendLine();
+        sb.AppendLine("## Raten je Art und Seed");
+        sb.AppendLine();
+        sb.AppendLine("Je 1.000 Tiertage über den ganzen Lauf. Absolute Todeszahlen hängen vom Bestand ab, zum Vergleichen die Raten nehmen. " +
+                      "Ausgestorben: Jahr und Tag, an dem der Bestand zum ersten Mal auf 0 fiel, und ab wann die Art bis zum Ende fehlt.");
+        sb.AppendLine();
+        sb.AppendLine("| Art | Seed | Tiertage | Geburten | Tode | Hunger | Durst | Alter | Kälte | gefressen | zuerst ausgestorben | endgültig ausgestorben | wieder aufgetaucht |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+        foreach (var sp in results[0].Species)
+            foreach (var r in results)
+            {
+                var s = r.Species.First(x => x.Id == sp.Id);
+                sb.AppendLine($"| {sp.Name} | {r.Options.Seed} | {s.AnimalDays:0} | {BalanceReport.Rate(s.Births, s.AnimalDays)} | {BalanceReport.Rate(s.Deaths.Values.Sum(), s.AnimalDays)} | " +
+                              string.Join(" | ", BalanceReport.Causes.Select(c => BalanceReport.Rate(s.Deaths.GetValueOrDefault(c), s.AnimalDays))) +
+                              $" | {BalanceReport.When(s.FirstExtinctionDay, r.DaysPerYear)} | {BalanceReport.When(s.FinalExtinctionDay, r.DaysPerYear)} | {s.Reappearances} |");
+            }
+        sb.AppendLine();
         sb.AppendLine("## Geburten und Tode je Jahreszeit");
         sb.AppendLine();
         sb.AppendLine($"Summe über {Years} Jahre und Seeds {string.Join(", ", Seeds)}. Einzelwerte je Jahr und Seed stehen in der CSV.");
@@ -159,6 +175,8 @@ static class ReferenceArchive
     // ---------- CSV: Komma getrennt, Dezimalpunkt ----------
 
     private static string Num(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string RateCsv(double count, double animalDays) =>
+        Rates.PerThousand(count, animalDays) is { } r ? r.ToString("0.###", CultureInfo.InvariantCulture) : "";
 
     private static string HeadCsv(LongRunResult[] results, string date, string commit, bool changed)
     {
@@ -185,14 +203,19 @@ static class ReferenceArchive
 
     private static string SpeciesCsv(LongRunResult[] results)
     {
-        var sb = new StringBuilder("seed,art,jahr,zeitraum,start,mittel,min,max,ende,tage_bei_0,geburten,zuzuege,abgaenge,tod_hunger,tod_durst,tod_alter,tod_kaelte,tod_gefressen,abweichung,verschwunden_jahr\n");
+        var sb = new StringBuilder("seed,art,jahr,zeitraum,start,mittel,min,max,ende,tage_bei_0,geburten,zuzuege,abgaenge,tod_hunger,tod_durst,tod_alter,tod_kaelte,tod_gefressen,abweichung,verschwunden_jahr," +
+            "tiertage,geburten_je_1000,tode_je_1000,hunger_je_1000,durst_je_1000,alter_je_1000,kaelte_je_1000,gefressen_je_1000," +
+            "zuerst_ausgestorben_tag,endgueltig_ausgestorben_tag,wieder_aufgetaucht\n");
         foreach (var r in results)
             foreach (var sp in r.Species)
             {
                 var all = r.Seasons.Where(s => s.Id == sp.Id).ToList();
                 void Row(string year, string time, Span s) => sb.Append(string.Join(",", r.Options.Seed, sp.Id, year, time, s.Start, Num(s.Mean), s.Min, s.Max, s.End, s.DaysExtinct,
                     s.Births, s.Arrivals, s.Departures, s.Dead(DeathCause.Hunger), s.Dead(DeathCause.Thirst), s.Dead(DeathCause.Age), s.Dead(DeathCause.Cold), s.Dead(DeathCause.Eaten), s.Gap,
-                    sp.FirstExtinctionYear is { } f ? Num(f) : "")).Append('\n');
+                    sp.FirstExtinctionYear is { } f ? Num(f) : "", Num(s.AnimalDays), RateCsv(s.Births, s.AnimalDays), RateCsv(s.Deaths.Values.Sum(), s.AnimalDays),
+                    string.Join(",", BalanceReport.Causes.Select(c => RateCsv(s.Dead(c), s.AnimalDays))),
+                    sp.FirstExtinctionDay?.ToString(CultureInfo.InvariantCulture) ?? "", sp.FinalExtinctionDay?.ToString(CultureInfo.InvariantCulture) ?? "",
+                    sp.Reappearances)).Append('\n');
                 Row("alle", "gesamt", Span.Of(all));
                 foreach (var year in all.GroupBy(s => s.Year))
                 {

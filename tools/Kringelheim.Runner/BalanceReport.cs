@@ -48,6 +48,7 @@ static class BalanceReport
                               $"{(extinctRuns == 0 ? "nie" : $"{extinctRuns}×, ab Jahr {first:0.0}")} | {sp.Average(s => s.DaysExtinct):0} | {top} |");
             }
             sb.AppendLine();
+            RateTable(sb, rs);
             sb.AppendLine("| Pflanze | Start Ø | Min Ø | Ende Ø | Ende in % vom Start | unter 1 % gefallen (Läufe, erstes Jahr) |");
             sb.AppendLine("|---|---|---|---|---|---|");
             foreach (var id in rs[0].Plants.Select(p => p.Id))
@@ -61,6 +62,50 @@ static class BalanceReport
             sb.AppendLine();
         }
         return sb.ToString();
+    }
+
+    /// <summary>Todesursachen in der Reihenfolge der Berichte.</summary>
+    public static readonly DeathCause[] Causes = { DeathCause.Hunger, DeathCause.Thirst, DeathCause.Age, DeathCause.Cold, DeathCause.Eaten };
+
+    /// <summary>Rate je 1.000 Tiertage als Text, "–" ohne Tiertage.</summary>
+    public static string Rate(double count, double animalDays) => Rates.PerThousand(count, animalDays) is { } r ? $"{r:0.0}" : "–";
+
+    /// <summary>Tag seit Start als "J2 T14", oder "–".</summary>
+    public static string When(int? day, int daysPerYear)
+    {
+        if (day is not { } d) return "–";
+        var (year, inYear) = Rates.YearAndDay(d, daysPerYear);
+        return $"J{year} T{inYear}";
+    }
+
+    /// <summary>Aussterben eines Laufs: erstes Mal auf 0 und ab wann endgültig; "lebt", wenn nie ausgestorben.</summary>
+    public static string Extinction(SpeciesRecord s, int daysPerYear) =>
+        s.FirstExtinctionDay == null ? "lebt"
+        : s.FinalExtinctionDay == null ? $"{When(s.FirstExtinctionDay, daysPerYear)}, lebt am Ende"
+        : s.FirstExtinctionDay == s.FinalExtinctionDay ? When(s.FinalExtinctionDay, daysPerYear)
+        : $"{When(s.FirstExtinctionDay, daysPerYear)} → {When(s.FinalExtinctionDay, daysPerYear)}";
+
+    /// <summary>
+    /// Raten über alle Seeds zusammen (Summe der Ereignisse / Summe der Tiertage), dazu das Aussterben je Seed. Absolute
+    /// Todeszahlen hängen vom Bestand ab; zum Vergleichen die Raten nehmen.
+    /// </summary>
+    private static void RateTable(StringBuilder sb, List<LongRunResult> rs)
+    {
+        sb.AppendLine("Raten je 1.000 Tiertage (Tiertage = Summe der täglichen Bestände), alle Seeds zusammen. Ausgestorben je Seed " +
+                      $"{string.Join(" / ", rs.Select(r => r.Options.Seed))}: Jahr und Tag, an dem der Bestand auf 0 fiel; mit Pfeil: erstes Mal → endgültig.");
+        sb.AppendLine();
+        sb.AppendLine("| Art | Tiertage je Lauf Ø | Geburten | Tode | Hunger | Durst | Alter | Kälte | gefressen | ausgestorben je Seed | wieder aufgetaucht |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|");
+        foreach (var id in rs[0].Species.Select(s => s.Id))
+        {
+            var sp = rs.Select(r => r.Species.First(s => s.Id == id)).ToList();
+            double days = sp.Sum(s => s.AnimalDays);
+            int Dead(DeathCause c) => sp.Sum(s => s.Deaths.GetValueOrDefault(c));
+            sb.AppendLine($"| {sp[0].Name} | {days / sp.Count:0} | {Rate(sp.Sum(s => s.Births), days)} | {Rate(sp.Sum(s => s.Deaths.Values.Sum()), days)} | " +
+                          string.Join(" | ", Causes.Select(c => Rate(Dead(c), days))) +
+                          $" | {string.Join(" / ", rs.Select((r, i) => Extinction(sp[i], r.DaysPerYear)))} | {sp.Sum(s => s.Reappearances)} |");
+        }
+        sb.AppendLine();
     }
 
     public static string CauseName(DeathCause c) => c switch
