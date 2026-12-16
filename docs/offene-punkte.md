@@ -63,6 +63,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
   Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
   längere Jahreszeit mehr.
+- **Phase 1 Hunger (15.12.2026, [Messung](messungen/2026-12-15-phase1-hunger.md)):** Hysterese, Kadaver, Rennen kostet.
+  Offen: Kadaver im Spiel zeichnen, Hysterese fürs Trinken, Stoffwechsel für Förmlinge. Arten am Ende 10/9/9 → 10/8/11;
+  Waldkauz und Wolf verhungern weiter, Baummarder 3/3 → 2/3 Läufe (nicht nachgestellt, Balancing in Phase 9).
 - **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg).
   Ohne Zuwanderung verhungert der Waldkauz (88 %), der Baummarder verdurstet (79 %).
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen

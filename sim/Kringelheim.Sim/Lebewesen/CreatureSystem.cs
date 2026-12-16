@@ -49,6 +49,7 @@ public sealed partial class CreatureSystem : ISimSystem
         float tod = world.TimeOfDay;
         cs.RebuildIndex();
         Hunters?.BeginTick(world.Date.Season);
+        cs.Carcasses.Spoil(dt);
         Thirst?.BeginTick(world.Date);
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
         if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
@@ -100,10 +101,12 @@ public sealed partial class CreatureSystem : ISimSystem
 
         float life = dt * world.Calendar.LifeScale; // Alter, Tragzeit und Erholung laufen auf der Lebensuhr
         c.Age += life;
-        float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : 1f) * dt;
+        bool animal = c is not Dorf.Foermling; // Phase 1 gilt für Tiere; Förmlinge kommen nach dem Ökosystem dran
+        bool running = animal && c.Ran && c.StepCooldown > 0;
+        float burn = s.HungerRate * (1f + chill) * (c.Action == ActionKind.Sleep ? 0.5f : running ? RunCost : 1f) * dt;
         Hunters?.Need(c, burn);
         // Fettreserve: ist das Tier hungrig, zehrt es zuerst von ihr (über magere Zeiten wie den Spätwinter)
-        if (c.Hunger >= ReserveUseFrom && c.Reserve > 0f)
+        if (c.Hunger >= (animal ? ReserveUseFrom : VillagerReserveUseFrom) && c.Reserve > 0f)
         {
             float use = Math.Min(c.Reserve, burn / (s.HungerRate * ReserveDays(s)));
             c.Reserve -= use;
@@ -111,7 +114,7 @@ public sealed partial class CreatureSystem : ISimSystem
         }
         c.Hunger = Math.Min(1f, c.Hunger + burn);
         c.Thirst = Math.Min(1f, c.Thirst + s.ThirstRate * dt);
-        if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * dt);
+        if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * (running ? RunTiring : 1f) * dt);
         if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= life;
         if (c.HuntCooldown > 0) c.HuntCooldown -= dt;
 
@@ -265,7 +268,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var s = c.Species;
         var p = new Perception
         {
-            FoodField = -1, WaterField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            FoodField = -1, CarcassField = -1, WaterField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
             MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
             Temperature = eco.Temperature[c.Field],
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
@@ -283,6 +286,7 @@ public sealed partial class CreatureSystem : ISimSystem
         int width = t.Width, height = t.Height;
         int col0 = c.Field % width, row0 = c.Field / width;
         var creatures = world.Creatures;
+        var carcass = s.Diet.Hunts ? creatures.Carcasses.Food : null;
 
         // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
         foreach (var step in HexCoord.SpiralSteps(s.Perception, row0 & 1))
@@ -300,6 +304,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 float food = onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
+            if (carcass != null && p.CarcassField < 0 && carcass[j] >= Carcasses.Scraps) p.CarcassField = j;
             if (p.WaterField < 0 && drinkable[j] && (s.Swims || water[j] <= wade)) { p.WaterField = j; p.WaterDistance = dist; }
 
             var here = creatures.At(j);
@@ -514,6 +519,8 @@ public sealed partial class CreatureSystem : ISimSystem
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
         RememberWater(world, c, p.WaterField);
+        if (c.Hunger >= ForageStart) c.Foraging = true;
+        else if (c.Hunger <= ForageStop) c.Foraging = false;
         var best = ActionKind.Wander;
         float bestScore = float.MinValue;
         bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
@@ -537,7 +544,7 @@ public sealed partial class CreatureSystem : ISimSystem
             case ActionKind.Eat:
                 // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
                 bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;
-                c.TargetField = p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
+                c.TargetField = p.CarcassField >= 0 ? p.CarcassField : p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
                 break;
             case ActionKind.Gather: c.TargetField = p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
@@ -725,7 +732,8 @@ public sealed partial class CreatureSystem : ISimSystem
                 break;
 
             case ActionKind.Eat:
-                if (FoodOn(world, s, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
+                if (s.Diet.Hunts && world.Creatures.Carcasses.Food[c.Field] >= Carcasses.Scraps) EatCarcass(world, c, dt);
+                else if (FoodOn(world, s, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
                 else if (c.TargetField >= 0 && c.TargetField != c.Field) { c.Heading = -1; Step(world, c, c.TargetField, false); }
                 else Forage(world, c);
                 break;
@@ -748,7 +756,10 @@ public sealed partial class CreatureSystem : ISimSystem
                         if (caught)
                         {
                             Kill(world, prey, DeathCause.Eaten, c);
-                            Feed(c, prey.Species.PreyNutrition / world.Calendar.LifeScale); // eine Beute reicht für gleich viele Lebenstage
+                            // Die Beute bleibt als Kadaver liegen; der Jäger frisst gleich daran (eine Beute reicht für gleich viele Lebenstage)
+                            float food = prey.Species.PreyNutrition / world.Calendar.LifeScale;
+                            world.Creatures.Carcasses.Add(c.Field, food);
+                            Hunters?.Caught(c, food);
                             c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
                         }
                         else
@@ -832,21 +843,50 @@ public sealed partial class CreatureSystem : ISimSystem
         if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
     }
 
-    /// <summary>Ab diesem Hunger zehrt ein Tier von seiner Fettreserve.</summary>
-    public float ReserveUseFrom { get; set; } = 0.5f;
+    /// <summary>Hunger, ab dem ein Tier auf Nahrungssuche geht (Sättigung unter 40 %).</summary>
+    public const float ForageStart = 0.6f;
+    /// <summary>Hunger, bei dem die Nahrungssuche endet (Sättigung über 80 %).</summary>
+    public const float ForageStop = 0.2f;
+    /// <summary>So viele Hunger-Einheiten frisst ein Tier je Tag von einem Kadaver: eine Mahlzeit dauert Stunden, nicht Tage.</summary>
+    public float CarcassBite { get; set; } = 6f;
+    /// <summary>Rennen (Jagd, Flucht) verbraucht so viel mehr Nahrung als Gehen.</summary>
+    public float RunCost { get; set; } = 2f;
+    /// <summary>Rennen ermüdet so viel schneller als Gehen.</summary>
+    public float RunTiring { get; set; } = 4f;
+    /// <summary>Ab dieser Müdigkeit ist ein Tier erschöpft und kann nur noch gehen.</summary>
+    public float Exhausted { get; set; } = 0.9f;
+
+    /// <summary>
+    /// Am Kadaver fressen. Ist der Hunger gestillt, geht der Rest als Vorrat in die Reserve (wie bei Pflanzenfressern an
+    /// Futter in Sicht), solange der Jäger dabei bleibt; was liegen bleibt, ist für die nächste Mahlzeit oder andere.
+    /// </summary>
+    private void EatCarcass(World world, Creature c, float dt)
+    {
+        float taken = world.Creatures.Carcasses.Take(c.Field, CarcassBite * dt);
+        Feed(c, taken, prey: true);
+        if (c.Hunger <= 0.02f) c.DecisionCooldown = 0;
+    }
+
+    /// <summary>
+    /// Ab diesem Hunger zehrt ein Tier von seiner Fettreserve: erst, wenn die Nahrungssuche (ab <see cref="ForageStart"/>)
+    /// nicht gleich etwas bringt, nicht schon im gewöhnlichen Auf und Ab dazwischen (Phase 1).
+    /// </summary>
+    public float ReserveUseFrom { get; set; } = ForageStart;
+    /// <summary>Wie <see cref="ReserveUseFrom"/> für Förmlinge (Stand vor Phase 1).</summary>
+    public float VillagerReserveUseFrom { get; set; } = 0.5f;
 
     /// <summary>Anteil überschüssiger Nahrung, der als Fett angesetzt wird.</summary>
     public float ReserveGain { get; set; } = 0.5f;
 
     /// <summary>Stillt Hunger; was darüber hinausgeht, wird zum Teil als Fettreserve angesetzt. Gibt den gestillten Hunger zurück.</summary>
-    private float Feed(Creature c, float amount)
+    private float Feed(Creature c, float amount, bool prey = false)
     {
         float fed = Math.Min(c.Hunger, amount);
         c.Hunger -= fed;
         float before = c.Reserve;
         float extra = (amount - fed) * ReserveGain;
         if (extra > 0) c.Reserve = Math.Min(1f, c.Reserve + extra / (c.Species.HungerRate * ReserveDays(c.Species)));
-        Hunters?.Fed(c, amount, fed, (c.Reserve - before) * c.Species.HungerRate * ReserveDays(c.Species));
+        Hunters?.Fed(c, fed, (c.Reserve - before) * c.Species.HungerRate * ReserveDays(c.Species), prey);
         return fed;
     }
 
@@ -974,8 +1014,10 @@ public sealed partial class CreatureSystem : ISimSystem
         Forage(world, c, SeekTurn);
     }
 
-    private static void MoveTo(Creature c, int field, bool run)
+    private void MoveTo(Creature c, int field, bool run)
     {
+        if (c is not Dorf.Foermling) run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
+        c.Ran = run;
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

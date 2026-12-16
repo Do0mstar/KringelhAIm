@@ -115,12 +115,19 @@ public sealed class HunterStats
         WatchOf(c).Pursuing = false; // der Anlauf ist vorbei, der nächste zählt neu
     }
 
-    internal void Fed(Creature c, float offered, float fed, float stored)
+    /// <summary>Nahrung verwertet; <paramref name="prey"/>: vom Kadaver (eigene Beute oder fremde).</summary>
+    internal void Fed(Creature c, float fed, float stored, bool prey)
     {
         if (!c.Species.Diet.Hunts) return;
         var t = Of(c);
-        if (c.Action == ActionKind.Hunt) { t.PreyOffered += offered; t.PreyGained += fed + stored; }
+        if (prey) t.PreyGained += fed + stored;
         else t.OtherGained += fed + stored;
+    }
+
+    /// <summary>Nährwert eines Fangs, der als Kadaver liegen bleibt.</summary>
+    internal void Caught(Creature c, float food)
+    {
+        if (c.Species.Diet.Hunts) Of(c).PreyOffered += food;
     }
 
     internal void Tick(Creature c)

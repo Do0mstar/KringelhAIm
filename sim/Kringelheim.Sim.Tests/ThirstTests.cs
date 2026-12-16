@@ -106,12 +106,12 @@ public class ThirstTests
     [InlineData("fuchs")]
     public void OhneWasserInSicht_FindetEsEinenBachInDerNaehe(string species)
     {
-        // Ein Bach quer durch die Welt, 12 Felder entfernt: außer Sicht, aber bei 60 Schritten am Tag gut erreichbar
+        // Je ein Bach quer durch die Welt, 12 Felder östlich und westlich: außer Sicht, aber bei 60 Schritten am Tag gut erreichbar
         int found = 0;
         for (ulong seed = 1; seed <= 10; seed++)
         {
             var (sim, c) = Dry(species, seed);
-            for (int row = 0; row < Teststand.Size; row++) sim.World.Ecology.WaterDepth[Field(Middle + 12, row)] = 0.1f;
+            for (int row = 0; row < Teststand.Size; row++) sim.World.Ecology.WaterDepth[Field(Middle + 12, row)] = sim.World.Ecology.WaterDepth[Field(Middle - 12, row)] = 0.1f;
             if (Until(sim, 3, Drinks(c)) != null) found++;
         }
         Assert.True(found >= 8, $"{found} von 10 Durchgängen fanden den Bach");

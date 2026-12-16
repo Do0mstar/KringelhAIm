@@ -25,12 +25,12 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 | Phase | Aufgabe | Was es im Code schon gibt |
 |---|---|---|
 | 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | **fertig:** `Auswertung/Teststand`, Runner-Modus `teststand` |
-| 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
+| 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | **gebaut 15.12.:** Hysterese (`Foraging`), Kadaver, Rennen kostet. Vorher: Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
 | 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
 | 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
 | 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
 | 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
-| 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit, ohne Ermüdung und unbegrenzt |
+| 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit; seit Phase 1 ermüdet Rennen, erschöpft nur noch gehen |
 | 7 Fortpflanzung und Populationsmechaniken | Vermehrung mit Blick auf Nahrung und Winter | `MateScore`: gut genährt, Revier, Nahrung in Sichtweite (`BreedFoodDays`), Brutzeiten je Art |
 | 8 Statistik und Empfindlichkeitsanalyse | Werte je Lauf überschreiben, messen, was wirkt | Vorstufe da: `referenz` (Bilanz je Art und Jahreszeit, CSV), `jaeger` (Nahrungskette je Jägerart); Läufe sind bitgleich wiederholbar |
 | 9 Gemeinsames Balancing | Alle Werte zusammen einstellen | – |
@@ -54,7 +54,7 @@ Trinkstellen (Vorgriff auf Phase 3, nur für Wasser), suchen gerichtet und talw�
 Schlafen. Durst-Tode im Referenzlauf 12006 → 3056. Funktionstests: `ThirstTests`, Messung: Runner-Modus `durst`,
 Bericht: [messungen/2026-12-15-durst-sommer.md](messungen/2026-12-15-durst-sommer.md).
 
-### Phase 1: Hysterese (Vorschlag, Werte vorläufig)
+### Phase 1: Hunger, Sättigung, Stoffwechsel (15.12.2026, gebaut)
 
 | Sättigung | Verhalten |
 |---|---|
@@ -63,12 +63,34 @@ Bericht: [messungen/2026-12-15-durst-sommer.md](messungen/2026-12-15-durst-somme
 | über 80 % | Nahrungssuche beenden |
 | unter 15 % | Nahrung hat Vorrang |
 
-Funktionstest dazu: Ein Fang überbrückt die Zeit bis zur nächsten Nahrungssuche, und das Tier pendelt nicht.
+Umgesetzt als `Creature.Foraging` (Grenzen `CreatureSystem.ForageStart`/`ForageStop`, Vorrang `StarvingFrom`), gilt für
+Fressen und Jagen; satte Jäger jagen nicht. Großer Durst ab 0,8 und Flucht gehen weiter vor. Dazu:
+
+- **Schlaf** mit derselben Idee: einschlafen ab Müdigkeit 0,35, dann ausschlafen. Vorher pendelten Tiere zwischen
+  Schlafen und Fressen (Reh rund 19 Wechsel am Tag, jetzt rund 8).
+- **Kadaver** (`Carcasses`, Nahrung je Feld): Die Beute bleibt liegen, der Jäger frisst in mehreren Mahlzeiten daran,
+  andere Fleischfresser fressen mit, 25 % verderben je Tag. Noch nicht im Spiel gezeichnet.
+- **Stoffwechsel:** Rennen (Jagd, Flucht) kostet doppelt Nahrung und ermüdet viermal so schnell; erschöpft (ab 0,9)
+  geht ein Tier nur noch. Kälte kostete schon vorher mehr (Zuschlag unter 0,3, Schaden unter `coldTolerance`).
+
+Funktionstests: `HungerTests`. Messung: [messungen/2026-12-15-phase1-hunger.md](messungen/2026-12-15-phase1-hunger.md).
 
 ### Phase 2 und 3: Reihenfolge
 
 Sichtweite und Sichtbehinderung, Kurzzeitgedächtnis für zuletzt Gesehenes, Erinnerung an ergiebige Gebiete,
 verschiedene Sinne je Art, Tag- und Nachtaktivität.
+
+**Ortsgedächtnis (Gedanke Adrian, 15.12.2026):** Lässt sich das Trinkstellen-Gedächtnis zu einem allgemeinen
+Ortsgedächtnis für Wasser, Futterstellen und Jagdgebiete verallgemeinern? In Phase 1 nichts dafür gebaut. Skizze:
+
+- Heute: `Creature.WaterPlaces`, Liste von Feldern, eine Stelle je Gegend (Sichtweite), höchstens 4, gelöscht, wenn sie
+  in Sicht trocken ist; Junge erben sie.
+- Allgemein: je Tier eine kleine Liste `Place(Kind, Field, Seen, Yield)` mit `Kind` = Wasser, Futter, Jagd;
+  `Seen` = Tick der letzten Beobachtung, `Yield` = was es dort gab (Wasser ja/nein, Futter in Hunger-Einheiten,
+  Fänge je Besuch). Höchstens N je Art, eine je Gegend und Art des Ortes.
+- Wahl: der nächste Ort mit Ertrag, abgewertet nach Alter der Erinnerung (Futter wächst nach, Beute zieht weiter).
+  Leer vorgefunden: Ertrag senken statt sofort löschen.
+- Die heutigen Regeln (eine je Gegend, vergessen, wenn sichtbar leer, Erbe an Junge) gelten unverändert für alle Arten von Orten.
 
 ### Phase 4: Geruchsfeld
 

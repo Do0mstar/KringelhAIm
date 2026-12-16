@@ -4,6 +4,7 @@ namespace Kringelheim.Sim.Lebewesen;
 public record struct Perception
 {
     public int FoodField;        // bestes Feld mit Pflanzennahrung, -1 keins
+    public int CarcassField;     // nächster Kadaver (nur Fleischfresser), -1 keiner
     public float FoodScore;      // Vorliebe × Dichte, abgeschwächt mit dem Abstand
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins
     public int WaterDistance;

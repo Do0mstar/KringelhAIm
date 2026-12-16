@@ -62,6 +62,13 @@ public class Creature
     /// <summary>Richtung (0..5) der Futtersuche, -1 = keine. Ein suchendes Tier hält seine Richtung, statt im Kreis zu tappen.</summary>
     public int Heading { get; internal set; } = -1;
     public Creature? TargetCreature { get; internal set; }
+    /// <summary>
+    /// Auf Nahrungssuche (Hysterese, Phase 1): beginnt ab <see cref="CreatureSystem.ForageStart"/> Hunger und endet erst bei
+    /// <see cref="CreatureSystem.ForageStop"/>. Dazwischen bleibt es dabei, statt zwischen Fressen und anderem zu pendeln.
+    /// </summary>
+    public bool Foraging { get; internal set; }
+    /// <summary>Der laufende Schritt ist gerannt (Jagd, Flucht).</summary>
+    internal bool Ran;
     internal int DecisionCooldown;
 
     // Fortpflanzung
