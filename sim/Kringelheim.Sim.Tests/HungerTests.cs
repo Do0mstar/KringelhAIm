@@ -84,13 +84,14 @@ public class HungerTests
     {
         var (sim, c) = Plain(hunter, hunger);
         var kind = CreatureCatalog.DefaultAnimals().First(a => a.Id == prey);
+        int carcass = c.Field;
         sim.World.Creatures.Carcasses.Add(c.Field, kind.PreyNutrition / sim.World.Calendar.LifeScale);
         double perDay = sim.World.Calendar.TicksPerDay, fedAt = -1, hungryAgain = -1;
         float lowest = 1f;
         for (int i = 1; i <= 15 * perDay && hungryAgain < 0; i++)
         {
             sim.Step();
-            if (fedAt < 0 && sim.World.Creatures.Carcasses.Food[c.Field] < Carcasses.Scraps) fedAt = i / perDay; // aufgefressen
+            if (fedAt < 0 && sim.World.Creatures.Carcasses.Food[carcass] < Carcasses.Scraps) fedAt = i / perDay; // aufgefressen
             lowest = Math.Min(lowest, c.Hunger);
             if (fedAt >= 0 && c.Foraging) hungryAgain = i / perDay;
         }

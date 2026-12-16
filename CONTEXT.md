@@ -134,6 +134,22 @@ _Vermeiden_: Cover (im Code `Cover`), Sichtschutz
 Ein Wert je Lebewesen (Start 1), der seine Sinne verstärkt; für Förmlinge später durch Training steigerbar.
 _Vermeiden_: Skill, Erfahrung, Level
 
+**Ortsgedächtnis**:
+Was ein Lebewesen über Orte weiß, die es gerade nicht wahrnimmt: Wasser, Futter, Jagd und Gefahr, je Gegend eine Stelle, die Mutter vererbt es (ADR 0019).
+_Vermeiden_: Karte, Wissen, Memory
+
+**Gemerkter Ort**:
+Ein Eintrag im Ortsgedächtnis: welches Feld, wann zuletzt gesehen und wie ergiebig; Futterorte werden mit der Zeit wieder attraktiv, Jagdorte verlieren an Wert.
+_Vermeiden_: Wegpunkt, Marker, POI
+
+**Kurzzeitgedächtnis**:
+Eine Stunde lang die letzte Position und Richtung von Beute oder Räuber, die aus der Wahrnehmung verschwunden sind.
+_Vermeiden_: Tracking, Verfolgung (das ist die Handlung)
+
+**Gefahrenort**:
+Ein gemerkter Ort, an dem ein Artgenosse gefressen wurde oder das Lebewesen selbst knapp entkam; wirkt ab Phase 6.
+_Vermeiden_: Danger Zone, Sperrgebiet
+
 **Tier**:
 Ein Lebewesen einer Tierart.
 _Vermeiden_: Kreatur, Mob

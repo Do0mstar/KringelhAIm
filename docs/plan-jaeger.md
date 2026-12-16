@@ -27,7 +27,7 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 | 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | **fertig:** `Auswertung/Teststand`, Runner-Modus `teststand` |
 | 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | **gebaut 15.12.:** Hysterese (`Foraging`), Kadaver, Rennen kostet. Vorher: Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
 | 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | **gebaut 16.12. (ADR 0018):** Sichtkegel, Deckung, Licht, Gehör, Sinne je Tier mit Streuung; Riechen angelegt. Vorher: Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
-| 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
+| 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | **gebaut 16.12. (ADR 0019):** Ortsgedächtnis (Wasser, Futter, Jagd, Gefahr), Kurzzeitgedächtnis eine Stunde. Vorher: Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
 | 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
 | 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
 | 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit; seit Phase 1 ermüdet Rennen, erschöpft nur noch gehen |
@@ -89,9 +89,18 @@ Für später notiert:
   heute bekommt ein Junges frische Werte um den Artwert).
 - **Förmlinge:** Kegel, Licht und Deckung, wenn sie drankommen; Übung (`Senses.Practice`) durch Training steigern.
 
-### Phase 3: Gedächtnis
+### Phase 3: Gedächtnis (16.12.2026, gebaut)
 
-Kurzzeitgedächtnis für zuletzt Gesehenes (Beute aus dem Blick verloren), Erinnerung an ergiebige Gebiete.
+Umgesetzt nach der Skizze unten, Entscheidungen in [ADR 0019](adr/0019-ortsgedaechtnis-und-kurzzeitgedaechtnis.md):
+`Creature.Places` mit `Place(Kind, Field, Seen, Yield, Peak)`, Plätze je Art (`memory`, je Tier gestreut), Futterorte
+wachsen nach, Jagdorte verlieren an Wert, leer vorgefunden sinkt der Ertrag; Kurzzeitgedächtnis eine Stunde für Beute
+und Räuber; Gefahrenorte angelegt. Funktionstests `MemoryTests`, Messung
+[messungen/2026-12-16-phase3-gedaechtnis.md](messungen/2026-12-16-phase3-gedaechtnis.md): Arten am Ende 11/7/10 →
+10/10/10, Wolf in allen Läufen, Feldmaus stirbt aus (gefressen).
+
+Für später notiert:
+- **Phase 6:** Gefahrenorte wirken (meiden, wachsamer sein); Beute braucht Schutz gegen Jäger mit Ortsgedächtnis (Feldmaus).
+- **Phase 7:** Plätze im Gedächtnis vererben wie die Sinneswerte (Mittel der Eltern plus kleine Abweichung).
 
 **Ortsgedächtnis (Gedanke Adrian, 15.12.2026):** Lässt sich das Trinkstellen-Gedächtnis zu einem allgemeinen
 Ortsgedächtnis für Wasser, Futterstellen und Jagdgebiete verallgemeinern? In Phase 1 nichts dafür gebaut. Skizze:

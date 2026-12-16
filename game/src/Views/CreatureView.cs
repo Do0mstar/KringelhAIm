@@ -160,7 +160,9 @@ public partial class CreatureView : Node3D
         return depth > 0.15f ? _t.Layers[field] + depth : _t.Layers[field];
     }
 
-    public override void _Process(double delta)
+    public override void _Process(double delta) => PerfProbe.Time("CreatureView", Draw);
+
+    private void Draw()
     {
         var all = _host.Sim.World.Creatures.All;
         var village = _host.Sim.World.Village;

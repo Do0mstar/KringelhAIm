@@ -59,6 +59,7 @@ public sealed record CreatureSpecies(
     float SightAngle = 360f,
     float Hearing = 0f,
     float Smell = 0f,
+    MemoryCapacity? Memory = null,
     Dictionary<string, float>? Weights = null,
     CreatureLook? Look = null)
 {

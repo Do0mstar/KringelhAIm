@@ -50,6 +50,7 @@ public class ThirstTests
     public void WasserInSicht_WirdErkanntUndGetrunken(string species)
     {
         var (sim, c) = Dry(species);
+        sim.World.FixedTimeOfDay = 0.5f; // mittags: Tagtiere sehen nachts nur ein Drittel so weit (Phase 2), das Wasser läge nicht in Sicht
         sim.World.Ecology.WaterDepth[Field(Middle + 3, Middle)] = 0.1f;
         Assert.NotNull(Until(sim, 1.5, Drinks(c)));
     }
@@ -134,7 +135,7 @@ public class ThirstTests
         int dry = Field(Middle + 9, Middle), wet = Field(Middle - 14, Middle);
         var water = sim.World.Ecology.WaterDepth;
         water[wet] = 0.1f;
-        c.WaterPlaces.Add(wet); c.WaterPlaces.Add(dry);
+        c.Places.Add(new Place(PlaceKind.Water, wet, 0, 1f, 1f)); c.Places.Add(new Place(PlaceKind.Water, dry, 0, 1f, 1f));
         bool walkedToDry = false, reachedDry = false;
         var drinks = Drinks(c);
         Assert.NotNull(Until(sim, 3, () => { walkedToDry |= c.TargetField == dry; reachedDry |= c.Field == dry; return drinks(); }));
@@ -156,7 +157,7 @@ public class ThirstTests
             c.DecisionCooldown = 0;
             sim.Step();
         }
-        Assert.Equal(sim.Creatures!.WaterMemory, c.WaterPlaces.Count);
+        Assert.Equal(c.Capacity.Water, c.WaterPlaces.Count);
         Assert.Equal(c.WaterPlaces.Count, c.WaterPlaces.Distinct().Count());
     }
 
@@ -166,7 +167,7 @@ public class ThirstTests
         var (sim, c) = Dry("feldhase", thirst: 0f);
         var kind = c.Species;
         var mother = new Creature(sim.World.Creatures.NextId++, kind, c.Field, true, kind.Maturity + 1f) { LifeSpan = 1000f };
-        mother.WaterPlaces.Add(Field(3, 3));
+        mother.Places.Add(new Place(PlaceKind.Water, Field(3, 3), 0, 1f, 1f));
         mother.KnownWater = Field(3, 3);
         mother.PregnantDays = kind.Gestation;
         sim.World.Creatures.All.Add(mother);

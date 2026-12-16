@@ -86,6 +86,7 @@ public partial class Observer : Node
         };
         GetNode<Node3D>("../Presentation").AddChild(_marker);
         CreateCone();
+        CreatePlaces();
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -207,6 +208,7 @@ public partial class Observer : Node
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
             if (k.Keycode == Key.V) _showCone = !_showCone;
+            if (k.Keycode == Key.O) _showPlaces = !_showPlaces;
             if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
             if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
             if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
@@ -285,6 +287,7 @@ public partial class Observer : Node
         if (_selected != null && !_selected.Alive && _selected.DiedAtTick >= 0 && _host.Sim.World.Tick - _selected.DiedAtTick > 2000)
             _selected = null;
         UpdateCone();
+        UpdatePlaces();
 
         if (_selected != null)
         {
@@ -399,6 +402,12 @@ public partial class Observer : Node
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[c.Field]):0} °C");
         sb.AppendLine($"Sicht {c.Senses.SightRange(c.Species):0.0} Felder, Kegel {c.Senses.SightAngle:0}°, Gehör {c.Senses.HearingRange:0.0}");
         sb.AppendLine(_showCone ? "V: Sichtkegel aus" : "V: Sichtkegel zeigen");
+        if (c.Memory.Count > 0)
+        {
+            int Count(PlaceKind k) => c.Memory.Count(p => p.Kind == k);
+            sb.AppendLine($"Gemerkt: {Count(PlaceKind.Water)} Wasser, {Count(PlaceKind.Food)} Futter, {Count(PlaceKind.Hunt)} Jagd, {Count(PlaceKind.Danger)} Gefahr");
+            sb.AppendLine(_showPlaces ? "O: Orte aus" : "O: gemerkte Orte zeigen");
+        }
         sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
         return sb.ToString();
     }
