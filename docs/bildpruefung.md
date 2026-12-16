@@ -53,6 +53,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--ohne-schnitt` | Schnitt-Ansicht aus (Taste X) |
 | `--ohne-baeume`, `--ohne-dach` | Bäume bzw. Dächer weglassen |
 | `--ohne-modelle` | Grundformen statt der CC0-Modelle |
+| `--orte=<art>` | ein Tier der Art mit vielen gemerkten Orten wählen, ihm folgen und seine Orte zeigen (Taste O) |
 | `--sichtkegel=<art>` | nächstes Tier der Art wählen, ihm folgen und seinen Sichtkegel zeigen (Taste V für das gewählte Tier) |
 | **Messung** | |
 | `--messen=N` | N Sekunden messen, Ergebnis als Zeile `MESSUNG …`, dann beenden |
