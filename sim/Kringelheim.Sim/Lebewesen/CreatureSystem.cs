@@ -308,6 +308,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var cover = animal ? CoverMap(world) : null;
         int n = table.Steps.Length;
         if (_occ.Length < n) { _occ = new float[n]; _cov = new float[n]; }
+        _occ[0] = _cov[0] = 0f; // eigenes Feld: keine Deckung dazwischen
         var occ = _occ; var cov = _cov;
         float coverCost = CoverCost;
 
@@ -317,19 +318,20 @@ public sealed partial class CreatureSystem : ISimSystem
             var step = table.Steps[k];
             int col = col0 + step.DCol, row = row0 + step.DRow;
             int j = (uint)col < (uint)width && (uint)row < (uint)height ? row * width + col : -1;
+            int dist = step.Distance;
+            bool inReach = dist <= reach; // weiter draußen nur noch hören (die Spirale geht nach außen)
             // Deckung zwischen dem Tier und diesem Feld (in Feldern Sichtweite), über die inneren Nachbarn aufsummiert
             float hidden = 0f;
-            if (cover != null && k > 0)
+            if (cover != null && k > 0 && inReach)
             {
                 int a = table.InnerA[k], b = table.InnerB[k];
                 hidden = b < 0 ? occ[a] + cov[a] : 0.5f * (occ[a] + cov[a] + occ[b] + cov[b]);
+                occ[k] = hidden;
+                cov[k] = j >= 0 ? cover[j] * coverCost : 0f;
             }
-            occ[k] = hidden;
-            cov[k] = cover != null && k > 0 && j >= 0 ? cover[j] * coverCost : 0f;
             if (j < 0 || layers[j] <= TerrainGrid.WaterLayer) continue;
-            int dist = step.Distance;
             bool knows = dist <= known;
-            bool seen = dist <= 1 || (dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
+            bool seen = dist <= 1 || (inReach && dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
 
             if (eatsPlants && (knows || seen))
             {

@@ -85,6 +85,7 @@ public partial class Observer : Node
             Visible = false,
         };
         GetNode<Node3D>("../Presentation").AddChild(_marker);
+        CreateCone();
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -205,6 +206,7 @@ public partial class Observer : Node
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.C) _chart.Cycle();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
+            if (k.Keycode == Key.V) _showCone = !_showCone;
             if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
             if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
             if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
@@ -282,6 +284,7 @@ public partial class Observer : Node
         }
         if (_selected != null && !_selected.Alive && _selected.DiedAtTick >= 0 && _host.Sim.World.Tick - _selected.DiedAtTick > 2000)
             _selected = null;
+        UpdateCone();
 
         if (_selected != null)
         {
@@ -394,6 +397,8 @@ public partial class Observer : Node
         sb.AppendLine($"Gesund {Bar(c.Health)}");
         if (c.IsPregnant) sb.AppendLine($"trächtig ({c.PregnantDays:0.0} von {c.Species.Gestation:0} Tagen)");
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[c.Field]):0} °C");
+        sb.AppendLine($"Sicht {c.Senses.SightRange(c.Species):0.0} Felder, Kegel {c.Senses.SightAngle:0}°, Gehör {c.Senses.HearingRange:0.0}");
+        sb.AppendLine(_showCone ? "V: Sichtkegel aus" : "V: Sichtkegel zeigen");
         sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
         return sb.ToString();
     }

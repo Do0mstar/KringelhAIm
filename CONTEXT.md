@@ -110,6 +110,30 @@ _Vermeiden_: Trait, Charakterzug, Attribut, Stat
 Etwas, das ein Lebewesen als Nächstes tun kann, etwa fressen, trinken, fliehen, schlafen oder bauen; es wählt jeweils die Handlung mit dem höchsten Nutzen.
 _Vermeiden_: Aktion, Task, Job, Verhalten
 
+**Sinneswerte**:
+Wie weit und wie breit ein einzelnes Lebewesen sieht, wie weit es hört und riecht: der Wert seiner Art mit eigener Streuung, später vererbt (ADR 0018).
+_Vermeiden_: Perception, Wahrnehmungsradius, Stats
+
+**Sichtkegel**:
+Der Ausschnitt um die Blickrichtung, in dem ein Lebewesen sieht; Beutetiere fast rundum, Jäger nach vorn. Hören geht rundum.
+_Vermeiden_: Field of View, FOV, Sichtfeld
+
+**Blickrichtung**:
+Wohin ein Lebewesen schaut: beim Gehen in Laufrichtung, im Stehen wechselnd, wenn es sich umschaut.
+_Vermeiden_: Facing, Ausrichtung, Heading (das ist die Suchrichtung bei der Futtersuche)
+
+**Sichtbudget**:
+Die je Art feste Fläche des Sichtkegels: Wer breiter sieht, sieht weniger weit.
+_Vermeiden_: Sichtpunkte, Kosten
+
+**Deckung**:
+Wie dicht Gehölz auf einem Feld steht (0..1); sie verkürzt die Sicht durch das Feld und schützt Beute beim Zugriff.
+_Vermeiden_: Cover (im Code `Cover`), Sichtschutz
+
+**Übung**:
+Ein Wert je Lebewesen (Start 1), der seine Sinne verstärkt; für Förmlinge später durch Training steigerbar.
+_Vermeiden_: Skill, Erfahrung, Level
+
 **Tier**:
 Ein Lebewesen einer Tierart.
 _Vermeiden_: Kreatur, Mob
