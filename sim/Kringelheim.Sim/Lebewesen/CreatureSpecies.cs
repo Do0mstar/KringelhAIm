@@ -39,7 +39,7 @@ public sealed record CreatureSpecies(
     float[] Elevation,
     ActivityTime Activity,
     int StepTicks,
-    int Perception,
+    float Sight,
     float HungerRate,
     float ThirstRate,
     float TirednessRate,
@@ -56,9 +56,15 @@ public sealed record CreatureSpecies(
     int Territory = 8,
     float ReserveDays = 5f,
     bool UnderSnow = false, // lebt im Winter in Gängen unter der Schneedecke und ist dort vor Jägern geschützt
+    float SightAngle = 360f,
+    float Hearing = 0f,
+    float Smell = 0f,
     Dictionary<string, float>? Weights = null,
     CreatureLook? Look = null)
 {
+    // Sinne (Phase 2, ADR 0018): Sight = Sichtweite in Feldern bei Tag ohne Deckung, SightAngle = Breite des Sichtkegels in
+    // Grad, Hearing = so weit hört die Art ein rennendes Tier, Smell = Riechweite (angelegt, wirkt erst mit dem Geruchsfeld).
+
     public bool LivesAt(float elevation) => elevation >= Elevation[0] && elevation <= Elevation[1];
 
     /// <summary>Gewicht einer Handlung für diese Art (Standard 1).</summary>

@@ -38,6 +38,7 @@ public sealed partial class CreatureSystem : ISimSystem
     private static readonly ActionKind[] Actions = Enum.GetValues<ActionKind>();
     /// <summary>Lebenstage je Kalendertag (siehe <see cref="Calendar.LifeScale"/>), für den laufenden Tick.</summary>
     private float _life = 1f;
+    private int _width; // Breite des Rasters, für die Blickrichtung beim Gehen
     /// <summary>Kalendertage, die eine volle Fettreserve trägt: sie ist für magere Jahreszeiten da und wächst mit ihnen.</summary>
     private float ReserveDays(CreatureSpecies s) => s.ReserveDays / _life;
 
@@ -46,6 +47,7 @@ public sealed partial class CreatureSystem : ISimSystem
         var cs = world.Creatures;
         float dt = world.Calendar.DayFraction;
         _life = world.Calendar.LifeScale;
+        _width = world.Terrain.Width;
         float tod = world.TimeOfDay;
         cs.RebuildIndex();
         Hunters?.BeginTick(world.Date.Season);
@@ -182,6 +184,8 @@ public sealed partial class CreatureSystem : ISimSystem
             Hunger = 0.2f, Thirst = 0.2f, Reserve = 0.5f, Tiredness = (float)_rng.NextDouble() * 0.5f,
             DecisionCooldown = _rng.Range(0, DecisionInterval),
         };
+        c.Senses = Senses.Draw(s, _rng, SenseSpread);
+        c.Facing = AngleDiff((float)_rng.NextDouble() * 2f * MathF.PI, 0f);
         return c;
     }
 
@@ -288,24 +292,59 @@ public sealed partial class CreatureSystem : ISimSystem
         var creatures = world.Creatures;
         var carcass = s.Diet.Hunts ? creatures.Carcasses.Food : null;
 
-        // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
-        foreach (var step in HexCoord.SpiralSteps(s.Perception, row0 & 1))
-        {
-            int col = col0 + step.DCol, row = row0 + step.DRow;
-            if ((uint)col >= (uint)width || (uint)row >= (uint)height) continue;
-            int j = row * width + col;
-            if (layers[j] <= TerrainGrid.WaterLayer) continue;
-            int dist = step.Distance;
+        // Sinne (Phase 2, ADR 0018). Tiere sehen im Sichtkegel, Deckung und Dunkelheit verkürzen die Sicht, bewegte Tiere
+        // hören sie rundum. Förmlinge sehen vorerst rundum ohne Deckung und Licht (sie kommen nach dem Ökosystem dran).
+        bool animal = c is not Dorf.Foermling;
+        var sn = c.Senses;
+        float dayRange = sn.SightRange(s);
+        float reach = animal ? dayRange * LightFactor(s.Activity, Daylight(timeOfDay)) : dayRange;
+        float hear = animal ? sn.HearingRange : 0f;
+        float half = animal ? sn.HalfAngle : MathF.PI, facing = c.Facing;
+        bool cone = half < MathF.PI;
+        // Die Umgebung, die das Tier kennt (Vorrat, Artgenossen): Sichtweite bei Tag rundum, wie vor Phase 2
+        int known = Math.Max(1, (int)MathF.Round(dayRange));
+        int radius = Math.Max(known, (int)MathF.Ceiling(hear));
+        var table = SightTable.Get(radius, row0 & 1);
+        var cover = animal ? CoverMap(world) : null;
+        int n = table.Steps.Length;
+        if (_occ.Length < n) { _occ = new float[n]; _cov = new float[n]; }
+        _occ[0] = _cov[0] = 0f; // eigenes Feld: keine Deckung dazwischen
+        var occ = _occ; var cov = _cov;
+        float coverCost = CoverCost;
 
-            if (eatsPlants)
+        // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
+        for (int k = 0; k < n; k++)
+        {
+            var step = table.Steps[k];
+            int col = col0 + step.DCol, row = row0 + step.DRow;
+            int j = (uint)col < (uint)width && (uint)row < (uint)height ? row * width + col : -1;
+            int dist = step.Distance;
+            bool inReach = dist <= reach; // weiter draußen nur noch hören (die Spirale geht nach außen)
+            // Deckung zwischen dem Tier und diesem Feld (in Feldern Sichtweite), über die inneren Nachbarn aufsummiert
+            float hidden = 0f;
+            if (cover != null && k > 0 && inReach)
+            {
+                int a = table.InnerA[k], b = table.InnerB[k];
+                hidden = b < 0 ? occ[a] + cov[a] : 0.5f * (occ[a] + cov[a] + occ[b] + cov[b]);
+                occ[k] = hidden;
+                cov[k] = j >= 0 ? cover[j] * coverCost : 0f;
+            }
+            if (j < 0 || layers[j] <= TerrainGrid.WaterLayer) continue;
+            bool knows = dist <= known;
+            bool seen = dist <= 1 || (inReach && dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
+
+            if (eatsPlants && (knows || seen))
             {
                 float onField = foodMap![j];
-                p.FoodSupply += onField * nutrition / life;
-                float food = onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
+                if (knows) p.FoodSupply += onField * nutrition / life;
+                float food = seen && onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
                 if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; }
             }
-            if (carcass != null && p.CarcassField < 0 && carcass[j] >= Carcasses.Scraps) p.CarcassField = j;
-            if (p.WaterField < 0 && drinkable[j] && (s.Swims || water[j] <= wade)) { p.WaterField = j; p.WaterDistance = dist; }
+            if (seen)
+            {
+                if (carcass != null && p.CarcassField < 0 && carcass[j] >= Carcasses.Scraps) p.CarcassField = j;
+                if (p.WaterField < 0 && drinkable[j] && (s.Swims || water[j] <= wade)) { p.WaterField = j; p.WaterDistance = dist; }
+            }
 
             var here = creatures.At(j);
             if (here == null) continue;
@@ -315,20 +354,86 @@ public sealed partial class CreatureSystem : ISimSystem
                 if (o == c || !o.Alive) continue;
                 var os = o.Species;
                 bool same = ReferenceEquals(os, s);
-                if (same) p.Crowding++;
+                if (same && knows) p.Crowding++;
+                bool isPrey = eats != null && Array.IndexOf(eats, os.Id) >= 0;
+                if (isPrey && knows) p.FoodSupply += os.PreyNutrition * renewal / life;
+                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende
+                if (!seen && !(o.MoveProgress < 1f && dist <= hear * (o.Ran ? 1f : WalkLoudness))) continue;
                 if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }
-                if (eats != null && Array.IndexOf(eats, os.Id) >= 0)
-                {
-                    if (p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
-                    p.FoodSupply += os.PreyNutrition * renewal / life;
-                }
+                if (isPrey && p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
                 if (p.Mate == null && same && o.Female != c.Female && o.IsAdult
                     && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0 && breeding)
                 { p.Mate = o; p.MateDistance = dist; }
             }
         }
         return p;
+    }
+
+    private float[] _occ = Array.Empty<float>(), _cov = Array.Empty<float>();
+
+    /// <summary>Ein Feld voll dichtem Wald kostet so viele Felder Sichtweite (Phase 2).</summary>
+    public float CoverCost { get; set; } = 1f;
+    /// <summary>Ein gehendes Tier ist so weit hörbar wie ein rennendes mal diesem Anteil; ein ruhendes gar nicht.</summary>
+    public float WalkLoudness { get; set; } = 0.5f;
+    /// <summary>Sicht bei Nacht als Anteil der Tagsicht: Tagtiere, Dämmerungstiere; Nachttiere sehen tags so viel.</summary>
+    public float DayAnimalNightSight { get; set; } = 1f / 3f;
+    public float DuskAnimalNightSight { get; set; } = 0.6f;
+    public float NightAnimalDaySight { get; set; } = 0.8f;
+    /// <summary>So oft schaut sich ein stehendes Tier bei einer Entscheidung um (neue Blickrichtung).</summary>
+    public float LookAroundChance { get; set; } = 0.5f;
+    /// <summary>Streuung der Sinneswerte je Lebewesen (±, Anteil des Artwerts).</summary>
+    public float SenseSpread { get; set; } = 0.1f;
+
+    /// <summary>Helligkeit 0 (Nacht) .. 1 (Tag), mit Dämmerung um 6 und 18 Uhr.</summary>
+    public static float Daylight(float timeOfDay)
+    {
+        float sun = MathF.Sin((timeOfDay - 0.25f) * 2 * MathF.PI); // 1 Mittag, -1 Mitternacht
+        return Math.Clamp(0.5f + 1.5f * sun, 0f, 1f);
+    }
+
+    /// <summary>Anteil der Tagsicht, den eine Art bei dieser Helligkeit hat.</summary>
+    public float LightFactor(ActivityTime activity, float daylight) => activity switch
+    {
+        ActivityTime.Day => DayAnimalNightSight + (1f - DayAnimalNightSight) * daylight,
+        ActivityTime.Dusk => DuskAnimalNightSight + (1f - DuskAnimalNightSight) * daylight,
+        ActivityTime.Night => 1f - (1f - NightAnimalDaySight) * daylight,
+        _ => 1f,
+    };
+
+    /// <summary>Winkelunterschied a − b, gefaltet auf −π..π.</summary>
+    internal static float AngleDiff(float a, float b)
+    {
+        float d = a - b;
+        return d - 2f * MathF.PI * MathF.Round(d / (2f * MathF.PI));
+    }
+
+    private float[] _cover = Array.Empty<float>();
+    private long _coverTick = long.MinValue;
+
+    /// <summary>
+    /// <see cref="Cover(World, int)"/> für alle Felder (Dichte der Gehölze, wie beim Verstecken vor Jägern), für das Sehen
+    /// (Phase 2). Alle <see cref="FoodMapTicks"/> Ticks neu berechnet.
+    /// </summary>
+    public float[] CoverMap(World world)
+    {
+        int n = world.Terrain.FieldCount;
+        if (_cover.Length == n && world.Tick - _coverTick < FoodMapTicks && world.Tick >= _coverTick) return _cover;
+        if (_cover.Length != n) _cover = new float[n];
+        var cover = _cover;
+        var plants = world.Ecology.Plants;
+        var weight = plants.Select(pl => pl.Species.Stratum == Oekosystem.Stratum.Canopy ? 1f : 0f).ToArray();
+        FieldParallel.For(n, (start, end) =>
+        {
+            for (int i = start; i < end; i++)
+            {
+                float sum = 0f;
+                for (int k = 0; k < weight.Length; k++) if (weight[k] > 0f) sum += weight[k] * plants[k].Density[i];
+                cover[i] = Math.Min(1f, sum);
+            }
+        });
+        _coverTick = world.Tick;
+        return cover;
     }
 
     // Arten sind Records: Schlüssel nach Referenz, sonst hasht jeder Zugriff alle Felder samt Listen
@@ -515,6 +620,9 @@ public sealed partial class CreatureSystem : ISimSystem
 
     private void Decide(World world, Creature c, float tod)
     {
+        // Umschauen: Ein stehendes Tier dreht den Blick ab und zu in eine andere Richtung (Sichern)
+        if (c is not Dorf.Foermling && c.MoveProgress >= 1f && _rng.NextDouble() < LookAroundChance)
+            c.Facing = AngleDiff(c.Facing + MathF.PI * (0.5f + (float)_rng.NextDouble()), 0f);
         var p = Perceive(world, c, tod);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
@@ -576,7 +684,7 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         var t = world.Terrain;
         var places = c.WaterPlaces;
-        int sight = c.Species.Perception;
+        int sight = Math.Max(1, (int)MathF.Round(c.Senses.SightRange(c.Species)));
         if (places.Count > 0)
         {
             var here = t.CoordOf(c.Field);
@@ -1018,6 +1126,12 @@ public sealed partial class CreatureSystem : ISimSystem
     {
         if (c is not Dorf.Foermling) run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
         c.Ran = run;
+        if (_width > 0)
+        {
+            var (x0, y0) = HexCoord.FromOffset(c.Field % _width, c.Field / _width).Center();
+            var (x1, y1) = HexCoord.FromOffset(field % _width, field / _width).Center();
+            c.Facing = MathF.Atan2(y1 - y0, x1 - x0); // Blick in Laufrichtung
+        }
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

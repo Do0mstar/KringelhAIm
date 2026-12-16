@@ -33,6 +33,7 @@ public sealed partial class CreatureSystem
             Courage = (float)_rng.NextDouble(), Diligence = (float)_rng.NextDouble(), Sociability = (float)_rng.NextDouble(),
             IsPlayer = player,
         };
+        f.Senses = Senses.Draw(s, _rng, SenseSpread);
         world.Creatures.All.Add(f);
         world.Village.Members.Add(f);
         if (player) world.Village.Player = f;
@@ -59,7 +60,7 @@ public sealed partial class CreatureSystem
         p.LooseStackField = -1;
 
         var origin = t.CoordOf(f.Field);
-        foreach (var (offset, _) in HexCoord.SpiralOffsets(f.Species.Perception))
+        foreach (var (offset, _) in HexCoord.SpiralOffsets(Math.Max(1, (int)MathF.Round(f.Senses.SightRange(f.Species)))))
         {
             if (p.StackFoodField >= 0 && p.LooseStackField >= 0) break;
             var (col, row) = (origin + offset).ToOffset();

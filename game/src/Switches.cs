@@ -28,7 +28,7 @@ public static class Switches
         ["--nah"] = Kind.Flag, ["--zoom"] = Kind.Number, ["--nebel"] = Kind.Flag, ["--fps"] = Kind.Flag, ["--ohne-hud"] = Kind.Flag,
         ["--ohne-schnitt"] = Kind.Flag, ["--ohne-baeume"] = Kind.Flag, ["--ohne-dach"] = Kind.Flag, ["--ohne-modelle"] = Kind.Flag,
         // Messung
-        ["--messen"] = Kind.Number, ["--messbild"] = Kind.Text,
+        ["--messen"] = Kind.Number, ["--messbild"] = Kind.Text, ["--sichtkegel"] = Kind.Text,
         // Zuschauer
         ["--zuschauer"] = Kind.Flag, ["--zuschauer-port"] = Kind.Number,
     };

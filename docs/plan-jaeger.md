@@ -26,7 +26,7 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 |---|---|---|
 | 0 Teststand | Mechanik in Sekunden statt Jahren prüfen | **fertig:** `Auswertung/Teststand`, Runner-Modus `teststand` |
 | 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | **gebaut 15.12.:** Hysterese (`Foraging`), Kadaver, Rennen kostet. Vorher: Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
-| 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
+| 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | **gebaut 16.12. (ADR 0018):** Sichtkegel, Deckung, Licht, Gehör, Sinne je Tier mit Streuung; Riechen angelegt. Vorher: Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
 | 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
 | 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
 | 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
@@ -75,10 +75,23 @@ Fressen und Jagen; satte Jäger jagen nicht. Großer Durst ab 0,8 und Flucht geh
 
 Funktionstests: `HungerTests`. Messung: [messungen/2026-12-15-phase1-hunger.md](messungen/2026-12-15-phase1-hunger.md).
 
-### Phase 2 und 3: Reihenfolge
+### Phase 2: Wahrnehmung (16.12.2026, gebaut)
 
-Sichtweite und Sichtbehinderung, Kurzzeitgedächtnis für zuletzt Gesehenes, Erinnerung an ergiebige Gebiete,
-verschiedene Sinne je Art, Tag- und Nachtaktivität.
+Entscheidungen in [ADR 0018](adr/0018-wahrnehmung-mit-sinnen-je-lebewesen.md): Sinne als Daten je Art (`sight`,
+`sightAngle`, `hearing`, `smell`), eigene Werte je Lebewesen (±10 %, Übung), Sichtkegel um die Blickrichtung, Deckung
+kostet Sichtweite, Licht nach Aktivitätszeit, Gehör rundum für bewegte Tiere, Sichtbudget (doppelter Winkel ≈ 70 %
+Reichweite). Funktionstests `SenseTests`, Messung [messungen/2026-12-16-phase2-wahrnehmung.md](messungen/2026-12-16-phase2-wahrnehmung.md).
+Waldkauz: mehr Zugriffe und Fänge (+20 %), verhungert aber weiter; begrenzend ist jetzt, wie oft er jagt und trifft.
+
+Für später notiert:
+- **Phase 6:** Breiter Kegel als Nachteil: Rundumseher schrecken öfter grundlos auf (Fehlalarm kostet Fressen und Kraft).
+- **Phase 7:** Sinneswerte vererben: Mittel der Eltern plus kleine Abweichung (`Senses` ist dafür schon je Lebewesen da;
+  heute bekommt ein Junges frische Werte um den Artwert).
+- **Förmlinge:** Kegel, Licht und Deckung, wenn sie drankommen; Übung (`Senses.Practice`) durch Training steigern.
+
+### Phase 3: Gedächtnis
+
+Kurzzeitgedächtnis für zuletzt Gesehenes (Beute aus dem Blick verloren), Erinnerung an ergiebige Gebiete.
 
 **Ortsgedächtnis (Gedanke Adrian, 15.12.2026):** Lässt sich das Trinkstellen-Gedächtnis zu einem allgemeinen
 Ortsgedächtnis für Wasser, Futterstellen und Jagdgebiete verallgemeinern? In Phase 1 nichts dafür gebaut. Skizze:
