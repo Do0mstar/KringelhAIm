@@ -28,7 +28,7 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 | 1 Hunger, Sättigung, Energiestoffwechsel | Plausible Zyklen statt Pendeln, Verbrauch nach Tätigkeit | **gebaut 15.12.:** Hysterese (`Foraging`), Kadaver, Rennen kostet. Vorher: Jagdwert = `Urgency(Hunger)` ohne Hysterese; Fettreserve (`Reserve`, `reserveDays`); `HuntCooldown` nach Fehlschlag; Verbrauch steigt bei Kälte und halbiert sich im Schlaf, Rennen kostet nichts extra; Förmlinge haben einen Bonus für die laufende Handlung (`Commitment`), Tiere nicht |
 | 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | **gebaut 16.12. (ADR 0018):** Sichtkegel, Deckung, Licht, Gehör, Sinne je Tier mit Streuung; Riechen angelegt. Vorher: Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
 | 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | **gebaut 16.12. (ADR 0019):** Ortsgedächtnis (Wasser, Futter, Jagd, Gefahr), Kurzzeitgedächtnis eine Stunde. Vorher: Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
-| 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | Wind je Feld (ADR 0011) ohne Folgen in der Simulation; braucht ADR und Leistungsmessung. Räuber und Beute sollen beide riechen |
+| 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | **gebaut 17.12. (ADR 0021):** Geruchsfeld je Art, Mensch und Aas, Duftspur am Boden, Transport mit dem Wind je Feld, Regen wäscht aus; Witterung für Jäger, Beute und Aasfresser; Overlay Taste R. Vorher: Wind je Feld (ADR 0011) ohne Folgen in der Simulation, `smell` ohne Wirkung |
 | 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
 | 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit; seit Phase 1 ermüdet Rennen, erschöpft nur noch gehen |
 | 7 Fortpflanzung und Populationsmechaniken | Vermehrung mit Blick auf Nahrung und Winter | `MateScore`: gut genährt, Revier, Nahrung in Sichtweite (`BreedFoodDays`), Brutzeiten je Art |
@@ -122,10 +122,14 @@ Ortsgedächtnis für Wasser, Futterstellen und Jagdgebiete verallgemeinern? In P
   Leer vorgefunden: Ertrag senken statt sofort löschen.
 - Die heutigen Regeln (eine je Gegend, vergessen, wenn sichtbar leer, Erbe an Junge) gelten unverändert für alle Arten von Orten.
 
-### Phase 4: Geruchsfeld
+### Phase 4: Geruchsfeld (17.12.2026)
 
-Quellen durch Lebewesen, Transport mit dem Wind je Feld, Diffusion auf Nachbarfelder, Zerfall mit der Zeit,
-Empfindlichkeit je Art.
+Gebaut nach [ADR 0021](adr/0021-geruchsfeld-und-riechen.md): `ScentField` (Luft und Duftspur am Boden, ein Kanal je
+Tierart, dazu Mensch und Aas) und `ScentSystem` alle 10 Ticks (Quellen nach Körpermasse, Ausgleich mit Böen, Treiben
+mit dem Wind je Feld, Zerfall 1,5 h, Regen wäscht aus, Wasser löscht die Duftspur). Riechen nur an der Nase über einer
+Schwelle aus der Riechweite; Witterung von Beute wird vermutete Position im Kurzzeitgedächtnis (gehen, nicht rennen),
+gerochene Gefahr wird gemieden (ausweichen, nicht rennen), gerochenes Aas lockt. Tests `ScentTests`, Messung
+[messungen/2026-12-17-phase4-geruch.md](messungen/2026-12-17-phase4-geruch.md).
 
 ### Phase 5: Artspezifische Verhaltensweisen – Befund Waldkauz (16.12.2026)
 

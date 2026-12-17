@@ -82,9 +82,14 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
     umschalten. **Phase 6** (Flucht) zusammen mit der Verfolgung.
   - *Paarung*: Der Partner-Check liest `IsPregnant` und `FatherlessCooldown` des anderen Tieres (innere Zustände).
     Vertretbar als „sichtbar/riechbar paarungsbereit“, gehört aber als eigenes Signal in **Phase 7**.
-  - *Kadaver*: gefunden über die Sicht (`CarcassField` nur wenn gesehen), in Ordnung; Geruch kommt in **Phase 4**.
+  - *Kadaver*: gefunden über die Sicht und seit Phase 4 über den Geruch (ADR 0021).
   - *Förmlinge* sehen rundum ohne Licht und Deckung und kennen Lager und Stapel des Dorfs; so gewollt (Dorfwissen), bei
     Bedarf eigene ADR.
+- **Phase 4 Geruch (17.12.2026, [Messung](messungen/2026-12-17-phase4-geruch.md), ADR 0021):** Offen: Förmlinge riechen
+  nicht und reagieren nicht auf Tiergeruch; Tiere riechen Förmlinge nur als „Mensch“ (keine Einzelnen); Wetter außer
+  Regen (Temperatur, Feuchte) wirkt nicht auf den Geruch; Duftspur unterscheidet nicht nach Alter (der Jäger weiß nicht,
+  in welche Richtung die Spur läuft); Riechschwelle, Halbwertszeiten und Windmaßstab sind Entwurf und werden in
+  **Phase 9** abgestimmt. Leistung: Geruchsfeld 0,1 ms je Tick.
 - **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
   Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
   Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6). Leistung +16 % (1,29 → 1,50 ms je Tick).
@@ -99,12 +104,14 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Wind (ADR 0011)
 
-- **Wind je Feld hat noch keine Folgen in der Simulation** (nur Darstellung und Feld-Info). Nächste Schritte: Verdunstung in `MoistureSystem`/`HydrologySystem` mit
+- **Wind je Feld wirkt bisher nur auf den Geruch** (Phase 4), sonst nur Darstellung und Feld-Info. Nächste Schritte: Verdunstung in `MoistureSystem`/`HydrologySystem` mit
   Penman-Windfaktor (etwa 1 + 0,54 · u₂), Sturmschaden an reifem Getreide und Ästen, Schneewehen im Lee, Samenflug in
   Windrichtung, gefühlte Kälte für Förmlinge. Danach `lauf` vorher/nachher vergleichen.
 - **Keine Hauptwindrichtung:** Die Richtung wandert zufällig. Für Luv/Lee-Regen (Regenschatten) braucht das Wetter
-  eine Vorzugsrichtung.
-- **Windkarte im Spiel fehlt** (Overlay zum Prüfen von Windschatten und Kuppen).
+  eine Vorzugsrichtung. Seit Phase 4 trägt der Wind je Feld den Geruch (ADR 0021); eine Hauptwindrichtung würde
+  Reviere und Jagdwege ausrichten.
+- **Windkarte im Spiel fehlt** (Overlay zum Prüfen von Windschatten und Kuppen); das Geruchs-Overlay (Taste R) zeigt
+  die Wirkung indirekt.
 
 ## Leistung
 
