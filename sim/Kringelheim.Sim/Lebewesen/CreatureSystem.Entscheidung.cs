@@ -121,7 +121,7 @@ public sealed partial class CreatureSystem
 
             case ActionKind.Flee:
                 if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
-                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField);
+                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField, !c.LastThreat.Smelled); // gerochen: ausweichen, nicht rennen
                 else c.DecisionCooldown = 0;
                 break;
 

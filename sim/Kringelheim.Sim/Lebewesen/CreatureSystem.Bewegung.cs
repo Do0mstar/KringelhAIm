@@ -54,7 +54,8 @@ public sealed partial class CreatureSystem
         else Wander(world, c); // Hindernis: seitlich ausweichen
     }
 
-    private void StepAway(World world, Creature c, int danger)
+    /// <param name="run">rennen (Räuber gesehen oder eben aus dem Blick) oder gehen (nur gerochen: ausweichen)</param>
+    private void StepAway(World world, Creature c, int danger, bool run = true)
     {
         if (c.StepCooldown > 0) return;
         var t = world.Terrain;
@@ -67,7 +68,7 @@ public sealed partial class CreatureSystem
             int dist = t.CoordOf(j).DistanceTo(threat);
             if (dist > bestDist) { bestDist = dist; best = j; }
         }
-        if (best >= 0) MoveTo(c, best, true);
+        if (best >= 0) MoveTo(c, best, run);
     }
 
     private void Wander(World world, Creature c)
