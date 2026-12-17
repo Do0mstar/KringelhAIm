@@ -34,8 +34,8 @@ static class HunterReports
         sb.AppendLine();
         sb.AppendLine("## Jäger");
         sb.AppendLine();
-        sb.AppendLine("| Szenario | Zeit | sieht Beute (ab Tag) | verfolgt | fängt (ab Tag) | Hunger sinkt beim Fang | Zugriffe | Fänge | Erfolg | Ertrag je Tag | Verbrauch je Tag | Sättigung Ø | Suche / Verfolgung / Fressen / Schlaf | verhungert | Beute übrig Ø |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Szenario | Zeit | sieht Beute (ab Tag) | verfolgt | fängt (ab Tag) | Hunger sinkt beim Fang | Zugriffe | Fänge | Erfolg | Ertrag je Tag | Verbrauch je Tag | Sättigung Ø | Suche / Verfolgung / Fressen / Schlaf | verhungert | verhungert je 1.000 Tiertage | Beute übrig Ø |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (var (s, runs) in results.Where(r => r.Scenario.Prey != null))
         {
             var t = Sum(runs.Select(r => r.Tally));
@@ -47,17 +47,17 @@ static class HunterReports
                           $"{Share(runs.Count(r => r.HungerFellOnCatch), caught)} | {t.Strikes} | {t.Catches} | {Share(t.Catches, t.Strikes)} | " +
                           $"{(t.PreyGained + t.OtherGained) / days:0.00} | {t.Need / days:0.00} | {t.MeanSatiety:P0} | " +
                           $"{Share(hunt - t.PursuitTicks, t.Ticks)} / {Share(t.PursuitTicks, t.Ticks)} / {Share(t.ActionTicks[(int)ActionKind.Eat], t.Ticks)} / {Share(t.ActionTicks[(int)ActionKind.Sleep], t.Ticks)} | " +
-                          $"{Share(runs.Count(r => !r.Survived), runs.Length)} | {runs.Average(r => r.PreyLeft):0.0} von {s.PreyCount} |");
+                          $"{Share(runs.Count(r => !r.Survived), runs.Length)} | {BalanceReport.Rate(runs.Count(r => !r.Survived), runs.Sum(r => r.LifeDays))} | {runs.Average(r => r.PreyLeft):0.0} von {s.PreyCount} |");
         }
         sb.AppendLine();
         sb.AppendLine("## Pflanzenfresser bei abnehmendem Futter");
         sb.AppendLine();
-        sb.AppendLine("| Szenario | Zeit | Sättigung Ø | Hunger am Ende Ø | Hunger über 0,9 ab Tag (Futterdichte dann) | Felder je Tag gegangen | verhungert | gelebt, Tage Ø |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Szenario | Zeit | Sättigung Ø | Hunger am Ende Ø | Hunger über 0,9 ab Tag (Futterdichte dann) | Felder je Tag gegangen | verhungert | verhungert je 1.000 Tiertage | gelebt, Tage Ø |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
         foreach (var (s, runs) in results.Where(r => r.Scenario.Prey == null))
             sb.AppendLine($"| {s.Name} | {SeasonName(s.Season)} | {1 - runs.Average(r => r.MeanHunger):P0} | {runs.Average(r => r.EndHunger):0.00} | " +
                           $"{Day(runs.Select(r => r.HungryAt))}{(runs.Any(r => r.HungryAt != null) ? $" ({runs.Where(r => r.HungryAt != null).Average(r => r.DensityWhenHungry!.Value):0.00})" : "")} | " +
-                          $"{runs.Sum(r => r.FieldsWalked) / runs.Sum(r => r.LifeDays):0} | {Share(runs.Count(r => !r.Survived), runs.Length)} | {runs.Average(r => r.LifeDays):0.0} |");
+                          $"{runs.Sum(r => r.FieldsWalked) / runs.Sum(r => r.LifeDays):0} | {Share(runs.Count(r => !r.Survived), runs.Length)} | {BalanceReport.Rate(runs.Count(r => !r.Survived), runs.Sum(r => r.LifeDays))} | {runs.Average(r => r.LifeDays):0.0} |");
         return sb.ToString();
     }
 

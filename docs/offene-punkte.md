@@ -63,10 +63,13 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
   Beeren 56 % statt 86 %). Noch prüfen: Sammeln der Förmlinge und Wetter laufen im Tagestakt und zehren über eine
   längere Jahreszeit mehr.
+- **Tiere zeichnen (16.12.2026, [leistung.md](leistung.md)):** `CreatureView` 4,5 → 1,7 ms je Bild, ohne Modelle
+  135 → 229 FPS. Offen: Mit Modellen bremst die Grafikkarte (12 ms je Bild, 78 FPS), davon rund 8 ms die **Baummodelle**;
+  das ist der nächste Hebel. Bildraten-Messungen in `Kringelheim-jaeger` liefen bisher ohne Modelle (Ordner nicht importiert).
 - **Phase 3 Gedächtnis (16.12.2026, [Messung](messungen/2026-12-16-phase3-gedaechtnis.md)):** Ortsgedächtnis und
   Kurzzeitgedächtnis. Offen: Feldmaus stirbt in allen Referenzläufen aus (gefressen, Phase 6); Durst-Tode im Sommer leicht
-  höher bei mehr Tieren, beobachten; Bildrate 145 → 134 FPS, Mehrkosten in `CreatureView` (4,1 → 4,5 ms je Bild, Ursache
-  offen); Gefahrenorte wirken erst in Phase 6; Hör-Suche aus Phase 2 (+16 %) noch nicht billiger.
+  höher bei mehr Tieren, beobachten; Bildrate 145 → 134 FPS durch `CreatureView` (4,1 → 4,5 ms je Bild); behoben, siehe
+  „Tiere zeichnen“; Gefahrenorte wirken erst in Phase 6; Hör-Suche aus Phase 2 (+16 %) noch nicht billiger.
 - **Phase 3.1 Korrekturen (16.12.2026, [Messung](messungen/2026-12-16-phase3-1-korrekturen.md), ADR 0020):** Erledigt:
   Wissen über den Tod außer Sicht, mehrfaches Abwerten, Kadaver doppelt, Rennen zum alten Jagdort, Gefahrenorte und
   trockene Trinkstellen nur nach Abstand. **Noch nicht nach Grundregel 1** (ADR 0020), größer, je mit Phase:

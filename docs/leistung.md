@@ -122,3 +122,39 @@ arbeitet.
 `leistung --tage 4`, fünf Läufe abwechselnd: vorher im Mittel 1,32 ms je Tick (1,26–1,38), nachher 1,26 ms (1,18–1,30).
 Der Unterschied liegt im Rauschen. Die Zähler (`CreatureSystem.Hunters`) sind im Spiel aus. Nach jeder größeren Änderung
 der Mechanik `referenz` laufen lassen, siehe [messungen/referenz](messungen/referenz/README.md).
+
+## Darstellung: Stand 16.12.2026, Tiere zeichnen (Adrians PC, RTX 4060, Debug-Build, 1280×720, ohne VSync)
+
+`CreatureView` brauchte nach Phase 3 rund 4,5 ms je Bild (vor Phase 3 4,1 ms) für etwa 2300 Tiere, mehr als die Hälfte der
+Bildzeit ohne Modelle. Aufgeteilt (Stoppuhr im Zeichenpfad): **1,3 ms** zwei Godot-Aufrufe je Tier
+(`SetInstanceTransform`, `SetInstanceColor`), **gut 3 ms** vier Wörterbuch-Zugriffe je Tier mit `CreatureSpecies` als
+Schlüssel. `CreatureSpecies` ist ein Record mit rund 30 Feldern (darin weitere Records); Hash und Vergleich gehen über
+alle Felder. Phase 3 hat mit `MemoryCapacity` noch einen Record hinzugefügt, daher der Anstieg 4,1 → 4,5 ms. (Die Sim
+sucht ihre Arten schon länger nach Verweis, `ReferenceEqualityComparer`.)
+
+Geändert: Arten nach Verweis suchen, die letzte Art merken, je Art einen Zahlenpuffer füllen (16 Zahlen je Tier) und in
+einem Aufruf übergeben (`MultiMesh.Buffer`), kein neues Wörterbuch je Bild. Aussehen unverändert (gleiche Lage, Drehung,
+Farbe; Bilder `tiere-zeichnen-*.png` neben dem Repo).
+
+Je Stand direkt hintereinander, gleiche Schalter `--beobachter --alles-sichtbar --ohne-hud --nah --uhr=19`:
+
+| Lauf | vorher afcf842: FPS / 1 % / CreatureView | nachher: FPS / 1 % / CreatureView |
+|---|---|---|
+| ohne Modelle, 3× | 133 / 137 / 135 FPS; 1 %: 112 / 114 / 109; 4,6 / 4,4 / 4,5 ms | **227 / 234 / 226 FPS**; 1 %: 161 / 202 / 184; 1,7 / 1,7 / 1,7 ms |
+| ohne Modelle, Tempo x10 | 115 FPS, 1 %: 66, 4,6 ms | **200 FPS**, 1 %: 99, 1,7 ms |
+| ohne Modelle, Tempo x100 | 45 FPS, 1 %: 32, 4,7 ms (Sim 13,3 ms) | 53 FPS, 1 %: 41, 1,9 ms (Sim 13,0 ms) |
+| ohne Modelle, Tag 40 (Herbst) | 119 FPS, 1 %: 91, 5,6 ms | **217 FPS**, 1 %: 149, 2,1 ms |
+| mit Modellen, 2× | 79 / 78 FPS, GPU 12,3 ms, 4,3 ms | 79 / 79 FPS, GPU 12,4 ms, 1,75 ms |
+
+**Wichtig:** Mit Modellen (so, wie das Spiel nach dem Import im Editor aussieht) bremst die Grafikkarte: 12,3 ms je Bild,
+die Rechenzeit (jetzt 4,4 statt 7,3 ms) läuft daneben her, die Bildrate bleibt 78 FPS. Probe: alle Tiere als Grundformen,
+Bäume als Modelle: GPU 11,3 ms, 86 FPS; alles ohne Modelle (`--ohne-modelle`): GPU 2,9 ms, 236 FPS. **Die Baummodelle
+kosten rund 8 ms GPU je Bild**, die Tiermodelle rund 1 ms. Das ist der nächste Hebel für die Bildrate mit Modellen.
+
+Bisherige Bildraten-Messungen in diesem Arbeitsordner (`Kringelheim-jaeger`, Phasen 1–3) liefen **ohne Modelle**, weil
+der Ordner nie im Editor importiert war (`pruefen.ps1 -Importieren` holt das nach). Vergleiche innerhalb einer Phase
+bleiben gültig, absolute Werte sind nicht die des Spiels mit Modellen.
+
+Verworfen: nur Tiere im Kamerabild eintragen (Sichtpyramide plus Rand). In der `--nah`-Ansicht lagen 1768 von 2288 Tieren
+im Bild; kein messbarer Gewinn (1,70 → 1,68 ms), dafür Gefahr, dass Schatten von Tieren knapp außerhalb fehlen. Der Rest
+(1,7 ms) ist Lage (0,8 ms: Mitte von Feld und Vorfeld, Höhe, Bogen) und Drehung (0,5 ms) je Tier, das Hochladen 0,15 ms.

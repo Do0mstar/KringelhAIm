@@ -10,7 +10,9 @@ namespace Kringelheim.Game.Views;
 /// <summary>
 /// Zeigt jedes Tier als kleine Low-Poly-Figur. Position wird zwischen altem und neuem Feld
 /// weich überblendet, Blickrichtung folgt der Bewegung, schlafende Tiere liegen flach.
-/// Eine MultiMesh je Art.
+/// Eine MultiMesh je Art. Je Bild wird pro Art ein Zahlenpuffer gefüllt und in einem Aufruf übergeben (statt zwei
+/// Godot-Aufrufen je Tier); Arten werden nach Verweis gesucht, nicht nach Wert (CreatureSpecies ist ein Record mit rund
+/// 30 Feldern, sein Hash kostete je Tier und Bild mehrere Mikrosekunden).
 /// </summary>
 public partial class CreatureView : Node3D
 {
@@ -19,10 +21,22 @@ public partial class CreatureView : Node3D
 
     private SimulationHost _host = null!;
     private TerrainGrid _t = null!;
-    private readonly Dictionary<CreatureSpecies, MultiMesh> _meshes = new();
+    /// <summary>Eine Art im Bild: MultiMesh, Puffer (16 Zahlen je Tier: 3×4 Lage, Farbe) und Zahl der Tiere in diesem Bild.</summary>
+    private sealed class Slot(MultiMesh mesh, Color color)
+    {
+        public readonly MultiMesh Mesh = mesh;
+        /// <summary>Instanzfarbe: Grundfarbe der Art, bei Modellen der Umfärbe-Faktor (Modellfarben stecken in den Ecken).</summary>
+        public readonly Color Color = color;
+        public float[] Buffer = new float[64 * Stride];
+        public int Count;
+    }
+
+    private const int Stride = 16;
+    private readonly Dictionary<CreatureSpecies, Slot> _slots = new(ReferenceEqualityComparer.Instance);
+    private readonly List<Slot> _slotList = new();
+    private CreatureSpecies? _lastSpecies;
+    private Slot? _lastSlot;
     private readonly Dictionary<int, float> _heading = new();
-    /// <summary>Instanzfarbe je Art: Grundfarbe der Art, bei Modellen der Umfärbe-Faktor (Modellfarben stecken in den Ecken).</summary>
-    private readonly Dictionary<CreatureSpecies, Color> _colors = new();
 
     /// <summary>
     /// Fertiges Modell (CC0, siehe assets/models/QUELLEN.md) für eine Tierart. Length: Länge im Verhältnis zur
@@ -73,12 +87,25 @@ public partial class CreatureView : Node3D
     private static StandardMaterial3D NewMaterial() =>
         new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f };
 
-    private MultiMesh EnsureSpecies(CreatureSpecies s)
+    /// <summary>Platz einer Art im Bild, beim ersten Tier der Art angelegt; die letzte Art wird gemerkt (Tiere liegen oft nach Art beisammen).</summary>
+    private Slot EnsureSpecies(CreatureSpecies s)
     {
-        if (_meshes.TryGetValue(s, out var mm)) return mm;
-        var (mesh, color) = LookOf(s);
-        _colors[s] = color;
-        mm = new MultiMesh
+        if (ReferenceEquals(s, _lastSpecies)) return _lastSlot!;
+        if (!_slots.TryGetValue(s, out var slot))
+        {
+            var (mesh, color) = LookOf(s);
+            var mm = NewMultiMesh(mesh);
+            AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = NewMaterial() });
+            slot = new Slot(mm, color);
+            _slots[s] = slot;
+            _slotList.Add(slot);
+        }
+        _lastSpecies = s;
+        _lastSlot = slot;
+        return slot;
+    }
+
+    private static MultiMesh NewMultiMesh(Mesh mesh) => new MultiMesh
         {
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D,
             UseColors = true,
@@ -86,10 +113,6 @@ public partial class CreatureView : Node3D
             InstanceCount = 64,
             VisibleInstanceCount = 0,
         };
-        AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = NewMaterial() });
-        _meshes[s] = mm;
-        return mm;
-    }
 
     /// <summary>
     /// Tierschau: jede Art zweimal nebeneinander vor der Kamera, hinten die alte Grundform, vorn das Modell, alle mit
@@ -166,19 +189,14 @@ public partial class CreatureView : Node3D
     {
         var all = _host.Sim.World.Creatures.All;
         var village = _host.Sim.World.Village;
-        var counts = new Dictionary<CreatureSpecies, int>();
+        foreach (var s in _slotList) s.Count = 0;
         foreach (var c in all)
         {
             // Förmlinge zeigt VillagerView; Tiere im Nebel bleiben verborgen
             if (c is Kringelheim.Sim.Dorf.Foermling || !village.IsKnown(c.Field)) continue;
-            var mm = EnsureSpecies(c.Species);
-            int n = counts.GetValueOrDefault(c.Species);
-            if (n >= mm.InstanceCount)
-            {
-                mm.InstanceCount *= 2; // wächst mit der Population
-                mm.VisibleInstanceCount = 0;
-            }
-            counts[c.Species] = n + 1;
+            var slot = EnsureSpecies(c.Species);
+            int n = slot.Count++;
+            if ((n + 1) * Stride > slot.Buffer.Length) System.Array.Resize(ref slot.Buffer, slot.Buffer.Length * 2); // wächst mit der Population
 
             var pos = LocalPositionOf(c);
             if (c.PreviousField != c.Field)
@@ -190,11 +208,23 @@ public partial class CreatureView : Node3D
             float yaw = _heading.GetValueOrDefault(c.Id, c.Id * 0.7f);
             float grow = c.IsAdult ? 1f : 0.55f + 0.45f * c.Age / c.Species.Maturity;
             var scale = c.Action == ActionKind.Sleep ? new Vector3(grow, grow * 0.55f, grow) : new Vector3(grow, grow, grow);
-            var basis = new Basis(Vector3.Up, yaw).Scaled(scale);
-            mm.SetInstanceTransform(n, new Transform3D(basis, pos));
-            mm.SetInstanceColor(n, _colors[c.Species]);
+            var b = new Basis(Vector3.Up, yaw).Scaled(scale);
+            // Godot-Pufferform: Zeilen der 3×4-Matrix (Spalten der Basis sind X, Y, Z), dann die Farbe
+            var buf = slot.Buffer;
+            int i = n * Stride;
+            buf[i] = b.X.X; buf[i + 1] = b.Y.X; buf[i + 2] = b.Z.X; buf[i + 3] = pos.X;
+            buf[i + 4] = b.X.Y; buf[i + 5] = b.Y.Y; buf[i + 6] = b.Z.Y; buf[i + 7] = pos.Y;
+            buf[i + 8] = b.X.Z; buf[i + 9] = b.Y.Z; buf[i + 10] = b.Z.Z; buf[i + 11] = pos.Z;
+            buf[i + 12] = slot.Color.R; buf[i + 13] = slot.Color.G; buf[i + 14] = slot.Color.B; buf[i + 15] = slot.Color.A;
         }
-        foreach (var (s, mm) in _meshes) mm.VisibleInstanceCount = counts.GetValueOrDefault(s);
+        foreach (var s in _slotList)
+        {
+            var mm = s.Mesh;
+            int capacity = s.Buffer.Length / Stride;
+            if (mm.InstanceCount != capacity) mm.InstanceCount = capacity;
+            if (s.Count > 0) mm.Buffer = s.Buffer;
+            mm.VisibleInstanceCount = s.Count;
+        }
         if (_heading.Count > all.Count * 2 + 100) _heading.Clear();
     }
 
