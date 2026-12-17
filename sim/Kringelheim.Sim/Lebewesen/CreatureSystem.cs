@@ -295,13 +295,16 @@ public sealed partial class CreatureSystem : ISimSystem
 
         // Sinne (Phase 2, ADR 0018). Tiere sehen im Sichtkegel, Deckung und Dunkelheit verkürzen die Sicht, bewegte Tiere
         // hören sie rundum. Förmlinge sehen vorerst rundum ohne Deckung und Licht (sie kommen nach dem Ökosystem dran).
-        bool animal = c is not Dorf.Foermling;
-        var sn = c.Senses;
-        float dayRange = sn.SightRange(s);
-        float reach = animal ? dayRange * LightFactor(s.Activity, Daylight(timeOfDay)) : dayRange;
-        float hear = animal ? sn.HearingRange : 0f;
-        float half = animal ? sn.HalfAngle : MathF.PI, facing = c.Facing;
-        bool cone = half < MathF.PI;
+        var view = ViewOf(c, timeOfDay);
+        bool animal = view.Animal;
+        float dayRange = view.DayRange, reach = view.Reach, hear = view.Hear, half = view.Half, facing = c.Facing;
+        bool cone = view.Cone;
+        // gemerkte Trinkstellen: ob sie jetzt wirklich gesehen werden (zum Vergessen, wenn sie trocken sind)
+        Span<int> waterFields = stackalloc int[16];
+        Span<int> waterIndex = stackalloc int[16];
+        int waterCount = 0;
+        for (int k = 0; k < c.Places.Count && k < 64 && waterCount < 16; k++)
+            if (c.Places[k].Kind == PlaceKind.Water) { waterFields[waterCount] = c.Places[k].Field; waterIndex[waterCount++] = k; }
         // Die Umgebung, die das Tier kennt (Vorrat, Artgenossen): Sichtweite bei Tag rundum, wie vor Phase 2
         int known = Math.Max(1, (int)MathF.Round(dayRange));
         int radius = Math.Max(known, (int)MathF.Ceiling(hear));
@@ -333,6 +336,7 @@ public sealed partial class CreatureSystem : ISimSystem
             if (j < 0 || layers[j] <= TerrainGrid.WaterLayer) continue;
             bool knows = dist <= known;
             bool seen = dist <= 1 || (inReach && dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
+            if (seen) for (int w = 0; w < waterCount; w++) if (waterFields[w] == j) p.SeenPlaces |= 1UL << waterIndex[w];
 
             if (eatsPlants && (knows || seen))
             {
@@ -372,6 +376,63 @@ public sealed partial class CreatureSystem : ISimSystem
     }
 
     private float[] _occ = Array.Empty<float>(), _cov = Array.Empty<float>();
+
+    /// <summary>Sinne eines Lebewesens in diesem Augenblick (Phase 2): Sicht bei Tag und jetzt, Gehör, Kegel.</summary>
+    private readonly record struct SenseView(bool Animal, float DayRange, float Reach, float Hear, float Half)
+    {
+        public bool Cone => Half < MathF.PI;
+    }
+
+    private SenseView ViewOf(Creature c, float timeOfDay)
+    {
+        bool animal = c is not Dorf.Foermling;
+        var sn = c.Senses;
+        float dayRange = sn.SightRange(c.Species);
+        float reach = animal ? dayRange * LightFactor(c.Species.Activity, Daylight(timeOfDay)) : dayRange;
+        return new SenseView(animal, dayRange, reach, animal ? sn.HearingRange : 0f, animal ? sn.HalfAngle : MathF.PI);
+    }
+
+    /// <summary>
+    /// Nimmt <paramref name="o"/> ein Geschehen auf <paramref name="field"/> wahr? Nach denselben Regeln wie
+    /// <see cref="Perceive"/>: Sichtweite nach Licht, Kegel um die Blickrichtung, Deckung dazwischen; ist es laut (Kampf,
+    /// Rennen), auch gehört, rundum und durch Deckung. Für Ereignisse wie einen Riss (Gefahrenort, Grundregel 1, ADR 0020).
+    /// </summary>
+    internal bool Perceives(World world, Creature o, int field, float timeOfDay, bool loud)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(o.Field).DistanceTo(t.CoordOf(field));
+        if (dist <= 1) return true;
+        var view = ViewOf(o, timeOfDay);
+        if (loud && dist <= view.Hear) return true;
+        if (dist > view.Reach) return false;
+        int width = t.Width, col0 = o.Field % width, row0 = o.Field / width;
+        int tcol = field % width, trow = field / width;
+        var table = SightTable.Get(dist, row0 & 1);
+        var cover = view.Animal ? CoverMap(world) : null;
+        int n = table.Steps.Length;
+        if (_occW.Length < n) { _occW = new float[n]; _covW = new float[n]; }
+        var occ = _occW; var cov = _covW;
+        occ[0] = cov[0] = 0f;
+        for (int k = 0; k < n; k++)
+        {
+            var step = table.Steps[k];
+            int col = col0 + step.DCol, row = row0 + step.DRow;
+            int j = (uint)col < (uint)width && (uint)row < (uint)t.Height ? row * width + col : -1;
+            float hidden = 0f;
+            if (cover != null && k > 0)
+            {
+                int a = table.InnerA[k], b = table.InnerB[k];
+                hidden = b < 0 ? occ[a] + cov[a] : 0.5f * (occ[a] + cov[a] + occ[b] + cov[b]);
+                occ[k] = hidden;
+                cov[k] = j >= 0 ? cover[j] * CoverCost : 0f;
+            }
+            if (col != tcol || row != trow) continue;
+            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], o.Facing)) <= view.Half);
+        }
+        return false;
+    }
+
+    private float[] _occW = Array.Empty<float>(), _covW = Array.Empty<float>();
 
     /// <summary>Ein Feld voll dichtem Wald kostet so viele Felder Sichtweite (Phase 2).</summary>
     public float CoverCost { get; set; } = 1f;
@@ -645,6 +706,7 @@ public sealed partial class CreatureSystem : ISimSystem
         c.Action = best;
         c.TargetCreature = null;
         c.TargetField = -1;
+        c.Chasing = false;
         switch (best)
         {
             case ActionKind.Flee:
@@ -655,6 +717,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 c.TargetCreature = p.Prey;
                 // aus dem Blick: dorthin, wo sie hinlief; sonst zum besten gemerkten Jagdort
                 if (p.Prey == null) c.TargetField = p.PreyMemoryField ?? BestPlace(world, c, PlaceKind.Hunt);
+                c.Chasing = p.Prey == null && p.PreyMemoryField != null; // frische Spur: rennen, gemerkter Jagdort: gehen
                 break;
             case ActionKind.Mate: c.TargetCreature = p.Mate; break;
             case ActionKind.Eat:
@@ -852,7 +915,7 @@ public sealed partial class CreatureSystem : ISimSystem
                     }
                     else Step(world, c, prey.Field, true);
                 }
-                else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.LastPrey.Who != null && c.TargetField == Predict(world, c.LastPrey));
+                else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.Chasing);
                 else Wander(world, c);
                 break;
 

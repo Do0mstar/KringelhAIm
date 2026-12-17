@@ -98,6 +98,14 @@ und Räuber; Gefahrenorte angelegt. Funktionstests `MemoryTests`, Messung
 [messungen/2026-12-16-phase3-gedaechtnis.md](messungen/2026-12-16-phase3-gedaechtnis.md): Arten am Ende 11/7/10 →
 10/10/10, Wolf in allen Läufen, Feldmaus stirbt aus (gefressen).
 
+**Phase 3.1 Korrekturen (16.12.2026):** Nach den Grundregeln für Verhalten
+([ADR 0020](adr/0020-grundregeln-fuer-verhalten.md): nur Wahrgenommenes, fehlbare Erinnerung, nachvollziehbares
+Scheitern) korrigiert: Kurzzeitgedächtnis als Momentaufnahme ohne Verweis aufs Tier (der Jäger verliert die Spur erst
+an der vermuteten Stelle), leerer Ort je Besuch nur einmal abgewertet, Kadaver nicht doppelt gelistet, Rennen nur bei
+frischer Spur, Gefahrenorte und trockene Trinkstellen nur nach echter Wahrnehmung (`Perceives`). Tests `Phase31Tests`,
+Messung [messungen/2026-12-16-phase3-1-korrekturen.md](messungen/2026-12-16-phase3-1-korrekturen.md). Was noch nicht
+nach Regel 1 geht, steht mit Phase in `offene-punkte.md`.
+
 Für später notiert:
 - **Phase 6:** Gefahrenorte wirken (meiden, wachsamer sein); Beute braucht Schutz gegen Jäger mit Ortsgedächtnis (Feldmaus).
 - **Phase 7:** Plätze im Gedächtnis vererben wie die Sinneswerte (Mittel der Eltern plus kleine Abweichung).

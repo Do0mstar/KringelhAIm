@@ -10,6 +10,7 @@ public record struct Perception
     public int? PreyMemoryField;  // Beute eben aus der Wahrnehmung verschwunden: wohin sie vermutlich lief
     public int? ThreatMemoryField; // Räuber eben aus der Wahrnehmung verschwunden: wo er zuletzt war
     public int ThreatMemoryDistance;
+    public ulong SeenPlaces;     // Bit k: der gemerkte Ort Places[k] liegt jetzt in Sicht (bisher nur Trinkstellen)
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins
     public int WaterDistance;
     public Creature? Threat;     // nächster Fressfeind
