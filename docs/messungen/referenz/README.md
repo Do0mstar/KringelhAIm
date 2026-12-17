@@ -24,6 +24,13 @@ und `jaeger` (2 Jahre, Seeds 1–3). Fehlt das .NET-8-Runtime, vorher `DOTNET_RO
 CSV mit Komma getrennt und Dezimalpunkt. `tage_bei_0` zählt Tage ohne ein Tier der Art.
 
 **Lesen:**
+- *Raten statt absoluter Zahlen:* Absolute Geburten und Tode hängen vom Bestand ab (mehr Tiere, mehr Tote). Ob eine
+  Mechanik das Überleben verbessert, zeigen die Raten je 1.000 Tiertage (Tiertage = Summe der täglichen Bestände).
+  Zwei Archive vergleichen: `… -- vergleich --vorher <…-arten.csv> --nachher <…-arten.csv>` (geht auch mit älteren
+  Archiven ohne Spalte `tiertage`).
+- *Aussterben:* je Art und Seed Jahr und Tag, an dem der Bestand zuerst auf 0 fiel, ab wann er bis zum Ende fehlt und
+  wie oft die Art (durch Zuwanderung) wieder auftauchte; CSV `zuerst_ausgestorben_tag`, `endgueltig_ausgestorben_tag`
+  (Tag seit Start), `wieder_aufgetaucht`.
 - *Kontrollrechnung:* Ende − Anfang = Geburten − Tode + Zuzüge − Abgänge. Geht sie nicht auf, zuerst die Zählung
   prüfen, nicht die Mechanik.
 - *Gleiche Weltprüfsumme* wie beim vorigen Eintrag: Die Änderung hat am Verlauf nichts geändert.

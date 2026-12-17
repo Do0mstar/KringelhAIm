@@ -19,6 +19,14 @@ public sealed record SpeciesRecord(string Id, string Name, int Start, int Min, i
     IReadOnlyDictionary<Lebewesen.DeathCause, int> Deaths)
 {
     public bool Survived => End > 0;
+    /// <summary>Summe der täglichen Bestände, Bezugsgröße für Raten (<see cref="Rates"/>).</summary>
+    public double AnimalDays { get; init; }
+    /// <summary>Tag seit Start (ab 1), an dem der Bestand zum ersten Mal auf 0 fiel.</summary>
+    public int? FirstExtinctionDay { get; init; }
+    /// <summary>Tag seit Start, ab dem die Art bis zum Ende fehlt; null, wenn sie am Ende lebt.</summary>
+    public int? FinalExtinctionDay { get; init; }
+    /// <summary>Wie oft die Art nach einem Aussterben wieder auftauchte (Zuwanderung).</summary>
+    public int Reappearances { get; init; }
 }
 
 /// <summary>Bewuchs einer Pflanzenart (Summe der Dichte über alle Felder), einmal pro Tag gemessen.</summary>
@@ -33,6 +41,8 @@ public sealed record SpeciesSeason(string Id, int Year, Season Season, int Start
 {
     /// <summary>Kontrollrechnung: (Ende − Anfang) − (Geburten − Tode + Zuzüge − Abgänge). Ungleich 0 heißt: zuerst die Zählung prüfen.</summary>
     public int Gap => End - Start - (Births - Deaths.Values.Sum() + Arrivals - Departures);
+    /// <summary>Summe der täglichen Bestände in dieser Jahreszeit (= Mittel × Tage).</summary>
+    public double AnimalDays { get; init; }
 }
 
 /// <summary>Bewuchs einer Pflanzenart über eine Jahreszeit (Summe der Dichte). Zuwachs ist netto, also nach natürlichem Absterben.</summary>
@@ -53,6 +63,8 @@ public sealed record LongRunResult(LongRunOptions Options, IReadOnlyList<Species
     public IReadOnlyList<PlantSeason> PlantSeasons { get; init; } = Array.Empty<PlantSeason>();
     /// <summary>Prüfsumme der Welt am Ende; gleiche Regeln und Daten ergeben denselben Wert.</summary>
     public ulong Checksum { get; init; }
+    /// <summary>Tage je Jahr des Kalenders, um Tage seit Start in Jahr und Tag umzurechnen.</summary>
+    public int DaysPerYear { get; init; } = 60;
 }
 
 /// <summary>
@@ -79,9 +91,11 @@ public static class LongRun
         var extinctions = new int[n];
         var firstExtinct = new float?[n];
         var last = new int[n];
+        var trackers = new ExtinctionTracker[n];
         for (int k = 0; k < n; k++)
         {
             start[k] = last[k] = min[k] = max[k] = w.Creatures.Count(species[k].Id);
+            trackers[k] = new ExtinctionTracker(start[k]);
         }
 
         var plants = w.Ecology.Plants;
@@ -115,7 +129,7 @@ public static class LongRun
                 var died = w.Creatures.DeathCounts.Where(d => d.Key.Species == id)
                     .ToDictionary(d => d.Key.Cause, d => d.Value - deaths.GetValueOrDefault(d.Key));
                 seasons.Add(new SpeciesSeason(id, year, season, seasonStart[k], seasonMin[k], seasonMax[k], seasonSum[k] / w.Calendar.DaysPerSeason,
-                    last[k], seasonEmpty[k], b - births.GetValueOrDefault(id), a - arrived.GetValueOrDefault(id), 0, died));
+                    last[k], seasonEmpty[k], b - births.GetValueOrDefault(id), a - arrived.GetValueOrDefault(id), 0, died) { AnimalDays = seasonSum[k] });
                 births[id] = b;
                 arrived[id] = a;
                 seasonStart[k] = last[k];
@@ -156,6 +170,7 @@ public static class LongRun
                 seasonMax[k] = Math.Max(seasonMax[k], c);
                 seasonSum[k] += c;
                 if (c == 0) seasonEmpty[k]++;
+                trackers[k].Count(days, c);
                 if (c == 0)
                 {
                     daysExtinct[k]++;
@@ -186,7 +201,11 @@ public static class LongRun
                 days == 0 ? start[k] : sum[k] / days, last[k], daysExtinct[k], extinctions[k], firstExtinct[k],
                 w.Creatures.BirthCounts.GetValueOrDefault(species[k].Id),
                 w.Creatures.DeathCounts.Where(d => d.Key.Species == species[k].Id)
-                    .ToDictionary(d => d.Key.Cause, d => d.Value)));
+                    .ToDictionary(d => d.Key.Cause, d => d.Value))
+            {
+                AnimalDays = sum[k], FirstExtinctionDay = trackers[k].FirstDay, FinalExtinctionDay = trackers[k].FinalDay,
+                Reappearances = trackers[k].Reappearances,
+            });
 
         var timings = new List<(string, double)>();
         if (sim.SystemTimings is { } t)
@@ -201,6 +220,6 @@ public static class LongRun
 
         int arrivals = sim.Systems.OfType<Lebewesen.MigrationSystem>().Sum(m => m.Arrivals);
         return new LongRunResult(o, records, plantRecords, arrivals, total, watch.Elapsed.TotalSeconds, timings)
-            { Seasons = seasons, PlantSeasons = plantSeasons, Checksum = w.Checksum() };
+            { Seasons = seasons, PlantSeasons = plantSeasons, Checksum = w.Checksum(), DaysPerYear = w.Calendar.DaysPerYear };
     }
 }
