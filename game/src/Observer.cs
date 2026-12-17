@@ -87,6 +87,7 @@ public partial class Observer : Node
         GetNode<Node3D>("../Presentation").AddChild(_marker);
         CreateCone();
         CreatePlaces();
+        CreateScent();
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -209,6 +210,7 @@ public partial class Observer : Node
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
             if (k.Keycode == Key.V) _showCone = !_showCone;
             if (k.Keycode == Key.O) _showPlaces = !_showPlaces;
+            if (k.Keycode == Key.R) ToggleScent(k.ShiftPressed);
             if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
             if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
             if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
@@ -288,6 +290,7 @@ public partial class Observer : Node
             _selected = null;
         UpdateCone();
         UpdatePlaces();
+        UpdateScent(delta);
 
         if (_selected != null)
         {
@@ -400,8 +403,9 @@ public partial class Observer : Node
         sb.AppendLine($"Gesund {Bar(c.Health)}");
         if (c.IsPregnant) sb.AppendLine($"trächtig ({c.PregnantDays:0.0} von {c.Species.Gestation:0} Tagen)");
         sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[c.Field]):0} °C");
-        sb.AppendLine($"Sicht {c.Senses.SightRange(c.Species):0.0} Felder, Kegel {c.Senses.SightAngle:0}°, Gehör {c.Senses.HearingRange:0.0}");
+        sb.AppendLine($"Sicht {c.Senses.SightRange(c.Species):0.0} Felder, Kegel {c.Senses.SightAngle:0}°, Gehör {c.Senses.HearingRange:0.0}, Riechweite {c.Senses.Smell:0.0}");
         sb.AppendLine(_showCone ? "V: Sichtkegel aus" : "V: Sichtkegel zeigen");
+        sb.AppendLine(ScentInfo());
         if (c.Memory.Count > 0)
         {
             int Count(PlaceKind k) => c.Memory.Count(p => p.Kind == k);
