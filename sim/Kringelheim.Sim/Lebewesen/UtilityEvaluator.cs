@@ -25,7 +25,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
         {
             ActionKind.Flee => p.Threat != null ? 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
                 // eben aus dem Blick verloren (Kurzzeitgedächtnis): die Stelle meiden, halb so dringend
-                : p.ThreatMemoryField != null ? RememberedThreatWeight * 2.5f * Math.Max(0f, 1f - (float)p.ThreatMemoryDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
+                : p.ThreatMemoryField != null ? RememberedThreatWeight * 2.5f * Math.Max(0f, 1f - (float)p.ThreatMemoryDistance / (MemoryAwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
                 : 0f,
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
@@ -105,14 +105,18 @@ public sealed class UtilityEvaluator : IActionEvaluator
     {
         var s = c.Species;
         bool carcass = p.CarcassField >= 0;
-        if (!s.Diet.Grazes && !carcass) return 0f;
-        float sight = carcass ? 1f : p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f;
+        bool carrion = !carcass && p.CarrionScentField >= 0; // Aas gerochen (Phase 4): lockt, aber weniger als gesehenes
+        if (!s.Diet.Grazes && !carcass && !carrion) return 0f;
+        float sight = carcass ? 1f : p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : carrion ? SmelledCarrionWeight : 0.3f;
         bool hungry = c.Foraging || (carcass && c.Hunger > CreatureSystem.ForageStop);
         float need = hungry ? Urgency(c.Hunger) * sight + Commit(c) + HungerPriority(c) : 0f;
         // Vorrat anfressen, solange es Futter gibt: Pflanzen und Fisch in Sicht oder ein Kadaver
         float fatten = carcass || (s.Diet.Grazes && p.FoodField >= 0) ? FattenWeight * (1f - c.Reserve) : 0f;
         return need + fatten;
     }
+
+    /// <summary>Lust auf gerochenes Aas, als Anteil von gesehenem (Phase 4).</summary>
+    public float SmelledCarrionWeight { get; set; } = 0.7f;
 
     /// <summary>Bonus für die laufende Handlung eines Förmlings.</summary>
     public float Commitment { get; set; } = 0.2f;
@@ -158,6 +162,9 @@ public sealed class UtilityEvaluator : IActionEvaluator
     private static float Urgency(float need) => need * need * 1.5f + need * 0.2f;
 
     /// <summary>So weit nimmt ein Lebewesen Gefahr wahr: Sichtweite bei Tag, bei Tieren auch Gehör (Phase 2).</summary>
+    /// <summary>Gerochene Gefahr (Phase 4): so weit, wie das Tier riecht, sonst wie gesehen oder gehört.</summary>
+    private static float MemoryAwareRange(Creature c) => c.LastThreat.Smelled ? Math.Max(AwareRange(c), c.Senses.Smell) : AwareRange(c);
+
     private static float AwareRange(Creature c) =>
         c is Dorf.Foermling ? c.Senses.SightRange(c.Species) : Math.Max(c.Senses.SightRange(c.Species), c.Senses.HearingRange);
 

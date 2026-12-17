@@ -17,7 +17,7 @@ public sealed partial class CreatureSystem
         var s = c.Species;
         var p = new Perception
         {
-            FoodField = -1, CarcassField = -1, WaterField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            FoodField = -1, CarcassField = -1, WaterField = -1, PreyScentField = -1, ThreatScentField = -1, CarrionScentField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
             MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
             Temperature = eco.Temperature[c.Field],
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
@@ -116,7 +116,76 @@ public sealed partial class CreatureSystem
                 { p.Mate = o; p.MateDistance = dist; }
             }
         }
+        if (animal && c.Senses.Smell > 0f) Smell(world, c, ref p);
         return p;
+    }
+
+    /// <summary>Riechschwelle bei Riechweite 0 (Konzentration, Einheit siehe <see cref="ScentField"/>).</summary>
+    public float ScentUnit { get; set; } = 0.16f;
+    /// <summary>
+    /// Je so viele Felder Riechweite sinkt die Schwelle auf 1/e. Abgestimmt an einer Fahne bei mäßigem Wind (4 m/s): Ein
+    /// Tier mit Riechweite 8 riecht ein mittelgroßes Tier etwa 8 Felder im Lee, eins mit Riechweite 4 etwa 3 Felder.
+    /// </summary>
+    public float ScentFalloff { get; set; } = 2.9f;
+
+    /// <summary>Kleinste Konzentration, die dieses Lebewesen riecht.</summary>
+    public float SmellThreshold(Creature c) => ScentUnit * MathF.Exp(-c.Senses.Smell * c.Senses.Practice / ScentFalloff);
+
+    /// <summary>
+    /// Riechen (Phase 4, ADR 0021): Beute, Gefahr und Aas auf dem eigenen Feld und den sechs Nachbarn, je über der eigenen
+    /// Schwelle. Die vermutete Quelle liegt in Richtung der stärksten Nachbarn (Gefälle); ist das eigene Feld am stärksten,
+    /// gegen den Wind. Der Abstand ist aus der Stärke geschätzt (schwach = weit) und darf falsch sein (Grundregel 2).
+    /// </summary>
+    private void Smell(World world, Creature c, ref Perception p)
+    {
+        var scent = world.Scent;
+        if (scent.Channels == 0) return;
+        float threshold = SmellThreshold(c);
+        var s = c.Species;
+        if (p.Prey == null && s.Diet.Hunts)
+            (p.PreyScentField, p.PreyScent) = Source(world, c, scent.PreyChannels(s), threshold);
+        if (p.Threat == null)
+            (p.ThreatScentField, p.ThreatScent) = Source(world, c, scent.ThreatChannels(s), threshold);
+        if (p.CarcassField < 0 && s.Diet.Hunts)
+            (p.CarrionScentField, p.CarrionScent) = Source(world, c, scent.CarrionChannels, threshold);
+    }
+
+    private (int Field, float Strength) Source(World world, Creature c, int[] channels, float threshold)
+    {
+        if (channels.Length == 0) return (-1, 0f);
+        var scent = world.Scent;
+        var t = world.Terrain;
+        var nb = t.NeighborIndices;
+        float here = scent.Sum(c.Field, channels), best = here;
+        int dir = -1;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = nb[c.Field * 6 + d];
+            if (j < 0) continue;
+            float v = scent.Sum(j, channels);
+            if (v > best) { best = v; dir = d; }
+        }
+        if (best < threshold) return (-1, 0f);
+        if (dir < 0)
+        {
+            // eigenes Feld am stärksten: gegen den Wind, bei Stille ist die Quelle hier
+            if (world.Ecology.Wind[c.Field] < 0.5f) return (c.Field, best);
+            float from = world.Ecology.Weather.WindDirection + MathF.PI;
+            dir = ((int)MathF.Round(from / (MathF.PI / 3f)) % 6 + 6) % 6;
+        }
+        int steps = Math.Clamp((int)MathF.Round(ScentFalloff * MathF.Log(ScentUnit / best)), 1, Math.Max(1, (int)MathF.Round(c.Senses.Smell)));
+        var at = t.CoordOf(c.Field);
+        int field = c.Field;
+        for (int k = 0; k < steps; k++)
+        {
+            at = at.Neighbor(dir);
+            var (col, row) = at.ToOffset();
+            if (!t.InBounds(col, row)) break;
+            int j = row * t.Width + col;
+            if (t.Layers[j] <= TerrainGrid.WaterLayer) break;
+            field = j;
+        }
+        return (field, best);
     }
 
     private float[] _occ = Array.Empty<float>(), _cov = Array.Empty<float>();

@@ -142,6 +142,8 @@ public sealed partial class CreatureSystem
             var (x1, y1) = HexCoord.FromOffset(field % _width, field / _width).Center();
             c.Facing = MathF.Atan2(y1 - y0, x1 - x0); // Blick in Laufrichtung
         }
+        // Duftspur am Boden (Phase 4): das verlassene Feld riecht nach dem Tier
+        if (_scent != null) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

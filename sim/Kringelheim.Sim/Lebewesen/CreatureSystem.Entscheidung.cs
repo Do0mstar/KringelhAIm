@@ -60,13 +60,15 @@ public sealed partial class CreatureSystem
                 c.TargetCreature = p.Prey;
                 // aus dem Blick: dorthin, wo sie hinlief; sonst zum besten gemerkten Jagdort
                 if (p.Prey == null) c.TargetField = p.PreyMemoryField ?? BestPlace(world, c, PlaceKind.Hunt);
-                c.Chasing = p.Prey == null && p.PreyMemoryField != null; // frische Spur: rennen, gemerkter Jagdort: gehen
+                // frische Spur: rennen; Witterung und gemerkter Jagdort: gehen
+                c.Chasing = p.Prey == null && p.PreyMemoryField != null && !c.LastPrey.Smelled;
                 break;
             case ActionKind.Mate: c.TargetCreature = p.Mate; break;
             case ActionKind.Eat:
                 // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
                 bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;
                 c.TargetField = p.CarcassField >= 0 ? p.CarcassField : p.IsVillager && p.StackFoodField >= 0 && !bushNear ? p.StackFoodField : p.FoodField;
+                if (c.TargetField < 0) c.TargetField = p.CarrionScentField; // Aas gerochen: dorthin (Phase 4)
                 if (c.TargetField < 0) c.TargetField = BestPlace(world, c, PlaceKind.Food); // nichts in Sicht: zum besten gemerkten Futterort
                 break;
             case ActionKind.Gather: c.TargetField = p.FoodField; break;

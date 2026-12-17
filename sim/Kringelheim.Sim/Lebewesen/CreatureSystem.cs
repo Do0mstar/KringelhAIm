@@ -39,6 +39,9 @@ public sealed partial class CreatureSystem : ISimSystem
     /// <summary>Lebenstage je Kalendertag (siehe <see cref="Calendar.LifeScale"/>), für den laufenden Tick.</summary>
     private float _life = 1f;
     private int _width; // Breite des Rasters, für die Blickrichtung beim Gehen
+    private ScentField? _scent;
+    /// <summary>Duftspur je Schritt am Boden, mal Körpermasse (Phase 4, ADR 0021).</summary>
+    public float TrailPerStep { get; set; } = 0.3f;
     /// <summary>Kalendertage, die eine volle Fettreserve trägt: sie ist für magere Jahreszeiten da und wächst mit ihnen.</summary>
     private float ReserveDays(CreatureSpecies s) => s.ReserveDays / _life;
 
@@ -48,6 +51,7 @@ public sealed partial class CreatureSystem : ISimSystem
         float dt = world.Calendar.DayFraction;
         _life = world.Calendar.LifeScale;
         _width = world.Terrain.Width;
+        _scent = world.Scent;
         float tod = world.TimeOfDay;
         cs.RebuildIndex();
         Hunters?.BeginTick(world.Date.Season);

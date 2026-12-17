@@ -74,7 +74,7 @@ public class BoatTests
         int dock = ShoreNearStorage(w);
         w.Stacks.Put(dock, GoodsCatalog.Get("holz"), 10);
         var boat = w.Village.PlanBoat(w, dock, 3)!;
-        Run(sim, 3);
+        Run(sim, 4); // seit Phase 4 (Geruch) laufen die Zufallsfolgen anders: am 4. Tag fertig statt am 3.
         Assert.Equal(BoatStage.Built, boat.Stage);
         Assert.True(boat.IsFree || boat.UserId >= 0);
     }

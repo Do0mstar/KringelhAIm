@@ -33,6 +33,8 @@ public sealed class World
     /// <summary>Stapel von Gütern, die in der Welt liegen (ADR 0009).</summary>
     public StackState Stacks { get; }
     public VillageState Village { get; }
+    /// <summary>Geruchsfeld (Phase 4, ADR 0021); ohne angemeldete Arten leer.</summary>
+    public ScentField Scent { get; internal set; } = new();
     /// <summary>Ereignis-Log (Tode, Aussterben, Fluten, Entscheidungen …); ohne Ziel abgeschaltet.</summary>
     public EventLog Log { get; } = new();
 

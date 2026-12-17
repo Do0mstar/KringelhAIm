@@ -14,6 +14,10 @@ static class HunterReports
     };
 
     private static string Share(double part, double whole) => whole <= 0 ? "–" : $"{part / whole:P0}";
+
+    /// <summary>Zeit bis Beutekontakt: Suchen (Jagen ohne Beute als Ziel) je neue Sichtung, in Spielstunden.</summary>
+    private static string Search(HunterTally t) =>
+        t.Sightings == 0 ? "–" : $"{(t.ActionTicks[(int)ActionKind.Hunt] - t.PursuitTicks) / (double)t.Sightings / (TicksPerDay / 24.0):0.0}";
     private static string Day(IEnumerable<double?> days)
     {
         var known = days.Where(d => d != null).Select(d => d!.Value).ToList();
@@ -93,13 +97,13 @@ static class HunterReports
         sb.AppendLine();
         sb.AppendLine("## Nahrungskette");
         sb.AppendLine();
-        sb.AppendLine("| Art | Zeit | Tiere Ø | Beutetiere Ø | Zeit mit Beute in Sicht | neue Sichtungen je Tag | Wechsel zu Jagen je Tag | Verfolgungen je Tag | Zugriffe je Tag | Fänge je Tag | Erfolg je Zugriff | Beute verwertet je Tag (angeboten) | andere Nahrung je Tag | Verbrauch je Tag | Bilanz je Tag |");
-        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+        sb.AppendLine("| Art | Zeit | Tiere Ø | Beutetiere Ø | Zeit mit Beute in Sicht | neue Sichtungen je Tag | neue Witterungen je Tag | Suche je Sichtung (Std.) | Wechsel zu Jagen je Tag | Verfolgungen je Tag | Zugriffe je Tag | Fänge je Tag | Erfolg je Zugriff | Beute verwertet je Tag (angeboten) | andere Nahrung je Tag | Verbrauch je Tag | Bilanz je Tag |");
+        sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
         foreach (var (name, time, t, hunters, prey) in rows)
         {
             double d = (double)t.Ticks / TicksPerDay;
-            if (d == 0) { sb.AppendLine($"| {name} | {time} | 0 | {prey:0} |{string.Concat(Enumerable.Repeat(" – |", 11))}"); continue; }
-            sb.AppendLine($"| {name} | {time} | {hunters:0.0} | {prey:0} | {Share(t.PreyVisibleTicks, t.Ticks)} | {t.Sightings / d:0.00} | {t.HuntStarts / d:0.0} | {t.Pursuits / d:0.00} | " +
+            if (d == 0) { sb.AppendLine($"| {name} | {time} | 0 | {prey:0} |{string.Concat(Enumerable.Repeat(" – |", 13))}"); continue; }
+            sb.AppendLine($"| {name} | {time} | {hunters:0.0} | {prey:0} | {Share(t.PreyVisibleTicks, t.Ticks)} | {t.Sightings / d:0.00} | {t.Scents / d:0.00} | {Search(t)} | {t.HuntStarts / d:0.0} | {t.Pursuits / d:0.00} | " +
                           $"{t.Strikes / d:0.00} | {t.Catches / d:0.00} | {Share(t.Catches, t.Strikes)} | {t.PreyGained / d:0.00} ({t.PreyOffered / d:0.00}) | {t.OtherGained / d:0.00} | " +
                           $"{t.Need / d:0.00} | {(t.PreyGained + t.OtherGained - t.Need) / d:+0.00;-0.00;0.00} |");
         }
