@@ -1,0 +1,411 @@
+using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Welt;
+
+namespace Kringelheim.Sim.Lebewesen;
+
+/// <summary>
+/// Wahrnehmen (Phase 2, ADR 0018): Sicht nach Licht, Kegel und Deckung, Gehör; Nahrungskarten für Pflanzen und Fisch.
+/// </summary>
+public sealed partial class CreatureSystem
+{
+    // ---------- Wahrnehmen ----------
+
+    public Perception Perceive(World world, Creature c, float timeOfDay)
+    {
+        var t = world.Terrain;
+        var eco = world.Ecology;
+        var s = c.Species;
+        var p = new Perception
+        {
+            FoodField = -1, CarcassField = -1, WaterField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
+            Temperature = eco.Temperature[c.Field],
+            // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
+            Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
+        };
+        if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
+        bool eatsPlants = s.Diet.Grazes; // Bewuchs oder Fische
+        var foodMap = eatsPlants ? FoodMap(world, s) : null;
+        float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
+        var eats = s.Diet.Prey;
+        bool breeding = BreedingEnabled && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
+        var water = eco.WaterDepth;
+        var layers = t.Layers;
+        var drinkable = _drinkable;
+        int width = t.Width, height = t.Height;
+        int col0 = c.Field % width, row0 = c.Field / width;
+        var creatures = world.Creatures;
+        var carcass = s.Diet.Hunts ? creatures.Carcasses.Food : null;
+
+        // Sinne (Phase 2, ADR 0018). Tiere sehen im Sichtkegel, Deckung und Dunkelheit verkürzen die Sicht, bewegte Tiere
+        // hören sie rundum. Förmlinge sehen vorerst rundum ohne Deckung und Licht (sie kommen nach dem Ökosystem dran).
+        var view = ViewOf(c, timeOfDay);
+        bool animal = view.Animal;
+        float dayRange = view.DayRange, reach = view.Reach, hear = view.Hear, half = view.Half, facing = c.Facing;
+        bool cone = view.Cone;
+        // gemerkte Trinkstellen: ob sie jetzt wirklich gesehen werden (zum Vergessen, wenn sie trocken sind)
+        Span<int> waterFields = stackalloc int[16];
+        Span<int> waterIndex = stackalloc int[16];
+        int waterCount = 0;
+        for (int k = 0; k < c.Places.Count && k < 64 && waterCount < 16; k++)
+            if (c.Places[k].Kind == PlaceKind.Water) { waterFields[waterCount] = c.Places[k].Field; waterIndex[waterCount++] = k; }
+        // Die Umgebung, die das Tier kennt (Vorrat, Artgenossen): Sichtweite bei Tag rundum, wie vor Phase 2
+        int known = Math.Max(1, (int)MathF.Round(dayRange));
+        int radius = Math.Max(known, (int)MathF.Ceiling(hear));
+        var table = SightTable.Get(radius, row0 & 1);
+        var cover = animal ? CoverMap(world) : null;
+        int n = table.Steps.Length;
+        if (_occ.Length < n) { _occ = new float[n]; _cov = new float[n]; }
+        _occ[0] = _cov[0] = 0f; // eigenes Feld: keine Deckung dazwischen
+        var occ = _occ; var cov = _cov;
+        float coverCost = CoverCost;
+
+        // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
+        for (int k = 0; k < n; k++)
+        {
+            var step = table.Steps[k];
+            int col = col0 + step.DCol, row = row0 + step.DRow;
+            int j = (uint)col < (uint)width && (uint)row < (uint)height ? row * width + col : -1;
+            int dist = step.Distance;
+            bool inReach = dist <= reach; // weiter draußen nur noch hören (die Spirale geht nach außen)
+            // Deckung zwischen dem Tier und diesem Feld (in Feldern Sichtweite), über die inneren Nachbarn aufsummiert
+            float hidden = 0f;
+            if (cover != null && k > 0 && inReach)
+            {
+                int a = table.InnerA[k], b = table.InnerB[k];
+                hidden = b < 0 ? occ[a] + cov[a] : 0.5f * (occ[a] + cov[a] + occ[b] + cov[b]);
+                occ[k] = hidden;
+                cov[k] = j >= 0 ? cover[j] * coverCost : 0f;
+            }
+            if (j < 0 || layers[j] <= TerrainGrid.WaterLayer) continue;
+            bool knows = dist <= known;
+            bool seen = dist <= 1 || (inReach && dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
+            if (seen) for (int w = 0; w < waterCount; w++) if (waterFields[w] == j) p.SeenPlaces |= 1UL << waterIndex[w];
+
+            if (eatsPlants && (knows || seen))
+            {
+                float onField = foodMap![j];
+                if (knows) p.FoodSupply += onField * nutrition / life;
+                float food = seen && onField > minFood ? onField / (1f + 0.25f * dist) : 0f;
+                if (food > p.FoodScore) { p.FoodScore = food; p.FoodField = j; p.FoodYield = onField; }
+            }
+            if (seen)
+            {
+                if (carcass != null && p.CarcassField < 0 && carcass[j] >= Carcasses.Scraps) p.CarcassField = j;
+                if (p.WaterField < 0 && drinkable[j] && (s.Swims || water[j] <= wade)) { p.WaterField = j; p.WaterDistance = dist; }
+            }
+
+            var here = creatures.At(j);
+            if (here == null) continue;
+            for (int oi = 0; oi < here.Count; oi++)
+            {
+                var o = here[oi];
+                if (o == c || !o.Alive) continue;
+                var os = o.Species;
+                bool same = ReferenceEquals(os, s);
+                if (same && knows) p.Crowding++;
+                bool isPrey = eats != null && Array.IndexOf(eats, os.Id) >= 0;
+                if (isPrey && knows) p.FoodSupply += os.PreyNutrition * renewal / life;
+                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende
+                if (!seen && !(o.MoveProgress < 1f && dist <= hear * (o.Ran ? 1f : WalkLoudness))) continue;
+                if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
+                { p.Threat = o; p.ThreatDistance = dist; }
+                if (isPrey && p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
+                if (p.Mate == null && same && o.Female != c.Female && o.IsAdult
+                    && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0 && breeding)
+                { p.Mate = o; p.MateDistance = dist; }
+            }
+        }
+        return p;
+    }
+
+    private float[] _occ = Array.Empty<float>(), _cov = Array.Empty<float>();
+
+    /// <summary>Sinne eines Lebewesens in diesem Augenblick (Phase 2): Sicht bei Tag und jetzt, Gehör, Kegel.</summary>
+    private readonly record struct SenseView(bool Animal, float DayRange, float Reach, float Hear, float Half)
+    {
+        public bool Cone => Half < MathF.PI;
+    }
+
+    private SenseView ViewOf(Creature c, float timeOfDay)
+    {
+        bool animal = c is not Dorf.Foermling;
+        var sn = c.Senses;
+        float dayRange = sn.SightRange(c.Species);
+        float reach = animal ? dayRange * LightFactor(c.Species.Activity, Daylight(timeOfDay)) : dayRange;
+        return new SenseView(animal, dayRange, reach, animal ? sn.HearingRange : 0f, animal ? sn.HalfAngle : MathF.PI);
+    }
+
+    /// <summary>
+    /// Nimmt <paramref name="o"/> ein Geschehen auf <paramref name="field"/> wahr? Nach denselben Regeln wie
+    /// <see cref="Perceive"/>: Sichtweite nach Licht, Kegel um die Blickrichtung, Deckung dazwischen; ist es laut (Kampf,
+    /// Rennen), auch gehört, rundum und durch Deckung. Für Ereignisse wie einen Riss (Gefahrenort, Grundregel 1, ADR 0020).
+    /// </summary>
+    internal bool Perceives(World world, Creature o, int field, float timeOfDay, bool loud)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(o.Field).DistanceTo(t.CoordOf(field));
+        if (dist <= 1) return true;
+        var view = ViewOf(o, timeOfDay);
+        if (loud && dist <= view.Hear) return true;
+        if (dist > view.Reach) return false;
+        int width = t.Width, col0 = o.Field % width, row0 = o.Field / width;
+        int tcol = field % width, trow = field / width;
+        var table = SightTable.Get(dist, row0 & 1);
+        var cover = view.Animal ? CoverMap(world) : null;
+        int n = table.Steps.Length;
+        if (_occW.Length < n) { _occW = new float[n]; _covW = new float[n]; }
+        var occ = _occW; var cov = _covW;
+        occ[0] = cov[0] = 0f;
+        for (int k = 0; k < n; k++)
+        {
+            var step = table.Steps[k];
+            int col = col0 + step.DCol, row = row0 + step.DRow;
+            int j = (uint)col < (uint)width && (uint)row < (uint)t.Height ? row * width + col : -1;
+            float hidden = 0f;
+            if (cover != null && k > 0)
+            {
+                int a = table.InnerA[k], b = table.InnerB[k];
+                hidden = b < 0 ? occ[a] + cov[a] : 0.5f * (occ[a] + cov[a] + occ[b] + cov[b]);
+                occ[k] = hidden;
+                cov[k] = j >= 0 ? cover[j] * CoverCost : 0f;
+            }
+            if (col != tcol || row != trow) continue;
+            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], o.Facing)) <= view.Half);
+        }
+        return false;
+    }
+
+    private float[] _occW = Array.Empty<float>(), _covW = Array.Empty<float>();
+
+    /// <summary>Ein Feld voll dichtem Wald kostet so viele Felder Sichtweite (Phase 2).</summary>
+    public float CoverCost { get; set; } = 1f;
+    /// <summary>Ein gehendes Tier ist so weit hörbar wie ein rennendes mal diesem Anteil; ein ruhendes gar nicht.</summary>
+    public float WalkLoudness { get; set; } = 0.5f;
+    /// <summary>Sicht bei Nacht als Anteil der Tagsicht: Tagtiere, Dämmerungstiere; Nachttiere sehen tags so viel.</summary>
+    public float DayAnimalNightSight { get; set; } = 1f / 3f;
+    public float DuskAnimalNightSight { get; set; } = 0.6f;
+    public float NightAnimalDaySight { get; set; } = 0.8f;
+    /// <summary>So oft schaut sich ein stehendes Tier bei einer Entscheidung um (neue Blickrichtung).</summary>
+    public float LookAroundChance { get; set; } = 0.5f;
+    /// <summary>Streuung der Sinneswerte je Lebewesen (±, Anteil des Artwerts).</summary>
+    public float SenseSpread { get; set; } = 0.1f;
+
+    /// <summary>Helligkeit 0 (Nacht) .. 1 (Tag), mit Dämmerung um 6 und 18 Uhr.</summary>
+    public static float Daylight(float timeOfDay)
+    {
+        float sun = MathF.Sin((timeOfDay - 0.25f) * 2 * MathF.PI); // 1 Mittag, -1 Mitternacht
+        return Math.Clamp(0.5f + 1.5f * sun, 0f, 1f);
+    }
+
+    /// <summary>Anteil der Tagsicht, den eine Art bei dieser Helligkeit hat.</summary>
+    public float LightFactor(ActivityTime activity, float daylight) => activity switch
+    {
+        ActivityTime.Day => DayAnimalNightSight + (1f - DayAnimalNightSight) * daylight,
+        ActivityTime.Dusk => DuskAnimalNightSight + (1f - DuskAnimalNightSight) * daylight,
+        ActivityTime.Night => 1f - (1f - NightAnimalDaySight) * daylight,
+        _ => 1f,
+    };
+
+    /// <summary>Winkelunterschied a − b, gefaltet auf −π..π.</summary>
+    internal static float AngleDiff(float a, float b)
+    {
+        float d = a - b;
+        return d - 2f * MathF.PI * MathF.Round(d / (2f * MathF.PI));
+    }
+
+    private float[] _cover = Array.Empty<float>();
+    private long _coverTick = long.MinValue;
+
+    /// <summary>
+    /// <see cref="Cover(World, int)"/> für alle Felder (Dichte der Gehölze, wie beim Verstecken vor Jägern), für das Sehen
+    /// (Phase 2). Alle <see cref="FoodMapTicks"/> Ticks neu berechnet.
+    /// </summary>
+    public float[] CoverMap(World world)
+    {
+        int n = world.Terrain.FieldCount;
+        if (_cover.Length == n && world.Tick - _coverTick < FoodMapTicks && world.Tick >= _coverTick) return _cover;
+        if (_cover.Length != n) _cover = new float[n];
+        var cover = _cover;
+        var plants = world.Ecology.Plants;
+        var weight = plants.Select(pl => pl.Species.Stratum == Oekosystem.Stratum.Canopy ? 1f : 0f).ToArray();
+        FieldParallel.For(n, (start, end) =>
+        {
+            for (int i = start; i < end; i++)
+            {
+                float sum = 0f;
+                for (int k = 0; k < weight.Length; k++) if (weight[k] > 0f) sum += weight[k] * plants[k].Density[i];
+                cover[i] = Math.Min(1f, sum);
+            }
+        });
+        _coverTick = world.Tick;
+        return cover;
+    }
+
+    // Arten sind Records: Schlüssel nach Referenz, sonst hasht jeder Zugriff alle Felder samt Listen
+    private readonly Dictionary<CreatureSpecies, float[]> _prefs = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Vorliebe der Art je Pflanzenart geteilt durch deren Fraßverlust, in der Reihenfolge von <c>Ecology.Plants</c> (einmal nachgeschlagen).</summary>
+    private CreatureSpecies? _lastPrefsSpecies;
+    private float[]? _lastPrefs;
+
+    private float[] PrefsOf(World world, CreatureSpecies s)
+    {
+        var plants = world.Ecology.Plants;
+        // Viele Aufrufe hintereinander für dieselbe Art: das Nachschlagen im Wörterbuch sparen
+        if (ReferenceEquals(s, _lastPrefsSpecies) && _lastPrefs!.Length == plants.Count) return _lastPrefs;
+        _lastPrefsSpecies = s;
+        return _lastPrefs = PrefsLookup(plants, s);
+    }
+
+    private float[] PrefsLookup(List<Oekosystem.PlantPopulation> plants, CreatureSpecies s)
+    {
+        if (_prefs.TryGetValue(s, out var a) && a.Length == plants.Count) return a;
+        a = new float[plants.Count];
+        // Gehölze bieten je Dichte über der Fraßgrenze mehr Futter, als sie an Bestand verlieren (BrowseLoss)
+        for (int k = 0; k < a.Length; k++) a[k] = (s.Diet.Plants?.GetValueOrDefault(plants[k].Species.Id) ?? 0f) / plants[k].Species.BrowseLoss;
+        return _prefs[s] = a;
+    }
+
+    private readonly Dictionary<CreatureSpecies, (float[] Map, long Tick)> _foodMaps = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Wie viel Nahrung jedes Feld für eine Art bietet; alle <see cref="FoodMapTicks"/> Ticks neu berechnet.</summary>
+    private float[] FoodMap(World world, CreatureSpecies s)
+    {
+        int n = world.Terrain.FieldCount;
+        if (_foodMaps.TryGetValue(s, out var e) && e.Map.Length == n && world.Tick - e.Tick < FoodMapTicks && world.Tick >= e.Tick)
+            return e.Map;
+        var map = e.Map?.Length == n ? e.Map : new float[n];
+        var prefs = PrefsOf(world, s);
+        var plants = world.Ecology.Plants;
+        FieldParallel.For(n, (start, end) => FillFoodMap(plants, prefs, map, start, end));
+        if (s.Diet.EatsFish) AddFishFood(world, s, map);
+        _foodMaps[s] = (map, world.Tick);
+        return map;
+    }
+
+    private float[] _fishValue = Array.Empty<float>();
+
+    private readonly Dictionary<CreatureSpecies, float[]> _fishPrefs = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Vorliebe der Art je Fischart, in der Reihenfolge von <c>Ecology.Fish</c> (einmal nachgeschlagen).</summary>
+    private float[] FishPrefs(Oekosystem.EcologyState eco, CreatureSpecies s)
+    {
+        if (_fishPrefs.TryGetValue(s, out var a) && a.Length == eco.Fish.Count) return a;
+        a = new float[eco.Fish.Count];
+        if (s.Diet.Fish != null)
+            for (int k = 0; k < a.Length; k++) a[k] = s.Diet.Fish.GetValueOrDefault(eco.Fish[k].Species.Id);
+        return _fishPrefs[s] = a;
+    }
+
+    /// <summary>Fisch (Vorliebe × Dichte über der Fanggrenze) in einem Feld.</summary>
+    private static float FishValueAt(List<Oekosystem.FishPopulation> fish, float[] prefs, int i)
+    {
+        float sum = 0f;
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            float above = fish[k].Density[i] - fish[k].Species.CatchFloor;
+            if (above > 0f) sum += prefs[k] * above;
+        }
+        return sum;
+    }
+
+    /// <summary>
+    /// Fische zur Nahrungskarte: Ein Feld, auf dem das Lebewesen stehen kann, bietet den Fisch des besten Felds
+    /// unter sich selbst und seinen Nachbarn (fischen vom Ufer aus oder schwimmend).
+    /// </summary>
+    private void AddFishFood(World world, CreatureSpecies s, float[] map)
+    {
+        var t = world.Terrain;
+        var eco = world.Ecology;
+        int n = t.FieldCount;
+        var prefs = FishPrefs(eco, s);
+        if (_fishValue.Length != n) _fishValue = new float[n];
+        var value = _fishValue;
+        var fish = eco.Fish;
+        FieldParallel.For(n, (start, end) => { for (int i = start; i < end; i++) value[i] = FishValueAt(fish, prefs, i); });
+        var nb = t.NeighborIndices;
+        var layers = t.Layers;
+        var water = eco.WaterDepth;
+        bool swims = s.Swims;
+        float wade = WadeDepth;
+        FieldParallel.For(n, (start, end) =>
+        {
+            for (int i = start; i < end; i++)
+            {
+                if (layers[i] <= TerrainGrid.WaterLayer || (!swims && water[i] > wade)) continue;
+                float best = value[i];
+                for (int k = 0; k < 6; k++) { int j = nb[i * 6 + k]; if (j >= 0 && value[j] > best) best = value[j]; }
+                map[i] += best;
+            }
+        });
+    }
+
+    /// <summary>Bestes Fischfeld (eigenes oder Nachbar) und Fischart für diese Art, oder (-1, null).</summary>
+    private (int Field, Oekosystem.FishPopulation? Pop, float Value) BestFish(World world, CreatureSpecies s, int field)
+    {
+        if (!s.Diet.EatsFish) return (-1, null, 0f);
+        var t = world.Terrain;
+        var nb = t.NeighborIndices;
+        int bestField = -1;
+        Oekosystem.FishPopulation? bestPop = null;
+        float bestValue = 0f;
+        for (int k = -1; k < 6; k++)
+        {
+            int j = k < 0 ? field : nb[field * 6 + k];
+            if (j < 0) continue;
+            foreach (var pop in world.Ecology.Fish)
+            {
+                if (!s.Diet.Fish!.TryGetValue(pop.Species.Id, out float pref) || pref <= 0f) continue;
+                float v = pref * (pop.Density[j] - pop.Species.CatchFloor);
+                if (v > bestValue) { bestValue = v; bestField = j; bestPop = pop; }
+            }
+        }
+        return (bestField, bestPop, bestValue);
+    }
+
+    /// <summary>Wie <see cref="FoodOn"/>, für einen ganzen Bereich von Feldern (Arten außen, gleiche Summenreihenfolge).</summary>
+    private static void FillFoodMap(List<Oekosystem.PlantPopulation> plants, float[] prefs, float[] map, int start, int end)
+    {
+        for (int i = start; i < end; i++) map[i] = 0f;
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            var density = plants[k].Density;
+            float pref = prefs[k], floor = plants[k].Species.GrazeFloor;
+            for (int i = start; i < end; i++)
+            {
+                float above = density[i] - floor;
+                if (above > 0f) map[i] += pref * above;
+            }
+        }
+    }
+
+    /// <summary>So lange gilt eine Nahrungskarte; auf dem eigenen Feld wird beim Fressen genau gerechnet.</summary>
+    public int FoodMapTicks { get; set; } = 25;
+
+    private float FoodOn(World world, CreatureSpecies s, int field)
+    {
+        var plants = world.Ecology.Plants;
+        var prefs = PrefsOf(world, s);
+        float sum = 0;
+        for (int k = 0; k < prefs.Length; k++)
+        {
+            if (prefs[k] <= 0f) continue;
+            var pop = plants[k];
+            float above = pop.Density[field] - pop.Species.GrazeFloor;
+            if (above > 0f) sum += prefs[k] * above;
+        }
+        if (s.Diet.EatsFish)
+        {
+            var eco = world.Ecology;
+            var fishPrefs = FishPrefs(eco, s);
+            var nb = world.Terrain.NeighborIndices;
+            float best = FishValueAt(eco.Fish, fishPrefs, field);
+            for (int k = 0; k < 6; k++) { int j = nb[field * 6 + k]; if (j >= 0) best = Math.Max(best, FishValueAt(eco.Fish, fishPrefs, j)); }
+            sum += best;
+        }
+        return sum;
+    }
+}
