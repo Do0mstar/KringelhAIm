@@ -26,8 +26,9 @@ Nase ankommt, seine Vermutung über die Quelle darf falsch sein, und Scheitern s
 
 1. **Boden:** Halbwertszeit 8 Spielstunden; die Hälfte des Verlusts steigt in die Luft.
 2. **Ausgleich mit den Nachbarn:** 0,4 je Stunde bei Stille, dazu 0,15 je Stunde und m/s Wind (Böen weiten die Fahne
-   quer zum Wind auf etwa drei Felder). Je Durchgang gibt ein Feld höchstens 90 % ab; bei starkem Wind wird in mehreren
-   Durchgängen gerechnet, damit die Ausbreitung je Spielzeit nicht vom Intervall abhängt.
+   quer zum Wind auf etwa drei Felder). Je Durchgang gibt ein Feld höchstens 90 % ab; bei starkem Wind wird in zwei
+   Durchgängen gerechnet, damit die Ausbreitung je Spielzeit nicht vom Intervall abhängt (über etwa 10 m/s bleibt die
+   Fahne etwas schmaler, wie bei 10 Ticks).
 3. **Wind:** Jedes Feld holt sich, was vom Luv her zu ihm treibt: rückwärts um Wind × Zeit, der Wert zwischen den drei
    nächsten Feldmitten gemischt (semi-lagrangesch; stabil, auch wenn der Wind mehrere Felder je Schritt trägt).
    Was in der Zeit abgegeben wurde, liegt danach als Strich von der Quelle ins Lee, sonst stünde die Quelle nach jedem

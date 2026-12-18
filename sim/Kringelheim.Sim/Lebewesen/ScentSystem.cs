@@ -23,6 +23,8 @@ public sealed class ScentSystem : ISimSystem
 {
     /// <summary>Läuft nur jeden n-ten Tick, mit n-fachem Zeitschritt.</summary>
     public int Interval { get; set; } = 20;
+    /// <summary>Höchstens so viele Ausgleichsdurchgänge je Schritt; darüber bleibt die Fahne bei Sturm schmaler (wie vorher bei 10 Ticks ab etwa 10 m/s).</summary>
+    public int MaxPasses { get; set; } = 2;
     /// <summary>Versatz im Intervall, damit teure Systeme auf verschiedene Ticks fallen (Feuchte: 2 von 5).</summary>
     public int Phase { get; set; } = 4;
 
@@ -89,7 +91,7 @@ public sealed class ScentSystem : ISimSystem
         // mehreren Durchgängen, damit die Ausbreitung je Spielzeit nicht vom Intervall abhängt
         float maxWind = 0f;
         for (int i = 0; i < n; i++) maxWind = Math.Max(maxWind, eco.Wind[i]);
-        int passes = Math.Max(1, (int)MathF.Ceiling((kCalm + kWind * maxWind) / 0.9f));
+        int passes = Math.Clamp((int)MathF.Ceiling((kCalm + kWind * maxWind) / 0.9f), 1, MaxPasses);
         kCalm /= passes; kWind /= passes;
 
         var air = scent.Air;
@@ -129,6 +131,8 @@ public sealed class ScentSystem : ISimSystem
         for (int i = 0; i < n; i++) { var c = t.CoordOf(i); _q[i] = c.Q; _r[i] = c.R; }
     }
 
+    private int[] _channelOf = Array.Empty<int>();
+
     /// <summary>
     /// Körpergeruch der Lebewesen und Aas in die Luft. Was über das Intervall gleichmäßig abgegeben wurde, ist inzwischen
     /// mit dem Wind gezogen: verteilt auf Punkte von der Quelle bis Wind × Zeit ins Lee, je Punkt auf die drei nächsten
@@ -137,15 +141,24 @@ public sealed class ScentSystem : ISimSystem
     private void Emit(World world, ScentField scent, float hours, float reach, float ux, float uy)
     {
         var wind = world.Ecology.Wind;
-        foreach (var c in world.Creatures.All)
-        {
-            if (!c.Alive) continue;
-            int ch = scent.ChannelOf(c.Species);
-            if (ch >= 0) Splat(world, scent, c.Field, ch, Mass(c.Species) * BodyRate * hours, reach * wind[c.Field], hours, ux, uy);
-        }
+        var all = world.Creatures.All;
         var carcasses = world.Creatures.Carcasses;
-        foreach (int f in carcasses.Fields)
-            if (carcasses.Food[f] > 0f) Splat(world, scent, f, scent.Carrion, carcasses.Food[f] * CarrionRate * hours, reach * wind[f], hours, ux, uy);
+        if (_channelOf.Length < all.Count) _channelOf = new int[all.Count * 2];
+        for (int k = 0; k < all.Count; k++) _channelOf[k] = all[k].Alive ? scent.ChannelOf(all[k].Species) : -1;
+        var channelOf = _channelOf;
+        // je Kanal parallel: Kanäle schreiben in getrennte Werte, je Kanal in fester Reihenfolge (bitgleich)
+        FieldParallel.ForEach(scent.Channels, ch =>
+        {
+            if (ch == scent.Carrion)
+            {
+                foreach (int f in carcasses.Fields)
+                    if (carcasses.Food[f] > 0f) Splat(world, scent, f, ch, carcasses.Food[f] * CarrionRate * hours, reach * wind[f], hours, ux, uy);
+                return;
+            }
+            for (int k = 0; k < all.Count; k++)
+                if (channelOf[k] == ch && all[k] is var c)
+                    Splat(world, scent, c.Field, ch, Mass(c.Species) * BodyRate * hours, reach * wind[c.Field], hours, ux, uy);
+        });
     }
 
     /// <summary>
