@@ -101,6 +101,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Ohne Zuwanderung verhungert der Waldkauz (88 %), der Baummarder verdurstet (79 %).
 - **Kein Tagesrhythmus** (Befund 18.12.2026): Tiere schlafen nur nach Müdigkeit; Waldkauz und Feldmaus („Night“) sind zu
   jeder Stunde 53–79 % wach. `Wakefulness` dämpft nur die Handlungen. Siehe `messungen/2026-12-18-phase5-waldkauz.md`.
+  Entwurf: ADR 0022 (Schlafdruck).
+- **Baummarder: Befund fehlt.** Verhungert (162 von 171 Toten in 2 Jahren, `jaeger`), 0,07 Fänge je Tag. Vor Klettern
+  (ADR 0022, nicht Phase 5) mit `jagdbefund --art marder` untersuchen wie beim Waldkauz.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
   zeitweise unter 1 %. Wiesengras, Laub- und Nadelbäume nehmen dagegen zu.
 

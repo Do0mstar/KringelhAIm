@@ -144,6 +144,10 @@ für gut zwei Tage; es fehlen Fänge (0,33 statt 0,51 je Tag). Ursachen: Fehlgri
 Winter treffen nur 20 % (Maus unter Schnee), die Erfolgschance kennt Überraschung nicht. Gelände höchstens 15 %,
 Tag/Nacht keine Ursache. Vorschlag: Überraschung beim Zugriff, Jagen nach Gehör, Erholung als Artwert, dann Fliegen.
 
+Umfang von Adrian am 18.12.2026 freigegeben; Entwurf [ADR 0022](adr/0022-jagdweisen-fliegen-tagesrhythmus-reviermarken.md)
+(Überraschung, Gehör unter Schnee, Jagdweise und Erholung, Fliegen, Tagesrhythmus, Reviermarken). Klettern nicht in
+Phase 5, erst ein Befund zum Marder.
+
 ### Phase 8: Statistik und Empfindlichkeit
 
 - Werte je Lauf überschreiben; jeden Parametersatz mit Seeds und Commit speichern.
