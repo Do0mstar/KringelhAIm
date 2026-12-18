@@ -77,16 +77,28 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>Zuschlag auf Fressen und Jagen bei größtem Hunger; wächst ab <see cref="StarvingFrom"/> von null an.</summary>
     public float StarvingWeight { get; set; } = 0.4f;
 
-    /// <summary>Ab dieser Müdigkeit schläft ein Tier ein; einmal eingeschlafen, schläft es sich aus (Hysterese wie beim Fressen).</summary>
-    public float SleepFrom { get; set; } = 0.35f;
+    /// <summary>
+    /// Schlafdruck (ADR 0022): Ein Tier schläft ein ab Müdigkeit <c>SleepFrom + SleepFromActive × Wachheit</c>, in seiner
+    /// Ruhezeit also schon bei wenig Müdigkeit, in seiner Aktivzeit erst bei viel. Einmal eingeschlafen, schläft es sich aus.
+    /// </summary>
+    public float SleepFrom { get; set; } = 0.1f;
+    /// <summary>Zuschlag auf <see cref="SleepFrom"/> bei voller Wachheit.</summary>
+    public float SleepFromActive { get; set; } = 0.4f;
+    /// <summary>Ausgeschlafen döst ein Tier weiter, bis seine Wachheit diesen Wert übersteigt (Aktivzeit der Art).</summary>
+    public float WakeFrom { get; set; } = 0.4f;
+    /// <summary>Lust weiterzudösen: unter Flucht, kritischem Durst und größtem Hunger, über gewöhnlichem Hunger und Umherziehen.</summary>
+    public float DozeWeight { get; set; } = 0.6f;
 
     /// <summary>Zuschlag für ein schlafendes Tier, solange es noch müde ist.</summary>
     public float SleepCommit { get; set; } = 0.3f;
 
     private float AnimalSleep(Creature c, in Perception p)
     {
-        bool asleep = c.Action == ActionKind.Sleep && c.Tiredness > 0.02f;
-        if (!asleep && c.Tiredness < SleepFrom) return 0f;
+        bool sleeping = c.Action == ActionKind.Sleep;
+        bool asleep = sleeping && c.Tiredness > 0.02f;
+        // Ausgeschlafen in der Ruhezeit: weiterdösen, außer Durst oder Hunger werden bedrohlich (Gefahr: Flucht gewinnt ohnehin)
+        if (sleeping && !asleep && p.Wakefulness <= WakeFrom && c.Thirst < CriticalThirst && c.Hunger < StarvingFrom) return DozeWeight;
+        if (!asleep && c.Tiredness < SleepFrom + SleepFromActive * p.Wakefulness) return 0f;
         return c.Tiredness * (1.6f - 1.2f * p.Wakefulness) + (asleep ? SleepCommit : 0f);
     }
 
