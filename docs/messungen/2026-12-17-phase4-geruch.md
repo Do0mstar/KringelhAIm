@@ -126,6 +126,65 @@ Insgesamt +0,18 ms je Tick (+11 %).
 Ohne Overlay ist die Bildrate unverändert. Mit Overlay kostet sie etwa 0,45 ms GPU je Bild (bis zu 3.000 Sechsecke um
 die Kamera, viermal je Sekunde neu).
 
+## Nachtrag 18.12.2026: Geruchsfeld alle 20 statt 10 Ticks
+
+Auf Adrians Wunsch, um unter +0,15 ms je Tick zu kommen (Commits a26da7f, 3113a7a).
+
+- Intervall 20 Ticks (knapp eine Spielstunde). Zerfall, Abgabe und Wind waren schon je Spielzeit gerechnet. Der Ausgleich
+  mit den Nachbarn läuft bei starkem Wind in zwei Durchgängen, damit die Ausbreitung je Spielzeit gleich bleibt.
+- Nachgebessert: Mit längeren Schritten lag der Geruch nahe der Quelle über fünf Felder gleich stark, und der Hase
+  vermutete den Fuchs auf der falschen Seite (Test rot). Jetzt wird die Abgabe eines Schritts mit der Entfernung von der
+  Quelle breiter verteilt, wie Geruch, der schon länger unterwegs ist; der Geruch nimmt von der Quelle weg wieder ab.
+- Abgabe je Geruchskanal parallel statt nacheinander über alle Tiere (war der teuerste Teil, 0,9 ms je Schritt).
+- BoatTests: Fischen ohne Tiere und mit 5 statt 3 Tagen (hing vom Zufall ab, nicht von den Förmlingen).
+
+**Leistung** (`leistung --tage 4`, je 6 Läufe abwechselnd, der Rechner schwankte heute stärker):
+
+| | Läufe (ms je Tick) | Mittel |
+|---|---|---|
+| main | 1,798 · 1,816 · 1,721 · 1,855 · 1,937 · 1,817 | **1,824** |
+| Phase 4, 20 Ticks | 1,958 · 2,008 · 1,855 · 1,868 · 1,986 · 1,934 | **1,935** |
+| ScentSystem | 0,075 · 0,077 · 0,073 · 0,074 · 0,084 · 0,077 | 0,077 (vorher 0,096) |
+
+Phase 4 kostet jetzt +0,11 ms je Tick und liegt damit unter dem Ziel von +0,15 ms. Gegenprobe mit dem Profiler: je Schritt
+Vorbereitung 0,08 ms, Ausgleich 0,34 ms, zweiter Ausgleich und Wind 0,49 ms, Abgabe 0,47 ms, also 0,07 ms je Tick.
+
+**referenz** (Archiv `referenz/2026-12-18-3113a7a`), 10 Ticks (eac8abc) → 20 Ticks (3113a7a), Raten je 1.000 Tiertage:
+
+| Art | Bestand Ø | Tiertage | Geburten je 1.000 | Tode je 1.000 | Hungertote | Hunger je 1.000 | Durst je 1.000 | gefressen je 1.000 | Alter je 1.000 | zuerst / am Ende ausgestorben (Läufe) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Feldhase | 276 → 216 | 248551 → 194060 | 15,7 → 15,8 | 21,1 → 23,5 | 2370 → 2275 | 9,5 → 11,7 | 1,0 → 0,6 | 8,6 → 9,4 | 2,0 → 1,7 | 0/0 → 1/1 |
+| Reh | 121 → 105 | 108468 → 94169 | 11,7 → 12,3 | 13,4 → 14,8 | 649 → 616 | 6,0 → 6,5 | 1,0 → 0,8 | 6,2 → 7,3 | 0,2 → 0,2 | 0/0 → 0/0 |
+| Wildschwein | 68 → 58 | 61290 → 51881 | 19,5 → 19,9 | 20,6 → 22,7 | 639 → 616 | 10,4 → 11,9 | 1,9 → 1,4 | 8,2 → 9,4 | 0,0 → 0,1 | 1/1 → 2/2 |
+| Feldmaus | 263 → 153 | 236839 → 137775 | 28,0 → 30,4 | 33,5 → 44,5 | 2798 → 1441 | 11,8 → 10,5 | 0,8 → 0,5 | 17,7 → 30,9 | 3,2 → 2,7 | 2/2 → 2/2 |
+| Eichhörnchen | 859 → 936 | 772987 → 842574 | 16,3 → 15,4 | 12,6 → 11,7 | 5194 → 6394 | 6,7 → 7,6 | 0,1 → 0,1 | 5,2 → 3,5 | 0,6 → 0,6 | 0/0 → 0/0 |
+| Stockente | 328 → 249 | 294980 → 223736 | 13,2 → 13,4 | 12,0 → 12,7 | 1076 → 977 | 3,6 → 4,4 | 1,1 → 1,0 | 6,2 → 6,4 | 1,0 → 0,9 | 0/0 → 0/0 |
+| Dachs | 419 → 403 | 377100 → 362883 | 8,8 → 8,6 | 2,9 → 2,7 | 800 → 652 | 2,1 → 1,8 | 0,4 → 0,4 | 0,0 → 0,0 | 0,4 → 0,5 | 0/0 → 0/0 |
+| Waldkauz | 13 → 13 | 11507 → 11501 | 12,3 → 10,1 | 26,3 → 24,1 | 298 → 273 | 25,9 → 23,7 | 0,4 → 0,3 | 0,0 → 0,0 | 0,0 → 0,0 | 3/3 → 3/3 |
+| Baummarder | 57 → 43 | 51591 → 38724 | 7,9 → 7,3 | 7,2 → 8,1 | 288 → 249 | 5,6 → 6,4 | 0,3 → 0,3 | 0,0 → 0,0 | 1,2 → 1,4 | 0/0 → 0/0 |
+| Fuchs | 99 → 94 | 89542 → 84217 | 8,8 → 8,8 | 6,7 → 7,3 | 472 → 523 | 5,3 → 6,2 | 0,4 → 0,3 | 0,0 → 0,0 | 1,0 → 0,8 | 0/0 → 0/0 |
+| Wolf | 23 → 23 | 21108 → 20509 | 8,1 → 8,1 | 14,0 → 14,5 | 281 → 291 | 13,3 → 14,2 | 0,5 → 0,0 | 0,0 → 0,0 | 0,2 → 0,2 | 1/1 → 1/1 |
+| Fischotter | 40 → 26 | 36280 → 23394 | 5,2 → 4,4 | 5,0 → 8,4 | 133 → 158 | 3,7 → 6,8 | 0,1 → 0,0 | 0,0 → 0,0 | 1,3 → 1,6 | 0/0 → 0/0 |
+| **alle Arten** | 2567 → 2317 | 2310243 → 2085423 | 14,9 → 14,4 | 13,9 → 13,7 | 14998 → 14465 | 6,5 → 6,9 | 0,6 → 0,4 | 5,8 → 5,6 | 1,0 → 0,8 | |
+
+
+Arten am Ende je Seed: 11/8/10 (10 Ticks) → 8/9/10 (20 Ticks); main 10/9/10.
+- Seed 1: Feldhase, Wildschwein, Feldmaus und Waldkauz fehlen.
+- Seed 2: Feldmaus, Waldkauz und Wolf fehlen.
+- Seed 3: Wildschwein und Waldkauz fehlen.
+
+Über alle Arten bleiben die Raten fast gleich (Hunger 6,5 → 6,9, gefressen 5,8 → 5,6 je 1.000 Tiertage). Je Art
+verschieben sie sich teils merklich:
+- Feldmaus wird wieder öfter gefressen (17,7 → 30,9; main 46,7).
+- Feldhase und Wildschwein haben etwas mehr Hunger (9,5 → 11,7 und 10,4 → 11,9) und sterben öfter aus (Feldhase 1/3,
+  Wildschwein 2/3 Läufe).
+- Der Fischotter hat mehr Hunger (3,7 → 6,8).
+- Jäger (`jaeger`) praktisch unverändert: Fuchs 1,00 Witterungen und 0,03 Fänge je Tag, Wolf 0,98 und 0,12,
+  Baummarder 1,30 und 0,07.
+
+Mit 3 Seeds über 5 Jahre sind solche Verschiebungen je Art auch Zufall (schon der Wechsel der Zufallsfolgen ändert, wer
+wo ausstirbt). Ein gerichteter Effekt der 20 Ticks ist nicht zu erkennen. Balancewerte habe ich nicht verändert.
+
 ## Bilder
 
 Neben dem Repo in `F:\Games\AI-ddy`:

@@ -128,6 +128,8 @@ der Mechanik `referenz` laufen lassen, siehe [messungen/referenz](messungen/refe
 `leistung --tage 4`, je 3 Läufe: main 1,70 ms → Phase 4 1,89 ms je Tick (+0,18 ms). `ScentSystem` 0,096 ms (alle 10 Ticks,
 parallel), dazu Riechen in `CreatureSystem` etwa 0,07 ms. Bildrate ohne Overlay unverändert, Overlay (Taste R) etwa
 0,45 ms GPU je Bild. Details: [messungen/2026-12-17-phase4-geruch.md](messungen/2026-12-17-phase4-geruch.md).
+Nachtrag 18.12.: Geruchsfeld alle 20 Ticks und Abgabe parallel: `ScentSystem` 0,077 ms, Phase 4 gesamt +0,11 ms
+(je 6 Läufe: main 1,82 ms, Phase 4 1,94 ms je Tick).
 
 ## Darstellung: Stand 16.12.2026, Tiere zeichnen (Adrians PC, RTX 4060, Debug-Build, 1280×720, ohne VSync)
 

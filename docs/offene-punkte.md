@@ -89,7 +89,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   nicht und reagieren nicht auf Tiergeruch; Tiere riechen Förmlinge nur als „Mensch“ (keine Einzelnen); Wetter außer
   Regen (Temperatur, Feuchte) wirkt nicht auf den Geruch; Duftspur unterscheidet nicht nach Alter (der Jäger weiß nicht,
   in welche Richtung die Spur läuft); Riechschwelle, Halbwertszeiten und Windmaßstab sind Entwurf und werden in
-  **Phase 9** abgestimmt. Leistung: Geruchsfeld 0,1 ms je Tick.
+  **Phase 9** abgestimmt. Leistung: Geruchsfeld 0,08 ms je Tick (alle 20 Ticks), Phase 4 gesamt +0,11 ms.
 - **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
   Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
   Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6). Leistung +16 % (1,29 → 1,50 ms je Tick).
