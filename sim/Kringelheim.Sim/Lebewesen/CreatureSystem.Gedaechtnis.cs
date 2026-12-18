@@ -122,7 +122,18 @@ public sealed partial class CreatureSystem
         // Nur die eigene Momentaufnahme zählt (Grundregel 1, ADR 0020): Ob die Beute inzwischen woanders ist oder tot,
         // weiß das Tier nicht; es geht hin und vergisst die Spur erst, wenn es dort nichts findet.
         if (p.Prey != null) c.LastPrey = new Sighting(p.Prey.Field, p.Prey.PreviousField, now);
-        else if (c.LastPrey.Valid && now - c.LastPrey.Tick <= span)
+        else if (p.PreyScentField >= 0 && p.PreyScentField != c.Field && (!c.LastPrey.Valid || c.LastPrey.Smelled || now - c.LastPrey.Tick > span))
+        {
+            // Witterung (Phase 4): vermutete Quelle als Erinnerung; eine frische Sichtung geht vor
+            if (!(c.LastPrey.Valid && c.LastPrey.Smelled))
+            {
+                Hunters?.Scented(c);
+                if (world.Log.On(LogTopic.Tiere))
+                    world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} nimmt Witterung auf, vermutet Beute bei Feld {p.PreyScentField}");
+            }
+            c.LastPrey = new Sighting(p.PreyScentField, p.PreyScentField, now) { Smelled = true };
+        }
+        if (p.Prey == null && c.LastPrey.Valid && now - c.LastPrey.Tick <= span)
         {
             int guess = Predict(world, c.LastPrey);
             if (guess == c.Field)
@@ -133,7 +144,9 @@ public sealed partial class CreatureSystem
             else p.PreyMemoryField = guess;
         }
         if (p.Threat != null) c.LastThreat = new Sighting(p.Threat.Field, p.Threat.PreviousField, now);
-        else if (c.LastThreat.Valid && now - c.LastThreat.Tick <= span)
+        else if (p.ThreatScentField >= 0 && (!c.LastThreat.Valid || c.LastThreat.Smelled || now - c.LastThreat.Tick > span))
+            c.LastThreat = new Sighting(p.ThreatScentField, p.ThreatScentField, now) { Smelled = true }; // riecht Gefahr: Stelle meiden
+        if (p.Threat == null && c.LastThreat.Valid && now - c.LastThreat.Tick <= span)
         {
             p.ThreatMemoryField = c.LastThreat.Field;
             p.ThreatMemoryDistance = world.Terrain.CoordOf(c.LastThreat.Field).DistanceTo(world.Terrain.CoordOf(c.Field));

@@ -29,6 +29,8 @@ public static class SimulationSetup
         var creatures = new CreatureSystem(rng.Fork(50)) { Villagers = VillagerData.Default() };
         var animalSpecies = animals ?? CreatureCatalog.DefaultAnimals();
         creatures.Populate(world, animalSpecies);
+        // Geruchsfeld (Phase 4, ADR 0021): ein Kanal je Tierart, dazu Mensch und Aas
+        world.Scent = new ScentField(world.Terrain.FieldCount, animalSpecies.Append(creatures.Villagers!.Species).ToList());
 
         var stats = new Statistics();
         foreach (var a in animalSpecies)
@@ -53,6 +55,7 @@ public static class SimulationSetup
             .Add(new ErosionSystem())
             .Add(new MoistureSystem { Phase = 2 })
             .Add(new VegetationSystem(rng.Fork(30)))
+            .Add(new ScentSystem())
             .Add(creatures)
             .Add(village)
             .Add(new FarmSystem())

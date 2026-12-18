@@ -74,7 +74,7 @@ public class BoatTests
         int dock = ShoreNearStorage(w);
         w.Stacks.Put(dock, GoodsCatalog.Get("holz"), 10);
         var boat = w.Village.PlanBoat(w, dock, 3)!;
-        Run(sim, 3);
+        Run(sim, 4); // seit Phase 4 (Geruch) laufen die Zufallsfolgen anders: am 4. Tag fertig statt am 3.
         Assert.Equal(BoatStage.Built, boat.Stage);
         Assert.True(boat.IsFree || boat.UserId >= 0);
     }
@@ -92,6 +92,9 @@ public class BoatTests
         foreach (var s in w.Stacks.All.Where(s => s.Good.IsFood).ToList()) w.Stacks.Take(s.Field, s.Good, s.Amount);
         foreach (var id in new[] { "beerenstrauch", "wildgetreide" })
             System.Array.Clear(w.Ecology.Plant(id)!.Density);
+        // und keine Tiere zum Jagen (sonst hängt der Test davon ab, ob zufällig Wild vorbeikommt)
+        w.Creatures.All.RemoveAll(c => c is not Kringelheim.Sim.Dorf.Foermling);
+        w.Creatures.RebuildIndex();
         // Fische nur draußen auf dem Wasser, nicht vom Ufer aus zu erreichen
         bool Offshore(int i) => Boat.IsWater(w, i) && Enumerable.Range(0, 6).All(d => t.NeighborIndices[i * 6 + d] is var j && (j < 0 || Boat.IsWater(w, j)));
         foreach (var pop in w.Ecology.Fish)
@@ -100,7 +103,8 @@ public class BoatTests
 
         bool rowedOut = false;
         float caught = 0f;
-        long n = 3 * w.Calendar.TicksPerDay;
+        // 5 Tage Zeit: wann der Hunger groß genug zum Hinausfahren ist, hängt vom Zufall ab (3–4 Tage)
+        long n = 5 * w.Calendar.TicksPerDay;
         for (long k = 0; k < n; k++)
         {
             sim.Step();

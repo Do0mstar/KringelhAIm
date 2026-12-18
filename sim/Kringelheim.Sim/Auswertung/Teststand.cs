@@ -83,8 +83,10 @@ public static class Teststand
         creatures.BreedingEnabled = false;
         creatures.Hunters = new HunterStats();
 
-        // Nur Wetter, Temperatur und Tiere laufen: Boden, Wasser und Bewuchs bleiben, wie sie gesetzt sind
-        var sim = new Simulation(w).Add(weather).Add(temperature).Add(creatures);
+        // Nur Wetter, Temperatur, Geruch und Tiere laufen: Boden, Wasser und Bewuchs bleiben, wie sie gesetzt sind
+        var scent = full.Systems.OfType<ScentSystem>().First();
+        w.Scent.Clear();
+        var sim = new Simulation(w).Add(weather).Add(temperature).Add(scent).Add(creatures);
         sim.Creatures = creatures;
 
         var species = CreatureCatalog.DefaultAnimals();

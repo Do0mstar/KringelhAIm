@@ -54,6 +54,18 @@ _Vermeiden_: Luftzug, Brise (als Fachbegriff)
 Der beruhigte Bereich hinter einem Hindernis (Hügel, Gehölz, Haus), etwa bis zur 15-fachen Hindernishöhe.
 _Vermeiden_: Lee-Zone, Windschutzgebiet
 
+**Geruchsfeld**:
+Wie stark es auf einem Feld nach einer Tierart, nach Mensch (Förmlinge) oder nach Aas riecht, getrennt für die Luft und den Boden ([ADR 0021](docs/adr/0021-geruchsfeld-und-riechen.md)). Treibt mit dem Wind, breitet sich aus, zerfällt, Regen wäscht aus.
+_Vermeiden_: Duftkarte, Geruchsmap
+
+**Duftspur**:
+Der Geruch, den ein Tier mit jedem Schritt am Boden hinterlässt. Hält länger als Geruch in der Luft und gibt ihn langsam an die Luft ab; endet an Wasser.
+_Vermeiden_: Fährte (als Fachbegriff), Spur (allein: so heißt die vermutete Stelle im Kurzzeitgedächtnis)
+
+**Witterung**:
+Was ein Tier an seiner Nase riecht (eigenes Feld und Nachbarfelder) und über seiner Riechschwelle liegt, mit einer vermuteten Richtung und Entfernung der Quelle. Witterung von Beute führt den Jäger, Witterung von Gefahr lässt Beute ausweichen. Die Vermutung darf falsch sein.
+_Vermeiden_: Geruchssinn (für das Wahrgenommene), Scent
+
 **Temperatur**:
 Die Wärme eines Feldes, abhängig von Jahreszeit, Tageszeit, Höhe, nahen Feuern und umschließenden Räumen.
 _Vermeiden_: Hitze, Klima, Kälte

@@ -64,7 +64,7 @@ public sealed record CreatureSpecies(
     CreatureLook? Look = null)
 {
     // Sinne (Phase 2, ADR 0018): Sight = Sichtweite in Feldern bei Tag ohne Deckung, SightAngle = Breite des Sichtkegels in
-    // Grad, Hearing = so weit hört die Art ein rennendes Tier, Smell = Riechweite (angelegt, wirkt erst mit dem Geruchsfeld).
+    // Grad, Hearing = so weit hört die Art ein rennendes Tier, Smell = Riechweite (Geruchsfeld, ADR 0021).
 
     public bool LivesAt(float elevation) => elevation >= Elevation[0] && elevation <= Elevation[1];
 

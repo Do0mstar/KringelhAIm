@@ -46,4 +46,6 @@ public readonly record struct Sighting(int Field, int From, long Tick)
 {
     /// <summary>Etwas gemerkt (nicht <c>default</c>).</summary>
     public bool Valid { get; init; } = true;
+    /// <summary>Nur gerochen (Phase 4): vermutete Quelle, nicht gesehen. Dorthin geht ein Jäger, statt zu rennen.</summary>
+    public bool Smelled { get; init; }
 }

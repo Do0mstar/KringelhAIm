@@ -13,6 +13,8 @@ public sealed class HunterTally
     public long PreyVisibleTicks { get; internal set; }
     /// <summary>Wechsel von „keine Beute in Sicht“ zu „Beute in Sicht“.</summary>
     public int Sightings { get; internal set; }
+    /// <summary>Neu aufgenommene Witterungen von Beute (Phase 4), ohne sie zu sehen.</summary>
+    public int Scents { get; internal set; }
     /// <summary>Wechsel zur Handlung Jagen, auch ohne Beute in Sicht (dann ist es Suche).</summary>
     public int HuntStarts { get; internal set; }
     /// <summary>Begonnene Verfolgungen einer gesehenen Beute.</summary>
@@ -48,7 +50,7 @@ public sealed class HunterTally
 
     public void Add(HunterTally o)
     {
-        Ticks += o.Ticks; PreyVisibleTicks += o.PreyVisibleTicks; Sightings += o.Sightings; HuntStarts += o.HuntStarts;
+        Ticks += o.Ticks; PreyVisibleTicks += o.PreyVisibleTicks; Sightings += o.Sightings; Scents += o.Scents; HuntStarts += o.HuntStarts;
         Pursuits += o.Pursuits; Strikes += o.Strikes; Catches += o.Catches; ChanceSum += o.ChanceSum;
         PreyOffered += o.PreyOffered; PreyGained += o.PreyGained; OtherGained += o.OtherGained; Need += o.Need;
         HungerSum += o.HungerSum; ReserveSum += o.ReserveSum; PursuitTicks += o.PursuitTicks; HungryTicks += o.HungryTicks;
@@ -103,6 +105,11 @@ public sealed class HunterStats
         if (pursuing && !w.Pursuing) t.Pursuits++;
         w.SeesPrey = seesPrey;
         w.Pursuing = pursuing;
+    }
+
+    internal void Scented(Creature c)
+    {
+        if (c.Species.Diet.Hunts) Of(c).Scents++;
     }
 
     internal void Strike(Creature c, float chance, bool caught)

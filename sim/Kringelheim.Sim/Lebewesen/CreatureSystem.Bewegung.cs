@@ -54,7 +54,8 @@ public sealed partial class CreatureSystem
         else Wander(world, c); // Hindernis: seitlich ausweichen
     }
 
-    private void StepAway(World world, Creature c, int danger)
+    /// <param name="run">rennen (Räuber gesehen oder eben aus dem Blick) oder gehen (nur gerochen: ausweichen)</param>
+    private void StepAway(World world, Creature c, int danger, bool run = true)
     {
         if (c.StepCooldown > 0) return;
         var t = world.Terrain;
@@ -67,7 +68,7 @@ public sealed partial class CreatureSystem
             int dist = t.CoordOf(j).DistanceTo(threat);
             if (dist > bestDist) { bestDist = dist; best = j; }
         }
-        if (best >= 0) MoveTo(c, best, true);
+        if (best >= 0) MoveTo(c, best, run);
     }
 
     private void Wander(World world, Creature c)
@@ -142,6 +143,8 @@ public sealed partial class CreatureSystem
             var (x1, y1) = HexCoord.FromOffset(field % _width, field / _width).Center();
             c.Facing = MathF.Atan2(y1 - y0, x1 - x0); // Blick in Laufrichtung
         }
+        // Duftspur am Boden (Phase 4): das verlassene Feld riecht nach dem Tier
+        if (_scent != null) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

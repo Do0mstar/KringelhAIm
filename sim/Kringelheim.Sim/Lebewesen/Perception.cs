@@ -10,6 +10,14 @@ public record struct Perception
     public int? PreyMemoryField;  // Beute eben aus der Wahrnehmung verschwunden: wohin sie vermutlich lief
     public int? ThreatMemoryField; // Räuber eben aus der Wahrnehmung verschwunden: wo er zuletzt war
     public int ThreatMemoryDistance;
+    // Riechen (Phase 4, ADR 0021): nur auf dem eigenen Feld und den Nachbarn, über der eigenen Riechschwelle.
+    // Feld = vermutete Quelle (Richtung des Gefälles oder gegen den Wind, Abstand aus der Stärke), -1 = nichts gerochen.
+    public int PreyScentField;
+    public float PreyScent;
+    public int ThreatScentField;
+    public float ThreatScent;
+    public int CarrionScentField;
+    public float CarrionScent;
     public ulong SeenPlaces;     // Bit k: der gemerkte Ort Places[k] liegt jetzt in Sicht (bisher nur Trinkstellen)
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins
     public int WaterDistance;
