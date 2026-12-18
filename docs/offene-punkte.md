@@ -65,7 +65,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   längere Jahreszeit mehr.
 - **Tiere zeichnen (16.12.2026, [leistung.md](leistung.md)):** `CreatureView` 4,5 → 1,7 ms je Bild, ohne Modelle
   135 → 229 FPS. Offen: Mit Modellen bremst die Grafikkarte (12 ms je Bild, 78 FPS), davon rund 8 ms die **Baummodelle**;
-  das ist der nächste Hebel. Bildraten-Messungen in `Kringelheim-jaeger` liefen bisher ohne Modelle (Ordner nicht importiert).
+  das ist der nächste Hebel. Bildraten-Messungen in `Kringelheim-arbeit` (damals `Kringelheim-jaeger`) liefen bisher ohne Modelle (Ordner nicht importiert).
 - **Phase 3 Gedächtnis (16.12.2026, [Messung](messungen/2026-12-16-phase3-gedaechtnis.md)):** Ortsgedächtnis und
   Kurzzeitgedächtnis. Offen: Feldmaus stirbt in allen Referenzläufen aus (gefressen, Phase 6); Durst-Tode im Sommer leicht
   höher bei mehr Tieren, beobachten; Bildrate 145 → 134 FPS durch `CreatureView` (4,1 → 4,5 ms je Bild); behoben, siehe
@@ -81,7 +81,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
     „noch im Blick“. Sauber: vor jedem Schritt prüfen, ob das Ziel noch wahrgenommen wird, sonst aufs Kurzzeitgedächtnis
     umschalten. **Phase 6** (Flucht) zusammen mit der Verfolgung.
   - *Paarung*: Der Partner-Check liest `IsPregnant` und `FatherlessCooldown` des anderen Tieres (innere Zustände).
-    Vertretbar als „sichtbar/riechbar paarungsbereit“, gehört aber als eigenes Signal in **Phase 7**.
+    Vertretbar als „sichtbar/riechbar paarungsbereit“, gehört aber als eigenes Signal in **Phase 7** (geplant als
+    Brunft-Geruch im Geruchsfeld, siehe plan-jaeger.md, Pheromone).
   - *Kadaver*: gefunden über die Sicht und seit Phase 4 über den Geruch (ADR 0021).
   - *Förmlinge* sehen rundum ohne Licht und Deckung und kennen Lager und Stapel des Dorfs; so gewollt (Dorfwissen), bei
     Bedarf eigene ADR.
