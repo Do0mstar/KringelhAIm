@@ -96,9 +96,13 @@ public static class CreatureCatalog
 
     private sealed record AnimalFile(List<CreatureSpecies> Animals);
 
-    public static IReadOnlyList<CreatureSpecies> LoadAnimals(string json) =>
-        JsonSerializer.Deserialize<AnimalFile>(json, Options)?.Animals
-        ?? throw new InvalidDataException("Keine Tierarten gefunden.");
+    public static IReadOnlyList<CreatureSpecies> LoadAnimals(string json)
+    {
+        var animals = JsonSerializer.Deserialize<AnimalFile>(json, Options)?.Animals
+            ?? throw new InvalidDataException("Keine Tierarten gefunden.");
+        foreach (var a in animals) a.Memory?.Validate(a.Id);
+        return animals;
+    }
 
     public static IReadOnlyList<CreatureSpecies> DefaultAnimals() =>
         LoadAnimals(Oekosystem.SpeciesCatalog.ReadEmbedded("tiere.json"));

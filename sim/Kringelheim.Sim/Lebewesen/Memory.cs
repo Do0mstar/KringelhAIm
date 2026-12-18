@@ -11,9 +11,27 @@ public enum PlaceKind { Water, Food, Hunt, Danger }
 /// </summary>
 public readonly record struct Place(PlaceKind Kind, int Field, long Seen, float Yield, float Peak);
 
-/// <summary>So viele Orte je Art des Ortes merkt sich ein Lebewesen.</summary>
+/// <summary>
+/// So viele Orte je Art des Ortes merkt sich ein Lebewesen. Erlaubt sind 0 bis <see cref="MaxPerKind"/> je Art des Ortes
+/// (geprüft beim Laden der Artdaten). Die Wahrnehmung hat keine eigene Obergrenze: Ihre Puffer wachsen mit dem Gedächtnis.
+/// </summary>
 public sealed record MemoryCapacity(int Water = 4, int Food = 4, int Hunt = 0, int Danger = 2)
 {
+    /// <summary>
+    /// Obergrenze je Art des Ortes in den Artdaten. Kein technisches Limit: Jede Entscheidung läuft mehrmals über alle
+    /// gemerkten Orte, mehr Plätze kosten also Zeit je Tier (heute höchstens 8, Förmlinge).
+    /// </summary>
+    public const int MaxPerKind = 32;
+
+    /// <summary>Wirft mit klarer Meldung, wenn ein Wert außerhalb 0 bis <see cref="MaxPerKind"/> liegt.</summary>
+    public void Validate(string species)
+    {
+        foreach (var (name, value) in new[] { ("water", Water), ("food", Food), ("hunt", Hunt), ("danger", Danger) })
+            if (value < 0 || value > MaxPerKind)
+                throw new InvalidDataException(
+                    $"{species}: memory.{name} = {value} liegt außerhalb von 0 bis {MaxPerKind} (so viele Orte je Art des Ortes)");
+    }
+
     public int Of(PlaceKind kind) => kind switch
     {
         PlaceKind.Water => Water, PlaceKind.Food => Food, PlaceKind.Hunt => Hunt, _ => Danger,

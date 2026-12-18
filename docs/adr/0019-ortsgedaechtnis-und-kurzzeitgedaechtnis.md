@@ -32,4 +32,8 @@ ob sich das für Futter und Jagdgebiete verallgemeinern lässt (15.12.2026); Pha
   heißen jetzt `Capacity.Water` und `InheritPlaces`.
 - Das Gedächtnis kostet je Entscheidung einige Durchläufe über höchstens rund 15 Einträge; gemessen in
   `docs/messungen/2026-12-16-phase3-gedaechtnis.md`.
+- **Grenzen (Nachtrag 18.12.2026):** Je Art des Ortes erlaubt sind 0 bis 32 Plätze (`MemoryCapacity.MaxPerKind`);
+  `tiere.json` und `foermlinge.json` werden beim Laden geprüft und brechen sonst mit klarer Meldung ab. Die Grenze ist
+  keine technische: Die Wahrnehmung merkt sich gesehene Orte in einem Puffer, der mit dem Gedächtnis wächst (vorher
+  fest 64 Orte und 16 Trinkstellen). Mehr Plätze kosten Zeit je Entscheidung. Test: `MemoryLimitTests`.
 - Läufe sind nicht bitgleich mit früheren Ständen (Streuung der Plätze beim Erzeugen).
