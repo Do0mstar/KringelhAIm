@@ -45,6 +45,7 @@ public sealed partial class CreatureSystem
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
         Hunters?.Decided(c, best, p.Prey != null);
+        HuntWatch?.Decided(world, c, best, p);
         Thirst?.Decided(c, p.WaterField >= 0);
         c.Action = best;
         c.TargetCreature = null;

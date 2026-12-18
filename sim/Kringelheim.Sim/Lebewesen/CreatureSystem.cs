@@ -32,6 +32,8 @@ public sealed partial class CreatureSystem : ISimSystem
     public bool BreedingEnabled { get; set; } = true;
     /// <summary>Zähler je Jägerart (Runner-Modi jaeger und teststand); null = aus, dann wird nichts gezählt.</summary>
     public HunterStats? Hunters { get; set; }
+    /// <summary>Diagnose (Runner-Modus jagdbefund): sieht jede Entscheidung und jeden Zugriff, ändert nichts.</summary>
+    public IHuntWatcher? HuntWatch { get; set; }
     /// <summary>Zähler zum Trinken (Runner-Modus durst); null = aus.</summary>
     public ThirstStats? Thirst { get; set; }
 

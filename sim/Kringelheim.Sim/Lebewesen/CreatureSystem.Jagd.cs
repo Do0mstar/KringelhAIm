@@ -52,6 +52,7 @@ public sealed partial class CreatureSystem
                 float chance = HuntChance(world, c, prey);
                 bool caught = _rng.NextDouble() < chance;
                 Hunters?.Strike(c, chance, caught);
+                HuntWatch?.Strike(world, c, prey, chance, caught);
                 if (caught)
                 {
                     Kill(world, prey, DeathCause.Eaten, c);

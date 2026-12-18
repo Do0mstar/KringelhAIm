@@ -139,6 +139,11 @@ Zugriffe und 0,32 Fänge je Tag, Bilanz −0,07 je Tag; er verhungert in allen L
 nur gut jede zweite Sichtung zu einem Zugriff führt), **Jagderfolg** (ein Drittel der Zugriffe trifft) und
 **Energieertrag** je Fang (reicht eine Maus für den Bedarf?). Gefahrenorte bleiben Phase 6.
 
+Befund 18.12.2026 ([messungen/2026-12-18-phase5-waldkauz.md](messungen/2026-12-18-phase5-waldkauz.md)): Eine Maus reicht
+für gut zwei Tage; es fehlen Fänge (0,33 statt 0,51 je Tag). Ursachen: Fehlgriffe sperren rund 22 % der Suchzeit, im
+Winter treffen nur 20 % (Maus unter Schnee), die Erfolgschance kennt Überraschung nicht. Gelände höchstens 15 %,
+Tag/Nacht keine Ursache. Vorschlag: Überraschung beim Zugriff, Jagen nach Gehör, Erholung als Artwert, dann Fliegen.
+
 ### Phase 8: Statistik und Empfindlichkeit
 
 - Werte je Lauf überschreiben; jeden Parametersatz mit Seeds und Commit speichern.

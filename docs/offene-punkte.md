@@ -99,6 +99,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Waldkauz und Wolf verhungern weiter, Baummarder 3/3 → 2/3 Läufe (nicht nachgestellt, Balancing in Phase 9).
 - **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg).
   Ohne Zuwanderung verhungert der Waldkauz (88 %), der Baummarder verdurstet (79 %).
+- **Kein Tagesrhythmus** (Befund 18.12.2026): Tiere schlafen nur nach Müdigkeit; Waldkauz und Feldmaus („Night“) sind zu
+  jeder Stunde 53–79 % wach. `Wakefulness` dämpft nur die Handlungen. Siehe `messungen/2026-12-18-phase5-waldkauz.md`.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
   zeitweise unter 1 %. Wiesengras, Laub- und Nadelbäume nehmen dagegen zu.
 

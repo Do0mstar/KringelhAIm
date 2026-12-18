@@ -9,6 +9,8 @@ using Kringelheim.Sim.Auswertung;
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
 //   jaeger    Zähler je Jägerart und Jahreszeit: sehen, verfolgen, fangen, satt werden (--jahre 2 --seeds 1-3, ohne Zuwanderung)
+//   jagdbefund Warum eine Jägerart nicht satt wird: Entscheidungen mit Beute in Sicht, Verfolgungen, Zugriffe, Energie,
+//             Tagesgang (--art eule --jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   durst     Wasser in der Landschaft, Wissen und Verhalten durstiger Tiere, Lage beim Durst-Tod (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
 //             ohne Optionen, nach jeder größeren Änderung der Mechanik laufen lassen (siehe README dort)
@@ -30,10 +32,11 @@ string report = mode switch
     "fische" => Fish(opts),
     "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
     "jaeger" => Hunters(opts),
+    "jagdbefund" => HuntFindings(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, jaeger, durst, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, jaeger, jagdbefund, durst, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -47,6 +50,17 @@ static string Hunters(Dictionary<string, string> o)
 {
     var (width, depth) = Args.Size(o);
     return HunterReports.Survey(width, depth, Args.Seeds(o.GetValueOrDefault("seeds", "1-3")), Args.Int(o, "jahre", 2));
+}
+
+static string HuntFindings(Dictionary<string, string> o)
+{
+    var (width, depth) = Args.Size(o);
+    var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-3"));
+    int years = Args.Int(o, "jahre", 2);
+    string species = o.GetValueOrDefault("art", "eule");
+    var results = new (ulong, HuntDiagnosis.Result)[seeds.Count];
+    Parallel.For(0, seeds.Count, i => results[i] = (seeds[i], HuntDiagnosis.Run(width, depth, seeds[i], years, species)));
+    return HuntDiagnosis.Report(species, results, width, depth, years);
 }
 
 static string Balance(Dictionary<string, string> o)
