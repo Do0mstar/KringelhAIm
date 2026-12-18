@@ -14,7 +14,7 @@ public sealed partial class CreatureSystem
     /// <summary>Beutetiere vermehren sich nach: ein gesehenes Beutetier zählt so oft als Nahrung.</summary>
     public float PreyRenewal { get; set; } = 3f;
 
-    /// <summary>Tage, die ein Jäger nach einem misslungenen Zugriff braucht, bevor er es wieder versucht.</summary>
+    /// <summary>Tage, die ein Jäger nach einem misslungenen Zugriff braucht, wenn seine Art keinen eigenen Wert hat.</summary>
     public float HuntRecovery { get; set; } = 0.15f;
 
     /// <summary>So stark senkt volle Deckung (dichtes Gehölz) die Erfolgschance eines Zugriffs.</summary>
@@ -77,8 +77,25 @@ public sealed partial class CreatureSystem
         return Math.Min(1f, sum);
     }
 
+    /// <summary>Pirsch und Ansitz rennen erst ab dieser Entfernung zur Beute, sonst gehen sie (leiser).</summary>
+    public int StalkRunFrom { get; set; } = 2;
+    /// <summary>Hetzjäger rennen schon ab dieser Entfernung.</summary>
+    public int ChaseRunFrom { get; set; } = 4;
+
+    /// <summary>
+    /// Anschleichen (ADR 0022): Der Jäger rennt erst, wenn er nah genug ist oder die Beute davonrennt (das sieht oder
+    /// hört er: sie bewegt sich schnell). Gehen ist halb so laut wie Rennen.
+    /// </summary>
+    private bool RunsAt(World world, Creature c, Creature prey)
+    {
+        if (prey.Ran) return true;
+        var t = world.Terrain;
+        int dist = t.CoordOf(c.Field).DistanceTo(t.CoordOf(prey.Field));
+        return dist <= (c.Species.HuntStyle == HuntStyle.Chase ? ChaseRunFrom : StalkRunFrom);
+    }
+
     /// <summary>Jagen: Zugriff auf dem Feld der Beute, sonst hinterher; ohne Beute zur vermuteten Stelle oder umherstreifen.</summary>
-    private void ActHunt(World world, Creature c)
+    internal void ActHunt(World world, Creature c)
     {
         if (c.TargetCreature is { Alive: true } prey)
         {
@@ -106,14 +123,14 @@ public sealed partial class CreatureSystem
                 }
                 else
                 {
-                    c.HuntCooldown = HuntRecovery;
+                    c.HuntCooldown = c.Species.HuntRecovery ?? HuntRecovery;
                     c.Tiredness = Math.Min(1f, c.Tiredness + 0.1f);
                     prey.DecisionCooldown = 0;
                     Remember(world, prey, PlaceKind.Danger, prey.Field, 1f, 1f); // knapp entkommen
                 }
                 c.DecisionCooldown = 0;
             }
-            else Step(world, c, prey.Field, true);
+            else Step(world, c, prey.Field, RunsAt(world, c, prey));
         }
         else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.Chasing);
         else Wander(world, c);

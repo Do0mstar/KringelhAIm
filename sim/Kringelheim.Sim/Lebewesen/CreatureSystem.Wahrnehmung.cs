@@ -120,7 +120,8 @@ public sealed partial class CreatureSystem
                 // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende.
                 // Wer unter dem Schnee lebt, ist dort unsichtbar und nur gedämpft zu hören (ADR 0022).
                 bool buried = os.UnderSnow && snow[j] >= snowFrom;
-                float loud = (o.Ran ? 1f : WalkLoudness) * (buried ? snowMuffle : 1f);
+                // Ansitzjäger (Waldkauz) streichen lautlos (ADR 0022)
+                float loud = os.HuntStyle == HuntStyle.Ambush ? 0f : (o.Ran ? 1f : WalkLoudness) * (buried ? snowMuffle : 1f);
                 if (!(seen && !buried) && !(o.MoveProgress < 1f && dist <= hear * loud)) continue;
                 if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }

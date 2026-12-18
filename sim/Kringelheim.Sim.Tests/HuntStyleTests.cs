@@ -98,4 +98,68 @@ public class HuntStyleTests
         Assert.Equal(owlOpen * (1f - cs.SnowHideHeard), cs.HuntChance(w, owl, mouse), 3);
         Assert.Equal(martenOpen * (1f - cs.SnowHide), cs.HuntChance(w, marten, mouse), 3);
     }
+    [Fact]
+    public void Jagdweise_Artdaten_WieInAdr0022()
+    {
+        var a = CreatureCatalog.DefaultAnimals().ToDictionary(x => x.Id);
+        Assert.Equal((HuntStyle.Ambush, 0.04f), (a["eule"].HuntStyle, a["eule"].HuntRecovery!.Value));
+        Assert.Equal(HuntStyle.Stalk, a["fuchs"].HuntStyle);
+        Assert.Equal(HuntStyle.Stalk, a["marder"].HuntStyle);
+        Assert.Equal(HuntStyle.Stalk, a["dachs"].HuntStyle);
+        Assert.Equal((HuntStyle.Chase, 0.25f), (a["wolf"].HuntStyle, a["wolf"].HuntRecovery!.Value));
+    }
+
+    [Fact]
+    public void Erholung_AusserhalbDerGrenzen_KlareFehlermeldung()
+    {
+        string json = Kringelheim.Sim.Oekosystem.SpeciesCatalog.ReadEmbedded("tiere.json")
+            .Replace("\"huntRecovery\": 0.04", "\"huntRecovery\": 2");
+        var e = Assert.Throws<InvalidDataException>(() => CreatureCatalog.LoadAnimals(json));
+        Assert.Contains("eule: huntRecovery", e.Message);
+    }
+
+    [Theory]
+    [InlineData("fuchs", 3, false)] // Pirsch: geht heran
+    [InlineData("fuchs", 2, true)]  // nah genug: rennt
+    [InlineData("wolf", 4, true)]   // Hetze: rennt schon von weiter her
+    [InlineData("wolf", 5, false)]
+    public void Anschleichen_RenntErstNah(string hunter, int distance, bool runs)
+    {
+        var (sim, h, prey) = Pair(hunter, "feldhase", distance);
+        h.Hunger = 0.9f; h.Foraging = true;
+        h.TargetCreature = prey;
+        h.Action = ActionKind.Hunt;
+        h.StepCooldown = 0;
+        sim.Creatures!.ActHunt(sim.World, h);
+        Assert.Equal(runs, h.Ran);
+    }
+
+    [Fact]
+    public void Anschleichen_BeuteRennt_JaegerRenntMit()
+    {
+        var (sim, h, prey) = Pair("fuchs", "feldhase", 4);
+        h.TargetCreature = prey; h.Action = ActionKind.Hunt; h.StepCooldown = 0;
+        prey.Ran = true;
+        sim.Creatures!.ActHunt(sim.World, h);
+        Assert.True(h.Ran);
+    }
+
+    [Fact]
+    public void Ansitz_Waldkauz_IstNichtZuHoeren()
+    {
+        var (sim, owl, mouse) = Pair("eule", "feldmaus", distance: 2);
+        var w = sim.World;
+        owl.MoveProgress = 0.5f; owl.Ran = true;
+        mouse.Facing = owl.Facing = 0f;
+        mouse.Senses = mouse.Senses with { SightAngle = 10f }; // schaut weg: nur das Gehör zählt
+        var t = w.Terrain;
+        float toOwl = MathF.Atan2(t.CoordOf(owl.Field).Center().Y - t.CoordOf(mouse.Field).Center().Y,
+                                  t.CoordOf(owl.Field).Center().X - t.CoordOf(mouse.Field).Center().X);
+        mouse.Facing = toOwl + MathF.PI;
+        Assert.Null(sim.Creatures!.Perceive(w, mouse, 0f).Threat);
+        var fox = sim.Creatures.Spawn(w, CreatureCatalog.DefaultAnimals().First(a => a.Id == "fuchs"), owl.Field, 30f);
+        fox.MoveProgress = 0.5f; fox.Ran = true;
+        w.Creatures.All.Add(fox); w.Creatures.RebuildIndex();
+        Assert.Same(fox, sim.Creatures.Perceive(w, mouse, 0f).Threat); // ein rennender Fuchs ist zu hören
+    }
 }
