@@ -159,7 +159,7 @@ die Rechenzeit (jetzt 4,4 statt 7,3 ms) läuft daneben her, die Bildrate bleibt 
 Bäume als Modelle: GPU 11,3 ms, 86 FPS; alles ohne Modelle (`--ohne-modelle`): GPU 2,9 ms, 236 FPS. **Die Baummodelle
 kosten rund 8 ms GPU je Bild**, die Tiermodelle rund 1 ms. Das ist der nächste Hebel für die Bildrate mit Modellen.
 
-Bisherige Bildraten-Messungen in diesem Arbeitsordner (`Kringelheim-jaeger`, Phasen 1–3) liefen **ohne Modelle**, weil
+Bisherige Bildraten-Messungen in diesem Arbeitsordner (`Kringelheim-arbeit`, damals `Kringelheim-jaeger`, Phasen 1–3) liefen **ohne Modelle**, weil
 der Ordner nie im Editor importiert war (`pruefen.ps1 -Importieren` holt das nach). Vergleiche innerhalb einer Phase
 bleiben gültig, absolute Werte sind nicht die des Spiels mit Modellen.
 

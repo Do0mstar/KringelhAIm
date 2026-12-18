@@ -222,16 +222,17 @@ public sealed partial class CreatureSystem
     /// <summary>
     /// Gedächtnis für Trinkstellen (Durst-Arbeit): Gesehenes Wasser wird gemerkt, je Gegend (Sichtweite) nur eine Stelle.
     /// Sieht das Tier eine gemerkte Stelle trocken (wirklich gesehen: Licht, Kegel, Deckung, Phase 3.1), vergisst es sie
-    /// und nimmt die nächste andere. <paramref name="inView"/>: Bit k = Places[k] in Sicht.
+    /// und nimmt die nächste andere. <paramref name="inView"/>[k] = Places[k] in Sicht (aus <see cref="Perceive"/>).
     /// </summary>
-    private void RememberWater(World world, Creature c, int seen, ulong inView)
+    private void RememberWater(World world, Creature c, int seen, bool[]? inView)
     {
         var t = world.Terrain;
         var places = c.Places;
         var here = t.CoordOf(c.Field);
-        for (int k = Math.Min(places.Count, 64) - 1; k >= 0; k--)
-            if (places[k].Kind == PlaceKind.Water && (inView & (1UL << k)) != 0 && !CanDrinkAt(world, places[k].Field))
-                places.RemoveAt(k);
+        if (inView != null)
+            for (int k = Math.Min(places.Count, inView.Length) - 1; k >= 0; k--)
+                if (places[k].Kind == PlaceKind.Water && inView[k] && !CanDrinkAt(world, places[k].Field))
+                    places.RemoveAt(k);
         if (seen >= 0)
         {
             Remember(world, c, PlaceKind.Water, seen, 1f, 1f);

@@ -10,6 +10,9 @@ public sealed partial class CreatureSystem
 {
     // ---------- Wahrnehmen ----------
 
+    private bool[] _placeSeen = Array.Empty<bool>();
+    private int[] _waterPlaces = Array.Empty<int>();
+
     public Perception Perceive(World world, Creature c, float timeOfDay)
     {
         var t = world.Terrain;
@@ -44,11 +47,17 @@ public sealed partial class CreatureSystem
         float dayRange = view.DayRange, reach = view.Reach, hear = view.Hear, half = view.Half, facing = c.Facing;
         bool cone = view.Cone;
         // gemerkte Trinkstellen: ob sie jetzt wirklich gesehen werden (zum Vergessen, wenn sie trocken sind)
-        Span<int> waterFields = stackalloc int[16];
-        Span<int> waterIndex = stackalloc int[16];
+        // (Puffer so groß wie das Gedächtnis, ohne feste Obergrenze)
+        var places = c.Places;
+        int placeCount = places.Count;
+        if (_placeSeen.Length < placeCount) { _placeSeen = new bool[placeCount * 2]; _waterPlaces = new int[placeCount * 2]; }
+        var placeSeen = _placeSeen;
+        var waterPlaces = _waterPlaces;
+        Array.Clear(placeSeen, 0, placeCount);
         int waterCount = 0;
-        for (int k = 0; k < c.Places.Count && k < 64 && waterCount < 16; k++)
-            if (c.Places[k].Kind == PlaceKind.Water) { waterFields[waterCount] = c.Places[k].Field; waterIndex[waterCount++] = k; }
+        for (int k = 0; k < placeCount; k++)
+            if (places[k].Kind == PlaceKind.Water) waterPlaces[waterCount++] = k;
+        p.SeenPlaces = placeSeen;
         // Die Umgebung, die das Tier kennt (Vorrat, Artgenossen): Sichtweite bei Tag rundum, wie vor Phase 2
         int known = Math.Max(1, (int)MathF.Round(dayRange));
         int radius = Math.Max(known, (int)MathF.Ceiling(hear));
@@ -80,7 +89,7 @@ public sealed partial class CreatureSystem
             if (j < 0 || layers[j] <= TerrainGrid.WaterLayer) continue;
             bool knows = dist <= known;
             bool seen = dist <= 1 || (inReach && dist + hidden <= reach && (!cone || MathF.Abs(AngleDiff(table.Angle[k], facing)) <= half));
-            if (seen) for (int w = 0; w < waterCount; w++) if (waterFields[w] == j) p.SeenPlaces |= 1UL << waterIndex[w];
+            if (seen) for (int w = 0; w < waterCount; w++) if (places[waterPlaces[w]].Field == j) placeSeen[waterPlaces[w]] = true;
 
             if (eatsPlants && (knows || seen))
             {
