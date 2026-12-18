@@ -33,6 +33,8 @@ public sealed partial class CreatureSystem
         var eats = s.Diet.Prey;
         bool breeding = BreedingEnabled && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
         var water = eco.WaterDepth;
+        var snow = eco.Snow;
+        float snowFrom = HiddenUnderSnowFrom, snowMuffle = SnowMuffle;
         var layers = t.Layers;
         var drinkable = _drinkable;
         int width = t.Width, height = t.Height;
@@ -115,8 +117,11 @@ public sealed partial class CreatureSystem
                 if (same && knows) p.Crowding++;
                 bool isPrey = eats != null && Array.IndexOf(eats, os.Id) >= 0;
                 if (isPrey && knows) p.FoodSupply += os.PreyNutrition * renewal / life;
-                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende
-                if (!seen && !(o.MoveProgress < 1f && dist <= hear * (o.Ran ? 1f : WalkLoudness))) continue;
+                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende.
+                // Wer unter dem Schnee lebt, ist dort unsichtbar und nur gedämpft zu hören (ADR 0022).
+                bool buried = os.UnderSnow && snow[j] >= snowFrom;
+                float loud = (o.Ran ? 1f : WalkLoudness) * (buried ? snowMuffle : 1f);
+                if (!(seen && !buried) && !(o.MoveProgress < 1f && dist <= hear * loud)) continue;
                 if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }
                 if (isPrey && p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
@@ -260,6 +265,10 @@ public sealed partial class CreatureSystem
     public float CoverCost { get; set; } = 1f;
     /// <summary>Ein gehendes Tier ist so weit hörbar wie ein rennendes mal diesem Anteil; ein ruhendes gar nicht.</summary>
     public float WalkLoudness { get; set; } = 0.5f;
+    /// <summary>Ab dieser Schneedecke ist ein Tier, das unter dem Schnee lebt, nicht mehr zu sehen (ADR 0022).</summary>
+    public float HiddenUnderSnowFrom { get; set; } = 0.3f;
+    /// <summary>So viel der Hörweite bleibt für ein Tier, das sich unter dem Schnee bewegt.</summary>
+    public float SnowMuffle { get; set; } = 0.7f;
     /// <summary>Sicht bei Nacht als Anteil der Tagsicht: Tagtiere, Dämmerungstiere; Nachttiere sehen tags so viel.</summary>
     public float DayAnimalNightSight { get; set; } = 1f / 3f;
     public float DuskAnimalNightSight { get; set; } = 0.6f;

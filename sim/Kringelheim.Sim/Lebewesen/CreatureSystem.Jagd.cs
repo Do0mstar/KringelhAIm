@@ -22,6 +22,10 @@ public sealed partial class CreatureSystem
 
     /// <summary>So stark senkt eine volle Schneedecke die Erfolgschance gegen Tiere, die unter dem Schnee leben.</summary>
     public float SnowHide { get; set; } = 0.8f;
+    /// <summary>Schneedeckung gegen Jäger, die Beute unter dem Schnee hören (Gehör ab <see cref="HearUnderSnowFrom"/>).</summary>
+    public float SnowHideHeard { get; set; } = 0.3f;
+    /// <summary>Ab diesem Gehör ortet ein Jäger Beute unter dem Schnee (Waldkauz, Fuchs beim Mäuseln; ADR 0022).</summary>
+    public float HearUnderSnowFrom { get; set; } = 9f;
 
     /// <summary>Überraschung (ADR 0022): Faktor auf die Erfolgschance, wenn die Beute schläft.</summary>
     public float SurpriseAsleep { get; set; } = 1.8f;
@@ -40,7 +44,8 @@ public sealed partial class CreatureSystem
     public float HuntChance(World world, Creature hunter, Creature prey)
     {
         float chance = hunter.Species.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
-        if (prey.Species.UnderSnow) chance *= 1f - SnowHide * world.Ecology.Snow[prey.Field];
+        if (prey.Species.UnderSnow)
+            chance *= 1f - (hunter.Species.Hearing >= HearUnderSnowFrom ? SnowHideHeard : SnowHide) * world.Ecology.Snow[prey.Field];
         chance *= Awareness(world, prey) switch
         {
             PreyAwareness.Asleep => SurpriseAsleep,

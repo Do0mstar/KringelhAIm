@@ -61,7 +61,7 @@ Das widerspricht Grundregel 1: Was unter dem Schnee lebt, kann man nicht sehen.
   Sehen weg. Sie sind nur noch zu hören, wenn sie sich bewegen, und das gedämpft (Hörweite × 0,7).
 - **Wer die Beute hört, trifft sie auch unter dem Schnee:** Hat der Jäger die Beute in der letzten Wahrnehmung nur
   gehört, wirkt die Schneedecke beim Zugriff schwächer: `SnowHide` 0,3 statt 0,8.
-- Wer gut hört, kann so jagen: Gehör ab 9 (`CreatureSystem.HearUnderSnowFrom`), also Waldkauz (12) und Fuchs (9,
+- Wer gut hört, kann so jagen (beim Zugriff zählt die Art, nicht der einzelne Wurf): Gehör ab 9 (`CreatureSystem.HearUnderSnowFrom`), also Waldkauz (12) und Fuchs (9,
   Mäuseln); kein eigener Artwert.
 - Der Waldkauz hat Gehör 12, die Maus wird gehört, wenn sie sich bewegt. Eine schlafende Maus unter Schnee findet
   niemand; das ist gewollt.

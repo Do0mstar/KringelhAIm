@@ -85,7 +85,7 @@ public class WinterFoodTests
     {
         var (sim, mouse) = Alone("feldmaus");
         var w = sim.World;
-        var owl = sim.Creatures!.Spawn(w, CreatureCatalog.DefaultAnimals().First(a => a.Id == "eule"), mouse.Field, 30f);
+        var owl = sim.Creatures!.Spawn(w, CreatureCatalog.DefaultAnimals().First(a => a.Id == "marder"), mouse.Field, 30f); // hört schlecht: Schnee schützt voll
         var hare = sim.Creatures.Spawn(w, CreatureCatalog.DefaultAnimals().First(a => a.Id == "feldhase"), mouse.Field, 30f);
         float open = sim.Creatures.HuntChance(w, owl, mouse);
         w.Ecology.Snow[mouse.Field] = 1f;

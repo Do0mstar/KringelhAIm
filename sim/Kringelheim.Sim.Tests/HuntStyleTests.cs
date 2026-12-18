@@ -35,6 +35,7 @@ public class HuntStyleTests
         var m = sim.Creatures.Spawn(w, ps, field, ps.Maturity + 1f);
         w.Creatures.All.Add(h);
         w.Creatures.All.Add(m);
+        w.Creatures.RebuildIndex();
         return (sim, h, m);
     }
 
@@ -69,5 +70,32 @@ public class HuntStyleTests
         mouse.LastThreat = new Sighting(mouse.Field, mouse.Field, w.Tick);
         w.Tick += w.Calendar.TicksPerDay; // ein Tag später
         Assert.Equal(PreyAwareness.Unaware, sim.Creatures!.Awareness(w, mouse));
+    }
+    [Fact]
+    public void Schnee_MausDarunter_NurZuHoeren_WennSieSichBewegt()
+    {
+        var (sim, owl, mouse) = Pair("eule", "feldmaus", distance: 3);
+        var w = sim.World;
+        var cs = sim.Creatures!;
+        owl.Facing = 0f;
+        owl.Senses = owl.Senses with { SightAngle = 360f }; // Rundumsicht, damit nur der Schnee zählt
+        Assert.NotNull(cs.Perceive(w, owl, 0f).Prey);
+        w.Ecology.Snow[mouse.Field] = 1f;
+        Assert.Null(cs.Perceive(w, owl, 0f).Prey); // still unter dem Schnee: weder zu sehen noch zu hören
+        mouse.MoveProgress = 0.5f; // bewegt sich (geht)
+        Assert.NotNull(cs.Perceive(w, owl, 0f).Prey); // Gehör 12 × 0,5 × 0,7 reicht über 3 Felder
+    }
+
+    [Fact]
+    public void Schnee_GuterHoerer_TrifftBesser_AlsSchlechterHoerer()
+    {
+        var (sim, owl, mouse) = Pair("eule", "feldmaus");
+        var w = sim.World;
+        var cs = sim.Creatures!;
+        var marten = cs.Spawn(w, CreatureCatalog.DefaultAnimals().First(a => a.Id == "marder"), mouse.Field, 30f);
+        float owlOpen = cs.HuntChance(w, owl, mouse), martenOpen = cs.HuntChance(w, marten, mouse);
+        w.Ecology.Snow[mouse.Field] = 1f;
+        Assert.Equal(owlOpen * (1f - cs.SnowHideHeard), cs.HuntChance(w, owl, mouse), 3);
+        Assert.Equal(martenOpen * (1f - cs.SnowHide), cs.HuntChance(w, marten, mouse), 3);
     }
 }
