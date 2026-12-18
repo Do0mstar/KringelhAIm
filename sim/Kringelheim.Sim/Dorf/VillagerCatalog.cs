@@ -16,8 +16,12 @@ public sealed record VillagerData(
     Dictionary<string, HarvestRule> Harvest,
     ArrivalData Arrival)
 {
-    public static VillagerData Load(string json) =>
-        JsonSerializer.Deserialize<VillagerData>(json, GoodsCatalog.Options) ?? throw new InvalidDataException("Keine Förmling-Daten.");
+    public static VillagerData Load(string json)
+    {
+        var data = JsonSerializer.Deserialize<VillagerData>(json, GoodsCatalog.Options) ?? throw new InvalidDataException("Keine Förmling-Daten.");
+        data.Species.Memory?.Validate(data.Species.Id);
+        return data;
+    }
 
     public static VillagerData Default() => Load(Oekosystem.SpeciesCatalog.ReadEmbedded("foermlinge.json"));
 }

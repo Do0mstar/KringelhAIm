@@ -29,9 +29,9 @@ messen. Automatische Optimierung (Optuna o. ä.) ist zurückgestellt. Alles in d
 | 2 Wahrnehmung: Sehen, Hören, Riechen | Sinne getrennt, mit Sichtbehinderung | **gebaut 16.12. (ADR 0018):** Sichtkegel, Deckung, Licht, Gehör, Sinne je Tier mit Streuung; Riechen angelegt. Vorher: Ein Umkreis je Art (`perception`) für alles; Aktivitätszeit (`activity`, `Wakefulness`) wirkt auf die Entscheidung, nicht auf die Sicht; Deckung senkt nur den Jagderfolg |
 | 3 Kurz- und Langzeitgedächtnis | Verlorene Beute und ergiebige Gebiete merken | **gebaut 16.12. (ADR 0019):** Ortsgedächtnis (Wasser, Futter, Jagd, Gefahr), Kurzzeitgedächtnis eine Stunde. Vorher: Nur Wasser (bis zu 4 Trinkstellen, `WaterPlaces`) und eine Laufrichtung bei der Futtersuche (`Heading`) |
 | 4 Wind, Geruchstransport, Geruchsspuren | Geruchsfeld auf dem Sechseck-Raster, zuschaltbare Ansicht in Godot | **gebaut 17.12. (ADR 0021):** Geruchsfeld je Art, Mensch und Aas, Duftspur am Boden, Transport mit dem Wind je Feld, Regen wäscht aus; Witterung für Jäger, Beute und Aasfresser; Overlay Taste R. Vorher: Wind je Feld (ADR 0011) ohne Folgen in der Simulation, `smell` ohne Wirkung |
-| 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR |
-| 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit; seit Phase 1 ermüdet Rennen, erschöpft nur noch gehen |
-| 7 Fortpflanzung und Populationsmechaniken | Vermehrung mit Blick auf Nahrung und Winter | `MateScore`: gut genährt, Revier, Nahrung in Sichtweite (`BreedFoodDays`), Brutzeiten je Art |
+| 5 Artspezifische Verhaltensweisen | Waldkauz hört, sieht und fliegt; Marder riecht und klettert; Reviermarken | Arten als Daten (ADR 0003); Bewegungsmodell „fliegend“ fehlt, braucht ADR; Geruchsfeld (ADR 0021) trägt Duftmarken |
+| 6 Fluchtverhalten und Gefahrenwahrnehmung | Flucht mit Ausdauer, Deckung und Ausgang; Alarmgeruch (wenn es sich lohnt) | `Flee`: weg vom nächsten Fressfeind in Sicht, halbe Schrittzeit; seit Phase 1 ermüdet Rennen, erschöpft nur noch gehen |
+| 7 Fortpflanzung und Populationsmechaniken | Vermehrung mit Blick auf Nahrung und Winter; Paarungsbereitschaft als Geruch | `MateScore`: gut genährt, Revier, Nahrung in Sichtweite (`BreedFoodDays`), Brutzeiten je Art |
 | 8 Statistik und Empfindlichkeitsanalyse | Werte je Lauf überschreiben, messen, was wirkt | Vorstufe da: `referenz` (Bilanz je Art und Jahreszeit, CSV), `jaeger` (Nahrungskette je Jägerart); Läufe sind bitgleich wiederholbar |
 | 9 Gemeinsames Balancing | Alle Werte zusammen einstellen | – |
 | 10 Langzeitvalidierung | 20 Jahre und mehr, andere Seeds | `lauf --jahre 20 --zuwanderung aus` |
@@ -147,6 +147,19 @@ Tag/Nacht keine Ursache. Vorschlag: Überraschung beim Zugriff, Jagen nach Gehö
 Umfang von Adrian am 18.12.2026 freigegeben; Entwurf [ADR 0022](adr/0022-jagdweisen-fliegen-tagesrhythmus-reviermarken.md)
 (Überraschung, Gehör unter Schnee, Jagdweise und Erholung, Fliegen, Tagesrhythmus, Reviermarken). Klettern nicht in
 Phase 5, erst ein Befund zum Marder.
+
+### Pheromone (Adrian, 18.12.2026)
+
+Pheromone sind weitere Kanäle im Geruchsfeld (ADR 0021), die ein Signal tragen statt „wer ist hier“. Je Kanal etwa
+5–7 % der Kosten des Geruchsfelds (rund 0,005 ms je Tick).
+
+- **Phase 5: Reviermarken** (Fuchs, Wolf, Dachs, Marder): Duftmarken nur am Boden, ohne Wind, Halbwertszeit Tage statt
+  Stunden. Artgenossen meiden fremde Reviere; Beute meidet Räuberreviere erst in Phase 6 (ADR 0022, f). Verteilt die Tiere über die Karte statt an
+  guten Stellen zu ballen.
+- **Phase 7: Paarungsbereitschaft** als Brunft-Geruch je Art, nur in der Paarungszeit. Das Männchen riecht, ob ein
+  Weibchen bereit ist, und folgt der Fahne. Löst den offenen Punkt zu Grundregel 1 (heute liest der Partner-Check
+  `IsPregnant` des anderen Tieres).
+- **Phase 6, wenn es sich lohnt: Alarmgeruch.** Ein fliehendes Tier hinterlässt Angstgeruch, Artgenossen werden wachsam.
 
 ### Phase 8: Statistik und Empfindlichkeit
 
