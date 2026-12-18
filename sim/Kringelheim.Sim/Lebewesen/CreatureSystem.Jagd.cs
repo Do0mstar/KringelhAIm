@@ -3,6 +3,9 @@ using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Sim.Lebewesen;
 
+/// <summary>Aufmerksamkeit der Beute beim Zugriff (Überraschung, ADR 0022).</summary>
+public enum PreyAwareness { Asleep, Unaware, Aware, Fleeing }
+
 /// <summary>
 /// Jagd: Zugriff, Erfolgschance nach Geschick und Deckung, Beute als Kadaver.
 /// </summary>
@@ -20,15 +23,44 @@ public sealed partial class CreatureSystem
     /// <summary>So stark senkt eine volle Schneedecke die Erfolgschance gegen Tiere, die unter dem Schnee leben.</summary>
     public float SnowHide { get; set; } = 0.8f;
 
+    /// <summary>Überraschung (ADR 0022): Faktor auf die Erfolgschance, wenn die Beute schläft.</summary>
+    public float SurpriseAsleep { get; set; } = 1.8f;
+    /// <summary>… wenn sie wach ist, aber keine Gefahr wahrgenommen hat.</summary>
+    public float SurpriseUnaware { get; set; } = 1.5f;
+    /// <summary>… wenn sie schon flieht.</summary>
+    public float SurpriseFleeing { get; set; } = 0.6f;
+    /// <summary>Höchste Erfolgschance eines Zugriffs.</summary>
+    public float MaxHuntChance { get; set; } = 0.95f;
+
     /// <summary>
     /// Erfolgschance eines Zugriffs: Geschick des Jägers, gemindert durch Gehölz als Deckung und, bei Tieren,
-    /// die unter dem Schnee leben, durch die Schneedecke.
+    /// die unter dem Schnee leben, durch die Schneedecke; dazu die Überraschung (<see cref="Awareness"/>).
+    /// Der Zugriff ist Physik, keine Entscheidung: Er darf den Zustand der Beute lesen.
     /// </summary>
     public float HuntChance(World world, Creature hunter, Creature prey)
     {
         float chance = hunter.Species.HuntSkill * (1f - CoverHide * Cover(world, prey.Field));
         if (prey.Species.UnderSnow) chance *= 1f - SnowHide * world.Ecology.Snow[prey.Field];
-        return chance;
+        chance *= Awareness(world, prey) switch
+        {
+            PreyAwareness.Asleep => SurpriseAsleep,
+            PreyAwareness.Unaware => SurpriseUnaware,
+            PreyAwareness.Fleeing => SurpriseFleeing,
+            _ => 1f,
+        };
+        return Math.Min(MaxHuntChance, chance);
+    }
+
+    /// <summary>
+    /// Wie aufmerksam ist die Beute? Schläft, flieht, oder hat eine Gefahr frisch wahrgenommen (gesehen, gehört oder
+    /// gerochen, Kurzzeitgedächtnis); sonst ahnungslos.
+    /// </summary>
+    public PreyAwareness Awareness(World world, Creature prey)
+    {
+        if (prey.Action == ActionKind.Sleep) return PreyAwareness.Asleep;
+        if (prey.Action == ActionKind.Flee) return PreyAwareness.Fleeing;
+        long span = (long)(ShortMemoryHours / 24f * world.Calendar.TicksPerDay);
+        return prey.LastThreat.Valid && world.Tick - prey.LastThreat.Tick <= span ? PreyAwareness.Aware : PreyAwareness.Unaware;
     }
 
     /// <summary>Deckung eines Feldes 0..1: Dichte der Gehölze (Bäume, Sträucher).</summary>
@@ -51,6 +83,9 @@ public sealed partial class CreatureSystem
                 // entkommt die Beute und der Jäger muss sich erst erholen.
                 float chance = HuntChance(world, c, prey);
                 bool caught = _rng.NextDouble() < chance;
+                if (world.Log.On(LogTopic.Tiere))
+                    world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} greift {prey.Species.Name} #{prey.Id} an " +
+                        $"({Awareness(world, prey)}, Chance {EventLog.Num(chance)}): {(caught ? "gefangen" : "entkommen")}");
                 Hunters?.Strike(c, chance, caught);
                 HuntWatch?.Strike(world, c, prey, chance, caught);
                 if (caught)

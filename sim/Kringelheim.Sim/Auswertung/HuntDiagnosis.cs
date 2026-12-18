@@ -28,7 +28,7 @@ public sealed class HuntDiagnosis : IHuntWatcher
         // Zugriffe
         public int Strikes, Catches, StrikesUnderSnow, StrikesInCover;
         public double ChanceSum, CoverSum, SnowSum;
-        public int PreyFleeingAtStrike, PreyAsleepAtStrike;
+        public readonly int[] StrikesBy = new int[4], CatchesBy = new int[4]; // je PreyAwareness
         // Tagesgang je Stunde: Jäger wach / jagt / sieht Beute; Beutetiere wach
         public readonly long[] HunterTicks = new long[24], HunterAwake = new long[24], HunterHunting = new long[24];
         public readonly long[] HunterSeesPrey = new long[24], PreyTicks = new long[24], PreyAwake = new long[24];
@@ -107,8 +107,9 @@ public sealed class HuntDiagnosis : IHuntWatcher
         _r.CoverSum += cover;
         if (cover > 0.2f) _r.StrikesInCover++;
         if (prey.Species.UnderSnow && world.Ecology.Snow[prey.Field] > 0.05f) { _r.StrikesUnderSnow++; _r.SnowSum += world.Ecology.Snow[prey.Field]; }
-        if (prey.Action == ActionKind.Flee) _r.PreyFleeingAtStrike++;
-        if (prey.Action == ActionKind.Sleep) _r.PreyAsleepAtStrike++;
+        int aw = (int)_cs.Awareness(world, prey);
+        _r.StrikesBy[aw]++;
+        if (caught) _r.CatchesBy[aw]++;
         int hour = Hour(world);
         _r.Strikes24[hour]++;
         if (caught) _r.Catches24[hour]++;
@@ -266,8 +267,15 @@ public sealed class HuntDiagnosis : IHuntWatcher
         int strikes = runs.Sum(x => x.R.Strikes), catches = runs.Sum(x => x.R.Catches);
         sb.AppendLine($"{strikes} Zugriffe, {catches} Fänge ({P(catches, strikes)}). Ø Erfolgschance {runs.Sum(x => x.R.ChanceSum) / Math.Max(1, strikes):0.00} " +
                       $"(Geschick {kind.HuntSkill:0.00}); Ø Deckung am Feld der Beute {runs.Sum(x => x.R.CoverSum) / Math.Max(1, strikes):0.00}, " +
-                      $"in Deckung über 0,2: {P(runs.Sum(x => x.R.StrikesInCover), strikes)}; unter Schnee: {P(runs.Sum(x => x.R.StrikesUnderSnow), strikes)}. " +
-                      $"Beute beim Zugriff auf der Flucht: {P(runs.Sum(x => x.R.PreyFleeingAtStrike), strikes)}, schlafend: {P(runs.Sum(x => x.R.PreyAsleepAtStrike), strikes)}.");
+                      $"in Deckung über 0,2: {P(runs.Sum(x => x.R.StrikesInCover), strikes)}; unter Schnee: {P(runs.Sum(x => x.R.StrikesUnderSnow), strikes)}.");
+        sb.AppendLine();
+        sb.AppendLine("| Beute beim Zugriff | Anteil der Zugriffe | Erfolg |");
+        sb.AppendLine("|---|---|---|");
+        foreach (var a in Enum.GetValues<PreyAwareness>())
+        {
+            int s = runs.Sum(x => x.R.StrikesBy[(int)a]);
+            sb.AppendLine($"| {a} | {P(s, strikes)} | {P(runs.Sum(x => x.R.CatchesBy[(int)a]), s)} |");
+        }
         sb.AppendLine();
 
         long fTicks = S(r => r.ForagingTicks);
