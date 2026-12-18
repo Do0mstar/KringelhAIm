@@ -92,6 +92,9 @@ public class BoatTests
         foreach (var s in w.Stacks.All.Where(s => s.Good.IsFood).ToList()) w.Stacks.Take(s.Field, s.Good, s.Amount);
         foreach (var id in new[] { "beerenstrauch", "wildgetreide" })
             System.Array.Clear(w.Ecology.Plant(id)!.Density);
+        // und keine Tiere zum Jagen (sonst hängt der Test davon ab, ob zufällig Wild vorbeikommt)
+        w.Creatures.All.RemoveAll(c => c is not Kringelheim.Sim.Dorf.Foermling);
+        w.Creatures.RebuildIndex();
         // Fische nur draußen auf dem Wasser, nicht vom Ufer aus zu erreichen
         bool Offshore(int i) => Boat.IsWater(w, i) && Enumerable.Range(0, 6).All(d => t.NeighborIndices[i * 6 + d] is var j && (j < 0 || Boat.IsWater(w, j)));
         foreach (var pop in w.Ecology.Fish)

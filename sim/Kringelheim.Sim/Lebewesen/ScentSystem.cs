@@ -22,7 +22,7 @@ namespace Kringelheim.Sim.Lebewesen;
 public sealed class ScentSystem : ISimSystem
 {
     /// <summary>Läuft nur jeden n-ten Tick, mit n-fachem Zeitschritt.</summary>
-    public int Interval { get; set; } = 10;
+    public int Interval { get; set; } = 20;
     /// <summary>Versatz im Intervall, damit teure Systeme auf verschiedene Ticks fallen (Feuchte: 2 von 5).</summary>
     public int Phase { get; set; } = 4;
 
@@ -85,6 +85,12 @@ public sealed class ScentSystem : ISimSystem
         float release = (1f - MathF.Exp(-ln2 * hours / GroundHalfLife)) * GroundRelease;
         float airKeep = MathF.Exp(-ln2 * hours * (1f / AirHalfLife + rain / RainHalfLife));
         float kCalm = Diffusion * hours, kWind = Turbulence * hours;
+        // Ausgleich je Durchgang höchstens 0,9 (sonst würde ein Feld mehr abgeben, als es hat): bei starkem Wind in
+        // mehreren Durchgängen, damit die Ausbreitung je Spielzeit nicht vom Intervall abhängt
+        float maxWind = 0f;
+        for (int i = 0; i < n; i++) maxWind = Math.Max(maxWind, eco.Wind[i]);
+        int passes = Math.Max(1, (int)MathF.Ceiling((kCalm + kWind * maxWind) / 0.9f));
+        kCalm /= passes; kWind /= passes;
 
         var air = scent.Air;
         var ground = scent.Ground;
@@ -92,17 +98,26 @@ public sealed class ScentSystem : ISimSystem
         var sink = _sink;
         var nb = t.NeighborIndices;
         var windField = eco.Wind;
-        FieldParallel.For(n, (s, e) => Spread(air, ground, tmp, sink, nb, windField, C, kCalm, kWind, release, groundKeep, s, e));
+        FieldParallel.For(n, (s, e) => Spread(air, ground, tmp, sink, nb, windField, C, kCalm, kWind, release, groundKeep, true, s, e));
+        var spare = _next;
+        for (int p = 1; p < passes; p++)
+        {
+            var from = tmp; var to = spare;
+            FieldParallel.For(n, (s, e) => Spread(from, ground, to, sink, nb, windField, C, kCalm, kWind, 0f, 1f, false, s, e));
+            (tmp, spare) = (to, from);
+        }
 
         float dir = eco.Weather.WindDirection;
         float ux = MathF.Cos(dir), uy = MathF.Sin(dir);
         float reach = Drift * ticks;
         var wind = eco.Wind;
-        var next = _next;
+        var next = spare;
+        var carried = tmp;
         var q = _q; var r = _r;
         int width = t.Width, height = t.Height;
-        FieldParallel.For(n, (s, e) => Carry(tmp, next, sink, wind, q, r, width, height, C, reach, ux, uy, airKeep, s, e));
+        FieldParallel.For(n, (s, e) => Carry(carried, next, sink, wind, q, r, width, height, C, reach, ux, uy, airKeep, s, e));
         _next = scent.SwapAir(next);
+        _tmp = tmp;
         // Quellen zuletzt: was im Intervall abgegeben wurde, liegt jetzt als Strich von der Quelle bis Wind × Zeit ins Lee
         Emit(world, scent, hours, reach, ux, uy);
     }
@@ -126,14 +141,19 @@ public sealed class ScentSystem : ISimSystem
         {
             if (!c.Alive) continue;
             int ch = scent.ChannelOf(c.Species);
-            if (ch >= 0) Splat(world, scent, c.Field, ch, Mass(c.Species) * BodyRate * hours, reach * wind[c.Field], ux, uy);
+            if (ch >= 0) Splat(world, scent, c.Field, ch, Mass(c.Species) * BodyRate * hours, reach * wind[c.Field], hours, ux, uy);
         }
         var carcasses = world.Creatures.Carcasses;
         foreach (int f in carcasses.Fields)
-            if (carcasses.Food[f] > 0f) Splat(world, scent, f, scent.Carrion, carcasses.Food[f] * CarrionRate * hours, reach * wind[f], ux, uy);
+            if (carcasses.Food[f] > 0f) Splat(world, scent, f, scent.Carrion, carcasses.Food[f] * CarrionRate * hours, reach * wind[f], hours, ux, uy);
     }
 
-    private void Splat(World world, ScentField scent, int field, int ch, float amount, float d, float ux, float uy)
+    /// <summary>
+    /// Was im Intervall abgegeben wurde, liegt als Strich von der Quelle bis <paramref name="d"/> Felder ins Lee. Je weiter
+    /// vorn, desto älter und desto breiter quer zum Wind verteilt (Ausgleich wie in <see cref="Spread"/>): So nimmt der
+    /// Geruch von der Quelle weg ab, auch wenn ein Intervall den Geruch mehrere Felder weit trägt.
+    /// </summary>
+    private void Splat(World world, ScentField scent, int field, int ch, float amount, float d, float hours, float ux, float uy)
     {
         if (amount <= 0f) return;
         int C = scent.Channels;
@@ -142,25 +162,38 @@ public sealed class ScentSystem : ISimSystem
         var t = world.Terrain;
         int m = (int)MathF.Ceiling(d) + 1;
         float part = amount / m;
+        // Streuung quer zum Wind (Varianz in Feldern²) am Ende des Strichs, je Seite höchstens ein Drittel
+        float spread = (Diffusion + Turbulence * world.Ecology.Wind[field]) * hours;
         for (int s = 0; s < m; s++)
         {
-            float f = d * s / (m - 1);
-            float dr = f * uy / 0.8660254f;
-            float fq = _q[field] + f * ux - dr * 0.5f, fr = _r[field] + dr;
-            int q0 = (int)MathF.Floor(fq), r0 = (int)MathF.Floor(fr);
-            float a = fq - q0, c = fr - r0;
-            if (a + c <= 1f)
-            {
-                Add(air, Index(q0, r0, t.Width, t.Height), C, ch, part * (1f - a - c));
-                Add(air, Index(q0 + 1, r0, t.Width, t.Height), C, ch, part * a);
-                Add(air, Index(q0, r0 + 1, t.Width, t.Height), C, ch, part * c);
-            }
-            else
-            {
-                Add(air, Index(q0 + 1, r0 + 1, t.Width, t.Height), C, ch, part * (a + c - 1f));
-                Add(air, Index(q0 + 1, r0, t.Width, t.Height), C, ch, part * (1f - c));
-                Add(air, Index(q0, r0 + 1, t.Width, t.Height), C, ch, part * (1f - a));
-            }
+            float age = (float)s / (m - 1);
+            float f = d * age;
+            float side = Math.Min(1f / 3f, 0.5f * spread * age);
+            Deposit(air, t, C, ch, _q[field], _r[field], f * ux, f * uy, part * (1f - 2f * side));
+            if (side <= 0f) continue;
+            Deposit(air, t, C, ch, _q[field], _r[field], f * ux - uy, f * uy + ux, part * side);
+            Deposit(air, t, C, ch, _q[field], _r[field], f * ux + uy, f * uy - ux, part * side);
+        }
+    }
+
+    /// <summary>Menge an einer Stelle (Versatz x, y in Feldern vom Feld q, r) auf die drei nächsten Feldmitten verteilen.</summary>
+    private void Deposit(float[] air, TerrainGrid t, int C, int ch, int q, int r, float x, float y, float v)
+    {
+        float dr = y / 0.8660254f;
+        float fq = q + x - dr * 0.5f, fr = r + dr;
+        int q0 = (int)MathF.Floor(fq), r0 = (int)MathF.Floor(fr);
+        float a = fq - q0, c = fr - r0;
+        if (a + c <= 1f)
+        {
+            Add(air, Index(q0, r0, t.Width, t.Height), C, ch, v * (1f - a - c));
+            Add(air, Index(q0 + 1, r0, t.Width, t.Height), C, ch, v * a);
+            Add(air, Index(q0, r0 + 1, t.Width, t.Height), C, ch, v * c);
+        }
+        else
+        {
+            Add(air, Index(q0 + 1, r0 + 1, t.Width, t.Height), C, ch, v * (a + c - 1f));
+            Add(air, Index(q0 + 1, r0, t.Width, t.Height), C, ch, v * (1f - c));
+            Add(air, Index(q0, r0 + 1, t.Width, t.Height), C, ch, v * (1f - a));
         }
     }
 
@@ -174,20 +207,25 @@ public sealed class ScentSystem : ISimSystem
 
     /// <summary>Boden gibt an die Luft ab, dann Ausgleich mit den Nachbarn (Wasser und Rand zählen als null).</summary>
     private static void Spread(float[] air, float[] ground, float[] tmp, bool[] sink, int[] nb, float[] wind, int C, float kCalm,
-        float kWind, float release, float groundKeep, int start, int end)
+        float kWind, float release, float groundKeep, bool withGround, int start, int end)
     {
         for (int i = start; i < end; i++)
         {
             int b = i * C;
             float k = Math.Min(0.9f, kCalm + kWind * wind[i]);
             float self = 1f - k, each = k / 6f;
-            if (sink[i]) for (int ch = 0; ch < C; ch++) ground[b + ch] = 0f;
-            for (int ch = 0; ch < C; ch++)
+            if (!withGround)
+                for (int ch = 0; ch < C; ch++) tmp[b + ch] = air[b + ch] * self;
+            else
             {
-                float g = ground[b + ch];
-                if (g < Floor) { ground[b + ch] = 0f; tmp[b + ch] = air[b + ch] * self; continue; }
-                tmp[b + ch] = (air[b + ch] + g * release) * self;
-                ground[b + ch] = g * groundKeep;
+                if (sink[i]) for (int ch = 0; ch < C; ch++) ground[b + ch] = 0f;
+                for (int ch = 0; ch < C; ch++)
+                {
+                    float g = ground[b + ch];
+                    if (g < Floor) { ground[b + ch] = 0f; tmp[b + ch] = air[b + ch] * self; continue; }
+                    tmp[b + ch] = (air[b + ch] + g * release) * self;
+                    ground[b + ch] = g * groundKeep;
+                }
             }
             for (int d = 0; d < 6; d++)
             {
