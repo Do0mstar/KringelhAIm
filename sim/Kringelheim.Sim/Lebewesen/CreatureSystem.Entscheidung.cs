@@ -124,9 +124,15 @@ public sealed partial class CreatureSystem
                 break;
 
             case ActionKind.Flee:
-                if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
-                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField, !c.LastThreat.Smelled); // gerochen: ausweichen, nicht rennen
-                else c.DecisionCooldown = 0;
+                if (c.StepCooldown > 0) break; // vor jedem Schritt prüfen, nicht in jedem Tick
+                if (c.TargetCreature is { } threat && PerceivesCreature(world, c, threat, world.TimeOfDay))
+                    StepAway(world, c, threat.Field);
+                else
+                {
+                    if (c.TargetCreature != null) LostTarget(world, c, asPrey: false); // aus den Augen: zur vermuteten Stelle
+                    if (c.TargetField >= 0) StepAway(world, c, c.TargetField, !c.LastThreat.Smelled); // gerochen: ausweichen, nicht rennen
+                    else c.DecisionCooldown = 0;
+                }
                 break;
 
             case ActionKind.Hunt: ActHunt(world, c); break;
@@ -141,5 +147,38 @@ public sealed partial class CreatureSystem
                 Wander(world, c);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Ziel aus den Augen verloren (ADR 0024, Grundregel 1): Was nicht mehr wahrgenommen wird, ist für das Tier nicht
+    /// mehr da. Es merkt sich die vermutete Stelle (ein Feld weiter in der letzten Laufrichtung) und macht dort weiter;
+    /// ein totes oder verschwundenes Ziel merkt es erst dort („verliert die Spur“).
+    /// </summary>
+    private void LostTarget(World world, Creature c, bool asPrey)
+    {
+        c.TargetCreature = null;
+        if (asPrey)
+        {
+            if (!c.LastPrey.Valid)
+            {
+                c.TargetField = -1; c.Chasing = false; c.DecisionCooldown = 0;
+                return;
+            }
+            int guess = Predict(world, c.LastPrey);
+            if (guess == c.Field)
+            {
+                c.LastPrey = default; // an der vermuteten Stelle angekommen, nichts da: Spur verloren
+                if (world.Log.On(LogTopic.Tiere)) world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} verliert die Spur bei Feld {guess}");
+                c.TargetField = -1; c.Chasing = false; c.DecisionCooldown = 0;
+                return;
+            }
+            c.TargetField = guess;
+            c.Chasing = !c.LastPrey.Smelled; // frische Spur: rennen; Witterung: gehen
+            return;
+        }
+        if (!c.LastThreat.Valid) { c.TargetField = -1; return; }
+        int away = Predict(world, c.LastThreat);
+        // Steht die vermutete Stelle auf dem eigenen Feld, weicht es weiter von der zuletzt gesehenen Stelle aus
+        c.TargetField = away == c.Field ? c.LastThreat.Field : away;
     }
 }
