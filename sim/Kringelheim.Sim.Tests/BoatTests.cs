@@ -103,8 +103,9 @@ public class BoatTests
 
         bool rowedOut = false;
         float caught = 0f;
-        // 5 Tage Zeit: wann der Hunger groß genug zum Hinausfahren ist, hängt vom Zufall ab (3–4 Tage)
-        long n = 5 * w.Calendar.TicksPerDay;
+        // 8 Tage Zeit: wann der Hunger groß genug zum Hinausfahren ist, hängt vom Zufall ab (3–4 Tage, seit dem
+        // Tagesrhythmus schlafen Förmlinge nachts und verbrauchen dabei weniger, ADR 0022)
+        long n = 8 * w.Calendar.TicksPerDay;
         for (long k = 0; k < n; k++)
         {
             sim.Step();

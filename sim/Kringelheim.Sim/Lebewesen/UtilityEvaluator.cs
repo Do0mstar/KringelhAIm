@@ -45,7 +45,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Hunt => s.Diet.Hunts && c.HuntCooldown <= 0 && (f != null || c.Foraging)
                 ? (Urgency(c.Hunger) * (p.Prey != null ? 1f : p.PreyMemoryField != null ? RememberedPreyWeight : 0.35f) + (f == null ? Commit(c) + HungerPriority(c) : 0f)) * (0.4f + 0.6f * p.Wakefulness)
                 : 0f,
-            ActionKind.Sleep => f != null ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : AnimalSleep(c, p),
+            // Schlafdruck für Tiere und Förmlinge (ADR 0022); die Spielfigur schläft nach Müdigkeit allein
+            ActionKind.Sleep => player ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : SleepScore(c, p),
             ActionKind.Mate => MateScore(c, p),
             ActionKind.Wander => 0.08f + 0.05f * p.Wakefulness,
             _ => 0f,
@@ -92,7 +93,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>Zuschlag für ein schlafendes Tier, solange es noch müde ist.</summary>
     public float SleepCommit { get; set; } = 0.3f;
 
-    private float AnimalSleep(Creature c, in Perception p)
+    private float SleepScore(Creature c, in Perception p)
     {
         bool sleeping = c.Action == ActionKind.Sleep;
         bool asleep = sleeping && c.Tiredness > 0.02f;
