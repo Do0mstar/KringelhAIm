@@ -224,9 +224,65 @@ _Vermeiden_: Log, Ereignisprotokoll, Verlauf
 Ein Anliegen, das ein Förmling von sich aus äußert (etwa ein größeres Haus oder ein Fest) und dessen Erfüllung seine Stimmung hebt.
 _Vermeiden_: Quest, Auftrag, Ziel, Mission
 
+**Gebäude**:
+Ein vom Spieler aus Blöcken gebauter Bau, der alle Bauregeln seines Gebäudetyps erfüllt; erst dann nimmt er seine Arbeit auf ([ADR 0023](docs/adr/0023-gebaeude-nach-bauregeln-aus-bloecken.md)).
+_Vermeiden_: Building, Fertiggebäude, Haus (für jeden Bau)
+
+**Gebäudetyp**:
+Die Vorlage für eine Art Gebäude (etwa Sägegrube, Backhaus, Wohnhaus) mit Bauraum, Pflichtblöcken, Mindestvolumen und Rezept; als Daten.
+_Vermeiden_: Bauplan (das ist ein einzelner geplanter Block), Blueprint, Gebäudeklasse
+
+**Bauregel**:
+Eine Bedingung eines Gebäudetyps, die der Bau erfüllen muss: Pflichtblöcke, Mindestvolumen, später etwa Tür oder Dach.
+_Vermeiden_: Anforderung, Constraint, Check
+
+**Bauraum**:
+Der feste Kasten, in dem ein Gebäude gebaut wird: eine Grundstücksform aus ganzen Feldern plus eine Höchsthöhe.
+_Vermeiden_: Baugrenze, Bounding Box, Bauplatz (das alte Bauraster)
+
+**Grundstück**:
+Die Felder unter einem Bauraum; für Wasser, Wege und Tiere gelten sie als belegt.
+_Vermeiden_: Parzelle, Bauplatz, Footprint
+
+**Block**:
+Ein 0,5 m großes Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material; hat Gewicht und kann kippen.
+_Vermeiden_: Voxel, Brick, Bauteil (alt)
+
+**Pflichtblock**:
+Ein Block mit Funktion, den ein Gebäudetyp verlangt, etwa Ofen, Sägebock oder Bett.
+_Vermeiden_: Möbel (alt), Funktionsobjekt
+
+**Deko-Block**:
+Ein Block ohne Funktion, der ein Gebäude schmückt.
+_Vermeiden_: Verzierung, Cosmetic
+
+**Statik**:
+Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, kippt er samt allem darauf. Rechnet die Simulation, Godot zeigt nur.
+_Vermeiden_: Physik (allein), Stabilität
+
+**Vorkommen**:
+Ein Rohstoff im Boden eines Feldes mit Menge (Stein, Lehm, Ton, Sand, Erz, Kräuter), im Gelände sichtbar; manche wachsen nach, andere erschöpfen sich.
+_Vermeiden_: Ressource, Lagerstätte, Node
+
+**Rezept**:
+Was ein Gebäude aus welchen Stapeln macht, etwa Holz zu Brettern; als Daten.
+_Vermeiden_: Produktion, Recipe, Kette (das ist die Folge mehrerer Rezepte)
+
+**Warenkette**:
+Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Korn → Mehl → Brot.
+_Vermeiden_: Produktionskette, Wirtschaftskreislauf
+
+**Zaun**:
+Eine gezogene Linie auf Feldkanten (Zaun, Hecke, Palisade, Mauer), die den Schritt von Feld zu Feld sperrt; ein Tor darin öffnen nur Förmlinge.
+_Vermeiden_: Wand (das ist das alte Bauteil), Barriere
+
+**Gehege**:
+Ein von Zäunen geschlossener Ring aus Feldern, automatisch erkannt; hält Vieh drin oder Wild draußen. Mit Gras heißt es Weide.
+_Vermeiden_: Koppel, Pferch, Zone
+
 **Bauteil**:
-Ein einzelnes baubares Element wie Wand, Decke, Boden oder Deko (etwa eine Fackel); Bauwerke entstehen aus Bauteilen statt als fertige Gebäude.
-_Vermeiden_: Gebäude, Modul, Block, Piece
+Das alte Bauelement (Wand, Decke, Boden) des freien Bauens nach ADR 0008/0010; ruht hinter einem Startschalter, abgelöst durch Block und Gebäude (ADR 0023).
+_Vermeiden_: Gebäude, Modul, Piece
 
 **Material**:
 Der Stoff, aus dem ein Bauteil besteht (etwa Holz, Lehm, Stein), mit eigener Wärme, Haltbarkeit, Brandgefahr und eigenem Arbeitsaufwand.
