@@ -44,6 +44,7 @@ public sealed partial class CreatureSystem
             if (score > bestScore) { bestScore = score; best = a; }
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
+        bool wasFlee = c.Action == ActionKind.Flee;
         Hunters?.Decided(c, best, p.Prey != null);
         HuntWatch?.Decided(world, c, best, p);
         Thirst?.Decided(c, p.WaterField >= 0);
@@ -56,6 +57,17 @@ public sealed partial class CreatureSystem
             case ActionKind.Flee:
                 c.TargetCreature = p.Threat;
                 if (p.Threat == null) c.TargetField = p.ThreatMemoryField ?? -1; // aus dem Blick: weg von der letzten Stelle
+                c.FleeExtraStepsLeft = p.Threat == null ? FleeExtraSteps : -1;
+                if (!wasFlee)
+                {
+                    c.FleeDuckLogged = c.FleeCornerLogged = false;
+                    if (world.Log.On(LogTopic.Tiere))
+                    {
+                        string reason = p.Threat != null ? "wahrgenommen" : p.ThreatScentField >= 0 ? "gerochen" : "erinnert";
+                        int dist = p.Threat != null ? p.ThreatDistance : p.ThreatMemoryDistance;
+                        world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} flieht ({reason}, Abstand {dist})");
+                    }
+                }
                 break;
             case ActionKind.Hunt:
                 c.TargetCreature = p.Prey;
@@ -126,11 +138,36 @@ public sealed partial class CreatureSystem
             case ActionKind.Flee:
                 if (c.StepCooldown > 0) break; // vor jedem Schritt prüfen, nicht in jedem Tick
                 if (c.TargetCreature is { } threat && PerceivesCreature(world, c, threat, world.TimeOfDay))
-                    StepAway(world, c, threat.Field);
+                {
+                    c.FleeExtraStepsLeft = -1;
+                    c.FleeDuckLogged = false;
+                    FleeStep(world, c, threat.Field, FleeRunsAt(world, c, threat));
+                }
                 else
                 {
-                    if (c.TargetCreature != null) LostTarget(world, c, asPrey: false); // aus den Augen: zur vermuteten Stelle
-                    if (c.TargetField >= 0) StepAway(world, c, c.TargetField, !c.LastThreat.Smelled); // gerochen: ausweichen, nicht rennen
+                    if (c.TargetCreature != null) { LostTarget(world, c, asPrey: false); c.FleeExtraStepsLeft = FleeExtraSteps; }
+                    if (c.TargetField < 0) { c.DecisionCooldown = 0; break; }
+                    // in Deckung stehen bleiben und ducken, solange der Räuber nicht wahrgenommen wird
+                    if (Cover(world, c.Field) >= HideCover)
+                    {
+                        if (!c.FleeDuckLogged)
+                        {
+                            c.FleeDuckLogged = true;
+                            if (world.Log.On(LogTopic.Tiere))
+                                world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} duckt sich in Deckung bei Feld {c.Field}");
+                        }
+                        break;
+                    }
+                    if (c.FleeExtraStepsLeft > 0)
+                    {
+                        FleeStep(world, c, c.TargetField, false); // gerochen oder erinnert: ausweichen, nicht rennen
+                        if (--c.FleeExtraStepsLeft == 0)
+                        {
+                            c.LastThreat = default; // weit genug weg; die kurze Erinnerung ist erledigt
+                            c.TargetField = -1;
+                            c.DecisionCooldown = 0;
+                        }
+                    }
                     else c.DecisionCooldown = 0;
                 }
                 break;
