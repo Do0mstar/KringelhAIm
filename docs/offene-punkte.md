@@ -121,7 +121,8 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Benutzeroberfläche (14.12.2026, ADR 0017)
 
-- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst) und Schritt 2 (Werkzeugleiste unten mit `ToolState`,
-  Unterleisten je Werkzeug, Tasten als InputMap-Aktionen, Hinweiszeile) sind gebaut; als Nächstes das Infofenster rechts.
+- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst), Schritt 2 (Werkzeugleiste unten mit `ToolState`)
+  und Schritt 3 (Infofenster rechts mit Reitern Tier/Feld, Knöpfen Kamera folgt und Schließen, Worte statt Zahlen,
+  Rohwerte der Auswahl in der Entwickleransicht F3) sind gebaut; als Nächstes die Dorfleiste links.
   Die Chronik steht vorläufig über der Werkzeugleiste, bis sie Schritt 5 zum Fenster macht.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.

@@ -1,9 +1,10 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://ui/GameUi.cs" id="script"]
 [ext_resource type="PackedScene" path="res://ui/TopBar.tscn" id="leiste"]
 [ext_resource type="PackedScene" path="res://ui/DevView.tscn" id="entwickler"]
 [ext_resource type="PackedScene" path="res://ui/ToolBar.tscn" id="werkzeug"]
+[ext_resource type="PackedScene" path="res://ui/InfoWindow.tscn" id="info"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="pause"]
 [ext_resource type="PackedScene" path="res://ui/HelpWindow.tscn" id="hilfe"]
 
@@ -17,6 +18,8 @@ script = ExtResource("script")
 [node name="Werkzeugleiste" parent="." instance=ExtResource("werkzeug")]
 
 [node name="TopBar" parent="." instance=ExtResource("leiste")]
+
+[node name="InfoWindow" parent="." instance=ExtResource("info")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("pause")]
 

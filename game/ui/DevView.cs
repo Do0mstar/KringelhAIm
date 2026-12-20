@@ -9,6 +9,7 @@ namespace Kringelheim.Game.Ui;
 public partial class DevView : PanelContainer
 {
     private SimulationHost _host = null!;
+    private Observer _observer = null!;
     private Label _numbers = null!;
     private PopulationChart _chart = null!;
     private double _timer;
@@ -23,9 +24,10 @@ public partial class DevView : PanelContainer
         warnings.Visible = warnings.Text.Length > 0;
     }
 
-    public void Setup(SimulationHost host)
+    public void Setup(SimulationHost host, Observer observer)
     {
         _host = host;
+        _observer = observer;
         _chart.Sim = host.Sim;
     }
 
@@ -62,6 +64,16 @@ public partial class DevView : PanelContainer
             $"Großwetterlage {w.Spell:0.00} · Nebel {w.Mist:0.00}\n" +
             $"Förmlinge {world.Village.Members.Count(m => m.Alive)} · Tiere {world.Creatures.All.Count(c => c.Alive)}\n" +
             $"Essen im Lager {world.Village.StorageFood:0} (reicht {Words.FoodDays(world):0.0} Tage)";
+        // die Rohwerte der Auswahl, damit das Infofenster für Spieler ohne Zahlen auskommt (ADR 0017)
+        var tier = _observer.Auswahl;
+        int feld = _observer.Feldauswahl;
+        if (tier != null)
+            _numbers.Text += $"\nAuswahl {tier.Species.Name}: Hunger {tier.Hunger:0.00} · Durst {tier.Thirst:0.00} · Müde {tier.Tiredness:0.00} · Gesundheit {tier.Health:0.00}";
+        else if (feld >= 0)
+        {
+            var e = world.Ecology;
+            _numbers.Text += $"\nAuswahl Feld {feld} · Schicht {world.Terrain.Layers[feld]} · Wind {e.WindExposure[feld]:0.00} · Feuchte {e.Moisture[feld]:0.00} · Wassertiefe {e.WaterDepth[feld]:0.00}";
+        }
         // nach kürzerem Text wieder schrumpfen
         Size = Vector2.Zero;
     }

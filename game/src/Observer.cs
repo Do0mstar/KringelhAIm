@@ -28,8 +28,6 @@ public partial class Observer : Node
     private Camera3D _cam = null!;
     private Node3D _terrain = null!;
     private CreatureView _creatures = null!;
-    private Label _info = null!;
-    private PanelContainer _panel = null!;
     private MeshInstance3D _marker = null!;
     private PanelContainer _chronicle = null!;
     private Label _chronicleText = null!;
@@ -37,19 +35,6 @@ public partial class Observer : Node
     private int _field = -1;
     private Creature? _selected;
     private bool _follow;
-
-    private static readonly Dictionary<ActionKind, string> ActionNames = new()
-    {
-        [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
-        [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
-        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
-        [ActionKind.Fish] = "fischt mit dem Boot",
-    };
-    private static readonly Dictionary<DeathCause, string> DeathNames = new()
-    {
-        [DeathCause.Hunger] = "verhungert", [DeathCause.Thirst] = "verdurstet", [DeathCause.Age] = "an Altersschwäche gestorben",
-        [DeathCause.Cold] = "erfroren", [DeathCause.Eaten] = "gefressen worden",
-    };
 
     public override void _Ready()
     {
@@ -61,15 +46,6 @@ public partial class Observer : Node
 
         var layer = new CanvasLayer();
         AddChild(layer);
-        _panel = MakePanel();
-        _panel.Visible = false;
-        _panel.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        _panel.Position = new Vector2(-392, 112);
-        _panel.CustomMinimumSize = new Vector2(380, 0);
-        _info = new Label();
-        _info.AddThemeFontSizeOverride("font_size", 18);
-        _panel.AddChild(_info);
-        layer.AddChild(_panel);
 
         _marker = new MeshInstance3D
         {
@@ -118,10 +94,32 @@ public partial class Observer : Node
             case "boot": Tool.Waehle(Werkzeug.Boot); break;
             case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
         }
+
+        // für Bildprüfungen: "-- --auswahl=tier" oder "--auswahl=feld" wählt gleich für das Infofenster vor
+        switch (Switches.Text("--auswahl"))
+        {
+            case "tier": if (_host.Sim.World.Village.Player is { Alive: true } p) _selected = p; break;
+            case "feld": if (_host.Sim.World.Village.Player is { } wahl) _field = wahl.Field; break;
+        }
     }
 
     /// <summary>Werkzeugzustand (ADR 0017): Werkzeugleiste und Tastenkürzel bedienen denselben Zustand.</summary>
     public ToolState Tool { get; } = new();
+
+    /// <summary>Das gewählte Tier, oder null; das Infofenster zeigt es im Reiter Tier.</summary>
+    public Creature? Auswahl => _selected;
+
+    /// <summary>Das gewählte Feld oder -1; das Infofenster zeigt es im Reiter Feld.</summary>
+    public int Feldauswahl => _field;
+
+    /// <summary>Folgt die Kamera dem gewählten Tier (F-Taste oder Knopf im Infofenster)?</summary>
+    public bool Follow => _follow;
+
+    /// <summary>Folge um (F-Taste oder Knopf im Infofenster).</summary>
+    public void WechsleFollow() { if (_selected != null) _follow = !_follow; }
+
+    /// <summary>Auswahl aufheben (Knopf „Schließen" im Infofenster oder die Esc-Stufe).</summary>
+    public void AuswahlAufheben() { _selected = null; _field = -1; _follow = false; }
 
     /// <summary>Anbaubar ist jede Pflanzenart, die die Förmlinge ernten.</summary>
     public List<PlantSpecies> Crops() =>
@@ -171,7 +169,7 @@ public partial class Observer : Node
         }
         if (e is InputEventKey { Pressed: true, Echo: false } k)
         {
-            if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
+            if (k.Keycode == Key.F) WechsleFollow();
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
             // Werkzeug-Tasten laufen über InputMap-Aktionen (ADR 0017), wie die Knöpfe der Werkzeugleiste.
             if (w.Village.HasArrived)
@@ -204,7 +202,7 @@ public partial class Observer : Node
     {
         if (Dragging) CancelDrag();
         else if (Tool.Werkzeug != Werkzeug.Beobachten) Tool.Waehle(Werkzeug.Beobachten);
-        else if (_selected != null || _field >= 0) { _selected = null; _field = -1; _follow = false; }
+        else if (_selected != null || _field >= 0) AuswahlAufheben();
         else return false;
         return true;
     }
@@ -269,141 +267,14 @@ public partial class Observer : Node
             _marker.Position = pos + new Vector3(0, 0.03f, 0);
             _marker.Visible = _selected.Alive;
             if (_follow && _selected.Alive) _rig.Position = _rig.Position.Lerp(pos, 0.15f);
-            _info.Text = DescribeCreature(_selected);
-            _panel.Visible = true;
         }
         else if (_field >= 0)
         {
             var t = _host.Sim.World.Terrain;
             _marker.Position = HexMetrics.Center(t, _field, t.Layers[_field]) + _terrain.Position + new Vector3(0, 0.03f, 0);
             _marker.Visible = true;
-            _info.Text = DescribeField(_field);
-            _panel.Visible = true;
         }
-        else
-        {
-            _marker.Visible = false;
-            _panel.Visible = false;
-        }
-    }
-
-    private static string Rate(float x) => x >= 0.7f ? "gut" : x >= 0.35f ? "mäßig" : x > 0.05f ? "schlecht" : "ungeeignet";
-
-    private string DescribeField(int i)
-    {
-        var w = _host.Sim.World;
-        var t = w.Terrain;
-        var e = w.Ecology;
-        var sb = new StringBuilder();
-        var (col, row) = (i % t.Width, i / t.Width);
-        sb.AppendLine(t.Layers[i] == 0 ? $"Meer  ({col}, {row})" : $"Feld ({col}, {row}), Schicht {t.Layers[i]}");
-        if (t.Layers[i] == 0) { AppendFish(sb, e, i); return sb.ToString(); }
-        if (!w.Village.IsKnown(i)) { sb.Append("Unerforscht: die Spielfigur war noch nicht hier."); return sb.ToString(); }
-        float windHere = e.WindExposure[i];
-        sb.AppendLine($"Wind hier: {(windHere < 0.6f ? "geschützt" : windHere < 0.9f ? "etwas geschützt" : windHere < 1.15f ? "offen" : "ausgesetzt")} ({windHere * 100:0} %, {e.Wind[i]:0.0} m/s)");
-        if (w.Village.Storage[i]) sb.AppendLine("Lager");
-        if (w.Village.Farms.TryGetValue(i, out var farm))
-        {
-            string stage = farm.Stage switch
-            {
-                FarmStage.Planned => "geplant, noch zu roden",
-                FarmStage.Tilled => farm.NoSeedUntil > w.Tick ? "gerodet, kein Saatgut zu finden" : "gerodet, wartet auf Saat",
-                _ => "gesät",
-            };
-            sb.AppendLine($"Acker ({e.Plant(farm.Crop)?.Species.Name}): {stage}, Dringlichkeit {farm.Urgency}");
-        }
-        if (w.Village.BoatAt(i) is { } boat)
-            sb.AppendLine(boat.Stage == BoatStage.Built
-                ? $"Boot: {(boat.UserId >= 0 ? "draußen beim Fischen" : "liegt am Ufer")}"
-                : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
-        else if (Tool.Werkzeug == Werkzeug.Boot && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
-        var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
-        if (plansHere.Count > 0)
-        {
-            sb.AppendLine($"Baupläne: {plansHere.Count}");
-            foreach (var p in plansHere.Take(4))
-                sb.AppendLine($"  {ToolState.PartName(p.Key.Kind)} aus {p.Material.Name}: Material {p.Delivered:0}/{p.Cost}, Dringlichkeit {p.Urgency}" +
-                              (p.NoMaterialUntil > w.Tick ? ", kein Material zu finden" : ""));
-        }
-        if (Tool.Werkzeug == Werkzeug.Acker && e.Plant(Tool.Pflanze) is { } crop)
-        {
-            // wie gut die gewählte Pflanze hier gedeiht: Feuchte und Wärme
-            float fit = crop.Species.MoistureFit(e.Moisture[i]);
-            float warm = Math.Clamp((e.MeanTemperature[i] - crop.Species.MinTemp) / 0.3f, 0f, 1f);
-            sb.AppendLine($"Für {crop.Species.Name}: Feuchte {Rate(fit)}, Wärme {Rate(warm)}");
-        }
-        foreach (var s in w.Stacks.On(i)) sb.AppendLine($"Stapel: {s.Amount:0} {s.Good.Name}");
-        sb.AppendLine($"Temperatur {EcologyState.ToCelsius(e.Temperature[i]):0.0} °C");
-        sb.AppendLine($"Feuchtigkeit {e.Moisture[i] * 100:0} %");
-        if (e.WaterDepth[i] > 0.005f) sb.AppendLine($"Wasserstand {e.WaterDepth[i]:0.00} Schichten");
-        if (e.Snow[i] > 0.01f) sb.AppendLine($"Schnee {e.Snow[i] * 100:0} %");
-        if (e.Springs.Contains(i)) sb.AppendLine("Quelle");
-        AppendFish(sb, e, i);
-        sb.AppendLine("Bewuchs:");
-        foreach (var p in e.Plants.Where(p => p.Density[i] > 0.01f).OrderByDescending(p => p.Density[i]))
-            sb.AppendLine($"  {p.Species.Name} {p.Density[i] * 100:0} %");
-        var here = w.Creatures.On(i);
-        if (here.Count > 0)
-            sb.AppendLine("Tiere: " + string.Join(", ", here.GroupBy(c => c.Species.Name).Select(g => $"{g.Count()} {g.Key}")));
-        return sb.ToString();
-    }
-
-    /// <summary>Fischbestände eines Felds (ADR 0015).</summary>
-    private static void AppendFish(StringBuilder sb, EcologyState e, int i)
-    {
-        var fish = e.Fish.Where(f => f.Density[i] > 0.01f).OrderByDescending(f => f.Density[i]).ToList();
-        if (fish.Count == 0) return;
-        sb.AppendLine("Fische:");
-        foreach (var f in fish) sb.AppendLine($"  {f.Species.Name} {f.Density[i] * 100:0} %");
-    }
-
-    private string DescribeCreature(Creature c)
-    {
-        if (c is Foermling fm) return DescribeFoermling(fm);
-        var w = _host.Sim.World;
-        int daysPerYear = w.Calendar.DaysPerYear;
-        var sb = new StringBuilder();
-        sb.AppendLine($"{c.Species.Name} #{c.Id}, {(c.Female ? "weiblich" : "männlich")}");
-        string age = c.Age >= daysPerYear ? $"{c.Age / daysPerYear:0.0} Jahre" : $"{c.Age:0} Tage";
-        sb.AppendLine($"Alter {age}{(c.IsAdult ? "" : ", Jungtier")}");
-        if (!c.Alive) { sb.AppendLine($"ist {DeathNames.GetValueOrDefault(c.Cause, "gestorben")}"); return sb.ToString(); }
-        sb.AppendLine($"Handlung: {ActionNames[c.Action]}");
-        sb.AppendLine($"Hunger {Bar(c.Hunger)}");
-        sb.AppendLine($"Durst  {Bar(c.Thirst)}");
-        sb.AppendLine($"Müde   {Bar(c.Tiredness)}");
-        sb.AppendLine($"Gesund {Bar(c.Health)}");
-        if (c.IsPregnant) sb.AppendLine($"trächtig ({c.PregnantDays:0.0} von {c.Species.Gestation:0} Tagen)");
-        sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[c.Field]):0} °C");
-        sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
-        return sb.ToString();
-    }
-
-    /// <summary>Infofenster eines Förmlings: Bedürfnisse, Merkmale, Beziehungen, Zuhause, Handlung samt Grund.</summary>
-    private string DescribeFoermling(Foermling f)
-    {
-        var w = _host.Sim.World;
-        int daysPerYear = w.Calendar.DaysPerYear;
-        var sb = new StringBuilder();
-        sb.AppendLine($"{f.Name}{(f.IsPlayer ? " (Spielfigur, Architekt)" : "")}");
-        sb.AppendLine($"Förmling, {Thoughts.ShapeName(f.Shape)}, {(f.Female ? "weiblich" : "männlich")}, {f.Age / daysPerYear:0} Jahre");
-        if (!f.Alive) { sb.AppendLine($"ist {VillageSystem.DeathText(f.Cause)}"); return sb.ToString(); }
-        sb.AppendLine($"{f.Name} {Thoughts.Explain(f, w)}.");
-        sb.AppendLine();
-        sb.AppendLine($"Hunger {Bar(f.Hunger)}");
-        sb.AppendLine($"Durst  {Bar(f.Thirst)}");
-        sb.AppendLine($"Müde   {Bar(f.Tiredness)}");
-        sb.AppendLine($"Gesund {Bar(f.Health)}");
-        sb.AppendLine();
-        sb.AppendLine($"Mut          {Bar(f.Courage)}");
-        sb.AppendLine($"Fleiß        {Bar(f.Diligence)}");
-        sb.AppendLine($"Geselligkeit {Bar(f.Sociability)}");
-        sb.AppendLine();
-        sb.AppendLine(f.Carried != null ? $"Trägt: {f.CarriedAmount:0} {f.Carried.Name}" : "Trägt nichts");
-        sb.AppendLine("Zuhause: noch keins");
-        sb.AppendLine("Beziehungen: noch keine");
-        sb.AppendLine($"Temperatur {EcologyState.ToCelsius(w.Ecology.Temperature[f.Field]):0} °C");
-        sb.Append(_follow ? "F: nicht mehr folgen" : "F: Kamera folgt");
-        return sb.ToString();
+        else _marker.Visible = false;
     }
 
     /// <summary>Holzfenster aus dem Theme; schluckt Klicks und Mausrad.</summary>
@@ -423,11 +294,5 @@ public partial class Observer : Node
             sb.AppendLine($"J{d.Year + 1} {SeasonShort[(int)d.Season]} T{d.DayOfSeason + 1}: {e.Text}");
         }
         _chronicleText.Text = sb.ToString().TrimEnd();
-    }
-
-    private static string Bar(float v)
-    {
-        int n = Mathf.Clamp(Mathf.RoundToInt(v * 10), 0, 10);
-        return new string('■', n) + new string('□', 10 - n);
     }
 }

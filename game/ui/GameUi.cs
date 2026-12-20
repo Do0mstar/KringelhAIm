@@ -15,6 +15,7 @@ public partial class GameUi : CanvasLayer
     private PauseMenu _pause = null!;
     private HelpWindow _help = null!;
     private DevView _dev = null!;
+    private InfoWindow _info = null!;
     private bool _hidden;
 
     public override void _Ready()
@@ -24,9 +25,11 @@ public partial class GameUi : CanvasLayer
         _pause = GetNode<PauseMenu>("PauseMenu");
         _help = GetNode<HelpWindow>("HelpWindow");
         _dev = GetNode<DevView>("DevView");
+        _info = GetNode<InfoWindow>("InfoWindow");
         var bar = GetNode<TopBar>("TopBar");
         bar.Setup(host);
-        _dev.Setup(host);
+        _dev.Setup(host, _observer);
+        _info.Setup(_observer, host);
         GetNode<ToolBar>("Werkzeugleiste").Setup(_observer, host);
         bar.HelpRequested += ToggleHelp;
         bar.MenuRequested += _pause.Open;

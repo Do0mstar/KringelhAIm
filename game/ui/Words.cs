@@ -15,9 +15,59 @@ public static class Words
         WeatherKind.Rain => "Regen", WeatherKind.Snow => "Schnee", WeatherKind.Cloudy => "bewölkt", _ => night ? "sternenklar" : "klar",
     };
 
-    public static string Warmth(WeatherState w) => EcologyState.ToCelsius(w.Temperature) switch
+    public static string Warmth(WeatherState w) => Temperature(EcologyState.ToCelsius(w.Temperature));
+
+    /// <summary>Temperatur in Grad als Wort (gleiche Skala wie das Wetter).</summary>
+    public static string Temperature(float celsius) => celsius switch
     {
         < -5f => "eisig", < 1f => "frostig", < 8f => "kalt", < 14f => "frisch", < 21f => "mild", < 27f => "warm", _ => "heiß",
+    };
+
+    /// <summary>Bedürfnisse als Worte (ADR 0017); der Wert wächst mit dem Bedürfnis.</summary>
+    public static string Hunger(float v) => v switch
+    {
+        >= 0.8f => "sehr hungrig", >= 0.45f => "hungrig", >= 0.2f => "leicht hungrig", _ => "satt",
+    };
+
+    public static string Durst(float v) => v switch
+    {
+        >= 0.8f => "sehr durstig", >= 0.45f => "durstig", >= 0.2f => "leicht durstig", _ => "kaum durstig",
+    };
+
+    public static string Muede(float v) => v switch
+    {
+        >= 0.8f => "sehr müde", >= 0.45f => "müde", _ => "wach",
+    };
+
+    /// <summary>Gesundheit als Wort; der Wert sinkt, bei 0 stirbt das Lebewesen.</summary>
+    public static string Gesundheit(float v) => v switch
+    {
+        >= 0.8f => "gesund", >= 0.5f => "noch gut in Form", >= 0.25f => "angeschlagen", _ => "sehr angeschlagen",
+    };
+
+    /// <summary>Merkmale eines Förmlings als Worte.</summary>
+    public static string Mut(float v) => v switch { >= 0.7f => "tapfer", >= 0.35f => "mutig", _ => "zaghaft" };
+
+    public static string Fleiss(float v) => v switch { >= 0.7f => "unermüdlich", >= 0.35f => "fleißig", _ => "gemütlich" };
+
+    public static string Gesellig(float v) => v switch { >= 0.7f => "sehr gesellig", >= 0.35f => "gesellig", _ => "still" };
+
+    /// <summary>Wind am Feld als Wort (Freiluft gegen Schutz).</summary>
+    public static string WindExposure(float x) => x switch
+    {
+        < 0.6f => "geschützt", < 0.9f => "etwas geschützt", < 1.15f => "offen", _ => "ausgesetzt",
+    };
+
+    /// <summary>Feuchtigkeit eines Feldes als Wort.</summary>
+    public static string Moisture(float x) => x switch
+    {
+        < 0.15f => "sehr trocken", < 0.35f => "trocken", < 0.6f => "ausgewogen", < 0.8f => "feucht", _ => "sehr feucht",
+    };
+
+    /// <summary>Dichte von Bewuchs oder Fischen als Wort.</summary>
+    public static string Density(float x) => x switch
+    {
+        < 0.1f => "vereinzelt", < 0.3f => "spärlich", < 0.6f => "mäßig", _ => "dicht",
     };
 
     /// <summary>Name des Symbols unter assets/ui/symbole.</summary>
