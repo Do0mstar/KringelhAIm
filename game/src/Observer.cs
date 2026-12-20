@@ -39,19 +39,8 @@ public partial class Observer : Node
     private Creature? _selected;
     private bool _follow;
 
-    private static readonly Dictionary<ActionKind, string> ActionNames = new()
-    {
-        [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
-        [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
-        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
-        [ActionKind.Fish] = "fischt mit dem Boot",
-        [ActionKind.Alert] = "ist wachsam",
-    };
-    private static readonly Dictionary<DeathCause, string> DeathNames = new()
-    {
-        [DeathCause.Hunger] = "verhungert", [DeathCause.Thirst] = "verdurstet", [DeathCause.Age] = "an Altersschwäche gestorben",
-        [DeathCause.Cold] = "erfroren", [DeathCause.Eaten] = "gefressen worden",
-    };
+    private static readonly Dictionary<ActionKind, string> ActionNames = Namen.Aktionen;
+    private static readonly Dictionary<DeathCause, string> DeathNames = Namen.Todesursachen;
 
     public override void _Ready()
     {

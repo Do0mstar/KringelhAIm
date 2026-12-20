@@ -40,3 +40,6 @@ jobs:
 
       - name: Tests
         run: dotnet test sim/Kringelheim.Sim.Tests --no-build
+
+      - name: Tests (Spiel)
+        run: dotnet test game/Kringelheim.Game.Tests --no-build
