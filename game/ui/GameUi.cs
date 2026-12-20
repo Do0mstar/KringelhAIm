@@ -27,7 +27,7 @@ public partial class GameUi : CanvasLayer
         var bar = GetNode<TopBar>("TopBar");
         bar.Setup(host);
         _dev.Setup(host);
-        GetNode<ModeLine>("ModeLine").Setup(_observer);
+        GetNode<ToolBar>("Werkzeugleiste").Setup(_observer, host);
         bar.HelpRequested += ToggleHelp;
         bar.MenuRequested += _pause.Open;
         _pause.HelpRequested += ToggleHelp;

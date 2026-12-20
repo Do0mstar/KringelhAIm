@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/GameUi.cs" id="script"]
 [ext_resource type="PackedScene" path="res://ui/TopBar.tscn" id="leiste"]
 [ext_resource type="PackedScene" path="res://ui/DevView.tscn" id="entwickler"]
-[ext_resource type="PackedScene" path="res://ui/ModeLine.tscn" id="modus"]
+[ext_resource type="PackedScene" path="res://ui/ToolBar.tscn" id="werkzeug"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="pause"]
 [ext_resource type="PackedScene" path="res://ui/HelpWindow.tscn" id="hilfe"]
 
@@ -14,7 +14,7 @@ script = ExtResource("script")
 
 [node name="DevView" parent="." instance=ExtResource("entwickler")]
 
-[node name="ModeLine" parent="." instance=ExtResource("modus")]
+[node name="Werkzeugleiste" parent="." instance=ExtResource("werkzeug")]
 
 [node name="TopBar" parent="." instance=ExtResource("leiste")]
 

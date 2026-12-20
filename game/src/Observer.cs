@@ -103,55 +103,31 @@ public partial class Observer : Node
                 var c = t.CoordOf(player.Field);
                 var (x, y) = new HexCoord(c.Q - 2, c.R + 1).Center();
                 int f = HexMetrics.FieldAt(t, new Vector3(x, 0, y));
-                BuildMode = true;
+                Tool.Waehle(Werkzeug.Bauen);
                 _dragStart = new Vector3(x, (f >= 0 ? t.Layers[f] : 0) * HexMetrics.LayerStep, y);
                 _dragEnd = _dragStart.Value + new Vector3(2.2f, 0, 0.9f);
                 CallDeferred(MethodName.UpdatePreview);
             }
         }
-    }
 
-    /// <summary>Lager-Modus (Taste L): Linksklick macht ein Feld zum Lager oder hebt das auf.</summary>
-    public bool StorageMode { get; private set; }
-
-    /// <summary>Boot-Modus (Taste N, ADR 0015): Linksklick auf ein Uferfeld plant ein Boot oder nimmt es zurück, Strg+Klick ändert die Dringlichkeit.</summary>
-    public bool BoatMode { get; private set; }
-
-    /// <summary>Acker-Modus (Taste G): Linksklick legt einen Acker an oder hebt ihn auf, Umschalt+Klick ändert die Dringlichkeit, Tab die Pflanze.</summary>
-    public bool FarmMode { get; private set; }
-    /// <summary>Pflanzenart für neue Äcker.</summary>
-    public string FarmCrop { get; private set; } = "wildgetreide";
-
-    /// <summary>Anbaubar ist jede Pflanzenart, die die Förmlinge ernten.</summary>
-    private List<PlantSpecies> Crops() =>
-        _host.Sim.World.Ecology.Plants.Select(p => p.Species).Where(s => _host.Sim.Creatures?.Villagers?.Harvest.ContainsKey(s.Id) == true).ToList();
-
-    public string FarmCropName => _host.Sim.World.Ecology.Plant(FarmCrop)?.Species.Name ?? FarmCrop;
-
-    /// <summary>Bau-Modus (Taste B): Ziehen plant Wände, Türen oder Böden; Decken plant der Bauplatz selbst über geschlossenen Räumen (ADR 0016); Tab Bauteil, M Material, U Dringlichkeit.</summary>
-    public bool BuildMode { get; private set; }
-    public PartKind BuildKind { get; private set; } = PartKind.Wall;
-    public string BuildMaterialId { get; private set; } = "holz";
-    public int BuildUrgency { get; private set; } = 2;
-
-    public static string PartName(PartKind k) => k switch
-    {
-        PartKind.Wall => "Wand", PartKind.Door => "Tür", PartKind.Floor => "Boden", _ => "Decke",
-    };
-
-    public string BuildMaterialName => MaterialCatalog.Get(BuildMaterialId)?.Name ?? BuildMaterialId;
-
-    /// <summary>Passt das Material nicht zum Bauteil, das nächste nehmen, das passt.</summary>
-    private void FitMaterial(int step = 0)
-    {
-        var all = MaterialCatalog.Default;
-        int i = Math.Max(0, all.ToList().FindIndex(m => m.Id == BuildMaterialId));
-        for (int n = 0; n < all.Count; n++)
+        // für Bildprüfungen: "-- --werkzeug=acker" startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste
+        switch (Switches.Text("--werkzeug"))
         {
-            var m = all[(i + step + n) % all.Count];
-            if (m.Allows(BuildKind)) { BuildMaterialId = m.Id; return; }
+            case "lager": Tool.Waehle(Werkzeug.Lager); break;
+            case "acker": Tool.Waehle(Werkzeug.Acker); break;
+            case "boot": Tool.Waehle(Werkzeug.Boot); break;
+            case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
         }
     }
+
+    /// <summary>Werkzeugzustand (ADR 0017): Werkzeugleiste und Tastenkürzel bedienen denselben Zustand.</summary>
+    public ToolState Tool { get; } = new();
+
+    /// <summary>Anbaubar ist jede Pflanzenart, die die Förmlinge ernten.</summary>
+    public List<PlantSpecies> Crops() =>
+        _host.Sim.World.Ecology.Plants.Select(p => p.Species).Where(s => _host.Sim.Creatures?.Villagers?.Harvest.ContainsKey(s.Id) == true).ToList();
+
+    public string FarmCropName => _host.Sim.World.Ecology.Plant(Tool.Pflanze)?.Species.Name ?? Tool.Pflanze;
 
     /// <summary>Strahl vom Bildschirm auf die waagrechte Ebene in Höhe y (Koordinaten relativ zum Gelände).</summary>
     private Vector3 RayOnPlane(Vector2 screen, float y)
@@ -167,15 +143,15 @@ public partial class Observer : Node
         var w = _host.Sim.World;
         // Ziehen ist die Grundsteuerung zum Bauen und für Äcker: Drücken setzt den Start, Ziehen zeigt die Vorschau,
         // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
-        if ((BuildMode || FarmMode) && HandleDrag(e)) return;
+        if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
-            if (StorageMode)
+            if (Tool.Werkzeug == Werkzeug.Lager)
             {
                 int f = PickField(mb.Position, out _);
                 if (f >= 0) w.Village.SetStorage(w.Terrain, f, !w.Village.Storage[f]);
             }
-            else if (BoatMode)
+            else if (Tool.Werkzeug == Werkzeug.Boot)
             {
                 int f = PickField(mb.Position, out _);
                 if (f >= 0 && w.Village.BoatAt(f) != null)
@@ -197,25 +173,24 @@ public partial class Observer : Node
         {
             if (k.Keycode == Key.F && _selected != null) _follow = !_follow;
             if (k.Keycode == Key.K) _chronicle.Visible = !_chronicle.Visible;
-            if (k.Keycode == Key.L && w.Village.HasArrived) { StorageMode = !StorageMode; FarmMode = BuildMode = BoatMode = false; }
-            if (k.Keycode == Key.G && w.Village.HasArrived) { FarmMode = !FarmMode; StorageMode = BuildMode = BoatMode = false; CancelDrag(); }
-            if (k.Keycode == Key.B && w.Village.HasArrived) { BuildMode = !BuildMode; StorageMode = FarmMode = BoatMode = false; CancelDrag(); }
-            if (k.Keycode == Key.N && w.Village.HasArrived) { BoatMode = !BoatMode; StorageMode = FarmMode = BuildMode = false; CancelDrag(); }
-            if (BuildMode)
+            // Werkzeug-Tasten laufen über InputMap-Aktionen (ADR 0017), wie die Knöpfe der Werkzeugleiste.
+            if (w.Village.HasArrived)
             {
-                if (k.Keycode == Key.Tab)
-                {
-                    BuildKind = BuildKind switch { PartKind.Wall => PartKind.Door, PartKind.Door => PartKind.Floor, _ => PartKind.Wall };
-                    FitMaterial();
-                    GetViewport().SetInputAsHandled();
-                }
-                if (k.Keycode == Key.M) FitMaterial(1);
-                if (k.Keycode == Key.U) BuildUrgency = BuildUrgency % BuildingState.MaxUrgency + 1;
+                if (e.IsActionPressed("werkzeug_lager")) { Tool.Wechsle(Werkzeug.Lager); CancelDrag(); }
+                if (e.IsActionPressed("werkzeug_acker")) { Tool.Wechsle(Werkzeug.Acker); CancelDrag(); }
+                if (e.IsActionPressed("werkzeug_bauen")) { Tool.Wechsle(Werkzeug.Bauen); CancelDrag(); }
+                if (e.IsActionPressed("werkzeug_boot")) { Tool.Wechsle(Werkzeug.Boot); CancelDrag(); }
             }
-            if (k.Keycode == Key.Tab && FarmMode)
+            if (Tool.Werkzeug == Werkzeug.Bauen)
+            {
+                if (e.IsActionPressed("bauteil_wechsel")) { Tool.NaechstesBauteil(); GetViewport().SetInputAsHandled(); }
+                if (e.IsActionPressed("material_wechsel")) Tool.NaechstesMaterial();
+                if (e.IsActionPressed("dringlichkeit_wechsel")) Tool.NaechsteDringlichkeit();
+            }
+            if (e.IsActionPressed("pflanze_wechsel") && Tool.Werkzeug == Werkzeug.Acker)
             {
                 var crops = Crops();
-                if (crops.Count > 0) FarmCrop = crops[(crops.FindIndex(c => c.Id == FarmCrop) + 1) % crops.Count].Id;
+                if (crops.Count > 0) Tool.NaechstePflanze(crops.Select(c => c.Id).ToList());
                 GetViewport().SetInputAsHandled();
             }
             if (k.Keycode == Key.P && w.Village.Player is { Alive: true } p) { _selected = p; _follow = true; }
@@ -228,7 +203,7 @@ public partial class Observer : Node
     public bool StepBack()
     {
         if (Dragging) CancelDrag();
-        else if (StorageMode || FarmMode || BuildMode || BoatMode) StorageMode = FarmMode = BuildMode = BoatMode = false;
+        else if (Tool.Werkzeug != Werkzeug.Beobachten) Tool.Waehle(Werkzeug.Beobachten);
         else if (_selected != null || _field >= 0) { _selected = null; _field = -1; _follow = false; }
         else return false;
         return true;
@@ -278,9 +253,12 @@ public partial class Observer : Node
         if (_chronicle.Visible)
         {
             UpdateChronicle();
-            // unten rechts verankert, wächst nach oben
+            // unten rechts verankert, wächst nach oben; über der Werkzeugleiste, damit die breite
+            // Bau-Unterleiste die Chronik nicht verdeckt (bis sie Schritt 5 zum Fenster macht)
             _chronicle.Size = _chronicle.GetCombinedMinimumSize();
-            _chronicle.Position = GetViewport().GetVisibleRect().Size - _chronicle.Size - new Vector2(12, 12);
+            var leiste = GetNodeOrNull<Control>("../UI/Werkzeugleiste");
+            float auf = leiste is { Visible: true } ? leiste.Size.Y + 24 : 12;
+            _chronicle.Position = GetViewport().GetVisibleRect().Size - _chronicle.Size - new Vector2(12, auf);
         }
         if (_selected != null && !_selected.Alive && _selected.DiedAtTick >= 0 && _host.Sim.World.Tick - _selected.DiedAtTick > 2000)
             _selected = null;
@@ -338,16 +316,16 @@ public partial class Observer : Node
             sb.AppendLine(boat.Stage == BoatStage.Built
                 ? $"Boot: {(boat.UserId >= 0 ? "draußen beim Fischen" : "liegt am Ufer")}"
                 : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {boat.Urgency}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
-        else if (BoatMode && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
+        else if (Tool.Werkzeug == Werkzeug.Boot && !Boat.IsShore(w, i)) sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var plansHere = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plansHere.Count > 0)
         {
             sb.AppendLine($"Baupläne: {plansHere.Count}");
             foreach (var p in plansHere.Take(4))
-                sb.AppendLine($"  {PartName(p.Key.Kind)} aus {p.Material.Name}: Material {p.Delivered:0}/{p.Cost}, Dringlichkeit {p.Urgency}" +
+                sb.AppendLine($"  {ToolState.PartName(p.Key.Kind)} aus {p.Material.Name}: Material {p.Delivered:0}/{p.Cost}, Dringlichkeit {p.Urgency}" +
                               (p.NoMaterialUntil > w.Tick ? ", kein Material zu finden" : ""));
         }
-        if (FarmMode && e.Plant(FarmCrop) is { } crop)
+        if (Tool.Werkzeug == Werkzeug.Acker && e.Plant(Tool.Pflanze) is { } crop)
         {
             // wie gut die gewählte Pflanze hier gedeiht: Feuchte und Wärme
             float fit = crop.Species.MoistureFit(e.Moisture[i]);

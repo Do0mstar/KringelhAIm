@@ -121,6 +121,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Benutzeroberfläche (14.12.2026, ADR 0017)
 
-- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst) ist gebaut, als Nächstes die Werkzeugleiste mit `ToolState`.
-  Bis dahin: Modus-Zeile unten mittig, und nur Zeit-, Esc-, F1-, F3- und C-Tasten laufen über InputMap-Aktionen.
+- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst) und Schritt 2 (Werkzeugleiste unten mit `ToolState`,
+  Unterleisten je Werkzeug, Tasten als InputMap-Aktionen, Hinweiszeile) sind gebaut; als Nächstes das Infofenster rechts.
+  Die Chronik steht vorläufig über der Werkzeugleiste, bis sie Schritt 5 zum Fenster macht.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.

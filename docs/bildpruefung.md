@@ -44,6 +44,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--haus-nr=N` | Kamera beim N-ten Haus (Taste H springt weiter) |
 | `--tierschau` | jede Tierart als Grundform und als Modell |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
+| `--werkzeug=lager\|acker\|boot\|bauen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |
 | `--zoom=S` | Bildhöhe S in Feldbreiten, hat Vorrang vor `--nah` |
