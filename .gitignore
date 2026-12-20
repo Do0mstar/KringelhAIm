@@ -13,6 +13,11 @@ messung.csv
 *.log
 *.log.err
 
+# Export-Artefakte (Godot legt sie beim Exportieren ab) und eine Dublette der Lösung
+game/Export.zip
+game/rcedit-x64.exe
+Kringelheim.game.sln
+
 # Zwischendateien von Editoren und Windows
 *.tmp
 *~
