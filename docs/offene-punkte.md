@@ -79,7 +79,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   - *Verfolgen zwischen zwei Entscheidungen*: `Act` folgt `TargetCreature` an seinen echten Standort und merkt sofort, wenn
     es tot ist, auch wenn es inzwischen außer Sicht ist. Bis zur nächsten Entscheidung (wenige Schritte) gilt das als
     „noch im Blick“. Sauber: vor jedem Schritt prüfen, ob das Ziel noch wahrgenommen wird, sonst aufs Kurzzeitgedächtnis
-    umschalten. **Phase 6** (Flucht) zusammen mit der Verfolgung.
+    umschalten. **Phase 6** (Flucht) zusammen mit der Verfolgung; Entwurf: ADR 0024 Punkt 1.
   - *Paarung*: Der Partner-Check liest `IsPregnant` und `FatherlessCooldown` des anderen Tieres (innere Zustände).
     Vertretbar als „sichtbar/riechbar paarungsbereit“, gehört aber als eigenes Signal in **Phase 7** (geplant als
     Brunft-Geruch im Geruchsfeld, siehe plan-jaeger.md, Pheromone).
@@ -93,7 +93,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   **Phase 9** abgestimmt. Leistung: Geruchsfeld 0,08 ms je Tick (alle 20 Ticks), Phase 4 gesamt +0,11 ms.
 - **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
   Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
-  Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6). Leistung +16 % (1,29 → 1,50 ms je Tick).
+  Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6, Entwurf ADR 0024 Punkt 3). Leistung +16 % (1,29 → 1,50 ms je Tick).
   Waldkauz verhungert weiter (mehr Fänge, Bilanz unverändert −0,08 je Tag).
 - **Phase 1 Hunger (15.12.2026, [Messung](messungen/2026-12-15-phase1-hunger.md)):** Hysterese, Kadaver, Rennen kostet.
   Offen: Kadaver im Spiel zeichnen, Hysterese fürs Trinken, Stoffwechsel für Förmlinge. Arten am Ende 10/9/9 → 10/8/11;
@@ -105,7 +105,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Verdursten nimmt mit dem Tagesrhythmus zu** (0,4 → 1,0 je 1.000 Tiertage, alle Arten): Wer schläft, trinkt seltener.
   Förmlinge: in Seed 2 verdursten 2 von 5 (main: 1). Balancing Phase 9.
 - **Waldkauz ohne Revier:** Er markiert nicht (ADR 0022 e). Revier über einen Lautkanal (Rufe) später, mit Hören.
-- **Beute meidet Räubermarken** noch nicht (ADR 0022 f, Phase 6).
+- **Beute meidet Räubermarken** noch nicht (ADR 0022 f, Phase 6; Entwurf ADR 0024 Punkt 5).
 - **Baummarder: Befund fehlt.** Verhungert (162 von 171 Toten in 2 Jahren, `jaeger`), 0,07 Fänge je Tag. Vor Klettern
   (ADR 0022, nicht Phase 5) mit `jagdbefund --art marder` untersuchen wie beim Waldkauz.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen
