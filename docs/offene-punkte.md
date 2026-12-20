@@ -158,7 +158,10 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 
 ## Benutzeroberfläche (14.12.2026, ADR 0017)
 
-- **GUI in sechs Schritten** nach ADR 0017; der Dächer-Branch ist gemergt (PR #18), Schritt 1 kann starten.
+- **GUI in sechs Schritten** nach ADR 0017: Schritt 1 (Grundgerüst), Schritt 2 (Werkzeugleiste unten mit `ToolState`)
+  und Schritt 3 (Infofenster rechts mit Reitern Tier/Feld, Knöpfen Kamera folgt und Schließen, Worte statt Zahlen,
+  Rohwerte der Auswahl in der Entwickleransicht F3) sind gebaut; als Nächstes die Dorfleiste links.
+  Die Chronik steht vorläufig über der Werkzeugleiste, bis sie Schritt 5 zum Fenster macht.
 - **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
 - **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
 
@@ -178,3 +181,5 @@ Je Idee der kleinste sinnvolle Versuch.
   letzte Begegnung je Gegenüber merken, gelegentlich nachahmen); Gegenprobe an einer Wasserstelle, Spieltheorie
   (Gefangenendilemma, Hirschjagd) als Vergleich.
 - **Kriegskunst als erlernbare Fähigkeit:** Können und Bereitschaft zur Eskalation getrennt führen.
+=======
+>>>>>>> claude/gui-schritt-3-infofenster

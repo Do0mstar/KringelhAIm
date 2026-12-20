@@ -1,0 +1,151 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://ui/TopBar.cs" id="script"]
+[ext_resource type="Texture2D" path="res://assets/ui/symbole/sonne.svg" id="sonne"]
+[ext_resource type="Texture2D" path="res://assets/ui/symbole/foermling.svg" id="foermling"]
+[ext_resource type="Texture2D" path="res://assets/ui/symbole/essen.svg" id="essen"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney-icons/pause.png" id="pause"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney-icons/question.png" id="frage"]
+[ext_resource type="Texture2D" path="res://assets/ui/kenney-icons/menuList.png" id="menue"]
+
+[node name="TopBar" type="PanelContainer"]
+texture_filter = 4
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_force_pass_scroll_events = false
+script = ExtResource("script")
+
+[node name="Row" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Left" type="HBoxContainer" parent="Row"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DateCard" type="PanelContainer" parent="Row/Left"]
+custom_minimum_size = Vector2(250, 0)
+theme_type_variation = &"PaperCard"
+
+[node name="Box" type="VBoxContainer" parent="Row/Left/DateCard"]
+alignment = 1
+theme_override_constants/separation = -4
+
+[node name="DateLabel" type="Label" parent="Row/Left/DateCard/Box"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+
+[node name="TimeLabel" type="Label" parent="Row/Left/DateCard/Box"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+
+[node name="WeatherCard" type="PanelContainer" parent="Row/Left"]
+custom_minimum_size = Vector2(370, 0)
+theme_type_variation = &"PaperCard"
+
+[node name="Box" type="HBoxContainer" parent="Row/Left/WeatherCard"]
+theme_override_constants/separation = 12
+
+[node name="WeatherIcon" type="TextureRect" parent="Row/Left/WeatherCard/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+texture = ExtResource("sonne")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Row/Left/WeatherCard/Box"]
+alignment = 1
+theme_override_constants/separation = -4
+
+[node name="WeatherLabel" type="Label" parent="Row/Left/WeatherCard/Box/Texts"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+
+[node name="WindLabel" type="Label" parent="Row/Left/WeatherCard/Box/Texts"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+
+[node name="Village" type="HBoxContainer" parent="Row"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="PeopleCard" type="PanelContainer" parent="Row/Village"]
+tooltip_text = "So viele Förmlinge leben im Heimatdorf"
+theme_type_variation = &"PaperCard"
+
+[node name="Box" type="HBoxContainer" parent="Row/Village/PeopleCard"]
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Row/Village/PeopleCard/Box"]
+custom_minimum_size = Vector2(48, 48)
+texture = ExtResource("foermling")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PeopleLabel" type="Label" parent="Row/Village/PeopleCard/Box"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+
+[node name="FoodCard" type="PanelContainer" parent="Row/Village"]
+custom_minimum_size = Vector2(210, 0)
+tooltip_text = "Wie lange das Essen im Lager für das Dorf reicht"
+theme_type_variation = &"PaperCard"
+
+[node name="Box" type="HBoxContainer" parent="Row/Village/FoodCard"]
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Row/Village/FoodCard/Box"]
+custom_minimum_size = Vector2(48, 48)
+texture = ExtResource("essen")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Row/Village/FoodCard/Box"]
+alignment = 1
+theme_override_constants/separation = -4
+
+[node name="FoodLabel" type="Label" parent="Row/Village/FoodCard/Box/Texts"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+
+[node name="Caption" type="Label" parent="Row/Village/FoodCard/Box/Texts"]
+theme_type_variation = &"PaperLabel"
+text = "Essen im Lager"
+
+[node name="Right" type="HBoxContainer" parent="Row"]
+size_flags_horizontal = 3
+alignment = 2
+theme_override_constants/separation = 6
+
+[node name="PauseButton" type="Button" parent="Row/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 0)
+tooltip_text = "Pause (Leertaste)"
+focus_mode = 0
+toggle_mode = true
+icon = ExtResource("pause")
+icon_alignment = 1
+
+[node name="Speeds" type="HBoxContainer" parent="Row/Right"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+
+[node name="Gap" type="Control" parent="Row/Right"]
+custom_minimum_size = Vector2(18, 0)
+mouse_filter = 2
+
+[node name="HelpButton" type="Button" parent="Row/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 0)
+tooltip_text = "Hilfe und alle Tasten (F1)"
+focus_mode = 0
+icon = ExtResource("frage")
+icon_alignment = 1
+
+[node name="MenuButton" type="Button" parent="Row/Right"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 0)
+tooltip_text = "Menü (Esc)"
+focus_mode = 0
+icon = ExtResource("menue")
+icon_alignment = 1

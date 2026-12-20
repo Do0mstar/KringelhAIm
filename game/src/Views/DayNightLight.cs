@@ -120,8 +120,8 @@ public partial class DayNightLight : DirectionalLight3D
         RenderingServer.GlobalShaderParameterSet("wind", new Vector4(_wind.X, _wind.Y, _windStrength, 0f));
     }
 
-    /// <summary>Wind in Worten, aus welcher Richtung er kommt.</summary>
-    public static string WindText(WeatherState w)
+    /// <summary>Wind in Worten: Stärke und Himmelsrichtung, aus der er kommt.</summary>
+    public static string WindWords(WeatherState w)
     {
         string strength = w.WindStrength < 0.1f ? "windstill" : w.WindStrength < 0.3f ? "leichter Wind" : w.WindStrength < 0.55f ? "mäßiger Wind" : w.WindStrength < 0.8f ? "starker Wind" : "Sturm";
         if (w.WindStrength < 0.1f) return strength;
@@ -129,6 +129,9 @@ public partial class DayNightLight : DirectionalLight3D
         float from = Mathf.PosMod(w.WindDirection + Mathf.Pi, Mathf.Tau);
         string[] names = { "Ost", "Südost", "Süd", "Südwest", "West", "Nordwest", "Nord", "Nordost" };
         int i = (int)Mathf.Round(from / (Mathf.Tau / 8)) % 8;
-        return $"{strength} aus {names[i]} ({w.WindStrength * WindProfile.StormSpeed:0} m/s)";
+        return $"{strength} aus {names[i]}";
     }
+
+    /// <summary>Wie <see cref="WindWords"/>, dazu die Geschwindigkeit als Zahl (Entwickleransicht).</summary>
+    public static string WindText(WeatherState w) => $"{WindWords(w)} ({w.WindStrength * WindProfile.StormSpeed:0} m/s)";
 }

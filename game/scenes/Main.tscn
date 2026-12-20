@@ -3,20 +3,20 @@
 [ext_resource type="Script" uid="uid://dhom0q3dey8yc" path="res://src/SimulationHost.cs" id="1_host"]
 [ext_resource type="Script" uid="uid://qicomuo8kyrd" path="res://src/Views/TerrainView.cs" id="2_terrain"]
 [ext_resource type="Script" uid="uid://duks5ex3hagj5" path="res://src/CameraRig.cs" id="3_cam"]
-[ext_resource type="Script" uid="uid://dy31qu4fwcee6" path="res://src/Hud.cs" id="4_hud"]
+[ext_resource type="PackedScene" path="res://ui/GameUi.tscn" id="4_ui"]
 [ext_resource type="Script" uid="uid://bjs5070k0x7g7" path="res://src/Views/VegetationView.cs" id="5_veg"]
 [ext_resource type="Script" uid="uid://byyhbl7vhb8rh" path="res://src/Views/DayNightLight.cs" id="6_sun"]
 [ext_resource type="Script" uid="uid://dpw3vppfr1cq5" path="res://src/Views/CreatureView.cs" id="7_creatures"]
 [ext_resource type="Script" uid="uid://iqhhu6vqj0i1" path="res://src/Observer.cs" id="8_observer"]
 [ext_resource type="Script" uid="uid://duhxa0x2qy2o6" path="res://src/Views/BuildingView.cs" id="9_buildings"]
-[ext_resource type="Script" path="res://src/Views/Cutaway.cs" id="10_cut"]
-[ext_resource type="Script" path="res://src/Views/VillagerView.cs" id="11_villagers"]
-[ext_resource type="Script" path="res://src/Views/StackView.cs" id="12_stacks"]
-[ext_resource type="Script" path="res://src/Views/FarmView.cs" id="14_farms"]
-[ext_resource type="Script" path="res://src/Views/FogView.cs" id="13_fog"]
-[ext_resource type="Script" path="res://src/Viewer/ViewerServer.cs" id="15_viewer"]
-[ext_resource type="Script" path="res://src/Views/FishView.cs" id="16_fish"]
-[ext_resource type="Script" path="res://src/Views/BoatView.cs" id="17_boats"]
+[ext_resource type="Script" uid="uid://ckjswcpcthsua" path="res://src/Views/Cutaway.cs" id="10_cut"]
+[ext_resource type="Script" uid="uid://cdow3ucvidrqd" path="res://src/Views/VillagerView.cs" id="11_villagers"]
+[ext_resource type="Script" uid="uid://bs7sjhyhkxhpc" path="res://src/Views/StackView.cs" id="12_stacks"]
+[ext_resource type="Script" uid="uid://bdj36gkn1wb7o" path="res://src/Views/FogView.cs" id="13_fog"]
+[ext_resource type="Script" uid="uid://bdmbbmie4qahx" path="res://src/Views/FarmView.cs" id="14_farms"]
+[ext_resource type="Script" uid="uid://dpgu78b0dd0ne" path="res://src/Viewer/ViewerServer.cs" id="15_viewer"]
+[ext_resource type="Script" uid="uid://jvay4d058l6g" path="res://src/Views/FishView.cs" id="16_fish"]
+[ext_resource type="Script" uid="uid://cd7sih4xldhpp" path="res://src/Views/BoatView.cs" id="17_boats"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.52, 0.6, 0.66, 1)
@@ -112,9 +112,4 @@ script = ExtResource("8_observer")
 [node name="ViewerServer" type="Node" parent="."]
 script = ExtResource("15_viewer")
 
-[node name="UI" type="CanvasLayer" parent="."]
-
-[node name="Hud" type="Label" parent="UI"]
-offset_left = 12.0
-offset_top = 10.0
-script = ExtResource("4_hud")
+[node name="UI" parent="." instance=ExtResource("4_ui")]
