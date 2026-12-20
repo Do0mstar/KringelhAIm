@@ -100,9 +100,12 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   Waldkauz und Wolf verhungern weiter, Baummarder 3/3 → 2/3 Läufe (nicht nachgestellt, Balancing in Phase 9).
 - **Waldkauz und Baummarder** sind auch mit Zuwanderung meist bei 0 bis 2 Tieren (über 210 Tage je Lauf ganz weg).
   Ohne Zuwanderung verhungert der Waldkauz (88 %), der Baummarder verdurstet (79 %).
-- **Kein Tagesrhythmus** (Befund 18.12.2026): Tiere schlafen nur nach Müdigkeit; Waldkauz und Feldmaus („Night“) sind zu
-  jeder Stunde 53–79 % wach. `Wakefulness` dämpft nur die Handlungen. Siehe `messungen/2026-12-18-phase5-waldkauz.md`.
-  Entwurf: ADR 0022 (Schlafdruck).
+- **Waldkauz nach Phase 5** (20.12.2026): 0,28 Fänge je Tag, braucht 0,42; 69 % der Zugriffe auf fliehende Beute (Erfolg
+  24 %). Stirbt weiter in allen Läufen aus. Hebel: Anschleichen an schlafende Beute. Siehe `messungen/2026-12-20-phase5.md`.
+- **Verdursten nimmt mit dem Tagesrhythmus zu** (0,4 → 1,0 je 1.000 Tiertage, alle Arten): Wer schläft, trinkt seltener.
+  Förmlinge: in Seed 2 verdursten 2 von 5 (main: 1). Balancing Phase 9.
+- **Waldkauz ohne Revier:** Er markiert nicht (ADR 0022 e). Revier über einen Lautkanal (Rufe) später, mit Hören.
+- **Beute meidet Räubermarken** noch nicht (ADR 0022 f, Phase 6).
 - **Baummarder: Befund fehlt.** Verhungert (162 von 171 Toten in 2 Jahren, `jaeger`), 0,07 Fänge je Tag. Vor Klettern
   (ADR 0022, nicht Phase 5) mit `jagdbefund --art marder` untersuchen wie beim Waldkauz.
 - **Wildblumen und Schilf** gehen auf 10 % und 26 % ihres Startbewuchses zurück, Schilf fällt in 1 von 5 Läufen

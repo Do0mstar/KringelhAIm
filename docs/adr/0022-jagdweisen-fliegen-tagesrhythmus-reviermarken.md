@@ -173,8 +173,8 @@ Pheromon-Plan vom 18.12.2026: Reviermarken in Phase 5, Alarmgeruch in Phase 6, P
 - **Wer markiert:** erwachsene Füchse, Wölfe, Dachse und Baummarder. Etwa alle 2 Spielstunden im Wachsein eine
   Marke der Stärke 1 auf dem eigenen Feld, am Rand des eigenen Streifgebiets öfter (doppelt).
 - **Eigenes Streifgebiet:** Jedes markierende Tier merkt sich ein Revierzentrum, den Mittelpunkt seiner gemerkten
-  Orte (Gedächtnis, ADR 0019). Marken innerhalb von `territory` Feldern davon gelten als eigene, weiter weg als
-  fremde. Die Unterscheidung kann falsch sein (Grundregel 2).
+  Orte (Gedächtnis, ADR 0019). Marken innerhalb von 6 Feldern davon (`MarkHomeRadius`; `territory` ist die Dichtegrenze und
+  dafür zu klein) gelten als eigene, weiter weg als fremde. Die Unterscheidung kann falsch sein (Grundregel 2).
 - **Wer meidet:** Artgenossen. Fremde Marken an der Nase senken beim Umherziehen die Lust, weiterzugehen; sie drehen
   ab. Bei Hunger überwiegt das Futter: Ein hungriges Tier jagt auch im fremden Revier.
 - **Kosten:** 4 Kanäle × rund 0,005 ms je Tick (Messung Phase 4).
