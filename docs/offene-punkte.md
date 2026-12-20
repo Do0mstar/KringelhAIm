@@ -91,7 +91,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   **Phase 9** abgestimmt. Leistung: Geruchsfeld 0,08 ms je Tick (alle 20 Ticks), Phase 4 gesamt +0,11 ms.
 - **Phase 2 Wahrnehmung (16.12.2026, [Messung](messungen/2026-12-16-phase2-wahrnehmung.md)):** Sichtkegel, Deckung, Licht,
   Gehör, Sinne je Tier. Offen: Förmlinge sehen noch rundum ohne Deckung und Licht; Wetter wirkt nicht auf die Sinne;
-  Vererbung der Sinneswerte (Phase 7); Fehlalarm der Rundumseher (Phase 6, ADR 0024 Punkt 3). Leistung +16 % (1,29 → 1,50 ms je Tick).
+  Vererbung der Sinneswerte (Phase 7). Leistung +16 % (1,29 → 1,50 ms je Tick).
   Waldkauz verhungert weiter (mehr Fänge, Bilanz unverändert −0,08 je Tag).
 - **Phase 1 Hunger (15.12.2026, [Messung](messungen/2026-12-15-phase1-hunger.md)):** Hysterese, Kadaver, Rennen kostet.
   Offen: Kadaver im Spiel zeichnen, Hysterese fürs Trinken, Stoffwechsel für Förmlinge. Arten am Ende 10/9/9 → 10/8/11;

@@ -23,6 +23,23 @@ public sealed partial class CreatureSystem
             $"Müdigkeit {EventLog.Num(f.Tiredness)}, trägt {(f.Carried != null ? $"{EventLog.Num(f.CarriedAmount, "0.#")} {f.Carried.Name}" : "nichts")} · sieht {seen}");
     }
 
+    /// <summary>So viele Spielstunden dauert Wachsamkeit höchstens, bevor das Tier zu seiner Tätigkeit zurückkehrt (ADR 0024, Punkt 3).</summary>
+    public float AlertMaxHours { get; set; } = 0.5f;
+
+    /// <summary>
+    /// Kommt der gesehene Räuber näher oder ist er nah (ADR 0024, Punkt 3)? Nah = höchstens <c>RunShare</c> der
+    /// Wahrnehmungsweite entfernt; näher gekommen = enger als bei der letzten Wahrnehmung; die erste Sicht gilt als
+    /// näher kommend. In <see cref="Decide"/> vor <c>UpdateMemory</c> rufen: dort steht LastThreat schon auf die
+    /// aktuelle Räuberstelle.
+    /// </summary>
+    private bool ThreatApproaching(World world, Creature c, in Perception p)
+    {
+        if (p.ThreatDistance <= RunShare * UtilityEvaluator.AwareRange(c)) return true;
+        if (!c.LastThreat.Valid || c.LastThreat.Smelled) return true; // beim ersten Sehen gilt er als sich nähernd
+        var t = world.Terrain;
+        return p.ThreatDistance < t.CoordOf(c.Field).DistanceTo(t.CoordOf(c.LastThreat.Field));
+    }
+
     private void Decide(World world, Creature c, float tod)
     {
         // Umschauen: Ein stehendes Tier dreht den Blick ab und zu in eine andere Richtung (Sichern)
@@ -31,6 +48,9 @@ public sealed partial class CreatureSystem
         var p = Perceive(world, c, tod);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
+        // Annäherung vor UpdateMemory bestimmen: dort steht LastThreat schon auf die aktuelle Räuberstelle (ADR 0024, Punkt 3)
+        if (p.Threat != null) p.ThreatApproaching = ThreatApproaching(world, c, p);
+        else c.AlertUntilTick = 0; // Räuber außer Wahrnehmung: die Wachsamkeits-Periode ist vorbei
         UpdateMemory(world, c, ref p);
         if (c.Hunger >= ForageStart) c.Foraging = true;
         else if (c.Hunger <= ForageStop) c.Foraging = false;
@@ -39,12 +59,15 @@ public sealed partial class CreatureSystem
         bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
         foreach (var a in Actions)
         {
+            // abgelaufene Wachsamkeit wird nicht mehr gewählt (ADR 0024, Punkt 3)
+            if (a == ActionKind.Alert && c.AlertUntilTick > 0 && c.AlertUntilTick <= world.Tick) continue;
             float score = Evaluator.Score(c, a, p);
             if (logIt) _scores[(int)a] = score;
             if (score > bestScore) { bestScore = score; best = a; }
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
         bool wasFlee = c.Action == ActionKind.Flee;
+        bool wasAlert = c.Action == ActionKind.Alert;
         Hunters?.Decided(c, best, p.Prey != null);
         HuntWatch?.Decided(world, c, best, p);
         Thirst?.Decided(c, p.WaterField >= 0);
@@ -67,6 +90,15 @@ public sealed partial class CreatureSystem
                         int dist = p.Threat != null ? p.ThreatDistance : p.ThreatMemoryDistance;
                         world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} flieht ({reason}, Abstand {dist})");
                     }
+                }
+                break;
+            case ActionKind.Alert:
+                c.TargetCreature = p.Threat;
+                if (!wasAlert) // Timer nur beim Betreten, damit die Wachsamkeit sich nicht immer wieder verlängert
+                {
+                    c.AlertUntilTick = world.Tick + (long)(AlertMaxHours / 24f * world.Calendar.TicksPerDay);
+                    if (world.Log.On(LogTopic.Tiere))
+                        world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} ist wachsam (Abstand {p.ThreatDistance})");
                 }
                 break;
             case ActionKind.Hunt:
@@ -171,6 +203,17 @@ public sealed partial class CreatureSystem
                     }
                     else c.DecisionCooldown = 0;
                 }
+                break;
+
+            case ActionKind.Alert:
+                // Wachsam stehen bleiben (ADR 0024, Punkt 3): Blick zum Räuber, kein Fressen, kein Rennen
+                if (c.TargetCreature is { } watch)
+                {
+                    var (x0, y0) = HexCoord.FromOffset(c.Field % _width, c.Field / _width).Center();
+                    var (x1, y1) = HexCoord.FromOffset(watch.Field % _width, watch.Field / _width).Center();
+                    c.Facing = MathF.Atan2(y1 - y0, x1 - x0);
+                }
+                if (world.Tick >= c.AlertUntilTick) c.DecisionCooldown = 0; // nach AlertMaxHours zurück zur Tätigkeit
                 break;
 
             case ActionKind.Hunt: ActHunt(world, c); break;

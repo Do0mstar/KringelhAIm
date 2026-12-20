@@ -23,10 +23,15 @@ public sealed class UtilityEvaluator : IActionEvaluator
         if (f is { Boat: not null }) return action switch { ActionKind.Fish => 3f, ActionKind.Eat => Urgency(c.Hunger) * (p.CarriesFood ? 1f : 0f), _ => 0f };
         float raw = action switch
         {
-            ActionKind.Flee => p.Threat != null ? 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
+            // gesehener Räuber: Flucht nur, wenn er nah ist oder näher kommt (ADR 0024, Punkt 3); sonst Wachsamkeit
+            ActionKind.Flee => p.Threat != null ? (p.ThreatApproaching
+                    ? 2.5f * (1f - (float)p.ThreatDistance / (AwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
+                    : 0f)
                 // eben aus dem Blick verloren (Kurzzeitgedächtnis): die Stelle meiden, halb so dringend
                 : p.ThreatMemoryField != null ? RememberedThreatWeight * 2.5f * Math.Max(0f, 1f - (float)p.ThreatMemoryDistance / (MemoryAwareRange(c) + 1f)) * (f != null ? 1.3f - 0.6f * f.Courage : 1f)
                 : 0f,
+            // Wachsam vor einem fernen Räuber, der nicht näherkommt (ADR 0024, Punkt 3)
+            ActionKind.Alert => p.Threat != null && !p.ThreatApproaching ? AlertWeight : 0f,
             ActionKind.Eat when p.IsVillager && (p.CarriesFood || p.StackFoodField >= 0) => Urgency(c.Hunger),
             ActionKind.Gather => f != null ? GatherScore(f, p) : 0f,
             ActionKind.Fish => f != null ? BoatFishScore(f, p) : 0f,
@@ -51,6 +56,13 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Wander => 0.08f + 0.05f * p.Wakefulness,
             _ => 0f,
         };
+        // Wachsamkeit (ADR 0024, Punkt 3): vor einem fernen Räuber, der nicht näherkommt, ist die Lust auf Fressen
+        // und Trinken gedrosselt, Schlafen unmöglich
+        if (p.Threat != null && !p.ThreatApproaching)
+        {
+            if (action is ActionKind.Sleep) raw = 0f;
+            else if (action is ActionKind.Eat or ActionKind.Drink) raw *= AlertDamp;
+        }
         // Förmlinge bleiben bei einer angefangenen Handlung, statt zwischen zwei gleich dringenden hin und her zu pendeln
         if (f != null && raw > 0f && action == c.Action && action is not (ActionKind.Wander or ActionKind.Idle)) raw += Commitment;
         return raw * s.Weight(action);
@@ -73,6 +85,10 @@ public sealed class UtilityEvaluator : IActionEvaluator
     public float RememberedThreatWeight { get; set; } = 0.5f;
     /// <summary>So nah am Räuber (Anteil der eigenen Wahrnehmungsweite) wird auf der Flucht gerannt (ADR 0024).</summary>
     public float FleeRunShare { get; set; } = 0.5f;
+    /// <summary>Nutzen der Wachsamkeit vor einem fernen, nicht näher kommenden Räuber (ADR 0024, Punkt 3).</summary>
+    public float AlertWeight { get; set; } = 0.4f;
+    /// <summary>Anteil der Lust auf Fressen und Trinken, solange ein ferner Räuber wahrgenommen wird; Schlafen ist dann 0.</summary>
+    public float AlertDamp { get; set; } = 0.4f;
 
     /// <summary>Ab diesem Hunger (Sättigung unter 15 %) geht Nahrung vor allem außer Flucht und großem Durst.</summary>
     public float StarvingFrom { get; set; } = 0.85f;

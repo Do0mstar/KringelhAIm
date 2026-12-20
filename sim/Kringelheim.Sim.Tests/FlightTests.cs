@@ -379,4 +379,78 @@ public class FlightTests
         Assert.Equal(extra, moves);
         Assert.NotEqual(ActionKind.Flee, hare.Action); // danach zurück zur normalen Tätigkeit
     }
+
+    // ---------- Punkt 3: Wachsamkeit statt Fehlalarm ----------
+
+    [Fact]
+    public void ErsteSichtAufFernenRaeuberIstFlucht_DannWirdDasTierWachsam()
+    {
+        // Abstand 4: weiter als die halbe Wahrnehmungsweite des Hasen (Sicht 5, Gehör 6)
+        var (sim, hare, fox) = HareWithFox(Field(Middle + 4, Middle));
+        var w = sim.World;
+        var sink = new ListSink(); w.Log.Sink = sink;
+        hare.StepCooldown = 100; // der erste Fluchtschritt soll das Setup nicht verstellen
+        sim.Step(); // erste Sicht gilt als näher kommend: Flucht
+        Assert.Equal(ActionKind.Flee, hare.Action);
+
+        // Der Fuchs bleibt fern und kommt nicht näher: die nächste Entscheidung wird Wachsamkeit
+        w.Scent.Clear();
+        hare.StepCooldown = 0;
+        hare.DecisionCooldown = 0;
+        sim.Step();
+        Assert.Equal(ActionKind.Alert, hare.Action);
+        Assert.Same(fox, hare.TargetCreature);
+        Assert.Contains(sink.Lines, l => l.Contains("ist wachsam (Abstand"));
+    }
+
+    [Fact]
+    public void WachsamkeitEndetNachAlertMaxHoursUndDasTierTutWiederSein()
+    {
+        var (sim, hare, fox) = HareWithFox(Field(Middle + 4, Middle));
+        var w = sim.World;
+        hare.StepCooldown = 100;
+        sim.Step(); // erste Sicht: Flucht
+        w.Scent.Clear();
+        hare.StepCooldown = 0;
+        hare.DecisionCooldown = 0;
+        sim.Step();
+        Assert.Equal(ActionKind.Alert, hare.Action);
+
+        // Räuber bleibt fern und still: nach AlertMaxHours endet die Wachsamkeit von selbst
+        fox.Field = fox.PreviousField = Field(Middle + 4, Middle);
+        w.Scent.Clear();
+        hare.DecisionCooldown = 100000; // keine planmäßige Neuentscheidung mehr
+        int ticks = 0;
+        while (hare.Action == ActionKind.Alert && ticks < 60)
+        {
+            hare.StepCooldown = 0;
+            w.Scent.Clear();
+            sim.Step();
+            ticks++;
+        }
+        Assert.NotEqual(ActionKind.Alert, hare.Action);
+        long max = (long)(sim.Creatures!.AlertMaxHours / 24f * w.Calendar.TicksPerDay);
+        Assert.InRange(ticks, 1, max + 3);
+    }
+
+    [Fact]
+    public void RaeuberKommtNaeher_DannGewinntFluchtWiederGegenWachsamkeit()
+    {
+        var (sim, hare, fox) = HareWithFox(Field(Middle + 4, Middle));
+        var w = sim.World;
+        var t = w.Terrain;
+        hare.StepCooldown = 100;
+        sim.Step(); // erste Sicht: Flucht
+        // Der Fuchs unterschreitet die Schwelle: Nähe schlägt alles, Flucht gewinnt wieder
+        int near = Enumerable.Range(0, t.FieldCount)
+            .First(j => j != hare.Field && t.CoordOf(hare.Field).DistanceTo(t.CoordOf(j)) == 2 && t.Layers[j] > TerrainGrid.WaterLayer);
+        fox.Field = fox.PreviousField = near;
+        Facing(hare, fox, w);
+        w.Scent.Clear();
+        hare.StepCooldown = 0;
+        hare.DecisionCooldown = 0;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.Same(fox, hare.TargetCreature);
+    }
 }

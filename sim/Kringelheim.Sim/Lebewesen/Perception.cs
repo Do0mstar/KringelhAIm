@@ -26,6 +26,8 @@ public record struct Perception
     public int WaterDistance;
     public Creature? Threat;     // nächster Fressfeind
     public int ThreatDistance;
+    public bool ThreatApproaching; // gesehener Räuber ist nah oder kommt näher (ADR 0024, Punkt 3); erst ab der
+                                   // zweiten Sicht verglichen, erste Sicht gilt als näher kommend
     public Creature? Prey;       // nächste Beute
     public int PreyDistance;
     public Creature? Mate;       // nächster passender Partner

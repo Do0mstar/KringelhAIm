@@ -45,6 +45,7 @@ public partial class Observer : Node
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
         [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
         [ActionKind.Fish] = "fischt mit dem Boot",
+        [ActionKind.Alert] = "ist wachsam",
     };
     private static readonly Dictionary<DeathCause, string> DeathNames = new()
     {
