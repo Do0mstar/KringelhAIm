@@ -102,8 +102,8 @@ public sealed partial class CreatureSystem
         {
             case ActionKind.Sleep:
                 if (s.Flies && OverWater(world, c)) { FlyToLand(world, c); break; } // über Wasser schläft kein Flieger
-                c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt);
-                if (c.Tiredness <= 0f) c.DecisionCooldown = 0;
+                // ausgeschlafen: einmal neu entscheiden; danach döst es (ADR 0022) und entscheidet im üblichen Takt
+                if (c.Tiredness > 0f && (c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt)) <= 0f) c.DecisionCooldown = 0;
                 break;
 
             case ActionKind.Drink:

@@ -15,8 +15,8 @@ public sealed partial class CreatureSystem
         // Im Boot: nur befahrbares Wasser und zurück an den Liegeplatz (ADR 0015)
         if (c is Dorf.Foermling { Boat: { } boat }) return to >= 0 && (to == boat.Dock || Dorf.Boat.IsWater(world, to));
         var t = world.Terrain;
-        if (c.Species.Flies) // Fliegen (ADR 0022): nur der Höhenbereich der Art zählt, über Wasser immer
-            return to >= 0 && (t.Layers[to] <= TerrainGrid.WaterLayer || InRange(c, t.Elevation(to)));
+        if (c.Species.Flies) // Fliegen (ADR 0022): über Wasser, Steilstufen und Wände; nur der Höhenbereich zählt. Auf Häusern landet es nicht
+            return to >= 0 && !world.Building.IsBlocked(t, to) && (t.Layers[to] <= TerrainGrid.WaterLayer || InRange(c, t.Elevation(to)));
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;
         bool villager = c is Dorf.Foermling;

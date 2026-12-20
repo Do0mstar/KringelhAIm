@@ -107,7 +107,8 @@ Schwelle). Das wäre einheitlicher, verschiebt aber den Schlaf aller Jäger und 
 **Entscheidung.** Neuer Artwert `flies` (ja/nein) neben dem bestehenden `swims`: Waldkauz und Stockente fliegen.
 Ein fliegendes Tier:
 
-- überquert Wasser jeder Tiefe, Steilstufen und Häuser. Wände von Bauplätzen überfliegt es auch.
+- überquert Wasser jeder Tiefe und Steilstufen; Wände von Bauplätzen überfliegt es auch. Felder mit Häusern meidet es
+  (Nachtrag beim Bauen: Ein Schritt endet immer auf dem Feld, und auf Dächern sitzen Tiere bisher nicht).
 - landet nur auf Wasser, wenn es auch schwimmt (Wasservögel wie die Ente). Ein Waldkauz überquert Wasser nur: Über Wasser schläft
   er nicht; gewinnt dort Schlafen, fliegt er erst zum nächsten Landfeld.
 - bleibt in seinem Höhenbereich (`elevation`). Es gibt keine dritte Dimension: Fliegen ändert, wohin ein Tier kommt,
