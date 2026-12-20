@@ -24,8 +24,8 @@ public static class WorldBuilder
     /// <summary>Fortschritt 0..1 des Vorlaufs.</summary>
     public static volatile float Progress;
 
-    /// <summary>"-- --schnell": nur wenige Tage Vorlauf (für Bildprüfungen).</summary>
-    public static bool Quick => Switches.Has("--schnell");
+    /// <summary>"-- --schnell" oder Einstellung Schnellstart im Startmenü: nur wenige Tage Vorlauf.</summary>
+    public static bool Quick => Switches.Has("--schnell") || GameSettings.Schnellstart;
     /// <summary>"-- --haus": ein paar Probehäuser (ADR 0010) und Kamera beim ersten Haus.</summary>
     public static bool Houses => Switches.Has("--haus");
 

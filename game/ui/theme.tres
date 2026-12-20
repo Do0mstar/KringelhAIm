@@ -1,20 +1,14 @@
-[gd_resource type="Theme" load_steps=40 format=3]
+[gd_resource type="Theme" load_steps=26 format=3 uid="uid://c4bq2g5x3sev2"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/panel_brown.png" id="panel_brown"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/panel_beigeLight.png" id="panel_beigeLight"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/panelInset_beigeLight.png" id="panelInset_beigeLight"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/buttonLong_beige.png" id="buttonLong_beige"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/buttonLong_beige_pressed.png" id="buttonLong_beige_pressed"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/buttonSquare_beige.png" id="buttonSquare_beige"]
-[ext_resource type="Texture2D" path="res://assets/ui/kenney-rpg/buttonSquare_brown.png" id="buttonSquare_brown"]
-[ext_resource type="FontFile" path="res://assets/ui/schriften/Grandstander.ttf" id="titel"]
-[ext_resource type="FontFile" path="res://assets/ui/schriften/Nunito.ttf" id="text"]
-
-[sub_resource type="FontVariation" id="grund"]
-base_font = ExtResource("text")
-variation_opentype = {
-2003265652: 650
-}
+[ext_resource type="Texture2D" uid="uid://rrgmygrl36l4" path="res://assets/ui/kenney-rpg/buttonLong_beige.png" id="buttonLong_beige"]
+[ext_resource type="Texture2D" uid="uid://evjqjxjcu53y" path="res://assets/ui/kenney-rpg/buttonLong_beige_pressed.png" id="buttonLong_beige_pressed"]
+[ext_resource type="Texture2D" uid="uid://biv183lfbb1mp" path="res://assets/ui/kenney-rpg/buttonSquare_beige.png" id="buttonSquare_beige"]
+[ext_resource type="Texture2D" uid="uid://bylavxgakh7fs" path="res://assets/ui/kenney-rpg/buttonSquare_brown.png" id="buttonSquare_brown"]
+[ext_resource type="Texture2D" uid="uid://qt6xaev6v4wm" path="res://assets/ui/kenney-rpg/panelInset_beigeLight.png" id="panelInset_beigeLight"]
+[ext_resource type="Texture2D" uid="uid://xxqppai3ggwd" path="res://assets/ui/kenney-rpg/panel_beigeLight.png" id="panel_beigeLight"]
+[ext_resource type="Texture2D" uid="uid://b61tlnwubby26" path="res://assets/ui/kenney-rpg/panel_brown.png" id="panel_brown"]
+[ext_resource type="FontFile" uid="uid://ow03idq5ipp6" path="res://assets/ui/schriften/Nunito.ttf" id="text"]
+[ext_resource type="FontFile" uid="uid://csh6k8lxbb6ga" path="res://assets/ui/schriften/Grandstander.ttf" id="titel"]
 
 [sub_resource type="FontVariation" id="ueberschrift"]
 base_font = ExtResource("titel")
@@ -22,43 +16,7 @@ variation_opentype = {
 2003265652: 700
 }
 
-[sub_resource type="StyleBoxTexture" id="holz"]
-content_margin_left = 18.0
-content_margin_top = 12.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
-texture = ExtResource("panel_brown")
-texture_margin_left = 14.0
-texture_margin_top = 14.0
-texture_margin_right = 14.0
-texture_margin_bottom = 14.0
-modulate_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxTexture" id="papier"]
-content_margin_left = 16.0
-content_margin_top = 7.0
-content_margin_right = 16.0
-content_margin_bottom = 9.0
-texture = ExtResource("panelInset_beigeLight")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 14.0
-modulate_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxTexture" id="hinweis"]
-content_margin_left = 16.0
-content_margin_top = 9.0
-content_margin_right = 16.0
-content_margin_bottom = 11.0
-texture = ExtResource("panel_beigeLight")
-texture_margin_left = 12.0
-texture_margin_top = 12.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
-modulate_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxTexture" id="knopf"]
+[sub_resource type="StyleBoxTexture" id="knopf_aus"]
 content_margin_left = 16.0
 content_margin_top = 7.0
 content_margin_right = 16.0
@@ -68,7 +26,19 @@ texture_margin_left = 12.0
 texture_margin_top = 10.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-modulate_color = Color(1, 1, 1, 1)
+modulate_color = Color(0.8, 0.8, 0.8, 0.7)
+
+[sub_resource type="StyleBoxFlat" id="fokus"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.96, 0.77, 0.27, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxTexture" id="knopf_hover"]
 content_margin_left = 16.0
@@ -94,7 +64,7 @@ texture_margin_right = 12.0
 texture_margin_bottom = 10.0
 modulate_color = Color(1.15, 0.9, 0.5, 1)
 
-[sub_resource type="StyleBoxTexture" id="knopf_aus"]
+[sub_resource type="StyleBoxTexture" id="knopf"]
 content_margin_left = 16.0
 content_margin_top = 7.0
 content_margin_right = 16.0
@@ -104,43 +74,6 @@ texture_margin_left = 12.0
 texture_margin_top = 10.0
 texture_margin_right = 12.0
 texture_margin_bottom = 12.0
-modulate_color = Color(0.8, 0.8, 0.8, 0.7)
-
-[sub_resource type="StyleBoxTexture" id="reiter_aktiv"]
-content_margin_left = 18.0
-content_margin_top = 8.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-texture = ExtResource("buttonSquare_beige")
-texture_margin_left = 12.0
-texture_margin_top = 10.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
-modulate_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxTexture" id="reiter"]
-content_margin_left = 18.0
-content_margin_top = 8.0
-content_margin_right = 18.0
-content_margin_bottom = 10.0
-texture = ExtResource("buttonSquare_brown")
-texture_margin_left = 12.0
-texture_margin_top = 10.0
-texture_margin_right = 12.0
-texture_margin_bottom = 12.0
-modulate_color = Color(1, 1, 1, 1)
-
-[sub_resource type="StyleBoxFlat" id="fokus"]
-draw_center = false
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.96, 0.77, 0.27, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="entwickler"]
 content_margin_left = 14.0
@@ -166,6 +99,28 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
+[sub_resource type="StyleBoxTexture" id="holz"]
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+texture = ExtResource("panel_brown")
+texture_margin_left = 14.0
+texture_margin_top = 14.0
+texture_margin_right = 14.0
+texture_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxTexture" id="papier"]
+content_margin_left = 16.0
+content_margin_top = 7.0
+content_margin_right = 16.0
+content_margin_bottom = 9.0
+texture = ExtResource("panelInset_beigeLight")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 14.0
+
 [sub_resource type="StyleBoxFlat" id="balken"]
 bg_color = Color(0.36, 0.24, 0.15, 1)
 corner_radius_top_left = 7
@@ -180,52 +135,77 @@ corner_radius_top_right = 7
 corner_radius_bottom_right = 7
 corner_radius_bottom_left = 7
 
+[sub_resource type="StyleBoxTexture" id="reiter"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+texture = ExtResource("buttonSquare_brown")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="reiter_aktiv"]
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 10.0
+texture = ExtResource("buttonSquare_beige")
+texture_margin_left = 12.0
+texture_margin_top = 10.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxTexture" id="hinweis"]
+content_margin_left = 16.0
+content_margin_top = 9.0
+content_margin_right = 16.0
+content_margin_bottom = 11.0
+texture = ExtResource("panel_beigeLight")
+texture_margin_left = 12.0
+texture_margin_top = 12.0
+texture_margin_right = 12.0
+texture_margin_bottom = 12.0
+
+[sub_resource type="FontVariation" id="grund"]
+base_font = ExtResource("text")
+variation_opentype = {
+2003265652: 650
+}
+
 [resource]
 default_font = SubResource("grund")
 default_font_size = 20
 Button/colors/font_color = Color(0.29, 0.18, 0.1, 1)
-Button/colors/font_hover_color = Color(0.4, 0.22, 0.08, 1)
-Button/colors/font_pressed_color = Color(0.29, 0.14, 0.04, 1)
-Button/colors/font_hover_pressed_color = Color(0.29, 0.14, 0.04, 1)
-Button/colors/font_focus_color = Color(0.29, 0.18, 0.1, 1)
 Button/colors/font_disabled_color = Color(0.4, 0.33, 0.26, 0.8)
-Button/colors/icon_normal_color = Color(0.29, 0.18, 0.1, 1)
-Button/colors/icon_hover_color = Color(0.4, 0.22, 0.08, 1)
-Button/colors/icon_pressed_color = Color(0.29, 0.14, 0.04, 1)
-Button/colors/icon_hover_pressed_color = Color(0.29, 0.14, 0.04, 1)
+Button/colors/font_focus_color = Color(0.29, 0.18, 0.1, 1)
+Button/colors/font_hover_color = Color(0.4, 0.22, 0.08, 1)
+Button/colors/font_hover_pressed_color = Color(0.29, 0.14, 0.04, 1)
+Button/colors/font_pressed_color = Color(0.29, 0.14, 0.04, 1)
 Button/colors/icon_focus_color = Color(0.29, 0.18, 0.1, 1)
+Button/colors/icon_hover_color = Color(0.4, 0.22, 0.08, 1)
+Button/colors/icon_hover_pressed_color = Color(0.29, 0.14, 0.04, 1)
+Button/colors/icon_normal_color = Color(0.29, 0.18, 0.1, 1)
+Button/colors/icon_pressed_color = Color(0.29, 0.14, 0.04, 1)
 Button/constants/icon_max_width = 34
 Button/font_sizes/font_size = 22
 Button/fonts/font = SubResource("ueberschrift")
-Button/styles/normal = SubResource("knopf")
-Button/styles/hover = SubResource("knopf_hover")
-Button/styles/pressed = SubResource("knopf_aktiv")
-Button/styles/hover_pressed = SubResource("knopf_aktiv")
 Button/styles/disabled = SubResource("knopf_aus")
 Button/styles/focus = SubResource("fokus")
-Label/colors/font_color = Color(0.97, 0.93, 0.84, 1)
-PanelContainer/styles/panel = SubResource("holz")
-Panel/styles/panel = SubResource("holz")
-TooltipPanel/styles/panel = SubResource("hinweis")
-TooltipLabel/colors/font_color = Color(0.29, 0.18, 0.1, 1)
-TooltipLabel/font_sizes/font_size = 18
-ProgressBar/styles/background = SubResource("balken")
-ProgressBar/styles/fill = SubResource("balken_voll")
-TabContainer/colors/font_selected_color = Color(0.29, 0.18, 0.1, 1)
-TabContainer/colors/font_unselected_color = Color(0.97, 0.93, 0.84, 1)
-TabContainer/colors/font_hovered_color = Color(1, 0.87, 0.55, 1)
-TabContainer/fonts/font = SubResource("ueberschrift")
-TabContainer/font_sizes/font_size = 20
-TabContainer/styles/tab_selected = SubResource("reiter_aktiv")
-TabContainer/styles/tab_hovered = SubResource("reiter")
-TabContainer/styles/tab_unselected = SubResource("reiter")
-TabContainer/styles/panel = SubResource("papier")
-PaperCard/base_type = &"PanelContainer"
-PaperCard/styles/panel = SubResource("papier")
-KeyCap/base_type = &"PanelContainer"
-KeyCap/styles/panel = SubResource("taste")
+Button/styles/hover = SubResource("knopf_hover")
+Button/styles/hover_pressed = SubResource("knopf_aktiv")
+Button/styles/normal = SubResource("knopf")
+Button/styles/pressed = SubResource("knopf_aktiv")
 DevPanel/base_type = &"PanelContainer"
 DevPanel/styles/panel = SubResource("entwickler")
+KeyCap/base_type = &"PanelContainer"
+KeyCap/styles/panel = SubResource("taste")
+Label/colors/font_color = Color(0.97, 0.93, 0.84, 1)
+Panel/styles/panel = SubResource("holz")
+PanelContainer/styles/panel = SubResource("holz")
+PaperCard/base_type = &"PanelContainer"
+PaperCard/styles/panel = SubResource("papier")
 PaperLabel/base_type = &"Label"
 PaperLabel/colors/font_color = Color(0.36, 0.24, 0.15, 1)
 PaperLabel/font_sizes/font_size = 18
@@ -233,6 +213,20 @@ PaperTitle/base_type = &"Label"
 PaperTitle/colors/font_color = Color(0.29, 0.18, 0.1, 1)
 PaperTitle/font_sizes/font_size = 23
 PaperTitle/fonts/font = SubResource("ueberschrift")
+ProgressBar/styles/background = SubResource("balken")
+ProgressBar/styles/fill = SubResource("balken_voll")
+TabContainer/colors/font_hovered_color = Color(1, 0.87, 0.55, 1)
+TabContainer/colors/font_selected_color = Color(0.29, 0.18, 0.1, 1)
+TabContainer/colors/font_unselected_color = Color(0.97, 0.93, 0.84, 1)
+TabContainer/font_sizes/font_size = 20
+TabContainer/fonts/font = SubResource("ueberschrift")
+TabContainer/styles/panel = SubResource("papier")
+TabContainer/styles/tab_hovered = SubResource("reiter")
+TabContainer/styles/tab_selected = SubResource("reiter_aktiv")
+TabContainer/styles/tab_unselected = SubResource("reiter")
+TooltipLabel/colors/font_color = Color(0.29, 0.18, 0.1, 1)
+TooltipLabel/font_sizes/font_size = 18
+TooltipPanel/styles/panel = SubResource("hinweis")
 WoodTitle/base_type = &"Label"
 WoodTitle/colors/font_color = Color(1, 0.9, 0.66, 1)
 WoodTitle/font_sizes/font_size = 38
