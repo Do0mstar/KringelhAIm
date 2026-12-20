@@ -148,12 +148,12 @@ Umfang von Adrian am 18.12.2026 freigegeben; Entwurf [ADR 0022](adr/0022-jagdwei
 (Überraschung, Gehör unter Schnee, Jagdweise und Erholung, Fliegen, Tagesrhythmus, Reviermarken). Klettern nicht in
 Phase 5, erst ein Befund zum Marder.
 
-### Phase 6: Fluchtverhalten und Gefahrenwahrnehmung (Entwurf 20.12.2026)
+### Phase 6: Fluchtverhalten und Gefahrenwahrnehmung (angenommen 20.12.2026)
 
-Entwurf [ADR 0024](adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md), baut auf Phase 5 auf: zwischen zwei
+[ADR 0024](adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md) (a–i angenommen), baut auf Phase 5 auf: zwischen zwei
 Entscheidungen nur noch Wahrgenommenes (Verfolgen und Flucht), Flucht mit Ausdauer, Deckung und Ausgang, Wachsamkeit
 statt Fehlalarm, Gefahrenorte meiden und verfallen lassen, Beute meidet Raubtiermarken, zuletzt Alarmgeruch nur, wenn
-die Messung einen Nutzen zeigt. Reihenfolge 1 → 2 → 3 → 4 → 5, dann über 6 entscheiden. Offene Fragen a–i stehen im ADR.
+die Messung einen Nutzen zeigt. Reihenfolge 1 → 2 → 3 → 4 → 5, dann über 6 entscheiden.
 
 ### Pheromone (Adrian, 18.12.2026)
 

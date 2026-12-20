@@ -6,12 +6,13 @@ ist. Deckung, ein Ausgang aus der Ecke, ein gemerkter Gefahrenort oder eine Raub
 zwei Entscheidungen folgt `Act` dem Ziel am echten Standort (Verstoß gegen Grundregel 1, offener Punkt aus Phase 3.1).
 Gefahrenorte und Raubtiermarken werden schon angelegt, wirken aber noch nicht; einen Alarmgeruch gibt es nicht.
 
-Der Entwurf baut auf Phase 5 (ADR 0022, Branch `claude/phase5-waldkauz`) auf. Es gelten die Grundregeln aus ADR 0020:
+Der Beschluss baut auf Phase 5 (ADR 0022, Branch `claude/phase5-waldkauz`) auf. Es gelten die Grundregeln aus ADR 0020:
 Entscheidungen lesen nur Wahrnehmung und Gedächtnis, Erinnerungen dürfen falsch sein, Scheitern ist erlaubt und steht im
 Log. Alle Zahlen sind vorläufige Startwerte; abgestimmt wird in Phase 9. Nichts wird nachgestellt, um einen Bestand zu retten.
 
-**Status: Entwurf (20.12.2026).** Die offenen Fragen (a–i) am Ende der Punkte entscheidet Adrian, dann wird gebaut. Noch
-nichts gebaut. Nummer 0024, weil 0023 auf dem offenen Branch `claude/project-thread-ye2v3l` (Bauregeln) liegt.
+**Status: angenommen (20.12.2026).** Adrian hat die offenen Fragen a–i am 20.12.2026 mit „ja zu allem“ im Sinne der
+Empfehlungen entschieden; die Entscheidungen stehen am Ende jedes Punkts. Werte bleiben Startwerte bis Phase 9. Nummer
+0024, weil 0023 auf dem offenen Branch `claude/project-thread-ye2v3l` (Bauregeln) liegt.
 
 Reihenfolge beim Bauen: 1 → 2 → 3 → 4 → 5, danach entscheidet die Messung über 6. Nach jedem Schritt `fluchtbefund` (neu),
 `jagdbefund`, `jaeger`, `referenz` und `leistung` vorher/nachher messen; Änderungen an der Darstellung zusätzlich
@@ -38,8 +39,7 @@ nicht mehr sieht; ein fliehender Hase weicht dem echten Standort des Fuchses aus
 **Alternativen.** Die Prüfung nur einmal je Entscheidung (billiger, verletzt aber Regel 1 zwischen zwei Entscheidungen);
 Wahrnehmung in jedem Tick (zu teuer, `DecisionInterval` 10–13 Ticks ist Absicht).
 
-**Offene Fragen an Adrian.**
-- (a) Soll die Prüfung je Schritt für Jäger und Flucht gleich gelten? (Empfehlung: ja, ein Weg für beide.)
+**Entschieden (a).** Die Prüfung gilt je Schritt für Jäger und Flucht gleich, ein Weg für beide.
 
 ## 2. Flucht mit Ausdauer, Deckung und Ausgang
 
@@ -76,12 +76,10 @@ einer Wand oder in eine Ecke, aus der es nur zurück zum Räuber geht.
 - Einen Fluchtweg über mehrere Felder im Voraus planen (Breitensuche): schöner, kostet aber Rechenzeit in der heißesten
   Schleife; ein Schritt mit Ausgangsprüfung ist billig und reicht für den Anfang.
 
-**Offene Fragen an Adrian.**
-- (b) Reicht sichtbare Deckung (eigenes Feld und Nachbarfelder) als Ziel, oder sollen Tiere auch gemerkte Deckung
-  ansteuern? (Empfehlung: sichtbare Deckung, Grundregel 1.)
-- (c) Sollen Förmlinge dieselbe Fluchtregel bekommen (Ausgang, Deckung, Ausdauer)? Sie fliehen heute schon mit `Flee`,
-  sehen aber noch rundum ohne Deckung und Licht (ADR 0018). (Empfehlung: ja, dieselbe Schrittregel; ihre Sinne kommen
-  später.)
+**Entschieden (b).** Sichtbare Deckung (eigenes Feld und Nachbarfelder) ist das Ziel; gemerkte Deckung wird nicht
+angesteuert (Grundregel 1).
+
+**Entschieden (c).** Förmlinge bekommen dieselbe Schrittregel (Ausgang, Deckung, Ausdauer); ihre Sinne kommen später.
 
 ## 3. Wachsamkeit statt Fehlalarm
 
@@ -113,9 +111,10 @@ Müdigkeit und Nahrung – der Fehlalarm der Rundumseher (offener Punkt aus Phas
 - Wachsamkeit als Modifikator ohne eigene Handlung (Fressen halbiert): weniger Code, aber nicht sichtbar und schlechter
   zu messen.
 
-**Offene Fragen an Adrian.**
-- (d) Wachsam als eigene Handlung (Empfehlung) oder nur das Fressen drosseln?
-- (e) Soll Wachsam nach `AlertMaxHours` von selbst enden (Empfehlung), oder anhalten, solange der Räuber in Sicht ist?
+**Entschieden (d).** Wachsam ist eine eigene Handlung (`ActionKind.Alert`).
+
+**Entschieden (e).** Wachsam endet nach `AlertMaxHours` von selbst, auch wenn der Räuber noch in Sicht ist, solange er
+nicht näher kommt.
 
 ## 4. Gefahrenorte wirken
 
@@ -147,10 +146,9 @@ mit Ortsgedächtnis bekommen (Plan, Phase 6).
   gejagt werden kann; widerspricht dem Sinn des Verfallens.
 - Nur die Fluchtschwelle senken, ohne Meiden: ändert am Ort selbst nichts.
 
-**Offene Fragen an Adrian.**
-- (f) Verfall (Halbwertszeit 3 Tage) und Löschen bei sicherem Besuch (Empfehlung), oder Gefahrenorte dauerhaft behalten?
-- (g) Sollen Gefahrenorte nur Artgenossen der Beute schützen (heute so angelegt) oder auch andere Arten, die den Riss
-  wahrnehmen? (Empfehlung: erst Artgenossen; andere Arten riechen das Aas und finden den Kadaver selbst.)
+**Entschieden (f).** Gefahrenorte verfallen (Halbwertszeit 3 Tage) und werden bei sicherem Besuch schwächer.
+
+**Entschieden (g).** Gefahrenorte schützen erst Artgenossen; andere Arten riechen das Aas und finden den Kadaver selbst.
 
 ## 5. Beute meidet Raubtiermarken
 
@@ -178,8 +176,7 @@ nicht mit dem Wind, halten rund 3 Tage und werden vom Regen ausgewaschen.
 - Marken auch als Gefahrenort ins Ortsgedächtnis übernehmen: würde die Marke über ihren Zerfall hinaus erinnern; der
   Geruch reicht und ist billiger.
 
-**Offene Fragen an Adrian.**
-- (h) Reicht Meiden und Wachsamkeit an der Nase, ohne Panik und ohne Gedächtnis (Empfehlung)?
+**Entschieden (h).** Beute meidet Raubtiermarken an der Nase, ohne Panik und ohne Gedächtnis.
 
 ## 6. Alarmgeruch (nur wenn es sich lohnt)
 
@@ -209,9 +206,8 @@ wieder entfernt, wenn er nichts messbar verbessert oder das Budget in `docs/leis
 - Kanal je Beuteart: genauer („nur Artgenossen“), aber sechsmal so teuer; erst sinnvoll, wenn der gemeinsame Kanal zu
   viele Fehlalarme zwischen Arten erzeugt.
 
-**Offene Fragen an Adrian.**
-- (i) Überhaupt bauen, und wenn ja: gemeinsamer Kanal für alle Beutearten (Empfehlung, wenn die Messung Nutzen zeigt)
-  oder je Art? Erst nach den Messungen der Punkte 1–4 entscheiden.
+**Entschieden (i).** Erst nach den Messungen der Punkte 1–5 entscheiden; wenn gebaut, ein gemeinsamer Kanal für alle
+Beutearten.
 
 ## Messung und Prüfung
 
