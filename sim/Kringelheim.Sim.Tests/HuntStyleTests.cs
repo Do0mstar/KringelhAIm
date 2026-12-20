@@ -118,6 +118,15 @@ public class HuntStyleTests
         Assert.Contains("eule: huntRecovery", e.Message);
     }
 
+    /// <summary>Blick zum Beutetier: Seit ADR 0024 folgt ein Jäger nur, was er wahrnimmt, sonst der vermuteten Stelle.</summary>
+    private static void LookAt(Creature c, Creature to, World w)
+    {
+        var t = w.Terrain;
+        var (cx, cy) = t.CoordOf(to.Field).Center();
+        var (hx, hy) = t.CoordOf(c.Field).Center();
+        c.Facing = MathF.Atan2(cy - hy, cx - hx);
+    }
+
     [Theory]
     [InlineData("fuchs", 3, false)] // Pirsch: geht heran
     [InlineData("fuchs", 2, true)]  // nah genug: rennt
@@ -126,6 +135,8 @@ public class HuntStyleTests
     public void Anschleichen_RenntErstNah(string hunter, int distance, bool runs)
     {
         var (sim, h, prey) = Pair(hunter, "feldhase", distance);
+        sim.World.FixedTimeOfDay = 0.5f; // mittags: Fuchs und Wolf sehen weit genug
+        LookAt(h, prey, sim.World);
         h.Hunger = 0.9f; h.Foraging = true;
         h.TargetCreature = prey;
         h.Action = ActionKind.Hunt;
@@ -138,6 +149,8 @@ public class HuntStyleTests
     public void Anschleichen_BeuteRennt_JaegerRenntMit()
     {
         var (sim, h, prey) = Pair("fuchs", "feldhase", 4);
+        sim.World.FixedTimeOfDay = 0.5f;
+        LookAt(h, prey, sim.World);
         h.TargetCreature = prey; h.Action = ActionKind.Hunt; h.StepCooldown = 0;
         prey.Ran = true;
         sim.Creatures!.ActHunt(sim.World, h);

@@ -233,8 +233,20 @@ public sealed partial class CreatureSystem
         if (dist <= 1) return true;
         var view = ViewOf(o, timeOfDay);
         if (loud && dist <= view.Hear) return true;
+        return SeesField(world, o, field, timeOfDay, view);
+    }
+
+    /// <summary>
+    /// Sieht <paramref name="c"/> das Feld <paramref name="field"/> jetzt? Sichtweite nach Licht, Kegel um die
+    /// Blickrichtung, Deckung dazwischen (wie in <see cref="Perceive"/>).
+    /// </summary>
+    private bool SeesField(World world, Creature c, int field, float timeOfDay, in SenseView view)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(c.Field).DistanceTo(t.CoordOf(field));
+        if (dist <= 1) return true;
         if (dist > view.Reach) return false;
-        int width = t.Width, col0 = o.Field % width, row0 = o.Field / width;
+        int width = t.Width, col0 = c.Field % width, row0 = c.Field / width;
         int tcol = field % width, trow = field / width;
         var table = SightTable.Get(dist, row0 & 1);
         var cover = view.Animal ? CoverMap(world) : null;
@@ -256,7 +268,47 @@ public sealed partial class CreatureSystem
                 cov[k] = j >= 0 ? cover[j] * CoverCost : 0f;
             }
             if (col != tcol || row != trow) continue;
-            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], o.Facing)) <= view.Half);
+            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], c.Facing)) <= view.Half);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Nimmt <paramref name="c"/> das Lebewesen <paramref name="o"/> jetzt wahr (ADR 0024, Grundregel 1)? Nach denselben
+    /// Sinnen wie <see cref="Perceive"/>: eigenes Feld und Nachbarn, Sichtkegel nach Licht und Deckung, Gehör nach
+    /// Lautstärke (unter Schnee gedämpft, Ansitzjäger lautlos), Geruch an der Nase (eigenes Feld und Nachbarn). Ein totes
+    /// Lebewesen ist nicht mehr da. Zwischen zwei Entscheidungen prüfen Verfolger und Fliehende so vor jedem Schritt.
+    /// </summary>
+    internal bool PerceivesCreature(World world, Creature c, Creature o, float timeOfDay)
+    {
+        if (o == c || !o.Alive) return false;
+        var t = world.Terrain;
+        int dist = t.CoordOf(c.Field).DistanceTo(t.CoordOf(o.Field));
+        if (dist <= 1) return true;
+        var view = ViewOf(c, timeOfDay);
+        var os = o.Species;
+        bool buried = os.UnderSnow && world.Ecology.Snow[o.Field] >= HiddenUnderSnowFrom;
+        float loud = os.HuntStyle == HuntStyle.Ambush ? 0f : (o.Ran ? 1f : WalkLoudness) * (buried ? SnowMuffle : 1f);
+        if (o.MoveProgress < 1f && dist <= view.Hear * loud) return true;
+        if (!buried && view.Reach > 1f && SeesField(world, c, o.Field, timeOfDay, view)) return true;
+        // Geruch an der Nase: Der Kanal der Art von o liegt über der eigenen Schwelle; Tiere riechen nur ihre Beute und
+        // ihre Fressfeinde (wie in Smell)
+        if (c is not Dorf.Foermling && c.Senses.Smell > 0f && world.Scent.Channels > 0)
+        {
+            var scent = world.Scent;
+            int ch = scent.ChannelOf(os);
+            if (ch < 0) return false;
+            bool prey = c.Species.Diet.Prey is { } eats && Array.IndexOf(eats, os.Id) >= 0;
+            bool threat = os.Diet.Prey is { } hunts && Array.IndexOf(hunts, c.Species.Id) >= 0;
+            if (!prey && !threat) return false;
+            float threshold = SmellThreshold(c), best = scent.At(c.Field, ch);
+            var nb = t.NeighborIndices;
+            for (int d = 0; d < 6 && best < threshold; d++)
+            {
+                int j = nb[c.Field * 6 + d];
+                if (j >= 0) best = Math.Max(best, scent.At(j, ch));
+            }
+            if (best >= threshold) return true;
         }
         return false;
     }

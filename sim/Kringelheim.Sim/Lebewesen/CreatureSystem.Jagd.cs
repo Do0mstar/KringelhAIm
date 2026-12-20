@@ -97,42 +97,58 @@ public sealed partial class CreatureSystem
     /// <summary>Jagen: Zugriff auf dem Feld der Beute, sonst hinterher; ohne Beute zur vermuteten Stelle oder umherstreifen.</summary>
     internal void ActHunt(World world, Creature c)
     {
-        if (c.TargetCreature is { Alive: true } prey)
+        if (c.TargetCreature is { } prey)
         {
             if (prey.Field == c.Field)
             {
-                // Ein Zugriff pro Anlauf; Gehölz gibt der Beute Deckung. Misslingt er,
-                // entkommt die Beute und der Jäger muss sich erst erholen.
-                float chance = HuntChance(world, c, prey);
-                bool caught = _rng.NextDouble() < chance;
-                if (world.Log.On(LogTopic.Tiere))
-                    world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} greift {prey.Species.Name} #{prey.Id} an " +
-                        $"({Awareness(world, prey)}, Chance {EventLog.Num(chance)}): {(caught ? "gefangen" : "entkommen")}");
-                Hunters?.Strike(c, chance, caught);
-                HuntWatch?.Strike(world, c, prey, chance, caught);
-                if (caught)
+                // Die Beute steht auf demselben Feld: Zugriff (Physik). Ein totes Ziel ist nicht mehr da.
+                if (PerceivesCreature(world, c, prey, world.TimeOfDay))
                 {
-                    Kill(world, prey, DeathCause.Eaten, c);
-                    RememberCatch(world, c, c.Field);
-                    RememberKill(world, prey);
-                    // Die Beute bleibt als Kadaver liegen; der Jäger frisst gleich daran (eine Beute reicht für gleich viele Lebenstage)
-                    float food = prey.Species.PreyNutrition / world.Calendar.LifeScale;
-                    world.Creatures.Carcasses.Add(c.Field, food);
-                    Hunters?.Caught(c, food);
-                    c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
+                    // Ein Zugriff pro Anlauf; Gehölz gibt der Beute Deckung. Misslingt er,
+                    // entkommt die Beute und der Jäger muss sich erst erholen.
+                    float chance = HuntChance(world, c, prey);
+                    bool caught = _rng.NextDouble() < chance;
+                    if (world.Log.On(LogTopic.Tiere))
+                        world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} greift {prey.Species.Name} #{prey.Id} an " +
+                            $"({Awareness(world, prey)}, Chance {EventLog.Num(chance)}): {(caught ? "gefangen" : "entkommen")}");
+                    Hunters?.Strike(c, chance, caught);
+                    HuntWatch?.Strike(world, c, prey, chance, caught);
+                    if (caught)
+                    {
+                        Kill(world, prey, DeathCause.Eaten, c);
+                        RememberCatch(world, c, c.Field);
+                        RememberKill(world, prey);
+                        // Die Beute bleibt als Kadaver liegen; der Jäger frisst gleich daran (eine Beute reicht für gleich viele Lebenstage)
+                        float food = prey.Species.PreyNutrition / world.Calendar.LifeScale;
+                        world.Creatures.Carcasses.Add(c.Field, food);
+                        Hunters?.Caught(c, food);
+                        c.Thirst = Math.Max(0f, c.Thirst - 0.3f);
+                    }
+                    else
+                    {
+                        c.HuntCooldown = c.Species.HuntRecovery ?? HuntRecovery;
+                        c.Tiredness = Math.Min(1f, c.Tiredness + 0.1f);
+                        prey.DecisionCooldown = 0;
+                        Remember(world, prey, PlaceKind.Danger, prey.Field, 1f, 1f); // knapp entkommen
+                    }
+                    c.DecisionCooldown = 0;
+                    return;
                 }
-                else
-                {
-                    c.HuntCooldown = c.Species.HuntRecovery ?? HuntRecovery;
-                    c.Tiredness = Math.Min(1f, c.Tiredness + 0.1f);
-                    prey.DecisionCooldown = 0;
-                    Remember(world, prey, PlaceKind.Danger, prey.Field, 1f, 1f); // knapp entkommen
-                }
-                c.DecisionCooldown = 0;
+                LostTarget(world, c, asPrey: true);
             }
-            else Step(world, c, prey.Field, RunsAt(world, c, prey));
+            else
+            {
+                if (c.StepCooldown > 0) return;
+                // Regel 1 (ADR 0024): vor jedem Schritt prüfen, ob die Beute noch wahrgenommen wird; sonst zur vermuteten Stelle
+                if (PerceivesCreature(world, c, prey, world.TimeOfDay))
+                {
+                    Step(world, c, prey.Field, RunsAt(world, c, prey));
+                    return;
+                }
+                LostTarget(world, c, asPrey: true);
+            }
         }
-        else if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.Chasing);
+        if (c.TargetField >= 0 && c.TargetField != c.Field) Step(world, c, c.TargetField, c.Chasing);
         else Wander(world, c);
     }
 }
