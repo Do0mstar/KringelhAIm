@@ -10,11 +10,13 @@ public sealed partial class CreatureSystem
 {
     // ---------- Bewegung ----------
 
-    private bool CanEnter(World world, Creature c, int from, int to)
+    internal bool CanEnter(World world, Creature c, int from, int to)
     {
         // Im Boot: nur befahrbares Wasser und zurück an den Liegeplatz (ADR 0015)
         if (c is Dorf.Foermling { Boat: { } boat }) return to >= 0 && (to == boat.Dock || Dorf.Boat.IsWater(world, to));
         var t = world.Terrain;
+        if (c.Species.Flies) // Fliegen (ADR 0022): nur der Höhenbereich der Art zählt, über Wasser immer
+            return to >= 0 && (t.Layers[to] <= TerrainGrid.WaterLayer || InRange(c, t.Elevation(to)));
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;
         bool villager = c is Dorf.Foermling;
@@ -30,8 +32,27 @@ public sealed partial class CreatureSystem
             }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
         if (Math.Abs(t.Layers[to] - t.Layers[from]) > MaxClimb) return false;
-        float e = t.Elevation(to);
-        return e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
+        return InRange(c, t.Elevation(to));
+    }
+
+    private static bool InRange(Creature c, float e) => e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
+
+    /// <summary>Steht ein Tier über Wasser (See, Meer oder tiefes Wasser), auf dem es nicht landen kann?</summary>
+    internal bool OverWater(World world, Creature c) =>
+        !c.Species.Swims && (world.Terrain.Layers[c.Field] <= TerrainGrid.WaterLayer || world.Ecology.WaterDepth[c.Field] > WadeDepth);
+
+    /// <summary>Ein Flieger über Wasser fliegt zum nächsten Landfeld, bevor er schläft (ADR 0022).</summary>
+    private void FlyToLand(World world, Creature c)
+    {
+        var t = world.Terrain;
+        var here = t.CoordOf(c.Field);
+        foreach (var h in here.Spiral(40)) // von innen nach außen: das erste Landfeld ist das nächste
+        {
+            if (!t.InBounds(h)) continue;
+            var (col, row) = h.ToOffset();
+            int j = row * t.Width + col;
+            if (t.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] <= WadeDepth) { Step(world, c, j, false); return; }
+        }
     }
 
     private void Step(World world, Creature c, int target, bool run)
@@ -144,7 +165,7 @@ public sealed partial class CreatureSystem
             c.Facing = MathF.Atan2(y1 - y0, x1 - x0); // Blick in Laufrichtung
         }
         // Duftspur am Boden (Phase 4): das verlassene Feld riecht nach dem Tier
-        if (_scent != null) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
+        if (_scent != null && !c.Species.Flies) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

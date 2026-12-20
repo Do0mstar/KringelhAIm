@@ -147,6 +147,9 @@ Heute schlafen Tiere nur nach Müdigkeit (ab 0,35, bis fast 0). Die Tageszeit d�
   weiter, auch ausgeschlafen.
 - **Ausnahmen:** Ein dösendes Tier wacht auf bei Gefahr in der Wahrnehmung (wie heute), bei kritischem Durst
   (`CriticalThirst`) oder großem Hunger (`StarvingFrom`). Hunger wiegt also mehr als Rhythmus.
+- **Förmlinge** (Nachtrag beim Bauen): Sie stehen schon bei Hunger oder Durst ab 0,6 auf, und bei kritischem Durst oder
+  größtem Hunger schlafen sie auch müde nicht weiter. Sonst verdursteten in Seed 2 vier von fünf, weil sie 12 Stunden
+  schliefen und ihr Wasser oft erst suchen müssen (Tiere haben dafür Zuschläge auf Trinken und Fressen).
 - Aktivzeiten bleiben die heutigen (`activity`: Day, Night, Dusk, Always). Dämmerungsaktive haben zwei Spitzen.
 - Im Schlaf sinkt der Verbrauch wie heute.
 

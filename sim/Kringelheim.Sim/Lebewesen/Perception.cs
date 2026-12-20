@@ -18,6 +18,8 @@ public record struct Perception
     public float ThreatScent;
     public int CarrionScentField;
     public float CarrionScent;
+    public int ForeignMarkField; // fremde Reviermarke der eigenen Art an der Nase (ADR 0022)
+    public float ForeignMark;
     public bool[]? SeenPlaces;   // [k]: der gemerkte Ort Places[k] liegt jetzt in Sicht (bisher nur Trinkstellen); Puffer des
                                  // CreatureSystem, so lang wie das Gedächtnis, gilt bis zur nächsten Wahrnehmung
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins

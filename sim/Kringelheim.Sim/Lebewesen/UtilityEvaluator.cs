@@ -89,6 +89,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
     public float WakeFrom { get; set; } = 0.4f;
     /// <summary>Lust weiterzudösen: unter Flucht, kritischem Durst und größtem Hunger, über gewöhnlichem Hunger und Umherziehen.</summary>
     public float DozeWeight { get; set; } = 0.6f;
+    /// <summary>Ab diesem Hunger oder Durst steht ein dösender Förmling auf (Tiere erst bei größtem Hunger, kritischem Durst).</summary>
+    public float VillagerWakeNeed { get; set; } = 0.6f;
 
     /// <summary>Zuschlag für ein schlafendes Tier, solange es noch müde ist.</summary>
     public float SleepCommit { get; set; } = 0.3f;
@@ -97,8 +99,14 @@ public sealed class UtilityEvaluator : IActionEvaluator
     {
         bool sleeping = c.Action == ActionKind.Sleep;
         bool asleep = sleeping && c.Tiredness > 0.02f;
-        // Ausgeschlafen in der Ruhezeit: weiterdösen, außer Durst oder Hunger werden bedrohlich (Gefahr: Flucht gewinnt ohnehin)
-        if (sleeping && !asleep && p.Wakefulness <= WakeFrom && c.Thirst < CriticalThirst && c.Hunger < StarvingFrom) return DozeWeight;
+        // Ausgeschlafen in der Ruhezeit: weiterdösen, außer Durst oder Hunger werden bedrohlich (Gefahr: Flucht gewinnt ohnehin).
+        // Förmlinge stehen schon bei Hunger oder Durst ab VillagerWakeNeed auf: Ihr Essen liegt oft weit weg (Boot, Lager).
+        bool villager = c is Dorf.Foermling;
+        float wakeHunger = villager ? VillagerWakeNeed : StarvingFrom, wakeThirst = villager ? VillagerWakeNeed : CriticalThirst;
+        if (sleeping && !asleep && p.Wakefulness <= WakeFrom && c.Thirst < wakeThirst && c.Hunger < wakeHunger) return DozeWeight;
+        // Förmlinge schlafen bei kritischem Durst oder größtem Hunger nicht weiter, auch müde nicht (Tiere: Zuschläge auf
+        // Trinken und Jagen/Fressen geben dort den Vorrang)
+        if (villager && (c.Thirst >= CriticalThirst || c.Hunger >= StarvingFrom)) return 0f;
         if (!asleep && c.Tiredness < SleepFrom + SleepFromActive * p.Wakefulness) return 0f;
         return c.Tiredness * (1.6f - 1.2f * p.Wakefulness) + (asleep ? SleepCommit : 0f);
     }

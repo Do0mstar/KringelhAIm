@@ -89,6 +89,8 @@ public class Creature
     /// <summary>Der laufende Schritt ist gerannt (Jagd, Flucht).</summary>
     internal bool Ran;
     internal int DecisionCooldown;
+    /// <summary>Tage bis zur nächsten Reviermarke (ADR 0022).</summary>
+    internal float MarkCooldown;
 
     /// <summary>Eigene Sinneswerte (Phase 2): Artwert mit individueller Streuung, später vererbt.</summary>
     public Senses Senses { get; internal set; }

@@ -27,6 +27,13 @@ public sealed class ScentField
         Channels = ids.Count;
         Air = new float[fieldCount * Channels];
         Ground = new float[fieldCount * Channels];
+        // Reviermarken (ADR 0022): ein Kanal je markierender Art, nur am Boden
+        var marks = new List<string>();
+        foreach (var s in species)
+            if (s.Marks && !_mark.ContainsKey(s.Id)) { _mark[s.Id] = marks.Count; marks.Add(s.Id); }
+        MarkIds = marks;
+        MarkChannels = marks.Count;
+        Marks = new float[fieldCount * MarkChannels];
 
         // Wer jagt wen: daraus die Kanäle, die eine Art als Beute oder als Gefahr riecht (gleiche Regel wie das Sehen)
         foreach (var s in species)
@@ -57,6 +64,23 @@ public sealed class ScentField
 
     private readonly Dictionary<string, int> _channel = new();
     private readonly Dictionary<string, int[]> _prey = new(), _threat = new();
+    private readonly Dictionary<string, int> _mark = new();
+
+    /// <summary>Reviermarken am Boden, je Feld und markierender Art: <c>Marks[feld * MarkChannels + k]</c>.</summary>
+    public float[] Marks { get; }
+    public int MarkChannels { get; }
+    /// <summary>Arten mit Reviermarken, in Kanal-Reihenfolge.</summary>
+    public IReadOnlyList<string> MarkIds { get; }
+
+    /// <summary>Markenkanal einer Art, -1 = markiert nicht.</summary>
+    public int MarkChannelOf(CreatureSpecies s) => _mark.TryGetValue(s.Id, out int k) ? k : -1;
+
+    public float MarkAt(int field, int k) => k < 0 ? 0f : Marks[field * MarkChannels + k];
+
+    public void EmitMark(int field, int k, float amount)
+    {
+        if (k >= 0 && amount > 0f) Marks[field * MarkChannels + k] += amount;
+    }
 
     public int FieldCount { get; }
     public int Channels { get; }
@@ -116,6 +140,7 @@ public sealed class ScentField
     {
         Array.Clear(Air);
         Array.Clear(Ground);
+        Array.Clear(Marks);
     }
 
     /// <summary>Tauscht die Luft gegen einen fertig gerechneten Puffer (nur <see cref="ScentSystem"/>).</summary>

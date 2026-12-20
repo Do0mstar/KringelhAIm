@@ -55,6 +55,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--ohne-modelle` | Grundformen statt der CC0-Modelle |
 | `--orte=<art>` | ein Tier der Art mit vielen gemerkten Orten wählen, ihm folgen und seine Orte zeigen (Taste O) |
 | `--geruch=<art>` | nächstes Tier der Art wählen, ihm folgen und das Geruchsfeld seiner Art zeigen (Taste R; Umschalt+R schaltet durch alle Arten, Mensch, Aas) |
+| `--revier=<art>` | nächstes Tier der Art wählen, ihm folgen und die Reviermarken seiner Art zeigen (violett; Umschalt+R schaltet nach den Gerüchen durch die Reviermarken, ADR 0022) |
 | `--sichtkegel=<art>` | nächstes Tier der Art wählen, ihm folgen und seinen Sichtkegel zeigen (Taste V für das gewählte Tier) |
 | **Messung** | |
 | `--messen=N` | N Sekunden messen, Ergebnis als Zeile `MESSUNG …`, dann beenden |

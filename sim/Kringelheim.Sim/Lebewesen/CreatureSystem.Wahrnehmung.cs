@@ -20,7 +20,7 @@ public sealed partial class CreatureSystem
         var s = c.Species;
         var p = new Perception
         {
-            FoodField = -1, CarcassField = -1, WaterField = -1, PreyScentField = -1, ThreatScentField = -1, CarrionScentField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            FoodField = -1, CarcassField = -1, WaterField = -1, PreyScentField = -1, ThreatScentField = -1, CarrionScentField = -1, ForeignMarkField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
             MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
             Temperature = eco.Temperature[c.Field],
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
@@ -163,6 +163,7 @@ public sealed partial class CreatureSystem
             (p.ThreatScentField, p.ThreatScent) = Source(world, c, scent.ThreatChannels(s), threshold);
         if (p.CarcassField < 0 && s.Diet.Hunts)
             (p.CarrionScentField, p.CarrionScent) = Source(world, c, scent.CarrionChannels, threshold);
+        if (s.Marks) (p.ForeignMarkField, p.ForeignMark) = ForeignMark(world, c);
     }
 
     private (int Field, float Strength) Source(World world, Creature c, int[] channels, float threshold)

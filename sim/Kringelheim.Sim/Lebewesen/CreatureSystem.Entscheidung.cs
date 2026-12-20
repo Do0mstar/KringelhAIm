@@ -86,6 +86,8 @@ public sealed partial class CreatureSystem
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+            // fremdes Revier gerochen: abdrehen, außer auf Nahrungssuche (ADR 0022)
+            case ActionKind.Wander when villager == null && p.ForeignMarkField >= 0 && !c.Foraging: c.TargetField = p.ForeignMarkField; break;
         }
     }
 
@@ -99,6 +101,7 @@ public sealed partial class CreatureSystem
         switch (c.Action)
         {
             case ActionKind.Sleep:
+                if (s.Flies && OverWater(world, c)) { FlyToLand(world, c); break; } // über Wasser schläft kein Flieger
                 c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt);
                 if (c.Tiredness <= 0f) c.DecisionCooldown = 0;
                 break;
@@ -129,6 +132,10 @@ public sealed partial class CreatureSystem
             case ActionKind.Hunt: ActHunt(world, c); break;
 
             case ActionKind.Mate: ActMate(world, c); break;
+
+            case ActionKind.Wander when c.TargetField >= 0:
+                if (c.TargetField == c.Field) Wander(world, c); else StepAway(world, c, c.TargetField, false);
+                break;
 
             default:
                 Wander(world, c);

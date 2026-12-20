@@ -103,9 +103,9 @@ public class BoatTests
 
         bool rowedOut = false;
         float caught = 0f;
-        // 8 Tage Zeit: wann der Hunger groß genug zum Hinausfahren ist, hängt vom Zufall ab (3–4 Tage, seit dem
-        // Tagesrhythmus schlafen Förmlinge nachts und verbrauchen dabei weniger, ADR 0022)
-        long n = 8 * w.Calendar.TicksPerDay;
+        // Bis zu 12 Tage Zeit: wann der Hunger groß genug zum Hinausfahren ist, hängt vom Zufall ab (ohne Tagesrhythmus
+        // 3–4 Tage; seit ADR 0022 schlafen Förmlinge nachts und verbrauchen dabei weniger). Sobald gefangen, fertig.
+        long n = 12 * w.Calendar.TicksPerDay;
         for (long k = 0; k < n; k++)
         {
             sim.Step();
@@ -114,6 +114,7 @@ public class BoatTests
                 rowedOut |= t.Layers[m.Field] <= TerrainGrid.WaterLayer;
                 if (m.Carried?.Id == "fisch") caught = Math.Max(caught, m.CarriedAmount);
             }
+            if (rowedOut && caught > 0.5f) break;
         }
         Assert.True(rowedOut, "niemand ist mit dem Boot hinausgefahren");
         Assert.True(caught > 0.5f, "kein Fisch gefangen");

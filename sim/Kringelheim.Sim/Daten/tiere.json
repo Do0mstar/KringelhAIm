@@ -49,7 +49,7 @@
     {
       "id": "ente", "name": "Stockente",
       "diet": { "plants": { "schilf": 1.4, "wiesengras": 0.6, "wildblumen": 0.4 }, "fish": { "bachforelle": 0.4, "hecht": 0.2 }, "eatRate": 0.6, "nutrition": 3.5 },
-      "elevation": [0.0, 0.5], "activity": "Day", "stepTicks": 8, "sight": 5, "sightAngle": 340, "hearing": 4, "smell": 2, "memory": { "water": 4, "food": 4, "hunt": 0, "danger": 2 },
+      "elevation": [0.0, 0.5], "flies": true, "activity": "Day", "stepTicks": 8, "sight": 5, "sightAngle": 340, "hearing": 4, "smell": 2, "memory": { "water": 4, "food": 4, "hunt": 0, "danger": 2 },
       "hungerRate": 0.6, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 120, "maturity": 12, "gestation": 4, "litter": [3, 6], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.5, "start": 16, "swims": true, "territory": 4,
@@ -61,13 +61,13 @@
       "elevation": [0.1, 0.75], "activity": "Night", "stepTicks": 11, "sight": 4, "sightAngle": 180, "hearing": 5, "smell": 8, "memory": { "water": 4, "food": 4, "hunt": 4, "danger": 2 },
       "hungerRate": 0.35, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 220, "maturity": 25, "gestation": 7, "litter": [2, 4], "breedingSeasons": ["Spring"],
-      "preyNutrition": 0.8, "start": 8, "huntSkill": 0.3, "huntStyle": "Stalk", "huntRecovery": 0.15, "territory": 3, "reserveDays": 10,
+      "preyNutrition": 0.8, "start": 8, "huntSkill": 0.3, "huntStyle": "Stalk", "huntRecovery": 0.15, "marks": true, "territory": 3, "reserveDays": 10,
       "look": { "color": "#55524e", "size": 0.3, "shape": "Badger" }
     },
     {
       "id": "eule", "name": "Waldkauz",
       "diet": { "prey": ["feldmaus"], "eatRate": 0, "nutrition": 0 },
-      "elevation": [0.0, 1.0], "activity": "Night", "stepTicks": 4, "sight": 7, "sightAngle": 120, "hearing": 12, "smell": 1, "memory": { "water": 4, "food": 0, "hunt": 4, "danger": 2 },
+      "elevation": [0.0, 1.0], "flies": true, "activity": "Night", "stepTicks": 4, "sight": 7, "sightAngle": 120, "hearing": 12, "smell": 1, "memory": { "water": 4, "food": 0, "hunt": 4, "danger": 2 },
       "hungerRate": 0.25, "thirstRate": 0.15, "tirednessRate": 0.9, "coldTolerance": 0.0,
       "maxAge": 200, "maturity": 20, "gestation": 5, "litter": [1, 3], "breedingSeasons": ["Spring"],
       "preyNutrition": 0.3, "start": 6, "huntSkill": 0.5, "huntStyle": "Ambush", "huntRecovery": 0.04, "territory": 2, "reserveDays": 10,
@@ -79,7 +79,7 @@
       "elevation": [0.05, 0.9], "activity": "Night", "stepTicks": 7, "sight": 5, "sightAngle": 160, "hearing": 6, "smell": 6, "memory": { "water": 4, "food": 4, "hunt": 4, "danger": 2 },
       "hungerRate": 0.22, "thirstRate": 0.25, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 160, "maturity": 20, "gestation": 6, "litter": [2, 4], "breedingSeasons": ["Spring"],
-      "preyNutrition": 0.4, "start": 5, "huntSkill": 0.35, "huntStyle": "Stalk", "huntRecovery": 0.1, "territory": 2, "reserveDays": 10,
+      "preyNutrition": 0.4, "start": 5, "huntSkill": 0.35, "huntStyle": "Stalk", "huntRecovery": 0.1, "marks": true, "territory": 2, "reserveDays": 10,
       "look": { "color": "#5e4030", "size": 0.25, "shape": "Fox" }
     },
     {
@@ -88,7 +88,7 @@
       "elevation": [0.0, 0.85], "activity": "Night", "stepTicks": 8, "sight": 6, "sightAngle": 150, "hearing": 9, "smell": 8, "memory": { "water": 4, "food": 4, "hunt": 4, "danger": 2 },
       "hungerRate": 0.16, "thirstRate": 0.25, "tirednessRate": 1.0, "coldTolerance": 0.0,
       "maxAge": 160, "maturity": 20, "gestation": 6, "litter": [2, 4], "breedingSeasons": ["Spring"],
-      "preyNutrition": 0.4, "start": 6, "huntSkill": 0.3, "huntStyle": "Stalk", "huntRecovery": 0.1, "territory": 2, "reserveDays": 10,
+      "preyNutrition": 0.4, "start": 6, "huntSkill": 0.3, "huntStyle": "Stalk", "huntRecovery": 0.1, "marks": true, "territory": 2, "reserveDays": 10,
       "look": { "color": "#b8642c", "size": 0.38, "shape": "Fox" }
     },
     {
@@ -97,7 +97,7 @@
       "elevation": [0.0, 1.0], "activity": "Dusk", "stepTicks": 7, "sight": 8, "sightAngle": 150, "hearing": 8, "smell": 10, "memory": { "water": 4, "food": 0, "hunt": 4, "danger": 2 },
       "hungerRate": 0.14, "thirstRate": 0.25, "tirednessRate": 0.9, "coldTolerance": 0.0,
       "maxAge": 260, "maturity": 30, "gestation": 8, "litter": [2, 3], "breedingSeasons": ["Winter"],
-      "preyNutrition": 1.0, "start": 5, "huntSkill": 0.3, "huntStyle": "Chase", "huntRecovery": 0.25, "territory": 3, "reserveDays": 10,
+      "preyNutrition": 1.0, "start": 5, "huntSkill": 0.3, "huntStyle": "Chase", "huntRecovery": 0.25, "marks": true, "territory": 3, "reserveDays": 10,
       "look": { "color": "#6e6a66", "size": 0.5, "shape": "Wolf" }
     },
     {
