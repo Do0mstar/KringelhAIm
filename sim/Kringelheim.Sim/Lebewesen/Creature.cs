@@ -73,6 +73,9 @@ public class Creature
     internal Sighting LastPrey, LastThreat;
     /// <summary>Jagt gerade einer eben aus der Wahrnehmung verschwundenen Beute nach (rennt); bei einem gemerkten Jagdort nicht.</summary>
     internal bool Chasing;
+    /// <summary>Flucht (ADR 0024): wie viele Schritte noch weg vom eben verlorenen Räuber, bevor die Flucht endet; -1 = in Wahrnehmung.</summary>
+    internal int FleeExtraStepsLeft = -1;
+    internal bool FleeDuckLogged, FleeCornerLogged;
     /// <summary>
     /// Je Art des Ortes das Feld, das bei diesem Besuch schon leer vorgefunden und abgewertet wurde (-1 = keins). Erst wenn
     /// das Tier den Ort verlassen hat, zählt der nächste leere Fund wieder.

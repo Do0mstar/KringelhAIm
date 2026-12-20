@@ -40,6 +40,7 @@ public sealed class FlightDiagnosis : IHuntWatcher
         public string Action = "", Species = "";
         public int Field = -1;
         public bool HasTarget;
+        public bool Cornered;
     }
 
     private readonly Result _r = new();
@@ -152,21 +153,22 @@ public sealed class FlightDiagnosis : IHuntWatcher
                     {
                         if (c.Ran) f.RanSteps++; else f.WalkedSteps++;
                     }
-                    else if (c.TargetCreature == null && CreatureSystem.Cover(w, c.Field) >= 0.5f)
+                    else if (c.TargetCreature == null && CreatureSystem.Cover(w, c.Field) >= _cs.HideCover)
                         f.CrouchTicks++;
                 }
+                if (action == "Flee" && c.FleeCornerLogged && prev is not { Cornered: true }) f.DeadEnds++;
                 if (prev.Action == "Flee" && action != "Flee")
                 {
                     f.Ended++;
                     Inc(f.EndReasons, action);
-                    if (CreatureSystem.Cover(w, c.Field) >= 0.5f) f.EndedInCover++;
+                    if (CreatureSystem.Cover(w, c.Field) >= _cs.HideCover) f.EndedInCover++;
                     f.TirednessAtEnd.Add(c.Tiredness);
                 }
                 if (!_decided.Contains(c.Id) && prev.HasTarget && c.TargetCreature == null && action == prev.Action
                     && (action == "Hunt" || action == "Flee"))
                     f.TargetsLostBetween++;
             }
-            _state[c.Id] = new SeenState { Action = action, Field = c.Field, HasTarget = c.TargetCreature != null, Species = c.Species.Id };
+            _state[c.Id] = new SeenState { Action = action, Field = c.Field, HasTarget = c.TargetCreature != null, Species = c.Species.Id, Cornered = action == "Flee" && c.FleeCornerLogged };
         }
         // Tiere, die während einer Flucht verschwunden sind (gefressen oder gestorben)
         foreach (var id in _state.Keys.Where(id => !seen.Contains(id)).ToList())

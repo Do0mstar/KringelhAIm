@@ -71,6 +71,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
     public float RememberedPreyWeight { get; set; } = 0.8f;
     /// <summary>Fluchtlust vor einem eben aus dem Blick verlorenen Räuber, als Anteil der Flucht vor einem gesehenen.</summary>
     public float RememberedThreatWeight { get; set; } = 0.5f;
+    /// <summary>So nah am Räuber (Anteil der eigenen Wahrnehmungsweite) wird auf der Flucht gerannt (ADR 0024).</summary>
+    public float FleeRunShare { get; set; } = 0.5f;
 
     /// <summary>Ab diesem Hunger (Sättigung unter 15 %) geht Nahrung vor allem außer Flucht und großem Durst.</summary>
     public float StarvingFrom { get; set; } = 0.85f;
@@ -186,7 +188,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>Gerochene Gefahr (Phase 4): so weit, wie das Tier riecht, sonst wie gesehen oder gehört.</summary>
     private static float MemoryAwareRange(Creature c) => c.LastThreat.Smelled ? Math.Max(AwareRange(c), c.Senses.Smell) : AwareRange(c);
 
-    private static float AwareRange(Creature c) =>
+    internal static float AwareRange(Creature c) =>
         c is Dorf.Foermling ? c.Senses.SightRange(c.Species) : Math.Max(c.Senses.SightRange(c.Species), c.Senses.HearingRange);
 
     /// <summary>Wie gern ein sattes Tier trotzdem frisst, um Fett anzusetzen (bei leerer Reserve).</summary>

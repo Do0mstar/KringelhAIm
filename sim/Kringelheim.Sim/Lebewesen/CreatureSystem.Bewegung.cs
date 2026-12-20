@@ -92,6 +92,91 @@ public sealed partial class CreatureSystem
         if (best >= 0) MoveTo(c, best, run);
     }
 
+    // ---------- Flucht mit Deckung, Ausgang und Ausdauer (Phase 6, ADR 0024) ----------
+
+    /// <summary>Ab dieser Deckung gilt ein Feld als Versteck (ADR 0024).</summary>
+    public float HideCover { get; set; } = 0.5f;
+    /// <summary>So viele Schritte geht ein Tier noch weiter, nachdem es den Räuber aus den Augen verloren hat.</summary>
+    public int FleeExtraSteps { get; set; } = 2;
+    /// <summary>So viele Felder Abstand ist Deckung beim Fluchtschritt wert (ADR 0024).</summary>
+    public float CoverBonus { get; set; } = 1.5f;
+
+    private float RunShare => (Evaluator as UtilityEvaluator)?.FleeRunShare ?? 0.5f;
+
+    /// <summary>
+    /// Rennt ein Fliehender? Nur solange der Räuber in Wahrnehmung ist und nah genug (Anteil der Wahrnehmungsweite) ist
+    /// oder näher kommt; ein gerochene oder erinnerter Räuber kostet kein Rennen (ADR 0024). Erschöpfung bremst in <see cref="MoveTo"/>.
+    /// </summary>
+    private bool FleeRunsAt(World world, Creature c, Creature threat)
+    {
+        var t = world.Terrain;
+        var here = t.CoordOf(c.Field);
+        int dist = here.DistanceTo(t.CoordOf(threat.Field));
+        if (dist <= RunShare * UtilityEvaluator.AwareRange(c)) return true;
+        if (c.LastThreat.Valid && !c.LastThreat.Smelled)
+            return dist < here.DistanceTo(t.CoordOf(c.LastThreat.Field)); // Räuber ist näher gekommen
+        return false;
+    }
+
+    /// <summary>
+    /// Ein Fluchtschritt (ADR 0024): bevorzugt Deckung, solange der Abstand nicht kleiner wird; meidet Sackgassen, solange
+    /// ein Nachbar einen Ausgang hat; sonst der größte Abstand (Log „in die Enge getrieben“). Später auch gemiedene
+    /// Gefahrenorte und Raubtiermarken (<see cref="FleeStepAllowed"/>).
+    /// </summary>
+    private void FleeStep(World world, Creature c, int dangerField, bool run)
+    {
+        if (c.StepCooldown > 0) return;
+        var t = world.Terrain;
+        var danger = t.CoordOf(dangerField);
+        int curDist = t.CoordOf(c.Field).DistanceTo(danger);
+        var cover = CoverMap(world);
+        int bestExit = -1, bestCornered = -1, bestCorneredDist = -1;
+        float bestExitScore = float.MinValue, bestCorneredScore = float.MinValue;
+        bool anyExit = false;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = t.NeighborIndices[c.Field * 6 + d];
+            if (!CanEnter(world, c, c.Field, j) || !FleeStepAllowed(world, c, j, dangerField)) continue;
+            int dist = t.CoordOf(j).DistanceTo(danger);
+            float score = dist + (dist >= curDist ? CoverBonus * cover[j] : 0f);
+            bool exit = HasExit(world, c, j, danger, cover);
+            if (exit)
+            {
+                anyExit = true;
+                if (score > bestExitScore) { bestExitScore = score; bestExit = j; }
+            }
+            if (dist > bestCorneredDist || (dist == bestCorneredDist && score > bestCorneredScore))
+            {
+                bestCorneredDist = dist; bestCorneredScore = score; bestCornered = j;
+            }
+        }
+        int best = anyExit ? bestExit : bestCornered;
+        if (best >= 0 && !anyExit && !c.FleeCornerLogged)
+        {
+            c.FleeCornerLogged = true;
+            if (world.Log.On(LogTopic.Tiere))
+                world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} in die Enge getrieben bei Feld {c.Field}");
+        }
+        if (best >= 0) MoveTo(c, best, run);
+    }
+
+    /// <summary>Darf ein Fliehender auf dieses Nachbarfeld treten? (Gefahrenorte und Raubtiermarken ergänzen das in Punkt 4/5.)</summary>
+    private bool FleeStepAllowed(World world, Creature c, int field, int dangerField) => true;
+
+    /// <summary>Hat das Feld <paramref name="field"/> einen Ausgang: einen betretbaren Nachbarn, der nicht näher am Räuber liegt?</summary>
+    private bool HasExit(World world, Creature c, int field, Welt.HexCoord danger, float[] cover)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(field).DistanceTo(danger);
+        for (int d = 0; d < 6; d++)
+        {
+            int k = t.NeighborIndices[field * 6 + d];
+            if (!CanEnter(world, c, field, k) || !FleeStepAllowed(world, c, k, -1)) continue;
+            if (t.CoordOf(k).DistanceTo(danger) >= dist) return true;
+        }
+        return false;
+    }
+
     private void Wander(World world, Creature c)
     {
         if (c.StepCooldown > 0) return;
@@ -156,7 +241,7 @@ public sealed partial class CreatureSystem
 
     private void MoveTo(Creature c, int field, bool run)
     {
-        if (c is not Dorf.Foermling) run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
+        run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen (auch Förmlinge, ADR 0024)
         c.Ran = run;
         if (_width > 0)
         {

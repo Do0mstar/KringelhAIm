@@ -1,6 +1,8 @@
 using Kringelheim.Sim.Auswertung;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Lebewesen;
+using Kringelheim.Sim.Oekosystem;
+using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Sim.Tests;
 
@@ -39,6 +41,21 @@ public class FlightTests
         var (cx, cy) = t.CoordOf(to.Field).Center();
         var (hx, hy) = t.CoordOf(c.Field).Center();
         c.Facing = MathF.Atan2(cy - hy, cx - hx);
+    }
+
+    private sealed class ListSink : ILogSink
+    {
+        public List<string> Lines { get; } = new();
+        public void WriteLine(string line) => Lines.Add(line);
+        public void Flush() { }
+    }
+
+    private static void SetCover(Simulation sim, Func<int, bool> pick)
+    {
+        var canopy = sim.World.Ecology.Plants.Where(p => p.Species.Stratum == Oekosystem.Stratum.Canopy).ToList();
+        Assert.NotEmpty(canopy);
+        for (int i = 0; i < sim.World.Terrain.FieldCount; i++)
+            if (pick(i)) foreach (var p in canopy) p.Density[i] = 1f;
     }
 
     // ---------- Punkt 1: zwischen zwei Entscheidungen wirklich wahrnehmen ----------
@@ -163,5 +180,203 @@ public class FlightTests
         Assert.True(sim.Creatures.PerceivesCreature(w, fox, hare, w.TimeOfDay));
         w.Scent.Clear();
         Assert.False(sim.Creatures.PerceivesCreature(w, fox, hare, w.TimeOfDay));
+    }
+
+    // ---------- Punkt 2: Flucht mit Deckung, Ausgang und Ausdauer ----------
+
+    private static (Simulation Sim, Creature Hare, Creature Fox) HareWithFox(int foxField, float hunger = 0f)
+    {
+        var (sim, hare) = Plain("feldhase", hunger);
+        var w = sim.World;
+        hare.Thirst = 0f; hare.Tiredness = 0f;
+        var fox = Add(sim, "fuchs", foxField);
+        fox.Action = ActionKind.Sleep; fox.DecisionCooldown = 100000;
+        Facing(hare, fox, w);
+        hare.DecisionCooldown = 0;
+        return (sim, hare, fox);
+    }
+
+    [Fact]
+    public void FluchtBevorzugtSichtbareDeckung_WennSieNichtNaeherAnDenRaeuberFuehrt()
+    {
+        int foxField = Field(Middle + 3, Middle);
+        var (sim, hare, _) = HareWithFox(foxField);
+        var w = sim.World;
+        var t = w.Terrain;
+        int here = hare.Field;
+        int cur = t.CoordOf(here).DistanceTo(t.CoordOf(foxField));
+        var nbs = Enumerable.Range(0, 6).Select(d => t.NeighborIndices[here * 6 + d]).Where(j => j >= 0).ToList();
+        var same = nbs.Where(j => t.CoordOf(j).DistanceTo(t.CoordOf(foxField)) == cur).ToList();
+        var farther = nbs.Where(j => t.CoordOf(j).DistanceTo(t.CoordOf(foxField)) > cur).ToList();
+        Assert.NotEmpty(same);
+        Assert.NotEmpty(farther);
+        // nur die Felder seitlich (gleicher Abstand) haben Deckung; ohne Deckung läge das weitere Feld vorn
+        SetCover(sim, j => same.Contains(j));
+        var sink = new ListSink(); w.Log.Sink = sink;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.Contains(hare.Field, same);
+        Assert.True(CreatureSystem.Cover(w, hare.Field) >= sim.Creatures!.HideCover);
+        Assert.Contains(sink.Lines, l => l.Contains("flieht (wahrgenommen, Abstand 3)"));
+    }
+
+    [Fact]
+    public void FluchtMeidetSackgasse_SolangeEinNachbarEinenAusgangHat()
+    {
+        int here = Field(Middle, Middle);
+        int foxField = Field(Middle + 3, Middle);
+        var (sim, hare, _) = HareWithFox(foxField);
+        var w = sim.World;
+        var t = w.Terrain;
+        int Dist(int a, int b) => t.CoordOf(a).DistanceTo(t.CoordOf(b));
+        int cur = Dist(here, foxField);
+        var nbs = Enumerable.Range(0, 6).Select(d => t.NeighborIndices[here * 6 + d]).ToList();
+        var farther = nbs.Where(j => Dist(j, foxField) > cur).ToList();
+        var same = nbs.Where(j => Dist(j, foxField) == cur).ToList();
+        Assert.NotEmpty(farther);
+        Assert.NotEmpty(same);
+        int deadEnd = farther[0];
+        int withExit = same[0];
+        bool Adjacent(int a, int b) => Enumerable.Range(0, 6).Any(d => t.NeighborIndices[a * 6 + d] == b);
+        var exits = Enumerable.Range(0, 6).Select(d => t.NeighborIndices[withExit * 6 + d])
+            .Where(k => k >= 0 && k != here && Dist(k, foxField) >= Dist(withExit, foxField) && !Adjacent(deadEnd, k)).ToList();
+        Assert.NotEmpty(exits);
+        int beyond = exits[0];
+        var blocked = new HashSet<int>(nbs.Where(j => j != deadEnd && j != withExit));
+        for (int d = 0; d < 6; d++)
+        {
+            int k = t.NeighborIndices[deadEnd * 6 + d];
+            if (k != here) blocked.Add(k);
+            int m = t.NeighborIndices[withExit * 6 + d];
+            if (m != here && m != beyond) blocked.Add(m);
+        }
+        blocked.Remove(here);
+        blocked.Remove(foxField);
+        blocked.Remove(deadEnd);
+        blocked.Remove(withExit);
+        blocked.Remove(beyond);
+        foreach (int k in blocked) if (k >= 0) t.Layers[k] = TerrainGrid.WaterLayer;
+        // Sackgasse prüfen: jeder offene Nachbar außer dem Rückweg liegt näher am Fuchs, also gibt es keinen Ausgang
+        Assert.All(Enumerable.Range(0, 6).Select(d => t.NeighborIndices[deadEnd * 6 + d])
+            .Where(k => k >= 0 && t.Layers[k] > TerrainGrid.WaterLayer && k != here),
+            k => Assert.True(Dist(k, foxField) < Dist(deadEnd, foxField)));
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.Equal(withExit, hare.Field); // nicht die weitere Sackgasse
+    }
+
+    [Fact]
+    public void OhneAusgang_FliehtEsInDieEnge_UndMeldetEs()
+    {
+        int here = Field(Middle, Middle);
+        int foxField = Field(Middle + 3, Middle);
+        var (sim, hare, _) = HareWithFox(foxField);
+        var w = sim.World;
+        var t = w.Terrain;
+        var sink = new ListSink(); w.Log.Sink = sink;
+        int Dist(int a, int b) => t.CoordOf(a).DistanceTo(t.CoordOf(b));
+        int cur = Dist(here, foxField);
+        var nbs = Enumerable.Range(0, 6).Select(d => t.NeighborIndices[here * 6 + d]).ToList();
+        var farther = nbs.Where(j => Dist(j, foxField) > cur).ToList();
+        Assert.True(farther.Count >= 2);
+        bool Adjacent(int a, int b) => Enumerable.Range(0, 6).Any(d => t.NeighborIndices[a * 6 + d] == b);
+        int a = farther[0];
+        int b = farther.First(j => j != a && !Adjacent(a, j));
+        var blocked = new HashSet<int>(nbs.Where(j => j != a && j != b));
+        foreach (int tip in new[] { a, b })
+            for (int d = 0; d < 6; d++)
+            {
+                int k = t.NeighborIndices[tip * 6 + d];
+                if (k != here) blocked.Add(k);
+            }
+        blocked.Remove(here);
+        blocked.Remove(foxField);
+        foreach (int k in blocked) if (k >= 0) t.Layers[k] = TerrainGrid.WaterLayer;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.Contains(hare.Field, new[] { a, b });
+        Assert.True(hare.FleeCornerLogged);
+        Assert.Contains(sink.Lines, l => l.Contains("in die Enge getrieben"));
+    }
+
+    [Fact]
+    public void FluchtRenntNur_InDerNaeheDesRaeubers_NichtWennErWeitWegIst()
+    {
+        // Abstand 3 = halbe Wahrnehmungsweite des Hasen (Sicht 5, Gehör 6)
+        var (sim, hare, _) = HareWithFox(Field(Middle + 3, Middle));
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.True(hare.Ran);
+        Assert.Equal(hare.Species.StepTicks / 2, hare.LastStepTicks);
+
+        // Abstand 4 ist weiter als die halbe Wahrnehmungsweite und der Fuchs rückt nicht näher: gehen statt rennen
+        var (sim2, hare2, _) = HareWithFox(Field(Middle + 4, Middle));
+        sim2.Step();
+        Assert.Equal(ActionKind.Flee, hare2.Action);
+        Assert.False(hare2.Ran);
+        Assert.Equal(hare2.Species.StepTicks, hare2.LastStepTicks);
+    }
+
+    [Fact]
+    public void ErschoepfterHase_GehtNurNoch_AuchVorEinemNahenRaeuber()
+    {
+        var (sim, hare, _) = HareWithFox(Field(Middle + 3, Middle));
+        hare.Tiredness = sim.Creatures!.Exhausted + 0.05f;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.False(hare.Ran);
+        Assert.Equal(hare.Species.StepTicks, hare.LastStepTicks);
+    }
+
+    [Fact]
+    public void InDeckungOhneRaeuberInSicht_DucktSichUndBleibtStehen()
+    {
+        int here = Field(Middle, Middle);
+        var (sim, hare, fox) = HareWithFox(Field(Middle + 3, Middle));
+        var w = sim.World;
+        var t = w.Terrain;
+        var covered = new HashSet<int> { here };
+        for (int d = 0; d < 6; d++) covered.Add(t.NeighborIndices[here * 6 + d]);
+        SetCover(sim, j => covered.Contains(j));
+        var sink = new ListSink(); w.Log.Sink = sink;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        int inCover = hare.Field;
+        Assert.True(CreatureSystem.Cover(w, inCover) >= sim.Creatures!.HideCover);
+
+        // Räuber verschwindet zwischen zwei Entscheidungen: ducken statt weiterlaufen
+        fox.Field = fox.PreviousField = Field(Middle + 20, Middle);
+        w.Scent.Clear();
+        hare.StepCooldown = 0;
+        hare.DecisionCooldown = 100000; // keine neue Entscheidung
+        sim.Step();
+        Assert.Equal(inCover, hare.Field);
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        Assert.Null(hare.TargetCreature);
+        Assert.Contains(sink.Lines, l => l.Contains("duckt sich in Deckung"));
+    }
+
+    [Fact]
+    public void OhneDeckung_WeichtFluchtNochFleeExtraStepsAus_UndEndetDann()
+    {
+        var (sim, hare, fox) = HareWithFox(Field(Middle + 3, Middle));
+        var w = sim.World;
+        sim.Step();
+        Assert.Equal(ActionKind.Flee, hare.Action);
+        int extra = sim.Creatures!.FleeExtraSteps;
+        fox.Field = fox.PreviousField = Field(Middle + 20, Middle);
+        w.Scent.Clear();
+        hare.DecisionCooldown = 100000;
+
+        int moves = 0;
+        for (int i = 0; i < 20 && hare.Action == ActionKind.Flee; i++)
+        {
+            int before = hare.Field;
+            hare.StepCooldown = 0;
+            sim.Step();
+            if (hare.Action == ActionKind.Flee && hare.Field != before) moves++;
+        }
+        Assert.Equal(extra, moves);
+        Assert.NotEqual(ActionKind.Flee, hare.Action); // danach zurück zur normalen Tätigkeit
     }
 }
