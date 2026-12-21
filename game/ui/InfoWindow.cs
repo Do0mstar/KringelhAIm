@@ -159,6 +159,11 @@ public partial class InfoWindow : PanelContainer
                 : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {ToolState.DringlichkeitsName(boat.Urgency)}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
         else if (_observer.Tool.Werkzeug == Werkzeug.Boot && !Boat.IsShore(w, i))
             sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
+        var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
+        if (fireSys?.FireAt(i) is { } fire)
+            sb.AppendLine(fire.Lit ? $"Feuerstelle: brennt, Brennstoff {fire.Fuel:0} von {fireSys.MaxFuel:0} Ästen"
+                : fire.Glow ? "Feuerstelle: Glut, bald erloschen"
+                : "Feuerstelle: erloschen");
         var plaene = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plaene.Count > 0)
         {

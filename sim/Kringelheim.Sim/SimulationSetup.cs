@@ -50,6 +50,7 @@ public static class SimulationSetup
         var sim = new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
             .Add(new WindSystem())
+            .Add(new FireSystem())
             .Add(temperature)
             .Add(new HydrologySystem())
             .Add(new ErosionSystem())

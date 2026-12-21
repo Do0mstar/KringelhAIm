@@ -33,7 +33,7 @@ Schalter `--formen`. Offen:
 Bauregeln (Steinring aus mindestens 5 Feldsteinen um eine freie Mitte, Brennholz im Ring, 0,5 bis 3 m³, alles steht),
 Knopf „Feuerstelle“ in der Werkzeugleiste, Regelliste mit „Fertig planen“ im Baumodus, Förmlinge bauen Block für Block
 mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`. Offen:
-- Die Feuerstelle tut noch nichts: Treffpunkt, Feuer und Wärme kommen mit Schritt 4 ff.
+- Die Feuerstelle tut außer brennen und wärmen noch nichts: Treffpunkt kommt mit Schritt 6.
 - Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig), ebenso das Ausgrauen rund um den Bauraum.
 - Bauräume haben keine eigene Dringlichkeit im Spiel (immer mittel) und lassen sich nicht über das Infofenster öffnen;
   wieder öffnen geht mit dem Werkzeug Formen (T) und Klick auf den Bauraum, jede Änderung hält den Bau an.
@@ -41,6 +41,18 @@ mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`
   gelten womöglich nicht.
 - Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
 - Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
+
+**M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer`):** `FireSystem` mit Brennstoff in Ast-Einheiten,
+Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld; fertige Feuerstellen zünden mit dem eingebauten
+Brennholz, ohne Nachlegen glüht das Feuer gut einen halben Tag und geht aus (Chronik, Logthema `Feuer`); Feuer-Panel
+mit „5 Äste nachlegen" (Spielfigur muss auf dem Feld stehen), Lichtkreis im Bild, Runner `feuerstelle` meldet
+Brenndauer und Erlöschen. Offen:
+- Die Werte sind Schätzungen ohne ADR: 1 Ast ≈ 1 Tag Brenndauer, höchstens 30 Äste, Glut gut 12 h.
+- Förmlinge legen nicht von selbst nach; dass die Wärme sie anzieht und ihnen Freude macht (und sie danach
+  wahrscheinlicher bei Bauvorhaben helfen), kommt mit Schritt 6 (Adrian, 21.12.2026).
+- Das Licht ist nur der Lichtkreis im Bild; keine echte Ausstrahlung (z. B. Helligkeit nachts, Wege im Dunkeln).
+- Feuer tut sonst noch nichts: Kochen (Schritt 5) und Treffpunkt (Schritt 6) folgen.
+- Brennholz im Ring verschwindet beim Verbrennen unsichtbar aus den Blöcken; der Block bleibt gebaut stehen.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 

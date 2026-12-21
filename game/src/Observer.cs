@@ -60,6 +60,7 @@ public partial class Observer : Node
         CreateScent();
         CreateForms();
         CreateBuildingTool(layer);
+        CreateFireTool(layer);
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -103,6 +104,9 @@ public partial class Observer : Node
         }
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
         if (Switches.Has("--formen")) SetupFormDemo();
+        // für Bildprüfungen: "-- --feuerstelle" wählt das Feld der Feuerstelle (Feuerzustand im Infofenster und Feuer-Panel)
+        if (Switches.Has("--feuerstelle"))
+            _field = _host.Sim.World.Building.FormPlots.FirstOrDefault(p => p.Type?.Id == FireSystem.FireplaceId)?.Field ?? -1;
 
         // für Bildprüfungen: "-- --auswahl=tier" oder "--auswahl=feld" wählt gleich für das Infofenster vor
         switch (Switches.Text("--auswahl"))
@@ -280,6 +284,7 @@ public partial class Observer : Node
         UpdateScent(delta);
         ProcessForms();
         ProcessBuildingTool();
+        ProcessFire();
 
         if (_selected != null)
         {

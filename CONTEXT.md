@@ -290,6 +290,11 @@ _Vermeiden_: Möbel (alt), Funktionsobjekt
 Ein Block ohne Funktion, der ein Gebäude schmückt.
 _Vermeiden_: Verzierung, Cosmetic
 
+**Feuer**:
+Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten, Stärke als Wärmequelle am Feld; ohne Brennstoff
+glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
+_Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
+
 **Statik**:
 Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, kippt er samt allem darauf. Rechnet die Simulation, Godot zeigt nur.
 _Vermeiden_: Physik (allein), Stabilität

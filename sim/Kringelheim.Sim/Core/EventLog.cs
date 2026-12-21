@@ -21,6 +21,8 @@ public enum LogTopic
     Entscheidung,
     Bau,
     Acker,
+    /// <summary>Feuer auf Feuerstellen: Entzündung, Erlöschen, Nachlegen.</summary>
+    Feuer,
 }
 
 /// <summary>Ziel der Log-Zeilen, z. B. rollende Dateien (<see cref="RollingFileLog"/>) oder eine Liste im Test.</summary>

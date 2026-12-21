@@ -53,6 +53,9 @@ Gebäudetyp nach den Bauregeln aus ADR 0023 (Entscheidung Adrian, 21.12.2026), d
    Feuerstelle gilt und Unterbrechen kein Material doppelt verbraucht.
 4. **Feuer:** Brennstoff, Brenndauer, Erlöschen, Wärme und Licht aufs Feld; die Spielfigur kann nachlegen.
    *Fertig, wenn* ein unversorgtes Feuer ausgeht und die Temperatur am Feuer steigt.
+   Erledigt 21.12.2026 (Branch `claude/m1-feuer`): `FireSystem` (Brennstoff in Ast-Einheiten, Stärke als Wärmequelle,
+   Glut gut 12 h, Erlöschen mit Chronikeintrag), Feuer-Panel mit „5 Äste nachlegen" (Spielfigur auf dem Feld),
+   Lichtkreis; Tests `FeuerTests`, Runner `feuerstelle` meldet Brenndauer. Werte sind Schätzungen ohne ADR.
 5. **Kochen:** Rezept roh → gegart am brennenden Feuer, gegarte Nahrung sättigt mehr. *Fertig, wenn* die Bilanz aus
    Rohware, Brennstoff und Hunger stimmt.
 6. **Treffpunkt:** Förmlinge kommen abends von selbst ans brennende Feuer, um zu essen und sich zu wärmen (erster
