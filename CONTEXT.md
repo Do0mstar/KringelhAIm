@@ -229,11 +229,11 @@ Ein vom Spieler aus Blöcken gebauter Bau, der alle Bauregeln seines Gebäudetyp
 _Vermeiden_: Building, Fertiggebäude, Haus (für jeden Bau)
 
 **Gebäudetyp**:
-Die Vorlage für eine Art Gebäude (etwa Windschutz, Hütte, Räuchergestell) mit Bauraum, Pflichtblöcken, Mindestvolumen und Rezept; als Daten. Baubar, wenn der Förmling ihn kennt.
+Die Vorlage für eine Art Gebäude (etwa Windschutz, Hütte, Räuchergestell) mit Bauraum, Pflichtformen, Mindest- und Höchstvolumen und Rezept; als Daten. Baubar, wenn der Förmling ihn kennt.
 _Vermeiden_: Bauplan (das ist ein einzelner geplanter Block), Blueprint, Gebäudeklasse
 
 **Bauregel**:
-Eine Bedingung eines Gebäudetyps, die der Bau erfüllen muss: Pflichtblöcke, Mindestvolumen, später etwa Tür oder Dach.
+Eine Bedingung eines Gebäudetyps, die der Bau erfüllen muss: Größe in Feldern, Pflichtformen, Mindest- und Höchstvolumen, später etwa Tür oder Dach.
 _Vermeiden_: Anforderung, Constraint, Check
 
 **Bauraum**:
@@ -245,11 +245,11 @@ Die Felder unter einem Bauraum; für Wasser, Wege und Tiere gelten sie als beleg
 _Vermeiden_: Parzelle, Bauplatz, Footprint
 
 **Block**:
-Ein 0,5 m großes Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material; hat Gewicht und kann kippen.
+Ein Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material, im 0,5-m-Raster auf die gewünschte Größe gezogen; das Material gibt Gewicht, Festigkeit, Wärme und Kosten, und der Block kann kippen.
 _Vermeiden_: Voxel, Brick, Bauteil (alt)
 
-**Pflichtblock**:
-Ein Block mit Funktion, den ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Räucherstange.
+**Pflichtform**:
+Eine Form mit Funktion, die ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Schornstein in der Schmiede.
 _Vermeiden_: Möbel (alt), Funktionsobjekt
 
 **Deko-Block**:

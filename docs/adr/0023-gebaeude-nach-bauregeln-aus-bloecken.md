@@ -11,14 +11,18 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
 ## Entscheidung
 
 - **Gebäudetypen geben Regeln vor, der Bau ist frei.** Ein Gebäudetyp (Windschutz, Hütte, Räuchergestell,
-  Vorratsgrube …) legt einen **Bauraum**, **Pflichtblöcke** und ein **Mindestvolumen** fest. Darin wird der Bau frei aus
+  Vorratsgrube, Schmiede …) legt einen **Bauraum** (Größe in Sechseckfeldern, etwa 1, 6 oder 12), **Pflichtformen**
+  (etwa ein Schornstein in der Schmiede) sowie ein **Mindest- und Höchstvolumen** fest. Darin wird der Bau frei aus
   Grundformen zusammengesetzt (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel), dazu Deko-Blöcke, wie im Editor von
-  Spore. Sind alle Regeln erfüllt, ist das Gebäude erkannt und erfüllt seine Funktion (Schutz, Schlafplatz, Lager,
+  Spore. Formen werden wie bisher die Wände **gezogen**: Startpunkt klicken, ziehen bis zur gewünschten Größe, loslassen.
+- **Jede Form hat ein Material** (Holz, Lehm, Stein, Schilf …) mit eigenen Werten: Gewicht, Festigkeit, Wärme,
+  Haltbarkeit, Brandgefahr, Arbeitsaufwand (wie heute `materialien.json`). Das Material bestimmt Kosten, Statik und
+  was das Gebäude kann. Sind alle Regeln erfüllt, ist das Gebäude erkannt und erfüllt seine Funktion (Schutz, Schlafplatz, Lager,
   Zubereitung).
 - **Bauraum ist ein fester Kasten je Gebäudetyp:** eine Grundstücksform aus ganzen Feldern plus eine Höchsthöhe. Kein
   Block ragt darüber hinaus. Für Wasser, Wind, Wege und Tiere ist ein Feld des Grundstücks einfach belegt; die Simulation
   rechnet weiter je Feld (ADR 0001 bleibt).
-- **Ein Block ist 0,5 m groß**: zwei je Schicht, vier je Geschoss (2 m, ADR 0010). Wie das Blockraster auf die
+- **Das Raster der Formen ist 0,5 m**: zwei je Schicht, vier je Geschoss (2 m, ADR 0010). Wie das Blockraster auf die
   Sechseckform gelegt wird, klärt der erste Prototyp.
 - **Statik wie bei Bauklötzen.** Blöcke haben Gewicht. Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage,
   kippt es, und was darauf steht, fällt mit. Das entscheidet die Simulation in `sim/` (deterministisch, ohne Godot),
@@ -33,6 +37,7 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
   Graben; Wege über Feldmitten. Ein geschlossener Ring wird automatisch zu Gehege oder Weide.
 - **Vorkommen am Boden:** Felder tragen Vorkommen mit Menge (Feldstein, Feuerstein, Lehm, Ton, Schilf, Kräuter …), aus
   dem Weltbau, im Gelände sichtbar. Nicht nachwachsende Vorkommen erschöpfen sich.
+- **Spielschleife:** Förmlinge gehen zum fertigen Gebäude, arbeiten dort und erzeugen Güter, aus denen weitergebaut wird.
 - **Verarbeitung nach Rezepten:** Bauobjekte verarbeiten Stapel nach Rezepten als Daten (Nahrung am Feuer garen,
   Fisch räuchern, Lehm brennen). Alles bleibt physisch in der Welt (ADR 0009). Die Spielfigur plant, welche Ketten entstehen; Tiere, Wetter und Vorkommen behalten ihr Eigenleben.
 
