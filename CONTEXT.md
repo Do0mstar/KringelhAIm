@@ -291,8 +291,8 @@ Ein Block ohne Funktion, der ein Gebäude schmückt.
 _Vermeiden_: Verzierung, Cosmetic
 
 **Feuer**:
-Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten, Stärke als Wärmequelle am Feld; ohne Brennstoff
-glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
+Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
+am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
 _Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
 
 **Statik**:

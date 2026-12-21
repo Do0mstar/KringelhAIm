@@ -72,9 +72,9 @@ static string Clearing(Dictionary<string, string> o)
 /// <summary>M1 Schritt 3/4: Lichtung mit Beispiel-Feuerstelle; wann ist sie gebaut, brennt das Feuer und wann geht es aus, und ist der Lauf bitgleich?</summary>
 static string Fireplace(Dictionary<string, string> o)
 {
-    int days = Args.Int(o, "tage", 22);
+    int days = Args.Int(o, "tage", 3);
     var sb = new StringBuilder();
-    sb.AppendLine($"Teststand „Lichtung“ mit Feuerstelle (8 Feldsteine, 19 Äste), bis {days} Tage; ohne Nachlegen brennt das Feuer gut 19 Tage und geht dann aus");
+    sb.AppendLine($"Teststand „Lichtung“ mit Feuerstelle (8 Feldsteine, 19 Äste), bis {days} Tage; ohne Nachlegen brennt das Feuer gut 6 Stunden, glüht 2 Stunden und geht aus");
     sb.AppendLine("Seed | Blöcke gebaut | fertig nach Stunden | Feuer am Ende | erloschen nach Stunden | Prüfsumme | 2. Lauf gleich");
     foreach (ulong seed in Args.Seeds(o.GetValueOrDefault("seeds", "1-3")))
     {

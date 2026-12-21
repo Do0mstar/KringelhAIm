@@ -76,7 +76,7 @@ public sealed partial class BuildingState
 
     private static void Refund(World world, FormPlot plot, FormBlock s)
     {
-        float amount = s.Built ? s.Cost : s.Delivered;
+        float amount = MathF.Max(0f, (s.Built ? s.Cost : s.Delivered) - s.Spent);
         if (amount > 0.01f) world.Stacks.Put(plot.Field, GoodsCatalog.Get(s.Material.Good), amount);
     }
 }

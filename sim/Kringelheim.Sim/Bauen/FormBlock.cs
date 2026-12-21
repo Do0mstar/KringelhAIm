@@ -13,6 +13,8 @@ public sealed class FormBlock : IMaterialOrder
     /// <summary>Arbeit am Block in Tagen; bleibt beim Unterbrechen erhalten, wer weitermacht, macht hier weiter.</summary>
     public float Progress { get; internal set; }
     public bool Built { get; internal set; }
+    /// <summary>Schon verbrauchtes Material (z. B. Brennholz, das ins Feuer gegangen ist); kommt beim Zurücknehmen nicht wieder.</summary>
+    public float Spent { get; internal set; }
     public long NoMaterialUntil { get; set; } = -1;
     public bool HasMaterial => Delivered >= Cost - 0.01f;
     /// <summary>So lange dauert das Bauen, wenn das Material da ist (Tage).</summary>

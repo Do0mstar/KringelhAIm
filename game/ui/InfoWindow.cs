@@ -161,9 +161,7 @@ public partial class InfoWindow : PanelContainer
             sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
         if (fireSys?.FireAt(i) is { } fire)
-            sb.AppendLine(fire.Lit ? $"Feuerstelle: brennt, Brennstoff {fire.Fuel:0} von {fireSys.MaxFuel:0} Ästen"
-                : fire.Glow ? "Feuerstelle: Glut, bald erloschen"
-                : "Feuerstelle: erloschen");
+            sb.AppendLine("Feuerstelle: " + Observer.FireState(fire, fireSys));
         var plaene = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plaene.Count > 0)
         {

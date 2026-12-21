@@ -27,9 +27,9 @@ public static class GoodsCatalog
     private static IReadOnlyDictionary<string, Good>? _default;
 
     /// <summary>Alle Güter aus Daten/gueter.json.</summary>
-    public static IReadOnlyDictionary<string, Good> Default => _default ??=
+    public static IReadOnlyDictionary<string, Good> Default => LazyInitializer.EnsureInitialized(ref _default, () => // threadsicher: Tests laufen parallel
         (JsonSerializer.Deserialize<GoodsFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("gueter.json"), Options)?.Goods
-         ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id);
+         ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id))!;
 
     private static readonly Dictionary<string, Good> Seeds = new();
 

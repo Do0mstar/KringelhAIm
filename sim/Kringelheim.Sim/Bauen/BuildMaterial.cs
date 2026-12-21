@@ -40,9 +40,9 @@ public static class MaterialCatalog
     private static IReadOnlyList<BuildMaterial>? _default;
 
     /// <summary>Alle Baumaterialien aus Daten/materialien.json.</summary>
-    public static IReadOnlyList<BuildMaterial> Default => _default ??=
+    public static IReadOnlyList<BuildMaterial> Default => LazyInitializer.EnsureInitialized(ref _default, () => // threadsicher: Tests laufen parallel
         JsonSerializer.Deserialize<MaterialFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("materialien.json"), GoodsCatalog.Options)?.Materials
-        ?? throw new InvalidDataException("Keine Baumaterialien gefunden.");
+        ?? throw new InvalidDataException("Keine Baumaterialien gefunden."))!;
 
     public static BuildMaterial? Get(string id) => Default.FirstOrDefault(m => m.Id == id);
 }

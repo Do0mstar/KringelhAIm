@@ -42,17 +42,19 @@ mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`
 - Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
 - Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
 
-**M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer`):** `FireSystem` mit Brennstoff in Ast-Einheiten,
-Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld; fertige Feuerstellen zünden mit dem eingebauten
-Brennholz, ohne Nachlegen glüht das Feuer gut einen halben Tag und geht aus (Chronik, Logthema `Feuer`); Feuer-Panel
-mit „5 Äste nachlegen" (Spielfigur muss auf dem Feld stehen), Lichtkreis im Bild, Runner `feuerstelle` meldet
-Brenndauer und Erlöschen. Offen:
-- Die Werte sind Schätzungen ohne ADR: 1 Ast ≈ 1 Tag Brenndauer, höchstens 30 Äste, Glut gut 12 h.
+**M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen):** `FireSystem` mit
+Brennstoff in Ast-Einheiten, Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld. Wird eine Feuerstelle fertig,
+wandert das eingebaute Brennholz ins Feuer (`FormBlock.Spent`, kommt beim Zurücknehmen nicht wieder); ein Ast brennt
+etwa 20 Minuten, danach glüht das Feuer 2 Stunden und geht aus (Chronik, Logthema `Feuer`). Feuer-Panel mit „5 Äste
+nachlegen“ aus dem Lager (Spielfigur muss auf dem Feld stehen), Lichtkreis je Feuer (Glut dunkler), Runner
+`feuerstelle` meldet Brenndauer und Erlöschen. Offen:
+- Die Werte sind Schätzungen ohne ADR: 20 Minuten je Ast, höchstens 30 Äste (10 Stunden), Glut 2 Stunden.
 - Förmlinge legen nicht von selbst nach; dass die Wärme sie anzieht und ihnen Freude macht (und sie danach
   wahrscheinlicher bei Bauvorhaben helfen), kommt mit Schritt 6 (Adrian, 21.12.2026).
 - Das Licht ist nur der Lichtkreis im Bild; keine echte Ausstrahlung (z. B. Helligkeit nachts, Wege im Dunkeln).
-- Feuer tut sonst noch nichts: Kochen (Schritt 5) und Treffpunkt (Schritt 6) folgen.
-- Brennholz im Ring verschwindet beim Verbrennen unsichtbar aus den Blöcken; der Block bleibt gebaut stehen.
+- Der Ast-Block im Ring bleibt nach dem Verbrennen sichtbar stehen; nachgelegte Äste sieht man nicht.
+- Wird die Feuerstelle wieder geplant, ruht das Feuer mit seinem Brennstoff; wird sie entfernt, bleibt der Rest als
+  Stapel liegen. Wieder fertig geplant flammt sie ohne Chronikeintrag auf.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 

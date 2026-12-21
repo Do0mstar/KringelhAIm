@@ -1,50 +1,61 @@
 using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Dorf;
 
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Ein Feuer auf einem fertigen Bauraum (M1 Schritt 4): Brennstoff in Ast-Einheiten, Stärke 0..1.</summary>
 public sealed class Fire
 {
+    /// <summary>Unter dieser Stärke ist das Feuer aus und wärmt nicht mehr.</summary>
+    public const float OutBelow = 0.02f;
+
     /// <summary>Id des Bauraums, auf dem das Feuer brennt.</summary>
     public int PlotId { get; }
     /// <summary>Feld des Bauraums; dort steht die Wärmequelle.</summary>
     public int Field { get; }
-    /// <summary>Brennstoff in Ast-Einheiten; bei voller Stärke brennt 1 Einheit etwa einen Tag.</summary>
+    /// <summary>Brennstoff in Ast-Einheiten, der schon im Feuer liegt.</summary>
     public float Fuel { get; internal set; }
-    /// <summary>Stärke 0..1; solange das Feuer brennt, ist sie die Wärmequelle am Feld.</summary>
+    /// <summary>Stärke 0..1; solange das Feuer brennt oder glüht, ist sie die Wärmequelle am Feld.</summary>
     public float Intensity { get; internal set; }
-    /// <summary>Brennt es? Unter der Glut-Schwelle ist es erloschen.</summary>
-    public bool Lit => Intensity > 0.02f;
+    /// <summary>Brennt es mit Flamme? Nur solange Brennstoff da ist.</summary>
+    public bool Lit => Fuel > 0.01f && Intensity > OutBelow;
     /// <summary>Glut: kein Brennstoff mehr, aber noch Restwärme.</summary>
-    public bool Glow => !Lit && Fuel <= 0.01f && Intensity > 0f;
+    public bool Glow => !Lit && Intensity > OutBelow;
+    /// <summary>Wärmt es (Flamme oder Glut)?</summary>
+    public bool Warm => Intensity > OutBelow;
+    /// <summary>Die Wärmequelle, die dieses Feuer gerade ins Ökosystem gelegt hat (zum gezielten Entfernen).</summary>
+    internal (int Field, float Strength)? Heat { get; set; }
 
-    internal Fire(int plotId, int field, float fuel)
+    internal Fire(int plotId, int field)
     {
         PlotId = plotId;
         Field = field;
-        Fuel = fuel;
     }
 }
 
 /// <summary>
-/// Feuer (M1 Schritt 4, docs/plan-m1-lagerfeuer.md): Eine fertige Feuerstelle zündet mit dem eingebauten
-/// Brennholz und verbrennt ihren Brennstoff; ohne Brennstoff glimmt sie etwa <see cref="GlowDays"/> und geht aus
-/// (Chronik). Die Stärke steht als Wärmequelle am Feld, die das <see cref="Oekosystem.TemperatureSystem"/> auf
-/// die Nachbarfelder verteilt. Nachlegen (<see cref="AddFuel"/>) tut die Spielfigur, später auch die Förmlinge;
-/// der Brennstoff ist auf <see cref="MaxFuel"/> begrenzt. Ein Feuer ohne fertigen Bauraum erlischt.
+/// Feuer (M1 Schritt 4, docs/plan-m1-lagerfeuer.md): Wird eine Feuerstelle fertig, wandert ihr eingebautes Brennholz
+/// ins Feuer (der Block zählt es als verbraucht, <see cref="FormBlock.Spent"/>), und es brennt. Ein Ast hält bei voller
+/// Stärke etwa 20 Spielminuten; ohne Brennstoff glüht das Feuer noch <see cref="GlowDays"/> und geht aus (Chronik). Die
+/// Stärke steht als Wärmequelle am Feld, die das <see cref="Oekosystem.TemperatureSystem"/> verteilt. Nachlegen
+/// (<see cref="AddFuel"/>) tut die Spielfigur, später auch die Förmlinge; höchstens <see cref="MaxFuel"/>.
+/// Ist der Bauraum wieder in Planung, ruht das Feuer mit seinem Brennstoff; wird er entfernt, bleibt der Rest als
+/// Stapel Äste liegen.
 /// </summary>
 public sealed class FireSystem : ISimSystem
 {
     /// <summary>Id des Gebäudetyps, der Feuer hat.</summary>
     public const string FireplaceId = "feuerstelle";
-    /// <summary>Verbrauch bei voller Stärke in Ast-Einheiten pro Tag.</summary>
-    public float FuelPerDay { get; set; } = 1f;
+    /// <summary>Gut, das brennt.</summary>
+    public const string FuelGood = "aeste";
+    /// <summary>Verbrauch bei voller Stärke in Ast-Einheiten pro Tag (72 = ein Ast je 20 Minuten).</summary>
+    public float FuelPerDay { get; set; } = 72f;
     /// <summary>Höchstmenge Brennstoff, die ein Feuer annehmen kann.</summary>
     public float MaxFuel { get; set; } = 30f;
     /// <summary>Wie lange Glut nach dem letzten Brennstoff hält (Tage); danach ist das Feuer aus.</summary>
-    public float GlowDays { get; set; } = 0.5f;
+    public float GlowDays { get; set; } = 1f / 12f;
 
-    private readonly Dictionary<int, Fire> _fires = new();
+    private readonly SortedDictionary<int, Fire> _fires = new();
 
     /// <summary>Alle Feuer, nach Bauraum-Id geordnet.</summary>
     public IReadOnlyCollection<Fire> Fires => _fires.Values;
@@ -57,80 +68,98 @@ public sealed class FireSystem : ISimSystem
     {
         float dt = world.Calendar.DayFraction;
 
-        // Fertige Feuerstellen zünden mit ihrem eingebauten Brennholz
-        foreach (var plot in world.Building.Completed(FireplaceId))
-        {
-            if (_fires.ContainsKey(plot.Id)) continue;
-            float fuel = plot.Shapes.Where(s => s.Built && s.Material.Good == "aeste").Sum(s => s.Cost);
-            var fire = new Fire(plot.Id, plot.Field, MathF.Min(MaxFuel, fuel));
-            _fires[plot.Id] = fire;
-            if (fuel > 0.01f) Ignite(world, fire, $"{plot.Name} auf Feld {plot.Field} brennt.");
-        }
-
-        // Ein Feuer ohne fertigen Bauraum (entfernt oder wieder geöffnet) geht aus
+        // Bauraum entfernt: Das Feuer geht aus, unverbrannter Brennstoff bleibt als Stapel liegen
         foreach (var id in _fires.Keys.ToList())
         {
-            if (world.Building.FormPlotById(id) is { Complete: true }) continue;
-            world.Ecology.HeatSources.RemoveAll(h => h.Field == _fires[id].Field);
+            if (world.Building.FormPlotById(id) != null) continue;
+            var gone = _fires[id];
+            RemoveHeat(world, gone);
+            if (gone.Fuel > 0.01f) world.Stacks.Put(gone.Field, GoodsCatalog.Get(FuelGood), gone.Fuel);
             _fires.Remove(id);
         }
 
-        foreach (var fire in _fires.Values)
+        // Fertige Feuerstellen: neu eingebautes Brennholz wandert ins Feuer
+        foreach (var plot in world.Building.Completed(FireplaceId))
         {
-            if (fire.Fuel > 0.01f)
+            if (!_fires.TryGetValue(plot.Id, out var fire)) _fires[plot.Id] = fire = new Fire(plot.Id, plot.Field);
+            float wood = 0f;
+            foreach (var s in plot.Shapes)
             {
-                fire.Fuel = MathF.Max(0f, fire.Fuel - dt * FuelPerDay);
-                fire.Intensity += (1f - fire.Intensity) * MathF.Min(1f, 6f * dt); // eingeschossen
+                if (!s.Built || s.Material.Good != FuelGood || s.Spent >= s.Cost) continue;
+                float take = MathF.Min(s.Cost - s.Spent, MaxFuel - fire.Fuel - wood);
+                if (take <= 0f) break;
+                s.Spent += take;
+                wood += take;
             }
-            else
-            {
-                bool wasLit = fire.Lit;
-                fire.Intensity = MathF.Max(0f, fire.Intensity - dt / GlowDays);
-                if (wasLit && !fire.Lit)
-                {
-                    var plot = world.Building.FormPlotById(fire.PlotId);
-                    string text = $"{plot?.Name ?? "Feuer"} auf Feld {fire.Field} ist erloschen.";
-                    world.Village.Record(world.Tick, text);
-                    if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, text);
-                }
-            }
+            if (wood > 0f) Feed(world, fire, wood, $"{plot.Name} auf Feld {plot.Field} brennt.");
         }
 
-        SyncHeat(world);
+        foreach (var fire in _fires.Values)
+        {
+            bool complete = world.Building.FormPlotById(fire.PlotId) is { Complete: true };
+            bool wasWarm = fire.Warm;
+            if (!complete)
+                fire.Intensity = 0f; // wieder in Planung: das Feuer ruht, der Brennstoff bleibt
+            else if (fire.Fuel > 0.01f)
+            {
+                fire.Fuel = MathF.Max(0f, fire.Fuel - dt * FuelPerDay * MathF.Max(0.2f, fire.Intensity));
+                fire.Intensity += (1f - fire.Intensity) * MathF.Min(1f, 6f * dt);
+            }
+            else
+                fire.Intensity = MathF.Max(0f, fire.Intensity - dt / GlowDays);
+
+            if (wasWarm && !fire.Warm)
+            {
+                var plot = world.Building.FormPlotById(fire.PlotId);
+                string text = $"{plot?.Name ?? "Feuer"} auf Feld {fire.Field} ist erloschen.";
+                world.Village.Record(world.Tick, text);
+                if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, text);
+            }
+            SyncHeat(world, fire);
+        }
     }
 
     /// <summary>
-    /// Brennstoff nachlegen (Spielfigur, später Förmlinge): füllt bis <see cref="MaxFuel"/>; ein erloschenes
-    /// Feuer wird wieder entfacht. Gibt false zurück, wenn es kein Feuer gibt oder nichts gelegt wurde.
+    /// Brennstoff nachlegen (Spielfigur, später Förmlinge): füllt bis <see cref="MaxFuel"/>; ein erloschenes oder
+    /// glühendes Feuer flammt wieder auf. Gibt zurück, wie viel genommen wurde (0, wenn es kein fertiges Feuer gibt
+    /// oder es voll ist); der Rest bleibt beim Aufrufer.
     /// </summary>
-    public bool AddFuel(World world, int plotId, float amount)
+    public float AddFuel(World world, int plotId, float amount)
     {
-        if (amount <= 0f || !_fires.TryGetValue(plotId, out var fire)) return false;
-        bool wasOut = !fire.Lit;
-        fire.Fuel = MathF.Min(MaxFuel, fire.Fuel + amount);
-        if (wasOut)
-        {
-            Ignite(world, fire, $"Feuerstelle auf Feld {fire.Field} wieder entfacht.");
-            SyncHeat(world); // Wärmequelle sofort zurück, nicht erst im nächsten Tick
-        }
-        return true;
+        if (amount <= 0f || !_fires.TryGetValue(plotId, out var fire)) return 0f;
+        if (world.Building.FormPlotById(plotId) is not { Complete: true }) return 0f;
+        float take = MathF.Min(amount, MaxFuel - fire.Fuel);
+        if (take <= 0.01f) return 0f;
+        Feed(world, fire, take, $"Feuerstelle auf Feld {fire.Field} wieder entfacht.");
+        SyncHeat(world, fire); // Wärmequelle sofort, nicht erst im nächsten Tick
+        return take;
     }
 
-    private static void Ignite(World world, Fire fire, string text)
+    private static void Feed(World world, Fire fire, float wood, string igniteText)
     {
-        fire.Intensity = 1f;
-        world.Village.Record(world.Tick, text);
-        if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, text);
+        bool wasOut = !fire.Warm;
+        bool wasLit = fire.Lit;
+        fire.Fuel += wood;
+        if (wasLit) return;
+        fire.Intensity = MathF.Max(fire.Intensity, 1f);
+        if (!wasOut) return; // Glut flammt nur wieder auf: keine Chronik
+        world.Village.Record(world.Tick, igniteText);
+        if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, igniteText);
     }
 
-    /// <summary>Die Wärmequellen der Feuer ins Ökosystem schreiben; andere Quellen (Räume, Tests) bleiben.</summary>
-    private void SyncHeat(World world)
+    /// <summary>Nur die eigene Wärmequelle austauschen; andere Quellen am Feld (Räume, Tests) bleiben.</summary>
+    private static void SyncHeat(World world, Fire fire)
     {
-        var heat = world.Ecology.HeatSources;
-        foreach (var fire in _fires.Values)
-        {
-            heat.RemoveAll(h => h.Field == fire.Field);
-            if (fire.Lit) heat.Add((fire.Field, fire.Intensity));
-        }
+        RemoveHeat(world, fire);
+        if (!fire.Warm) return;
+        var heat = (fire.Field, fire.Intensity);
+        world.Ecology.HeatSources.Add(heat);
+        fire.Heat = heat;
+    }
+
+    private static void RemoveHeat(World world, Fire fire)
+    {
+        if (fire.Heat is { } h) world.Ecology.HeatSources.Remove(h);
+        fire.Heat = null;
     }
 }
