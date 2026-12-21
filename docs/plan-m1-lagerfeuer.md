@@ -56,7 +56,9 @@ Gebäudetyp nach den Bauregeln aus ADR 0023 (Entscheidung Adrian, 21.12.2026), d
 5. **Kochen:** Rezept roh → gegart am brennenden Feuer, gegarte Nahrung sättigt mehr. *Fertig, wenn* die Bilanz aus
    Rohware, Brennstoff und Hunger stimmt.
 6. **Treffpunkt:** Förmlinge kommen abends von selbst ans brennende Feuer, um zu essen und sich zu wärmen (erster
-   Social Hub). *Fertig, wenn* das Infofenster den Grund nennt und das Ökosystem im `lauf` unverändert bleibt.
+   Social Hub). Adrian (21.12.2026): Die Wärme soll die Förmlinge anziehen und ihnen Freude machen; wer sich über die
+   Wärme freut, hilft danach wahrscheinlicher bei weiteren Bauvorhaben (Freude als Boost für Bauaufträge).
+   *Fertig, wenn* das Infofenster den Grund nennt und das Ökosystem im `lauf` unverändert bleibt.
 
 Danach (nächster Schritt, eigene Entscheidung): Interaktionen zwischen Förmlingen wie Einladen, Teilen, gemeinsam
 essen und Vertrauen (Spielvision Kap. 9).
