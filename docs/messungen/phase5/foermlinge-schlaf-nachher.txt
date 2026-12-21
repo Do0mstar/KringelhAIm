@@ -1,0 +1,4 @@
+Seed 1: Förmlinge 5, schlafen 0-6 Uhr 82% 6-12 2% 12-18 22% 18-24 97%, arbeiten 7%, Hunger 0,18, Durst 0,24, Müdigkeit 0,15
+  tot (foermling, Thirst) 2
+Seed 2: Förmlinge 3, schlafen 0-6 Uhr 73% 6-12 2% 12-18 21% 18-24 90%, arbeiten 6%, Hunger 0,19, Durst 0,29, Müdigkeit 0,18
+Seed 3: Förmlinge 5, schlafen 0-6 Uhr 75% 6-12 2% 12-18 22% 18-24 94%, arbeiten 10%, Hunger 0,19, Durst 0,25, Müdigkeit 0,16

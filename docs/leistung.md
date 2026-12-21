@@ -131,6 +131,12 @@ parallel), dazu Riechen in `CreatureSystem` etwa 0,07 ms. Bildrate ohne Overlay 
 Nachtrag 18.12.: Geruchsfeld alle 20 Ticks und Abgabe parallel: `ScentSystem` 0,077 ms, Phase 4 gesamt +0,11 ms
 (je 6 Läufe: main 1,82 ms, Phase 4 1,94 ms je Tick).
 
+## Stand 20.12.2026: Phase 5 (Adrians PC, 16 Kerne)
+
+`leistung --tage 4`, je 3 Läufe abwechselnd: main 1,74 ms, Phase 5 1,77 ms je Tick (im Rauschen). Reviermarken kosten in
+`ScentSystem` nichts Messbares. Beim Bauen gefunden: Dösende Tiere entschieden in jedem Tick neu (3,2 ms je Tick), behoben.
+Bildrate unverändert. Details: [messungen/2026-12-20-phase5.md](messungen/2026-12-20-phase5.md).
+
 ## Darstellung: Stand 16.12.2026, Tiere zeichnen (Adrians PC, RTX 4060, Debug-Build, 1280×720, ohne VSync)
 
 `CreatureView` brauchte nach Phase 3 rund 4,5 ms je Bild (vor Phase 3 4,1 ms) für etwa 2300 Tiere, mehr als die Hälfte der

@@ -139,13 +139,29 @@ Zugriffe und 0,32 Fänge je Tag, Bilanz −0,07 je Tag; er verhungert in allen L
 nur gut jede zweite Sichtung zu einem Zugriff führt), **Jagderfolg** (ein Drittel der Zugriffe trifft) und
 **Energieertrag** je Fang (reicht eine Maus für den Bedarf?). Gefahrenorte bleiben Phase 6.
 
+Befund 18.12.2026 ([messungen/2026-12-18-phase5-waldkauz.md](messungen/2026-12-18-phase5-waldkauz.md)): Eine Maus reicht
+für gut zwei Tage; es fehlen Fänge (0,33 statt 0,51 je Tag). Ursachen: Fehlgriffe sperren rund 22 % der Suchzeit, im
+Winter treffen nur 20 % (Maus unter Schnee), die Erfolgschance kennt Überraschung nicht. Gelände höchstens 15 %,
+Tag/Nacht keine Ursache. Vorschlag: Überraschung beim Zugriff, Jagen nach Gehör, Erholung als Artwert, dann Fliegen.
+
+Umfang von Adrian am 18.12.2026 freigegeben; Entwurf [ADR 0022](adr/0022-jagdweisen-fliegen-tagesrhythmus-reviermarken.md)
+(Überraschung, Gehör unter Schnee, Jagdweise und Erholung, Fliegen, Tagesrhythmus, Reviermarken). Klettern nicht in
+Phase 5, erst ein Befund zum Marder.
+
+### Phase 6: Fluchtverhalten und Gefahrenwahrnehmung (angenommen 20.12.2026)
+
+[ADR 0024](adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md) (a–i angenommen), baut auf Phase 5 auf: zwischen zwei
+Entscheidungen nur noch Wahrgenommenes (Verfolgen und Flucht), Flucht mit Ausdauer, Deckung und Ausgang, Wachsamkeit
+statt Fehlalarm, Gefahrenorte meiden und verfallen lassen, Beute meidet Raubtiermarken, zuletzt Alarmgeruch nur, wenn
+die Messung einen Nutzen zeigt. Reihenfolge 1 → 2 → 3 → 4 → 5, dann über 6 entscheiden.
+
 ### Pheromone (Adrian, 18.12.2026)
 
 Pheromone sind weitere Kanäle im Geruchsfeld (ADR 0021), die ein Signal tragen statt „wer ist hier“. Je Kanal etwa
 5–7 % der Kosten des Geruchsfelds (rund 0,005 ms je Tick).
 
 - **Phase 5: Reviermarken** (Fuchs, Wolf, Dachs, Marder): Duftmarken nur am Boden, ohne Wind, Halbwertszeit Tage statt
-  Stunden. Artgenossen meiden fremde Reviere, Beute meidet Räuberreviere. Verteilt die Tiere über die Karte statt an
+  Stunden. Artgenossen meiden fremde Reviere; Beute meidet Räuberreviere erst in Phase 6 (ADR 0022, f). Verteilt die Tiere über die Karte statt an
   guten Stellen zu ballen.
 - **Phase 7: Paarungsbereitschaft** als Brunft-Geruch je Art, nur in der Paarungszeit. Das Männchen riecht, ob ein
   Weibchen bereit ist, und folgt der Fahne. Löst den offenen Punkt zu Grundregel 1 (heute liest der Partner-Check

@@ -34,6 +34,8 @@ public sealed class ScentSystem : ISimSystem
     public float AirHalfLife { get; set; } = 1.5f;
     /// <summary>Halbwertszeit der Duftspur am Boden (Spielstunden).</summary>
     public float GroundHalfLife { get; set; } = 8f;
+    /// <summary>Halbwertszeit der Reviermarken in Spielstunden (ADR 0022: 3 Tage). Regen wäscht wie bei der Duftspur.</summary>
+    public float MarkHalfLife { get; set; } = 72f;
     /// <summary>Anteil des Verlusts am Boden, der in die Luft steigt (der Rest zerfällt).</summary>
     public float GroundRelease { get; set; } = 0.5f;
     /// <summary>Anteil, der sich je Spielstunde zu den Nachbarn ausgleicht (bei Windstille).</summary>
@@ -122,6 +124,21 @@ public sealed class ScentSystem : ISimSystem
         _tmp = tmp;
         // Quellen zuletzt: was im Intervall abgegeben wurde, liegt jetzt als Strich von der Quelle bis Wind × Zeit ins Lee
         Emit(world, scent, hours, reach, ux, uy);
+        // Reviermarken: kein Wind, keine Luft, nur Zerfall; Wasser löscht sie
+        int M = scent.MarkChannels;
+        if (M > 0)
+        {
+            float markKeep = MathF.Exp(-ln2 * hours * (1f / MarkHalfLife + rain / RainGroundHalfLife));
+            var marks = scent.Marks;
+            FieldParallel.For(n, (s, e) =>
+            {
+                for (int i = s; i < e; i++)
+                {
+                    float keep = sink[i] ? 0f : markKeep;
+                    for (int k = i * M, end = k + M; k < end; k++) marks[k] *= keep;
+                }
+            });
+        }
     }
 
     private void Prepare(TerrainGrid t)

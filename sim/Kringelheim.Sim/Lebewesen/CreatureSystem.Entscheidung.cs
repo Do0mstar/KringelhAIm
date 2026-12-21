@@ -23,6 +23,23 @@ public sealed partial class CreatureSystem
             $"Müdigkeit {EventLog.Num(f.Tiredness)}, trägt {(f.Carried != null ? $"{EventLog.Num(f.CarriedAmount, "0.#")} {f.Carried.Name}" : "nichts")} · sieht {seen}");
     }
 
+    /// <summary>So viele Spielstunden dauert Wachsamkeit höchstens, bevor das Tier zu seiner Tätigkeit zurückkehrt (ADR 0024, Punkt 3).</summary>
+    public float AlertMaxHours { get; set; } = 0.5f;
+
+    /// <summary>
+    /// Kommt der gesehene Räuber näher oder ist er nah (ADR 0024, Punkt 3)? Nah = höchstens <c>RunShare</c> der
+    /// Wahrnehmungsweite entfernt; näher gekommen = enger als bei der letzten Wahrnehmung; die erste Sicht gilt als
+    /// näher kommend. In <see cref="Decide"/> vor <c>UpdateMemory</c> rufen: dort steht LastThreat schon auf die
+    /// aktuelle Räuberstelle.
+    /// </summary>
+    private bool ThreatApproaching(World world, Creature c, in Perception p)
+    {
+        if (p.ThreatDistance <= RunShare * UtilityEvaluator.AwareRange(c)) return true;
+        if (!c.LastThreat.Valid || c.LastThreat.Smelled) return true; // beim ersten Sehen gilt er als sich nähernd
+        var t = world.Terrain;
+        return p.ThreatDistance < t.CoordOf(c.Field).DistanceTo(t.CoordOf(c.LastThreat.Field));
+    }
+
     private void Decide(World world, Creature c, float tod)
     {
         // Umschauen: Ein stehendes Tier dreht den Blick ab und zu in eine andere Richtung (Sichern)
@@ -31,6 +48,9 @@ public sealed partial class CreatureSystem
         var p = Perceive(world, c, tod);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
+        // Annäherung vor UpdateMemory bestimmen: dort steht LastThreat schon auf die aktuelle Räuberstelle (ADR 0024, Punkt 3)
+        if (p.Threat != null) p.ThreatApproaching = ThreatApproaching(world, c, p);
+        else c.AlertUntilTick = 0; // Räuber außer Wahrnehmung: die Wachsamkeits-Periode ist vorbei
         UpdateMemory(world, c, ref p);
         if (c.Hunger >= ForageStart) c.Foraging = true;
         else if (c.Hunger <= ForageStop) c.Foraging = false;
@@ -39,12 +59,17 @@ public sealed partial class CreatureSystem
         bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
         foreach (var a in Actions)
         {
+            // abgelaufene Wachsamkeit wird nicht mehr gewählt (ADR 0024, Punkt 3)
+            if (a == ActionKind.Alert && c.AlertUntilTick > 0 && c.AlertUntilTick <= world.Tick) continue;
             float score = Evaluator.Score(c, a, p);
             if (logIt) _scores[(int)a] = score;
             if (score > bestScore) { bestScore = score; best = a; }
         }
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
+        bool wasFlee = c.Action == ActionKind.Flee;
+        bool wasAlert = c.Action == ActionKind.Alert;
         Hunters?.Decided(c, best, p.Prey != null);
+        HuntWatch?.Decided(world, c, best, p);
         Thirst?.Decided(c, p.WaterField >= 0);
         c.Action = best;
         c.TargetCreature = null;
@@ -55,6 +80,26 @@ public sealed partial class CreatureSystem
             case ActionKind.Flee:
                 c.TargetCreature = p.Threat;
                 if (p.Threat == null) c.TargetField = p.ThreatMemoryField ?? -1; // aus dem Blick: weg von der letzten Stelle
+                c.FleeExtraStepsLeft = p.Threat == null ? FleeExtraSteps : -1;
+                if (!wasFlee)
+                {
+                    c.FleeDuckLogged = c.FleeCornerLogged = false;
+                    if (world.Log.On(LogTopic.Tiere))
+                    {
+                        string reason = p.Threat != null ? "wahrgenommen" : p.ThreatScentField >= 0 ? "gerochen" : "erinnert";
+                        int dist = p.Threat != null ? p.ThreatDistance : p.ThreatMemoryDistance;
+                        world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} flieht ({reason}, Abstand {dist})");
+                    }
+                }
+                break;
+            case ActionKind.Alert:
+                c.TargetCreature = p.Threat;
+                if (!wasAlert) // Timer nur beim Betreten, damit die Wachsamkeit sich nicht immer wieder verlängert
+                {
+                    c.AlertUntilTick = world.Tick + (long)(AlertMaxHours / 24f * world.Calendar.TicksPerDay);
+                    if (world.Log.On(LogTopic.Tiere))
+                        world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} ist wachsam (Abstand {p.ThreatDistance})");
+                }
                 break;
             case ActionKind.Hunt:
                 c.TargetCreature = p.Prey;
@@ -85,6 +130,8 @@ public sealed partial class CreatureSystem
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+            // fremdes Revier gerochen: abdrehen, außer auf Nahrungssuche (ADR 0022)
+            case ActionKind.Wander when villager == null && p.ForeignMarkField >= 0 && !c.Foraging: c.TargetField = p.ForeignMarkField; break;
         }
     }
 
@@ -98,8 +145,9 @@ public sealed partial class CreatureSystem
         switch (c.Action)
         {
             case ActionKind.Sleep:
-                c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt);
-                if (c.Tiredness <= 0f) c.DecisionCooldown = 0;
+                if (s.Flies && OverWater(world, c)) { FlyToLand(world, c); break; } // über Wasser schläft kein Flieger
+                // ausgeschlafen: einmal neu entscheiden; danach döst es (ADR 0022) und entscheidet im üblichen Takt
+                if (c.Tiredness > 0f && (c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt)) <= 0f) c.DecisionCooldown = 0;
                 break;
 
             case ActionKind.Drink:
@@ -120,18 +168,98 @@ public sealed partial class CreatureSystem
                 break;
 
             case ActionKind.Flee:
-                if (c.TargetCreature is { Alive: true } threat) StepAway(world, c, threat.Field);
-                else if (c.TargetField >= 0) StepAway(world, c, c.TargetField, !c.LastThreat.Smelled); // gerochen: ausweichen, nicht rennen
-                else c.DecisionCooldown = 0;
+                if (c.StepCooldown > 0) break; // vor jedem Schritt prüfen, nicht in jedem Tick
+                if (c.TargetCreature is { } threat && PerceivesCreature(world, c, threat, world.TimeOfDay))
+                {
+                    c.FleeExtraStepsLeft = -1;
+                    c.FleeDuckLogged = false;
+                    FleeStep(world, c, threat.Field, FleeRunsAt(world, c, threat));
+                }
+                else
+                {
+                    if (c.TargetCreature != null) { LostTarget(world, c, asPrey: false); c.FleeExtraStepsLeft = FleeExtraSteps; }
+                    if (c.TargetField < 0) { c.DecisionCooldown = 0; break; }
+                    // in Deckung stehen bleiben und ducken, solange der gesehene Räuber nicht wahrgenommen wird;
+                    // gerochene Gefahr weicht das Tier aus – Deckung verhilft nicht gegen die Nase
+                    if (!c.LastThreat.Smelled && Cover(world, c.Field) >= HideCover)
+                    {
+                        if (!c.FleeDuckLogged)
+                        {
+                            c.FleeDuckLogged = true;
+                            if (world.Log.On(LogTopic.Tiere))
+                                world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} duckt sich in Deckung bei Feld {c.Field}");
+                        }
+                        break;
+                    }
+                    if (c.FleeExtraStepsLeft > 0)
+                    {
+                        FleeStep(world, c, c.TargetField, false); // gerochen oder erinnert: ausweichen, nicht rennen
+                        if (--c.FleeExtraStepsLeft == 0)
+                        {
+                            c.LastThreat = default; // weit genug weg; die kurze Erinnerung ist erledigt
+                            c.TargetField = -1;
+                            c.DecisionCooldown = 0;
+                        }
+                    }
+                    else c.DecisionCooldown = 0;
+                }
+                break;
+
+            case ActionKind.Alert:
+                // Wachsam stehen bleiben (ADR 0024, Punkt 3): Blick zum Räuber, kein Fressen, kein Rennen
+                if (c.TargetCreature is { } watch)
+                {
+                    var (x0, y0) = HexCoord.FromOffset(c.Field % _width, c.Field / _width).Center();
+                    var (x1, y1) = HexCoord.FromOffset(watch.Field % _width, watch.Field / _width).Center();
+                    c.Facing = MathF.Atan2(y1 - y0, x1 - x0);
+                }
+                if (world.Tick >= c.AlertUntilTick) c.DecisionCooldown = 0; // nach AlertMaxHours zurück zur Tätigkeit
                 break;
 
             case ActionKind.Hunt: ActHunt(world, c); break;
 
             case ActionKind.Mate: ActMate(world, c); break;
 
+            case ActionKind.Wander when c.TargetField >= 0:
+                if (c.TargetField == c.Field) Wander(world, c); else StepAway(world, c, c.TargetField, false);
+                break;
+
             default:
                 Wander(world, c);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Ziel aus den Augen verloren (ADR 0024, Grundregel 1): Was nicht mehr wahrgenommen wird, ist für das Tier nicht
+    /// mehr da. Es merkt sich die vermutete Stelle (ein Feld weiter in der letzten Laufrichtung) und macht dort weiter;
+    /// ein totes oder verschwundenes Ziel merkt es erst dort („verliert die Spur“).
+    /// </summary>
+    private void LostTarget(World world, Creature c, bool asPrey)
+    {
+        c.TargetCreature = null;
+        if (asPrey)
+        {
+            if (!c.LastPrey.Valid)
+            {
+                c.TargetField = -1; c.Chasing = false; c.DecisionCooldown = 0;
+                return;
+            }
+            int guess = Predict(world, c.LastPrey);
+            if (guess == c.Field)
+            {
+                c.LastPrey = default; // an der vermuteten Stelle angekommen, nichts da: Spur verloren
+                if (world.Log.On(LogTopic.Tiere)) world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} verliert die Spur bei Feld {guess}");
+                c.TargetField = -1; c.Chasing = false; c.DecisionCooldown = 0;
+                return;
+            }
+            c.TargetField = guess;
+            c.Chasing = !c.LastPrey.Smelled; // frische Spur: rennen; Witterung: gehen
+            return;
+        }
+        if (!c.LastThreat.Valid) { c.TargetField = -1; return; }
+        int away = Predict(world, c.LastThreat);
+        // Steht die vermutete Stelle auf dem eigenen Feld, weicht es weiter von der zuletzt gesehenen Stelle aus
+        c.TargetField = away == c.Field ? c.LastThreat.Field : away;
     }
 }

@@ -29,18 +29,9 @@ public partial class InfoWindow : PanelContainer
     private int _gezeigtesFeld = -2;
     private string _titelGezeigt = "", _tierGezeigt = "", _feldGezeigt = "";
 
-    private static readonly Dictionary<ActionKind, string> ActionNames = new()
-    {
-        [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
-        [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
-        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet",
-        [ActionKind.Fish] = "fischt mit dem Boot",
-    };
-    private static readonly Dictionary<DeathCause, string> DeathNames = new()
-    {
-        [DeathCause.Hunger] = "verhungert", [DeathCause.Thirst] = "verdurstet", [DeathCause.Age] = "an Altersschwäche gestorben",
-        [DeathCause.Cold] = "erfroren", [DeathCause.Eaten] = "gefressen worden",
-    };
+    // Anzeigetexte aus Namen: Godot-frei, Kringelheim.Game.Tests prüft, dass jeder ActionKind einen Eintrag hat
+    private static readonly Dictionary<ActionKind, string> ActionNames = Namen.Aktionen;
+    private static readonly Dictionary<DeathCause, string> DeathNames = Namen.Todesursachen;
 
     public void Setup(Observer observer, SimulationHost host)
     {

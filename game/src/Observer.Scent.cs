@@ -11,7 +11,8 @@ namespace Kringelheim.Game;
 /// orange. Gezeigt wird die Art des gewählten Tiers; Umschalt+R schaltet weiter durch alle Arten, Mensch und Aas
 /// (danach wieder „Art des gewählten Tiers“). Felder über der Riechschwelle des gewählten Tiers sind hell umrandet: Dort
 /// würde es diese Art riechen. Für Bildprüfungen wählt "-- --geruch=fuchs" das nächste Tier der Art, folgt ihm und zeigt
-/// seinen Geruch.
+/// seinen Geruch. Nach den Gerüchen folgen die Reviermarken der markierenden Arten (ADR 0022, violett);
+/// "-- --revier=fuchs" wählt einen Fuchs und zeigt die Reviermarken der Füchse.
 /// </summary>
 public partial class Observer
 {
@@ -19,7 +20,8 @@ public partial class Observer
     private ImmediateMesh _scentMesh = null!;
     private bool _showScent;
     private int _scentChannel = -1; // -1: Art des gewählten Tiers
-    private string? _autoScent = Switches.Text("--geruch");
+    private string? _autoScent = Switches.Text("--geruch") ?? Switches.Text("--revier");
+    private readonly bool _autoMarks = Switches.Text("--revier") != null;
     private long _scentTick = -1;
     private double _scentWait;
     private int _scentShown = -2;
@@ -53,15 +55,23 @@ public partial class Observer
         var scent = _host.Sim.World.Scent;
         if (!next) { _showScent = !_showScent; return; }
         _showScent = true;
-        _scentChannel = _scentChannel + 1 >= scent.Channels ? -1 : _scentChannel + 1;
+        _scentChannel = _scentChannel + 1 >= scent.Channels + scent.MarkChannels ? -1 : _scentChannel + 1;
         _scentTick = -1;
     }
 
-    /// <summary>Der gezeigte Kanal: fest gewählt oder die Art des gewählten Tiers, -1 = nichts.</summary>
+    /// <summary>
+    /// Der gezeigte Kanal: fest gewählt oder die Art des gewählten Tiers, -1 = nichts. Ab <c>Channels</c> sind es
+    /// Reviermarken (<c>Channels + Markenkanal</c>).
+    /// </summary>
     private int ScentChannel()
     {
         var scent = _host.Sim.World.Scent;
-        if (_scentChannel >= 0 && _scentChannel < scent.Channels) return _scentChannel;
+        if (_scentChannel >= 0 && _scentChannel < scent.Channels + scent.MarkChannels) return _scentChannel;
+        if (_autoMarks && _autoScent != null)
+        {
+            int k = scent.MarkIds.ToList().IndexOf(_autoScent);
+            if (k >= 0) return scent.Channels + k;
+        }
         if (_selected is { } c) return scent.ChannelOf(c.Species);
         return _autoScent != null ? scent.ChannelOf(_autoScent) : -1;
     }
@@ -69,11 +79,13 @@ public partial class Observer
     private string ScentName(int channel)
     {
         var scent = _host.Sim.World.Scent;
+        if (channel >= scent.Channels) return "Reviermarken " + SpeciesName(scent.MarkIds[channel - scent.Channels]);
         if (channel == scent.Human) return "Mensch";
         if (channel == scent.Carrion) return "Aas";
-        string id = scent.Ids[channel];
-        return _host.Sim.World.Creatures.All.FirstOrDefault(x => x.Species.Id == id)?.Species.Name ?? id;
+        return SpeciesName(scent.Ids[channel]);
     }
+
+    private string SpeciesName(string id) => _host.Sim.World.Creatures.All.FirstOrDefault(x => x.Species.Id == id)?.Species.Name ?? id;
 
     private void UpdateScent(double delta)
     {
@@ -112,12 +124,15 @@ public partial class Observer
             var (col, row) = (at + o).ToOffset();
             if (!t.InBounds(col, row)) continue;
             int i = row * t.Width + col;
-            float v = scent.At(i, channel);
-            if (v < 0.002f) continue;
-            // logarithmisch: 0,002 kaum sichtbar, ab 1 voll
-            float k = Math.Clamp((MathF.Log10(v) + 2.7f) / 2.7f, 0f, 1f);
-            bool smelled = v >= threshold;
-            var color = smelled ? new Color(1f, 0.9f, 0.35f, 0.25f + 0.5f * k) : new Color(1f, 0.45f + 0.25f * k, 0.1f, 0.12f + 0.5f * k);
+            bool mark = channel >= scent.Channels;
+            float v = mark ? scent.MarkAt(i, channel - scent.Channels) : scent.At(i, channel);
+            if (v < (mark ? 0.05f : 0.002f)) continue;
+            // logarithmisch: 0,002 kaum sichtbar, ab 1 voll (Marken: 0,05 bis 4)
+            float k = mark ? Math.Clamp((MathF.Log10(v) + 1.3f) / 1.9f, 0f, 1f) : Math.Clamp((MathF.Log10(v) + 2.7f) / 2.7f, 0f, 1f);
+            bool smelled = mark ? v >= _host.Sim.Creatures!.MarkNotice : v >= threshold;
+            var color = mark
+                ? new Color(0.65f + 0.3f * k, 0.25f, 0.95f, (smelled ? 0.3f : 0.12f) + 0.5f * k)
+                : smelled ? new Color(1f, 0.9f, 0.35f, 0.25f + 0.5f * k) : new Color(1f, 0.45f + 0.25f * k, 0.1f, 0.12f + 0.5f * k);
             var p = HexMetrics.Center(t, i, t.Layers[i]) + lift;
             float size = smelled ? 0.95f : 0.8f;
             for (int e = 0; e < 6; e++)

@@ -20,7 +20,7 @@ public sealed partial class CreatureSystem
         var s = c.Species;
         var p = new Perception
         {
-            FoodField = -1, CarcassField = -1, WaterField = -1, PreyScentField = -1, ThreatScentField = -1, CarrionScentField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
+            FoodField = -1, CarcassField = -1, WaterField = -1, PreyScentField = -1, ThreatScentField = -1, CarrionScentField = -1, ForeignMarkField = -1, ThreatDistance = int.MaxValue, PreyDistance = int.MaxValue,
             MateDistance = int.MaxValue, WaterDistance = int.MaxValue,
             Temperature = eco.Temperature[c.Field],
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
@@ -33,6 +33,8 @@ public sealed partial class CreatureSystem
         var eats = s.Diet.Prey;
         bool breeding = BreedingEnabled && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
         var water = eco.WaterDepth;
+        var snow = eco.Snow;
+        float snowFrom = HiddenUnderSnowFrom, snowMuffle = SnowMuffle;
         var layers = t.Layers;
         var drinkable = _drinkable;
         int width = t.Width, height = t.Height;
@@ -115,8 +117,12 @@ public sealed partial class CreatureSystem
                 if (same && knows) p.Crowding++;
                 bool isPrey = eats != null && Array.IndexOf(eats, os.Id) >= 0;
                 if (isPrey && knows) p.FoodSupply += os.PreyNutrition * renewal / life;
-                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende
-                if (!seen && !(o.MoveProgress < 1f && dist <= hear * (o.Ran ? 1f : WalkLoudness))) continue;
+                // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende.
+                // Wer unter dem Schnee lebt, ist dort unsichtbar und nur gedämpft zu hören (ADR 0022).
+                bool buried = os.UnderSnow && snow[j] >= snowFrom;
+                // Ansitzjäger (Waldkauz) streichen lautlos (ADR 0022)
+                float loud = os.HuntStyle == HuntStyle.Ambush ? 0f : (o.Ran ? 1f : WalkLoudness) * (buried ? snowMuffle : 1f);
+                if (!(seen && !buried) && !(o.MoveProgress < 1f && dist <= hear * loud)) continue;
                 if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }
                 if (isPrey && p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
@@ -157,6 +163,7 @@ public sealed partial class CreatureSystem
             (p.ThreatScentField, p.ThreatScent) = Source(world, c, scent.ThreatChannels(s), threshold);
         if (p.CarcassField < 0 && s.Diet.Hunts)
             (p.CarrionScentField, p.CarrionScent) = Source(world, c, scent.CarrionChannels, threshold);
+        if (s.Marks) (p.ForeignMarkField, p.ForeignMark) = ForeignMark(world, c);
     }
 
     private (int Field, float Strength) Source(World world, Creature c, int[] channels, float threshold)
@@ -226,8 +233,20 @@ public sealed partial class CreatureSystem
         if (dist <= 1) return true;
         var view = ViewOf(o, timeOfDay);
         if (loud && dist <= view.Hear) return true;
+        return SeesField(world, o, field, timeOfDay, view);
+    }
+
+    /// <summary>
+    /// Sieht <paramref name="c"/> das Feld <paramref name="field"/> jetzt? Sichtweite nach Licht, Kegel um die
+    /// Blickrichtung, Deckung dazwischen (wie in <see cref="Perceive"/>).
+    /// </summary>
+    private bool SeesField(World world, Creature c, int field, float timeOfDay, in SenseView view)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(c.Field).DistanceTo(t.CoordOf(field));
+        if (dist <= 1) return true;
         if (dist > view.Reach) return false;
-        int width = t.Width, col0 = o.Field % width, row0 = o.Field / width;
+        int width = t.Width, col0 = c.Field % width, row0 = c.Field / width;
         int tcol = field % width, trow = field / width;
         var table = SightTable.Get(dist, row0 & 1);
         var cover = view.Animal ? CoverMap(world) : null;
@@ -249,7 +268,47 @@ public sealed partial class CreatureSystem
                 cov[k] = j >= 0 ? cover[j] * CoverCost : 0f;
             }
             if (col != tcol || row != trow) continue;
-            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], o.Facing)) <= view.Half);
+            return dist + hidden <= view.Reach && (!view.Cone || MathF.Abs(AngleDiff(table.Angle[k], c.Facing)) <= view.Half);
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Nimmt <paramref name="c"/> das Lebewesen <paramref name="o"/> jetzt wahr (ADR 0024, Grundregel 1)? Nach denselben
+    /// Sinnen wie <see cref="Perceive"/>: eigenes Feld und Nachbarn, Sichtkegel nach Licht und Deckung, Gehör nach
+    /// Lautstärke (unter Schnee gedämpft, Ansitzjäger lautlos), Geruch an der Nase (eigenes Feld und Nachbarn). Ein totes
+    /// Lebewesen ist nicht mehr da. Zwischen zwei Entscheidungen prüfen Verfolger und Fliehende so vor jedem Schritt.
+    /// </summary>
+    internal bool PerceivesCreature(World world, Creature c, Creature o, float timeOfDay)
+    {
+        if (o == c || !o.Alive) return false;
+        var t = world.Terrain;
+        int dist = t.CoordOf(c.Field).DistanceTo(t.CoordOf(o.Field));
+        if (dist <= 1) return true;
+        var view = ViewOf(c, timeOfDay);
+        var os = o.Species;
+        bool buried = os.UnderSnow && world.Ecology.Snow[o.Field] >= HiddenUnderSnowFrom;
+        float loud = os.HuntStyle == HuntStyle.Ambush ? 0f : (o.Ran ? 1f : WalkLoudness) * (buried ? SnowMuffle : 1f);
+        if (o.MoveProgress < 1f && dist <= view.Hear * loud) return true;
+        if (!buried && view.Reach > 1f && SeesField(world, c, o.Field, timeOfDay, view)) return true;
+        // Geruch an der Nase: Der Kanal der Art von o liegt über der eigenen Schwelle; Tiere riechen nur ihre Beute und
+        // ihre Fressfeinde (wie in Smell)
+        if (c is not Dorf.Foermling && c.Senses.Smell > 0f && world.Scent.Channels > 0)
+        {
+            var scent = world.Scent;
+            int ch = scent.ChannelOf(os);
+            if (ch < 0) return false;
+            bool prey = c.Species.Diet.Prey is { } eats && Array.IndexOf(eats, os.Id) >= 0;
+            bool threat = os.Diet.Prey is { } hunts && Array.IndexOf(hunts, c.Species.Id) >= 0;
+            if (!prey && !threat) return false;
+            float threshold = SmellThreshold(c), best = scent.At(c.Field, ch);
+            var nb = t.NeighborIndices;
+            for (int d = 0; d < 6 && best < threshold; d++)
+            {
+                int j = nb[c.Field * 6 + d];
+                if (j >= 0) best = Math.Max(best, scent.At(j, ch));
+            }
+            if (best >= threshold) return true;
         }
         return false;
     }
@@ -260,6 +319,10 @@ public sealed partial class CreatureSystem
     public float CoverCost { get; set; } = 1f;
     /// <summary>Ein gehendes Tier ist so weit hörbar wie ein rennendes mal diesem Anteil; ein ruhendes gar nicht.</summary>
     public float WalkLoudness { get; set; } = 0.5f;
+    /// <summary>Ab dieser Schneedecke ist ein Tier, das unter dem Schnee lebt, nicht mehr zu sehen (ADR 0022).</summary>
+    public float HiddenUnderSnowFrom { get; set; } = 0.3f;
+    /// <summary>So viel der Hörweite bleibt für ein Tier, das sich unter dem Schnee bewegt.</summary>
+    public float SnowMuffle { get; set; } = 0.7f;
     /// <summary>Sicht bei Nacht als Anteil der Tagsicht: Tagtiere, Dämmerungstiere; Nachttiere sehen tags so viel.</summary>
     public float DayAnimalNightSight { get; set; } = 1f / 3f;
     public float DuskAnimalNightSight { get; set; } = 0.6f;

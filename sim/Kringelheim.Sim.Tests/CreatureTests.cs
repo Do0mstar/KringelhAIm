@@ -26,7 +26,8 @@ public class CreatureTests
         Assert.True(eval.Score(c, ActionKind.Eat, food) > eval.Score(c, ActionKind.Wander, food));
         Assert.True(eval.Score(c, ActionKind.Eat, food) > eval.Score(c, ActionKind.Sleep, food));
 
-        var danger = food with { Threat = new Creature(2, fox, 1, false, 30), ThreatDistance = 1 };
+        // Ein Räuber auf Abstand 1 kommt näher: Flucht schlägt Fressen (ADR 0024, Punkt 3)
+        var danger = food with { Threat = new Creature(2, fox, 1, false, 30), ThreatDistance = 1, ThreatApproaching = true };
         Assert.True(eval.Score(c, ActionKind.Flee, danger) > eval.Score(c, ActionKind.Eat, danger));
     }
 
