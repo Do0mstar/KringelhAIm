@@ -7,8 +7,7 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
 
 Entschieden, noch nicht gebaut. Rahmen ist die [Spielvision](spielvision.md): ein eigener Förmling, Steinzeit, zuerst
-Meilenstein 1 „Das erste Lagerfeuer“. Offen: Spielerrolle gegenüber Architekt, Dringlichkeit und Abwahl in
-`CONTEXT.md`; wie das 0,5-m-Blockraster auf eine Sechseck-Grundstücksform gelegt wird; Blockgewichte je Material;
+Meilenstein 1 „Das erste Lagerfeuer“. Architekt wird später ein erringbares Amt (21.12.2026). Offen: wie das 0,5-m-Blockraster auf eine Sechseck-Grundstücksform gelegt wird; Blockgewichte je Material;
 Vorkommen im Weltbau und ihre Modelle (CC0). Das alte freie Bauen (ADR 0008/0010) bleibt bis dahin hinter einem
 Startschalter.
 

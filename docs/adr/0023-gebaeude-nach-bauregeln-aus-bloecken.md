@@ -44,5 +44,5 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
 - Bauraster, gedrehter Bauplatz und freies Wände-Bauen bleiben hinter einem Startschalter spielbar, bis das neue Bauen
   sie ersetzt. Der alte Stand bleibt in der Historie von `main`.
 - Raum-Erkennung, Walmdach (ADR 0016) und Material aus der Welt werden weiterverwendet.
-- Offen bis zur Entscheidung über die Spielerrolle: Architekt, Dringlichkeit, Abwahl und Bekanntes Gebiet in
-  `CONTEXT.md` (siehe Spielvision Kap. 1 und 3).
+- Spielerrolle (Adrian, 21.12.2026): Das Spiel beginnt wie in der Spielvision mit einem einzelnen Förmling. Architekt
+  wird ein Amt, das ein Förmling später erringen kann; Dringlichkeit und Abwahl gehören zu diesem Amt und ruhen bis dahin.

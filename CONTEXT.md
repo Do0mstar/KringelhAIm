@@ -1,6 +1,6 @@
 # Kringelheim
 
-Ein PC-Spiel, in dem der Spieler als Architekt ein Dorf plant und am Leben hält, das in einem lebendigen Ökosystem steckt. Darunter läuft eine emergente Simulation, darüber liegt eine 2,5D-Optik mit Höhe in Schichten.
+Ein PC-Spiel, in dem der Spieler einen einzelnen Förmling in einer steinzeitlichen, lebendigen Welt steuert und mit anderen Förmlingen gemeinsam etwas aufbaut, das ihn überdauert ([Spielvision](docs/spielvision.md)). Später kann sein Förmling Ämter wie das des Architekten erringen. Darunter läuft eine emergente Simulation, darüber liegt eine 2,5D-Optik mit Höhe in Schichten.
 
 ## Grundregeln
 
@@ -359,7 +359,7 @@ Alle Felder, die die Spielfigur schon einmal gesehen hat; nur dort darf der Arch
 _Vermeiden_: Fog of War, erkundete Zone, Sichtbereich
 
 **Architekt**:
-Das Amt im Dorf, das Baupläne setzen darf; zu Spielbeginn hat es die Spielfigur inne.
+Ein Amt, das ein Förmling (auch die Spielfigur) später in der Gemeinschaft erringen kann und das ihn Bauvorhaben für andere planen lässt; zu Spielbeginn hat es niemand (Entscheidung 21.12.2026, Spielvision). Bis dahin beginnt die Spielfigur Bauvorhaben selbst, andere helfen freiwillig.
 _Vermeiden_: Bürgermeister, Stadtplaner
 
 **Abwahl**:

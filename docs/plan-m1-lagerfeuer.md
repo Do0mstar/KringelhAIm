@@ -1,7 +1,7 @@
 # Plan Meilenstein 1: Das erste Lagerfeuer
 
 Bestandsaufnahme (M0) und Umsetzungsplan für Vertical Slice 01 aus der [Spielvision](spielvision.md), Stand 21.12.2026
-(`main` nach GUI Schritt 1–3). Gilt, wenn Adrian die Spielvision als Richtung bestätigt (Entscheidung offen).
+(`main` nach GUI Schritt 1–3). Richtung bestätigt am 21.12.2026: Spielvision, Architekt später als Amt.
 
 ## Bestand
 
