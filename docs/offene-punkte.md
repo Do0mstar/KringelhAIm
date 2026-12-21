@@ -23,13 +23,24 @@ Startschalter.
 **M1 Schritt 2, Formen ziehen (21.12.2026, Branch `claude/m1-formen`, [ADR 0025](adr/0025-formraster-auf-dem-sechseckfeld.md)):**
 Bauräume (`FormPlot`) je Feld mit Quader, Zylinder und Kugel im 0,5-m-Raster, Statik, Werkzeug Formen (T),
 Schalter `--formen`. Offen:
-- Formen sind nur geplant: Niemand baut sie (ab Schritt 3 mit dem Gebäudetyp Feuerstelle), sie kosten noch nichts.
-- Bauräume werden nicht gespeichert (wie alles, es gibt noch keinen Spielstand) und haben keinen Gebäudetyp,
-  keine Regelliste und kein „Fertig planen“; Entf nimmt einen leeren Bauraum zurück.
+- Bauräume werden nicht gespeichert (wie alles, es gibt noch keinen Spielstand); Entf nimmt einen leeren Bauraum zurück.
 - Ein Bauraum ist genau ein Feld; Formen über mehrere Felder und Hänge (Feld unter dem Bauraum ist schief) fehlen.
 - Statik nur als Schwerpunkt über der Auflage, ohne Festigkeit des Materials: Eine lange dünne Säule hält alles,
   was mittig darauf liegt.
 - Das Raster liegt mit abgeschalteter Tiefenprüfung über allem, auch über den Formen.
+
+**M1 Schritt 3, Gebäudetyp Feuerstelle (21.12.2026, Branch `claude/m1-feuerstelle`):** `gebaeudetypen.json` mit
+Bauregeln (Steinring aus mindestens 5 Feldsteinen um eine freie Mitte, Brennholz im Ring, 0,5 bis 3 m³, alles steht),
+Knopf „Feuerstelle“ in der Werkzeugleiste, Regelliste mit „Fertig planen“ im Baumodus, Förmlinge bauen Block für Block
+mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`. Offen:
+- Die Feuerstelle tut noch nichts: Treffpunkt, Feuer und Wärme kommen mit Schritt 4 ff.
+- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig), ebenso das Ausgrauen rund um den Bauraum.
+- Bauräume haben keine eigene Dringlichkeit im Spiel (immer mittel) und lassen sich nicht über das Infofenster öffnen;
+  wieder öffnen geht mit dem Werkzeug Formen (T) und Klick auf den Bauraum, jede Änderung hält den Bau an.
+- Der Ring wird geometrisch erkannt (Mitte frei, rund, keine Lücke über 135°); ungewöhnliche Ringe aus großen Blöcken
+  gelten womöglich nicht.
+- Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
+- Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
