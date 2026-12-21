@@ -49,6 +49,7 @@ public record struct Perception
     public int WorkPlan;         // Bauplan-Id, -1 = Acker
     public int WorkBoat;         // Boot-Id, an dem gebaut wird, -1 keins
     public int WorkGoal;         // Sammelziel-Id, für das gesammelt wird, -1 keins
+    public int WorkForm;         // Bauraum-Id (Formen, M1 Schritt 3), an dem gebaut wird, -1 keiner
     public int BoatDock;         // Liegeplatz eines freien Boots, -1 keins (ADR 0015)
     public int BoatFishField;    // bestes Fischfeld, das man von dort mit dem Boot erreicht, -1 keins
     public float BoatFishScore;  // dessen Fisch, abgeschwächt mit dem Abstand

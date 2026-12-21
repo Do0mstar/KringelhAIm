@@ -136,6 +136,25 @@ public static class Lichtung
         return Measure(w, before);
     }
 
+    /// <summary>Zellen des Steinrings der Beispiel-Feuerstelle: acht Feldsteine um eine freie Mitte von 2×2 Zellen.</summary>
+    public static readonly (int I, int J)[] RingCells = { (-2, -1), (-2, 0), (-1, 1), (0, 1), (1, 0), (1, -1), (0, -2), (-1, -2) };
+
+    /// <summary>
+    /// Plant die Beispiel-Feuerstelle (M1 Schritt 3) zwei Felder neben dem Lager: Steinring aus 8 Feldsteinen, darin ein
+    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen.
+    /// </summary>
+    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true)
+    {
+        var type = Bauen.BuildingTypeCatalog.Get("feuerstelle")!;
+        var plot = w.Building.PlanForms(w, w.Village.StorageFields[0] + 2, type);
+        if (plot == null) return null;
+        var stone = Bauen.MaterialCatalog.Get("feldstein")!;
+        foreach (var (i, j) in RingCells) plot.Add(Bauen.ShapeKind.Box, (i, j), (i, j), 1, stone);
+        if (withFuel) plot.Add(Bauen.ShapeKind.Cylinder, (-1, -1), (0, 0), 2, Bauen.MaterialCatalog.Get("aeste")!);
+        if (finish) plot.FinishPlanning();
+        return plot;
+    }
+
     private static int Index(TerrainGrid t, HexCoord c)
     {
         var (col, row) = c.ToOffset();

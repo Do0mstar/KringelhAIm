@@ -147,6 +147,8 @@ public static class WorldBuilder
     private static Simulation BuildClearing()
     {
         var sim = Sim.Auswertung.Lichtung.Create(Seed, TicksPerSecond);
+        // "-- --feuerstelle": Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit --tag=N bauen die Förmlinge N Tage
+        if (Switches.Has("--feuerstelle")) Sim.Auswertung.Lichtung.PlanFireplace(sim.World);
         AttachLog(sim);
         long ticks = (long)((ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)

@@ -130,6 +130,15 @@ public sealed partial class CreatureSystem
             // nichts mehr zu finden: getragenes Material abliefern, auch wenn es nicht ganz reicht
             if (plan is not IMaterialOrder order) { Deliver(world, f); return; } // Sammelziel: ins Lager
             if (!Reaches(t, f.Field, work)) { Step(world, f, work, false); return; }
+            if (order is Bauen.FormBlock block)
+            {
+                // ein Block nimmt nur, was ihm fehlt; der Rest bleibt in der Hand für den nächsten Block
+                float put = Math.Min(f.CarriedAmount, block.Cost - block.Delivered);
+                block.Delivered += put;
+                f.CarriedAmount -= put;
+                if (f.CarriedAmount < 0.01f) { f.Carried = null; f.CarriedAmount = 0f; }
+                return;
+            }
             order.Delivered += f.CarriedAmount;
             f.Carried = null;
             f.CarriedAmount = 0f;

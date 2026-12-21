@@ -88,7 +88,7 @@ public sealed partial class CreatureSystem
             if (score > bestFood) { bestFood = score; p.FoodField = j; }
         }
 
-        (p.WorkField, p.WorkUrgency, p.WorkPlan, p.WorkBoat, p.WorkGoal) = ChooseWork(world, f);
+        (p.WorkField, p.WorkUrgency, p.WorkPlan, p.WorkBoat, p.WorkGoal, p.WorkForm) = ChooseWork(world, f);
         PerceiveBoats(world, f, ref p);
 
         // Was im Lager liegt, weiß jeder Förmling, auch wenn er es gerade nicht sieht
@@ -285,11 +285,11 @@ public sealed partial class CreatureSystem
     /// Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; einer, an dem schon jemand anderes
     /// arbeitet, nicht. Äcker und Bauteile stehen gleichberechtigt nebeneinander.
     /// </summary>
-    private (int Field, int Urgency, int Plan, int Boat, int GatherGoal) ChooseWork(World world, Foermling f)
+    private (int Field, int Urgency, int Plan, int Boat, int GatherGoal, int Form) ChooseWork(World world, Foermling f)
     {
         var v = world.Village;
         var b = world.Building;
-        if (v.Farms.Count == 0 && b.Plans.Count == 0 && v.Boats.Count == 0 && v.GatherGoals.Count == 0) return (-1, 0, -1, -1, -1);
+        if (v.Farms.Count == 0 && b.Plans.Count == 0 && v.Boats.Count == 0 && v.GatherGoals.Count == 0 && b.FormPlots.Count == 0) return (-1, 0, -1, -1, -1, -1);
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
         int best = -1, bestUrgency = 0, bestPlan = -1;
@@ -336,14 +336,27 @@ public sealed partial class CreatureSystem
                     if (score > bestScore) { bestScore = score; best = storage; bestUrgency = goal.Urgency; bestPlan = -1; bestBoat = -1; bestGoal = goal.Id; }
                 }
         }
-        if (bestBoat >= 0) return (best, bestUrgency, -1, bestBoat, -1);
-        if (bestGoal >= 0) return (best, bestUrgency, -1, -1, bestGoal);
-        return (best, bestUrgency, bestPlan, -1, -1);
+        // Bauräume aus Formen (M1 Schritt 3): fertig geplant, ein Block wartet auf Material oder Arbeit. Mehrere dürfen
+        // am selben Bauraum helfen; Blöcke mit Material ein wenig lieber, wie bei Bauplänen. Der Vorsprung von 3 sorgt dafür,
+        // dass Sammelziele gleicher Dringlichkeit (gemessen am Weg zum Lager) den Bau nicht verdrängen.
+        int bestForm = -1;
+        foreach (var plot in b.FormPlots)
+        {
+            var block = plot.NextBlock(world.Tick);
+            if (block == null) continue;
+            float score = plot.Urgency * 10f - here.DistanceTo(t.CoordOf(plot.Field)) + 3f + (block.HasMaterial ? 2f : 0f);
+            if (score > bestScore) { bestScore = score; best = plot.Field; bestUrgency = plot.Urgency; bestPlan = -1; bestBoat = -1; bestGoal = -1; bestForm = plot.Id; }
+        }
+        if (bestForm >= 0) return (best, bestUrgency, -1, -1, -1, bestForm);
+        if (bestBoat >= 0) return (best, bestUrgency, -1, bestBoat, -1, -1);
+        if (bestGoal >= 0) return (best, bestUrgency, -1, -1, bestGoal, -1);
+        return (best, bestUrgency, bestPlan, -1, -1, -1);
     }
 
     private void Work(World world, Foermling f, float dt)
     {
         var v = world.Village;
+        if (f.WorkForm >= 0) { FormWork(world, f, dt); return; }
         if (f.WorkGoal >= 0) { GatherGoalWork(world, f, dt); return; }
         if (f.WorkBoat >= 0) { BoatWork(world, f, dt); return; }
         if (f.WorkPlan >= 0)

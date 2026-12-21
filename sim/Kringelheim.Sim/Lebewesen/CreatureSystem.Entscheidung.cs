@@ -124,10 +124,11 @@ public sealed partial class CreatureSystem
                 villager!.FishDock = villager.Boat?.Dock ?? p.BoatDock;
                 break;
             case ActionKind.Work:
-                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan || villager.WorkBoat != p.WorkBoat || villager.WorkGoal != p.WorkGoal) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
+                if (villager!.WorkPlot != p.WorkField || villager.WorkPlan != p.WorkPlan || villager.WorkBoat != p.WorkBoat || villager.WorkGoal != p.WorkGoal || villager.WorkForm != p.WorkForm) { villager.WorkProgress = 0f; villager.WorkSource = -1; }
                 villager.WorkPlan = p.WorkPlan;
                 villager.WorkBoat = p.WorkBoat;
                 villager.WorkGoal = p.WorkGoal;
+                villager.WorkForm = p.WorkForm;
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;

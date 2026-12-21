@@ -52,6 +52,9 @@ public sealed class Foermling : Creature
 
     /// <summary>Boot, an dem der Förmling gerade baut (Id), sonst -1.</summary>
     public int WorkBoat { get; internal set; } = -1;
+
+    /// <summary>Bauraum (Id), an dessen Blöcken der Förmling gerade baut, sonst -1 (M1 Schritt 3).</summary>
+    public int WorkForm { get; internal set; } = -1;
     /// <summary>Das Boot, in dem der Förmling sitzt, sonst null (ADR 0015).</summary>
     public Boat? Boat { get; internal set; }
     /// <summary>Liegeplatz des Boots, mit dem der Förmling fischen will, sonst -1.</summary>

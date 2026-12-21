@@ -6,7 +6,7 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Game.Views;
 
 /// <summary>
-/// Geplante Formen der Bauräume (ADR 0025): durchscheinend in der Farbe ihres Materials, rot, wenn die Statik
+/// Blöcke der Bauräume (ADR 0025): gebaute deckend, geplante durchscheinend in der Farbe ihres Materials, rot, wenn die Statik
 /// sagt, dass sie kippen. Zeichnet nur neu, wenn sich ein Bauraum ändert.
 /// </summary>
 public partial class FormView : Node3D
@@ -30,7 +30,7 @@ public partial class FormView : Node3D
     public static Mesh MeshOf(ShapeKind k) => k switch { ShapeKind.Box => Box, ShapeKind.Cylinder => Cylinder, _ => Sphere };
 
     /// <summary>Mitte und Größe einer Form in Einheiten, relativ zur Mitte der Feldoberfläche.</summary>
-    public static (Vector3 Center, Vector3 Size) Placement(FormShape s)
+    public static (Vector3 Center, Vector3 Size) Placement(FormBlock s)
     {
         float cs = FormGrid.CellSize;
         var size = new Vector3(s.Width, s.Height, s.Depth) * cs;
@@ -55,17 +55,20 @@ public partial class FormView : Node3D
                 string color = plot.StaticsOf(s).Ok ? s.Material.Look?.Color ?? "#b0a090" : "#d0483c";
                 AddChild(new MeshInstance3D
                 {
-                    Mesh = MeshOf(s.Kind), MaterialOverride = Mat(color), Position = origin + center, Scale = size * 0.98f,
-                    CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    Mesh = MeshOf(s.Kind), MaterialOverride = Mat(color, s.Built), Position = origin + center, Scale = size * 0.98f,
+                    CastShadow = s.Built ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
                 });
             }
         }
     }
 
-    private StandardMaterial3D Mat(string color)
+    private StandardMaterial3D Mat(string color, bool built)
     {
-        if (_mats.TryGetValue(color, out var m)) return m;
-        var c = new Color(color).Darkened(0.15f) with { A = 0.9f };
-        return _mats[color] = new StandardMaterial3D { AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.9f };
+        string key = color + (built ? "+" : "");
+        if (_mats.TryGetValue(key, out var m)) return m;
+        // gebaut: fest und deckend; geplant: durchscheinend
+        if (built) return _mats[key] = new StandardMaterial3D { AlbedoColor = new Color(color), Roughness = 0.95f };
+        var c = new Color(color).Darkened(0.15f) with { A = 0.55f };
+        return _mats[key] = new StandardMaterial3D { AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.9f };
     }
 }

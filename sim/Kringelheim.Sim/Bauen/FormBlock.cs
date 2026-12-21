@@ -4,9 +4,21 @@ namespace Kringelheim.Sim.Bauen;
 /// Eine geplante Form (ADR 0025): Gestalt, Kasten aus Zellen (I0..I1, J0..J1, K0..K1, jeweils einschließlich) und
 /// Material. Zylinder stehen senkrecht, Kugeln füllen den Kasten als Ellipsoid.
 /// </summary>
-public sealed class FormShape
+public sealed class FormBlock : IMaterialOrder
 {
-    internal FormShape(int id, ShapeKind kind, int i0, int j0, int k0, int i1, int j1, int k1, BuildMaterial material)
+    // ---------- Bau durch Förmlinge (M1 Schritt 3) ----------
+
+    /// <summary>Schon herangetragenes Material in Einheiten des Guts; liegt am Bauraum, nicht mehr in der Welt.</summary>
+    public float Delivered { get; set; }
+    /// <summary>Arbeit am Block in Tagen; bleibt beim Unterbrechen erhalten, wer weitermacht, macht hier weiter.</summary>
+    public float Progress { get; internal set; }
+    public bool Built { get; internal set; }
+    public long NoMaterialUntil { get; set; } = -1;
+    public bool HasMaterial => Delivered >= Cost - 0.01f;
+    /// <summary>So lange dauert das Bauen, wenn das Material da ist (Tage).</summary>
+    public float WorkDays => MathF.Max(0.02f, Cells.Count * 0.01f);
+
+    internal FormBlock(int id, ShapeKind kind, int i0, int j0, int k0, int i1, int j1, int k1, BuildMaterial material)
     {
         Id = id; Kind = kind; Material = material;
         I0 = Math.Min(i0, i1); I1 = Math.Max(i0, i1);

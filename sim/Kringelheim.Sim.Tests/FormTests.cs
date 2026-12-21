@@ -38,9 +38,9 @@ public class FormTests
     [Fact]
     public void Formen_FuellenIhreZellen_UndHabenIhrEchtesVolumen()
     {
-        var box = FormShape.Fill(ShapeKind.Box, 0, 0, 0, 1, 1, 1);
-        var cylinder = FormShape.Fill(ShapeKind.Cylinder, -1, -1, 0, 1, 1, 1);
-        var sphere = FormShape.Fill(ShapeKind.Sphere, -1, -1, 0, 1, 1, 2);
+        var box = FormBlock.Fill(ShapeKind.Box, 0, 0, 0, 1, 1, 1);
+        var cylinder = FormBlock.Fill(ShapeKind.Cylinder, -1, -1, 0, 1, 1, 1);
+        var sphere = FormBlock.Fill(ShapeKind.Sphere, -1, -1, 0, 1, 1, 2);
         Assert.Equal(8, box.Count);
         Assert.Equal(9 * 2, cylinder.Count);           // 3×3: auch die Eckzellen haben ihre Mitte im Kreis
         Assert.Equal(5 + 9 + 5, sphere.Count);          // oben und unten ein Kreuz, die Mitte voll
@@ -142,7 +142,7 @@ public class FormTests
         var plot = w.Building.PlanForms(w, storage + 2);
         Assert.NotNull(plot);
         Assert.Same(plot, w.Building.PlanForms(w, storage + 2));
-        Assert.True(w.Building.RemoveFormPlot(storage + 2));
+        Assert.True(w.Building.RemoveFormPlot(w, storage + 2));
         Assert.Empty(w.Building.FormPlots);
     }
 }

@@ -22,6 +22,7 @@ public partial class ToolBar : PanelContainer
     private readonly Dictionary<string, Button> _pflanzen = new();
     private readonly Dictionary<ShapeKind, Button> _formen = new();
     private readonly Dictionary<string, Button> _formMaterialien = new();
+    private readonly Dictionary<string, Button> _gebaeude = new();
     private Control _unterBauen = null!, _unterAcker = null!, _unterFormen = null!;
     private Label _hinweis = null!, _hoehe = null!;
     private string _gezeigt = "";
@@ -47,6 +48,19 @@ public partial class ToolBar : PanelContainer
         AddWerkzeugKnopf(leiste, Werkzeug.Boot, "Boote", "N", "Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz)");
         AddWerkzeugKnopf(leiste, Werkzeug.Bauen, "Bauen", "B", "Ziehen plant Wände, Türen oder Böden");
         AddWerkzeugKnopf(leiste, Werkzeug.Formen, "Formen", "T", "Klick auf ein Feld macht es zum Bauraum, Ziehen plant Formen im 0,5-m-Raster");
+
+        // je Gebäudetyp ein Knopf (Bauablauf aus Spielersicht, M1 Schritt 3)
+        foreach (var typ in BuildingTypeCatalog.Default)
+        {
+            var b = new Button
+            {
+                Text = typ.Name, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 48),
+                TooltipText = $"Zeigt den Grundriss der {typ.Name} an der Maus, ein Klick legt den Bauraum an",
+            };
+            b.Pressed += () => _tool.WaehleGebaeude(typ.Id);
+            leiste.AddChild(b);
+            _gebaeude[typ.Id] = b;
+        }
 
         // Unterleiste Formen: Grundform, Material, Höhe (ADR 0025)
         foreach (var k in new[] { ShapeKind.Box, ShapeKind.Cylinder, ShapeKind.Sphere })
@@ -138,6 +152,7 @@ public partial class ToolBar : PanelContainer
     private void UpdateKnöpfe()
     {
         foreach (var (w, b) in _werkzeuge) b.SetPressedNoSignal(_tool.Werkzeug == w);
+        foreach (var (id, b) in _gebaeude) b.SetPressedNoSignal(_tool.Werkzeug == Werkzeug.Gebaeude && _tool.GebaeudeTyp == id);
         foreach (var (k, b) in _bauteile) b.SetPressedNoSignal(_tool.Bauteil == k);
         foreach (var (id, b) in _materialien)
         {
@@ -180,6 +195,7 @@ public partial class ToolBar : PanelContainer
             ? $"Ziehen plant {_tool.FormName} aus {_tool.FormMaterialName} · Tab: Form · M: Material · +/−: Höhe · Rechtsklick nimmt die oberste Form zurück · "
               + (plot.AllStand ? $"{plot.Shapes.Count} Blöcke, {plot.Volume:0.00} m³, alles steht" : "Rot: kippt") + " · T oder Esc beendet"
             : "Klick auf ein Feld macht es zum Bauraum · T oder Esc beendet",
+        Werkzeug.Gebaeude => $"Klick legt den Bauraum der {_tool.GebaeudeName} an (1 Feld): grün passt, rot nicht · Esc oder Rechtsklick bricht ab",
         _ => "Klick auf Felder und Tiere zeigt ihre Infos · Rechtsklick: die Spielfigur geht dorthin",
     };
 }

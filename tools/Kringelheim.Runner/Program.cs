@@ -35,13 +35,14 @@ string report = mode switch
     "fische" => Fish(opts),
     "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
     "lichtung" => Clearing(opts),
+    "feuerstelle" => Fireplace(opts),
     "jaeger" => Hunters(opts),
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, jaeger, jagdbefund, fluchtbefund, durst, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, jaeger, jagdbefund, fluchtbefund, durst, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -63,6 +64,33 @@ static string Clearing(Dictionary<string, string> o)
         var b = Lichtung.Run(seed, days);
         sb.AppendLine($"{seed} | {a.StoredOf("aeste"):0.#} | {a.StoredOf("feldstein"):0.#} | {a.StoredOf("beeren"):0.#} | {a.LooseOf("aeste"):0.#} | {a.LooseOf("feldstein"):0.#} | " +
                       $"{a.Alive} | {a.CanopyBefore:0.00} → {a.CanopyAfter:0.00} | {a.Checksum:X16} | {(a.Checksum == b.Checksum ? "ja" : "NEIN")}");
+    }
+    return sb.ToString();
+}
+
+/// <summary>M1 Schritt 3: Lichtung mit fertig geplanter Beispiel-Feuerstelle; wann ist sie gebaut, und ist der Lauf bitgleich?</summary>
+static string Fireplace(Dictionary<string, string> o)
+{
+    int days = Args.Int(o, "tage", 3);
+    var sb = new StringBuilder();
+    sb.AppendLine($"Teststand „Lichtung“ mit Feuerstelle (8 Feldsteine, 19 Äste), bis {days} Tage");
+    sb.AppendLine("Seed | Blöcke gebaut | Material da | fertig nach Stunden | Prüfsumme | 2. Lauf gleich");
+    foreach (ulong seed in Args.Seeds(o.GetValueOrDefault("seeds", "1-3")))
+    {
+        (int Built, int Count, float Delivered, int Cost, double Hours, ulong Sum) Run()
+        {
+            var sim = Lichtung.Create(seed);
+            var w = sim.World;
+            var plot = Lichtung.PlanFireplace(w)!;
+            long ticks = (long)(days * w.Calendar.TicksPerDay);
+            for (long i = 0; i < ticks && !plot.Complete; i++) sim.Step();
+            double hours = plot.Complete ? 24.0 * w.Tick / w.Calendar.TicksPerDay : double.NaN;
+            ulong sum = Lichtung.Checksum(w) ^ (ulong)plot.Shapes.Count(s => s.Built) * 0x9E3779B97F4A7C15UL;
+            return (plot.Shapes.Count(s => s.Built), plot.Shapes.Count, plot.Shapes.Sum(s => s.Delivered), plot.Shapes.Sum(s => s.Cost), hours, sum);
+        }
+        var a = Run();
+        var b = Run();
+        sb.AppendLine($"{seed} | {a.Built}/{a.Count} | {a.Delivered:0.#}/{a.Cost} | {(double.IsNaN(a.Hours) ? "nicht fertig" : a.Hours.ToString("0.0"))} | {a.Sum:X16} | {(a.Sum == b.Sum ? "ja" : "NEIN")}");
     }
     return sb.ToString();
 }

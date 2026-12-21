@@ -59,6 +59,7 @@ public partial class Observer : Node
         CreatePlaces();
         CreateScent();
         CreateForms();
+        CreateBuildingTool(layer);
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -151,6 +152,7 @@ public partial class Observer : Node
         // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
         if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
         if (Tool.Werkzeug == Werkzeug.Formen && HandleForms(e)) return;
+        if (Tool.Werkzeug == Werkzeug.Gebaeude && HandleBuildingTool(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
             if (Tool.Werkzeug == Werkzeug.Lager)
@@ -277,6 +279,7 @@ public partial class Observer : Node
         UpdatePlaces();
         UpdateScent(delta);
         ProcessForms();
+        ProcessBuildingTool();
 
         if (_selected != null)
         {

@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Gebäudetypen (ADR 0023): Bauregeln, nach denen ein Bauraum als Gebäude gilt. fields = Felder des Bauraums, minVolume/maxVolume = erlaubtes Gesamtvolumen der Blöcke in m³. ring = Pflichtform Ring aus mindestens minBlocks Blöcken des Materials, auf dem Boden, um eine freie Mitte. inside = Pflichtform: ein Block aus diesem Material innerhalb des Rings (name für die Regelliste). Alle Blöcke müssen stehen (Statik, ADR 0025).",
+  "types": [
+    {
+      "id": "feuerstelle", "name": "Feuerstelle", "fields": 1,
+      "minVolume": 0.5, "maxVolume": 3.0,
+      "ring": { "material": "feldstein", "minBlocks": 5 },
+      "inside": { "material": "aeste", "name": "Brennholz" }
+    }
+  ]
+}

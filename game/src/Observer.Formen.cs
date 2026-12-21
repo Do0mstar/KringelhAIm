@@ -63,7 +63,8 @@ public partial class Observer
                     }
                 }
                 int f = PickField(mb.Position, out _);
-                if (f >= 0) EnterFormPlot(f);
+                // außerhalb des Bauraums: zu einem anderen Bauraum wechseln; ein neuer entsteht nur ohne gewählten Bauraum
+                if (f >= 0 && (plot == null || w.Building.FormPlotAt(f) != null)) EnterFormPlot(f);
                 return true;
             }
             case InputEventMouseMotion mm when _formStart != null && plot != null:
@@ -76,7 +77,11 @@ public partial class Observer
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } when _formStart is { } start && plot != null:
             {
                 var mat = MaterialCatalog.Get(Tool.FormMaterialId);
-                if (mat != null) plot.Add(Tool.Form, start, _formEnd, Tool.FormHoehe, mat);
+                if (mat != null && plot.Preview(Tool.Form, start, _formEnd, Tool.FormHoehe, mat).Problem == FormProblem.None)
+                {
+                    plot.Reopen(); // umbauen: der Bau ruht, bis wieder fertig geplant ist
+                    plot.Add(Tool.Form, start, _formEnd, Tool.FormHoehe, mat);
+                }
                 CancelDrag();
                 return true;
             }
@@ -86,7 +91,7 @@ public partial class Observer
                 if (plot == null) return false; // ohne Bauraum geht die Spielfigur wie sonst
                 var (x, y) = FormLocal(rb.Position, plot);
                 var (i, j) = FormGrid.CellAt(x, y);
-                if (plot.TopShapeAt(i, j) is { } top) plot.Remove(top.Id);
+                if (plot.TopShapeAt(i, j) is { } top) { plot.Reopen(); w.Building.RemoveForm(w, plot, top.Id); }
                 return true;
             }
             case InputEventKey { Pressed: true, Keycode: Key.Backspace } when _formStart != null:
@@ -97,17 +102,17 @@ public partial class Observer
                 if (k.Keycode is Key.Minus or Key.KpSubtract) { Tool.SetzeFormHoehe(Tool.FormHoehe - 1); UpdateFormPreview(); return true; }
                 if (e.IsActionPressed("bauteil_wechsel")) { Tool.NaechsteForm(); UpdateFormPreview(); GetViewport().SetInputAsHandled(); return true; }
                 if (e.IsActionPressed("material_wechsel")) { Tool.NaechstesFormMaterial(); UpdateFormPreview(); return true; }
-                if (k.Keycode == Key.Delete && plot != null && plot.Shapes.Count == 0) { w.Building.RemoveFormPlot(plot.Field); LeaveFormPlot(); return true; }
+                if (k.Keycode == Key.Delete && plot != null && plot.Shapes.Count == 0) { w.Building.RemoveFormPlot(w, plot.Field); LeaveFormPlot(); return true; }
                 return false;
         }
         return false;
     }
 
     /// <summary>Macht ein Feld zum Bauraum: Kamera nah heran, Raster an.</summary>
-    private void EnterFormPlot(int field)
+    private void EnterFormPlot(int field, BuildingType? type = null)
     {
         var w = _host.Sim.World;
-        var plot = w.Building.PlanForms(w, field);
+        var plot = w.Building.PlanForms(w, field, type);
         if (plot == null)
         {
             FormInfo = "Hier geht kein Bauraum (Nebel, Wasser, Lager, Acker, Boot oder Haus)";
@@ -201,7 +206,7 @@ public partial class Observer
         if (Tool.Werkzeug != Werkzeug.Formen) FormInfo = "";
     }
 
-    /// <summary>Für Bildprüfungen ("-- --formen"): Bauraum neben der Spielfigur, Steinring, ein kippender Balken und eine laufende Vorschau.</summary>
+    /// <summary>Für Bildprüfungen ("-- --formen"): Feuerstelle in Planung neben der Spielfigur, Steinring und eine laufende Vorschau (Brennholz).</summary>
     private void SetupFormDemo()
     {
         var w = _host.Sim.World;
@@ -218,13 +223,11 @@ public partial class Observer
         }
         if (field < 0) return;
         Tool.Waehle(Werkzeug.Formen);
-        EnterFormPlot(field);
+        EnterFormPlot(field, BuildingTypeCatalog.Get("feuerstelle"));
         var plot = Bauraum!;
         var stone = MaterialCatalog.Get("feldstein")!;
-        foreach (var (i, j) in new[] { (-2, -1), (-2, 0), (-1, 1), (0, 1), (1, 0), (1, -1), (0, -2), (-1, -2) })
+        foreach (var (i, j) in Sim.Auswertung.Lichtung.RingCells)
             plot.Add(ShapeKind.Box, (i, j), (i, j), 1, stone);
-        plot.Add(ShapeKind.Box, (2, 1), (2, 1), 2, stone);
-        plot.Add(ShapeKind.Box, (2, -1), (2, 1), 1, MaterialCatalog.Get("holz")!); // Balken auf einer Säule: kippt
         Tool.SetzeForm(ShapeKind.Cylinder);
         Tool.SetzeFormMaterial("aeste");
         Tool.SetzeFormHoehe(2);
