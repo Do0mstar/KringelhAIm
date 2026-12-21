@@ -96,6 +96,7 @@ public class ThirstTests
         var p = sim.Creatures!.Perceive(sim.World, c, 0.5f);
         p.WaterField = c.Field; p.WaterDistance = 0;
         p.Threat = sim.Creatures.Spawn(sim.World, fox, c.Field, 10f); p.ThreatDistance = 0;
+        p.ThreatApproaching = true; // direkt vor der Nase: kommt näher (ADR 0024, Punkt 3)
         Assert.True(evaluator.Score(c, ActionKind.Flee, p) > evaluator.Score(c, ActionKind.Drink, p));
     }
 

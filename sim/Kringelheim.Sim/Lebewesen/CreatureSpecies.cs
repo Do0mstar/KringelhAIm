@@ -7,6 +7,12 @@ namespace Kringelheim.Sim.Lebewesen;
 public enum ActivityTime { Day, Night, Dusk, Always }
 
 /// <summary>
+/// Jagdweise (ADR 0022): Ansitz (lautlos, rennt erst ganz nah), Pirsch (geht heran, rennt erst ganz nah) oder Hetze
+/// (schleicht kurz an, rennt schon von weiter her).
+/// </summary>
+public enum HuntStyle { Chase, Stalk, Ambush }
+
+/// <summary>
 /// Nahrung einer Art: Pflanzenarten mit Vorliebe, Fischarten mit Vorliebe (ADR 0015) und/oder gejagte Tierarten.
 /// Fische frisst ein Tier im eigenen Feld oder vom Ufer aus in einem Nachbarfeld.
 /// </summary>
@@ -53,6 +59,8 @@ public sealed record CreatureSpecies(
     int Start = 0,
     float HuntSkill = 0.5f,
     bool Swims = false,
+    bool Marks = false, // setzt Reviermarken am Boden (ADR 0022)
+    bool Flies = false, // Fliegen (ADR 0022): über Wasser, Steilstufen, Häuser und Wände; landet auf Wasser nur, wenn es auch schwimmt
     int Territory = 8,
     float ReserveDays = 5f,
     bool UnderSnow = false, // lebt im Winter in Gängen unter der Schneedecke und ist dort vor Jägern geschützt
@@ -60,6 +68,8 @@ public sealed record CreatureSpecies(
     float Hearing = 0f,
     float Smell = 0f,
     MemoryCapacity? Memory = null,
+    HuntStyle HuntStyle = HuntStyle.Chase,
+    float? HuntRecovery = null, // Tage Pause nach einem Fehlgriff; fehlt er, gilt CreatureSystem.HuntRecovery
     Dictionary<string, float>? Weights = null,
     CreatureLook? Look = null)
 {
@@ -100,7 +110,12 @@ public static class CreatureCatalog
     {
         var animals = JsonSerializer.Deserialize<AnimalFile>(json, Options)?.Animals
             ?? throw new InvalidDataException("Keine Tierarten gefunden.");
-        foreach (var a in animals) a.Memory?.Validate(a.Id);
+        foreach (var a in animals)
+        {
+            a.Memory?.Validate(a.Id);
+            if (a.HuntRecovery is < 0f or > 1f)
+                throw new InvalidDataException($"{a.Id}: huntRecovery = {a.HuntRecovery} liegt außerhalb von 0 bis 1 (Tage)");
+        }
         return animals;
     }
 

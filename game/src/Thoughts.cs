@@ -19,6 +19,7 @@ public static class Thoughts
         {
             ActionKind.Sleep => "Zzz",
             ActionKind.Flee => "Hilfe!",
+            ActionKind.Alert => "Vorsicht!",
             ActionKind.Hunt => "Jagd!",
             ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
             ActionKind.Fish => f.Boat != null ? null : "Fischen!",
@@ -64,6 +65,7 @@ public static class Thoughts
             ActionKind.Work => "arbeitet an einem Bauplan",
             ActionKind.Hunt => $"jagt, weil {p} Hunger hat und nichts anderes zu essen findet",
             ActionKind.Flee => "flieht vor einem Raubtier",
+            ActionKind.Alert => "beobachtet wachsam ein Raubtier, das nicht näherkommt",
             _ => "zieht in der Nähe des Dorfs umher",
         };
     }

@@ -148,8 +148,11 @@ public sealed partial class CreatureSystem
             c.LastThreat = new Sighting(p.ThreatScentField, p.ThreatScentField, now) { Smelled = true }; // riecht Gefahr: Stelle meiden
         if (p.Threat == null && c.LastThreat.Valid && now - c.LastThreat.Tick <= span)
         {
-            p.ThreatMemoryField = c.LastThreat.Field;
-            p.ThreatMemoryDistance = world.Terrain.CoordOf(c.LastThreat.Field).DistanceTo(world.Terrain.CoordOf(c.Field));
+            // dieselbe Vermutung wie bei Beute: ein Feld weiter in seiner letzten Laufrichtung (ADR 0024)
+            int guess = Predict(world, c.LastThreat);
+            if (guess == c.Field) guess = c.LastThreat.Field; // sonst weg von der zuletzt gesehenen Stelle
+            p.ThreatMemoryField = guess;
+            p.ThreatMemoryDistance = world.Terrain.CoordOf(guess).DistanceTo(world.Terrain.CoordOf(c.Field));
         }
     }
 

@@ -4,5 +4,7 @@
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <EnableSourceLink>false</EnableSourceLink>
     <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
+    <!-- Ziel ist net8.0, installiert ist .NET 9: ohne das läuft kein Befehl ohne manuelle DOTNET_ROLL_FORWARD. -->
+    <RollForward>Major</RollForward>
   </PropertyGroup>
 </Project>

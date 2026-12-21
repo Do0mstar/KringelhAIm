@@ -66,6 +66,32 @@ _Vermeiden_: Fährte (als Fachbegriff), Spur (allein: so heißt die vermutete St
 Was ein Tier an seiner Nase riecht (eigenes Feld und Nachbarfelder) und über seiner Riechschwelle liegt, mit einer vermuteten Richtung und Entfernung der Quelle. Witterung von Beute führt den Jäger, Witterung von Gefahr lässt Beute ausweichen. Die Vermutung darf falsch sein.
 _Vermeiden_: Geruchssinn (für das Wahrgenommene), Scent
 
+**Reviermarke** ([ADR 0022](docs/adr/0022-jagdweisen-fliegen-tagesrhythmus-reviermarken.md)):
+Geruch, den ein markierendes Tier gezielt am Boden setzt; eigener Kanal je Art im Geruchsfeld, hält Tage. Artgenossen meiden fremde Marken. Ob eine Marke fremd ist, schätzt das Tier aus seinem Revierzentrum, die Schätzung darf falsch sein. Beute meidet Raubtiermarken ([ADR 0024](docs/adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md)).
+_Vermeiden_: Revier (allein, für die Marke), Pheromon (als Fachbegriff im Code)
+
+**Jagdweise** (ADR 0022):
+Wie ein Jäger an die Beute herangeht: Ansitz (lautlos, aus kurzer Entfernung), Pirsch (gehend heran, rennt zuletzt) oder Hetze (rennt sofort). Bestimmt, wie oft die Beute ihn vorher bemerkt.
+
+**Überraschung** (ADR 0022):
+Hat die Beute den Jäger vor dem Zugriff nicht wahrgenommen oder schläft sie, trifft der Zugriff besser; flieht sie schon, schlechter.
+
+**Schlafdruck** (ADR 0022):
+Müdigkeit zusammen mit der Tageszeit der Art: In der Ruhezeit schläft ein Tier schon bei wenig Müdigkeit ein und döst, bis seine Aktivzeit kommt; großer Hunger, Durst oder Gefahr wecken es.
+_Vermeiden_: Schlafbedürfnis (das ist die Müdigkeit allein)
+
+**Flucht** ([ADR 0024](docs/adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md)):
+Wie ein Beutetier einem wahrgenommenen oder erinnerten Räuber ausweicht: mit Ausdauer (rennen nur bei Nähe oder Annäherung), zur Deckung und mit Ausgang statt in die Sackgasse. Fliehen ist eine Handlung, kein Zustand.
+_Vermeiden_: Panik, Fluchtmodus
+
+**Wachsamkeit** (ADR 0024):
+Was ein Beutetier tut, wenn ein Räuber in Sicht ist, aber fern bleibt und sich nicht nähert: stehen bleiben, hinsehen, nicht fressen. Kostet Zeit, nicht Kraft; erst Nähe oder Annäherung löst Flucht aus.
+_Vermeiden_: Alarm, Aufmerksamkeit (als Handlung)
+
+**Alarmgeruch** (ADR 0024):
+Geruch, den ein fliehendes Tier abgibt; Artgenossen in der Nähe riechen ihn an der Nase und werden wachsam. Eigener Kanal im Geruchsfeld, wird nur gebaut, wenn die Messung einen Nutzen zeigt.
+_Vermeiden_: Angstpheromon, Duftalarm
+
 **Temperatur**:
 Die Wärme eines Feldes, abhängig von Jahreszeit, Tageszeit, Höhe, nahen Feuern und umschließenden Räumen.
 _Vermeiden_: Hitze, Klima, Kälte
@@ -167,7 +193,7 @@ Eine Stunde lang die letzte Position und Richtung von Beute oder Räuber, die au
 _Vermeiden_: Tracking, Verfolgung (das ist die Handlung)
 
 **Gefahrenort**:
-Ein gemerkter Ort, an dem ein Artgenosse gefressen wurde oder das Lebewesen selbst knapp entkam; wirkt ab Phase 6.
+Ein gemerkter Ort, an dem ein Artgenosse gefressen wurde oder das Lebewesen selbst knapp entkam; wirkt ab Phase 6: meiden, wachsamer in der Nähe, verfällt mit der Zeit ([ADR 0024](docs/adr/0024-fluchtverhalten-und-gefahrenwahrnehmung.md)).
 _Vermeiden_: Danger Zone, Sperrgebiet
 
 **Tier**:

@@ -18,12 +18,16 @@ public record struct Perception
     public float ThreatScent;
     public int CarrionScentField;
     public float CarrionScent;
+    public int ForeignMarkField; // fremde Reviermarke der eigenen Art an der Nase (ADR 0022)
+    public float ForeignMark;
     public bool[]? SeenPlaces;   // [k]: der gemerkte Ort Places[k] liegt jetzt in Sicht (bisher nur Trinkstellen); Puffer des
                                  // CreatureSystem, so lang wie das Gedächtnis, gilt bis zur nächsten Wahrnehmung
     public int WaterField;       // nächstes Feld, auf/neben dem Süßwasser ist, -1 keins
     public int WaterDistance;
     public Creature? Threat;     // nächster Fressfeind
     public int ThreatDistance;
+    public bool ThreatApproaching; // gesehener Räuber ist nah oder kommt näher (ADR 0024, Punkt 3); erst ab der
+                                   // zweiten Sicht verglichen, erste Sicht gilt als näher kommend
     public Creature? Prey;       // nächste Beute
     public int PreyDistance;
     public Creature? Mate;       // nächster passender Partner

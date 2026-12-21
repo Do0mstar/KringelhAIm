@@ -10,5 +10,7 @@
     <!-- Zuschauer-Viewer: die Seite liefert das Spiel selbst aus (siehe src/Viewer) -->
     <EmbeddedResource Include="viewer/index.html" LogicalName="Kringelheim.Viewer.index.html" />
     <ProjectReference Include="..\sim\Kringelheim.Sim\Kringelheim.Sim.csproj" />
+    <!-- Das Testprojekt liegt im Spiel-Ordner; sonst zieht es sein Globbing hier hinein (xunit fehlt im Spiel). -->
+    <Compile Remove="Kringelheim.Game.Tests\**" />
   </ItemGroup>
 </Project>

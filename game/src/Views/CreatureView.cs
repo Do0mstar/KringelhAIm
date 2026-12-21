@@ -38,6 +38,14 @@ public partial class CreatureView : Node3D
     private Slot? _lastSlot;
     private readonly Dictionary<int, float> _heading = new();
 
+    /// <summary>Flughöhe fliegender Tiere über Boden oder Wasser (ADR 0022), in Schichthöhen.</summary>
+    private const float FlyHeight = 0.7f;
+    /// <summary>So schnell steigt oder sinkt ein Flieger (Schichthöhen je Sekunde): kurze Pausen zwischen Schritten bleiben in der Luft.</summary>
+    private const float LiftRate = 1.2f;
+    private readonly Dictionary<int, float> _lift = new();
+    private MultiMesh _shadows = null!;
+    private float[] _shadowBuffer = new float[64 * Stride];
+
     /// <summary>
     /// Fertiges Modell (CC0, siehe assets/models/QUELLEN.md) für eine Tierart. Length: Länge im Verhältnis zur
     /// Grundform (Schnauze bis Schwanzspitze); Tint: wie stark das Modell auf die Farbe der Art umgefärbt wird
@@ -80,6 +88,18 @@ public partial class CreatureView : Node3D
         _t = _host.Sim.World.Terrain;
         Position = GetNode<Node3D>(TerrainPath).Position;
         foreach (var s in _host.Sim.World.Creatures.All) if (s is not Kringelheim.Sim.Dorf.Foermling) EnsureSpecies(s.Species);
+        // Schatten unter fliegenden Tieren: flache dunkle Scheiben, eine MultiMesh für alle
+        _shadows = NewMultiMesh(new CylinderMesh { TopRadius = 0.5f, BottomRadius = 0.5f, Height = 0.01f, RadialSegments = 12, Rings = 1 });
+        AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = _shadows,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            MaterialOverride = new StandardMaterial3D
+            {
+                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, VertexColorUseAsAlbedo = true,
+                Transparency = BaseMaterial3D.TransparencyEnum.Alpha, AlbedoColor = Colors.White,
+            },
+        });
         // für Bildprüfungen: "-- --tierschau" stellt jede Art zweimal neben die Spielfigur (Grundform / Modell)
         if (Switches.Has("--tierschau")) CallDeferred(MethodName.BuildGallery);
     }
@@ -190,6 +210,8 @@ public partial class CreatureView : Node3D
         var all = _host.Sim.World.Creatures.All;
         var village = _host.Sim.World.Village;
         foreach (var s in _slotList) s.Count = 0;
+        int shadows = 0;
+        float dt = (float)GetProcessDeltaTime();
         foreach (var c in all)
         {
             // Förmlinge zeigt VillagerView; Tiere im Nebel bleiben verborgen
@@ -209,6 +231,27 @@ public partial class CreatureView : Node3D
             float grow = c.IsAdult ? 1f : 0.55f + 0.45f * c.Age / c.Species.Maturity;
             var scale = c.Action == ActionKind.Sleep ? new Vector3(grow, grow * 0.55f, grow) : new Vector3(grow, grow, grow);
             var b = new Basis(Vector3.Up, yaw).Scaled(scale);
+            // Fliegen (ADR 0022): in der Bewegung etwas über dem Boden, darunter ein Schatten
+            if (c.Species.Flies)
+            {
+                bool moving = c.MoveProgressAt(_host.Sim.Alpha) < 1f || c.Action is ActionKind.Hunt or ActionKind.Flee;
+                float lift = _lift.GetValueOrDefault(c.Id);
+                lift = Mathf.MoveToward(lift, moving && c.Action != ActionKind.Sleep ? FlyHeight : 0f, LiftRate * dt);
+                _lift[c.Id] = lift;
+                if (lift > 0.01f)
+                {
+                    float ground = pos.Y;
+                    pos.Y += lift;
+                    if ((shadows + 1) * Stride > _shadowBuffer.Length) System.Array.Resize(ref _shadowBuffer, _shadowBuffer.Length * 2);
+                    float r = (c.Species.Look?.Size ?? 0.2f) * 2.2f * grow * (1f - 0.25f * lift / FlyHeight);
+                    var sb = _shadowBuffer;
+                    int si = shadows++ * Stride;
+                    sb[si] = r; sb[si + 1] = 0; sb[si + 2] = 0; sb[si + 3] = pos.X;
+                    sb[si + 4] = 0; sb[si + 5] = 1; sb[si + 6] = 0; sb[si + 7] = ground + 0.03f;
+                    sb[si + 8] = 0; sb[si + 9] = 0; sb[si + 10] = r; sb[si + 11] = pos.Z;
+                    sb[si + 12] = 0; sb[si + 13] = 0; sb[si + 14] = 0; sb[si + 15] = 0.35f;
+                }
+            }
             // Godot-Pufferform: Zeilen der 3×4-Matrix (Spalten der Basis sind X, Y, Z), dann die Farbe
             var buf = slot.Buffer;
             int i = n * Stride;
@@ -225,7 +268,11 @@ public partial class CreatureView : Node3D
             if (s.Count > 0) mm.Buffer = s.Buffer;
             mm.VisibleInstanceCount = s.Count;
         }
+        if (_shadows.InstanceCount != _shadowBuffer.Length / Stride) _shadows.InstanceCount = _shadowBuffer.Length / Stride;
+        if (shadows > 0) _shadows.Buffer = _shadowBuffer;
+        _shadows.VisibleInstanceCount = shadows;
         if (_heading.Count > all.Count * 2 + 100) _heading.Clear();
+        if (_lift.Count > all.Count * 2 + 100) _lift.Clear();
     }
 
     /// <summary>Einfacher Körper aus Grundformen, je nach Gestalt der Art; nach -Z blickend.</summary>

@@ -10,11 +10,13 @@ public sealed partial class CreatureSystem
 {
     // ---------- Bewegung ----------
 
-    private bool CanEnter(World world, Creature c, int from, int to)
+    internal bool CanEnter(World world, Creature c, int from, int to)
     {
         // Im Boot: nur befahrbares Wasser und zurück an den Liegeplatz (ADR 0015)
         if (c is Dorf.Foermling { Boat: { } boat }) return to >= 0 && (to == boat.Dock || Dorf.Boat.IsWater(world, to));
         var t = world.Terrain;
+        if (c.Species.Flies) // Fliegen (ADR 0022): über Wasser, Steilstufen und Wände; nur der Höhenbereich zählt. Auf Häusern landet es nicht
+            return to >= 0 && !world.Building.IsBlocked(t, to) && (t.Layers[to] <= TerrainGrid.WaterLayer || InRange(c, t.Elevation(to)));
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;
         bool villager = c is Dorf.Foermling;
@@ -30,8 +32,27 @@ public sealed partial class CreatureSystem
             }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
         if (Math.Abs(t.Layers[to] - t.Layers[from]) > MaxClimb) return false;
-        float e = t.Elevation(to);
-        return e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
+        return InRange(c, t.Elevation(to));
+    }
+
+    private static bool InRange(Creature c, float e) => e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
+
+    /// <summary>Steht ein Tier über Wasser (See, Meer oder tiefes Wasser), auf dem es nicht landen kann?</summary>
+    internal bool OverWater(World world, Creature c) =>
+        !c.Species.Swims && (world.Terrain.Layers[c.Field] <= TerrainGrid.WaterLayer || world.Ecology.WaterDepth[c.Field] > WadeDepth);
+
+    /// <summary>Ein Flieger über Wasser fliegt zum nächsten Landfeld, bevor er schläft (ADR 0022).</summary>
+    private void FlyToLand(World world, Creature c)
+    {
+        var t = world.Terrain;
+        var here = t.CoordOf(c.Field);
+        foreach (var h in here.Spiral(40)) // von innen nach außen: das erste Landfeld ist das nächste
+        {
+            if (!t.InBounds(h)) continue;
+            var (col, row) = h.ToOffset();
+            int j = row * t.Width + col;
+            if (t.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] <= WadeDepth) { Step(world, c, j, false); return; }
+        }
     }
 
     private void Step(World world, Creature c, int target, bool run)
@@ -69,6 +90,91 @@ public sealed partial class CreatureSystem
             if (dist > bestDist) { bestDist = dist; best = j; }
         }
         if (best >= 0) MoveTo(c, best, run);
+    }
+
+    // ---------- Flucht mit Deckung, Ausgang und Ausdauer (Phase 6, ADR 0024) ----------
+
+    /// <summary>Ab dieser Deckung gilt ein Feld als Versteck (ADR 0024).</summary>
+    public float HideCover { get; set; } = 0.5f;
+    /// <summary>So viele Schritte geht ein Tier noch weiter, nachdem es den Räuber aus den Augen verloren hat.</summary>
+    public int FleeExtraSteps { get; set; } = 2;
+    /// <summary>So viele Felder Abstand ist Deckung beim Fluchtschritt wert (ADR 0024).</summary>
+    public float CoverBonus { get; set; } = 1.5f;
+
+    private float RunShare => (Evaluator as UtilityEvaluator)?.FleeRunShare ?? 0.5f;
+
+    /// <summary>
+    /// Rennt ein Fliehender? Nur solange der Räuber in Wahrnehmung ist und nah genug (Anteil der Wahrnehmungsweite) ist
+    /// oder näher kommt; ein gerochene oder erinnerter Räuber kostet kein Rennen (ADR 0024). Erschöpfung bremst in <see cref="MoveTo"/>.
+    /// </summary>
+    private bool FleeRunsAt(World world, Creature c, Creature threat)
+    {
+        var t = world.Terrain;
+        var here = t.CoordOf(c.Field);
+        int dist = here.DistanceTo(t.CoordOf(threat.Field));
+        if (dist <= RunShare * UtilityEvaluator.AwareRange(c)) return true;
+        if (c.LastThreat.Valid && !c.LastThreat.Smelled)
+            return dist < here.DistanceTo(t.CoordOf(c.LastThreat.Field)); // Räuber ist näher gekommen
+        return false;
+    }
+
+    /// <summary>
+    /// Ein Fluchtschritt (ADR 0024): bevorzugt Deckung, solange der Abstand nicht kleiner wird; meidet Sackgassen, solange
+    /// ein Nachbar einen Ausgang hat; sonst der größte Abstand (Log „in die Enge getrieben“). Später auch gemiedene
+    /// Gefahrenorte und Raubtiermarken (<see cref="FleeStepAllowed"/>).
+    /// </summary>
+    private void FleeStep(World world, Creature c, int dangerField, bool run)
+    {
+        if (c.StepCooldown > 0) return;
+        var t = world.Terrain;
+        var danger = t.CoordOf(dangerField);
+        int curDist = t.CoordOf(c.Field).DistanceTo(danger);
+        var cover = CoverMap(world);
+        int bestExit = -1, bestCornered = -1, bestCorneredDist = -1;
+        float bestExitScore = float.MinValue, bestCorneredScore = float.MinValue;
+        bool anyExit = false;
+        for (int d = 0; d < 6; d++)
+        {
+            int j = t.NeighborIndices[c.Field * 6 + d];
+            if (!CanEnter(world, c, c.Field, j) || !FleeStepAllowed(world, c, j, dangerField)) continue;
+            int dist = t.CoordOf(j).DistanceTo(danger);
+            float score = dist + (dist >= curDist ? CoverBonus * cover[j] : 0f);
+            bool exit = HasExit(world, c, j, danger, cover);
+            if (exit)
+            {
+                anyExit = true;
+                if (score > bestExitScore) { bestExitScore = score; bestExit = j; }
+            }
+            if (dist > bestCorneredDist || (dist == bestCorneredDist && score > bestCorneredScore))
+            {
+                bestCorneredDist = dist; bestCorneredScore = score; bestCornered = j;
+            }
+        }
+        int best = anyExit ? bestExit : bestCornered;
+        if (best >= 0 && !anyExit && !c.FleeCornerLogged)
+        {
+            c.FleeCornerLogged = true;
+            if (world.Log.On(LogTopic.Tiere))
+                world.Log.Write(world, LogTopic.Tiere, $"{c.Species.Name} #{c.Id} in die Enge getrieben bei Feld {c.Field}");
+        }
+        if (best >= 0) MoveTo(c, best, run);
+    }
+
+    /// <summary>Darf ein Fliehender auf dieses Nachbarfeld treten? (Gefahrenorte und Raubtiermarken ergänzen das in Punkt 4/5.)</summary>
+    private bool FleeStepAllowed(World world, Creature c, int field, int dangerField) => true;
+
+    /// <summary>Hat das Feld <paramref name="field"/> einen Ausgang: einen betretbaren Nachbarn, der nicht näher am Räuber liegt?</summary>
+    private bool HasExit(World world, Creature c, int field, Welt.HexCoord danger, float[] cover)
+    {
+        var t = world.Terrain;
+        int dist = t.CoordOf(field).DistanceTo(danger);
+        for (int d = 0; d < 6; d++)
+        {
+            int k = t.NeighborIndices[field * 6 + d];
+            if (!CanEnter(world, c, field, k) || !FleeStepAllowed(world, c, k, -1)) continue;
+            if (t.CoordOf(k).DistanceTo(danger) >= dist) return true;
+        }
+        return false;
     }
 
     private void Wander(World world, Creature c)
@@ -135,7 +241,7 @@ public sealed partial class CreatureSystem
 
     private void MoveTo(Creature c, int field, bool run)
     {
-        if (c is not Dorf.Foermling) run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen
+        run &= c.Tiredness < Exhausted; // erschöpft: nur noch gehen (auch Förmlinge, ADR 0024)
         c.Ran = run;
         if (_width > 0)
         {
@@ -144,7 +250,7 @@ public sealed partial class CreatureSystem
             c.Facing = MathF.Atan2(y1 - y0, x1 - x0); // Blick in Laufrichtung
         }
         // Duftspur am Boden (Phase 4): das verlassene Feld riecht nach dem Tier
-        if (_scent != null) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
+        if (_scent != null && !c.Species.Flies) _scent.EmitGround(c.Field, _scent.ChannelOf(c.Species), ScentSystem.Mass(c.Species) * TrailPerStep);
         c.PreviousField = c.Field;
         c.Field = field;
         c.StepCooldown = run ? Math.Max(1, c.Species.StepTicks / 2) : c.Species.StepTicks;

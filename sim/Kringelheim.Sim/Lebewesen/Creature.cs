@@ -4,7 +4,7 @@ namespace Kringelheim.Sim.Lebewesen;
 /// Handlungen, zwischen denen ein Lebewesen nach Nutzen wählt (ADR 0007).
 /// Sammeln, Tragen, Gehen (auf Befehl), Warten und Arbeiten (an Bauplänen) gibt es nur für Förmlinge.
 /// </summary>
-public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work, Fish }
+public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work, Fish, Alert }
 
 public enum DeathCause { None, Hunger, Thirst, Age, Cold, Eaten }
 
@@ -73,6 +73,11 @@ public class Creature
     internal Sighting LastPrey, LastThreat;
     /// <summary>Jagt gerade einer eben aus der Wahrnehmung verschwundenen Beute nach (rennt); bei einem gemerkten Jagdort nicht.</summary>
     internal bool Chasing;
+    /// <summary>Flucht (ADR 0024): wie viele Schritte noch weg vom eben verlorenen Räuber, bevor die Flucht endet; -1 = in Wahrnehmung.</summary>
+    internal int FleeExtraStepsLeft = -1;
+    internal bool FleeDuckLogged, FleeCornerLogged;
+    /// <summary>Wachsamkeit (ADR 0024, Punkt 3): Tick, bis zu dem das Wachsam gilt; danach endet sie von selbst.</summary>
+    internal long AlertUntilTick;
     /// <summary>
     /// Je Art des Ortes das Feld, das bei diesem Besuch schon leer vorgefunden und abgewertet wurde (-1 = keins). Erst wenn
     /// das Tier den Ort verlassen hat, zählt der nächste leere Fund wieder.
@@ -89,6 +94,8 @@ public class Creature
     /// <summary>Der laufende Schritt ist gerannt (Jagd, Flucht).</summary>
     internal bool Ran;
     internal int DecisionCooldown;
+    /// <summary>Tage bis zur nächsten Reviermarke (ADR 0022).</summary>
+    internal float MarkCooldown;
 
     /// <summary>Eigene Sinneswerte (Phase 2): Artwert mit individueller Streuung, später vererbt.</summary>
     public Senses Senses { get; internal set; }
