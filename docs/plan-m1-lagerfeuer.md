@@ -20,6 +20,24 @@ Bestandsaufnahme (M0) und Umsetzungsplan für Vertical Slice 01 aus der [Spielvi
 | Reproduzierbarer Teststand | `Teststand` (ebenes 48×48, Wasserlöcher, Sommer/Winter), Runner, Seeds | Szenario „Lichtung“: Spielfigur, ein Gegenüber, Äste, Steine, Beeren, Fisch |
 | Speichern/Laden | – | kommt mit GUI Schritt 6, für M1 nicht nötig |
 
+## Bauablauf aus Spielersicht
+
+Vorstellung Adrian (21.12.2026), Details als Vorschlag:
+
+1. In der Werkzeugleiste unten steht je Gebäudetyp ein Knopf, etwa „Lagerfeuer“.
+2. Ein Klick zeigt den Grundriss als Overlay an der Maus: die vorgegebenen Sechseckfelder, grün wo es passt, rot wo
+   nicht (Wasser, Hang, belegt). Drehen in 60°-Schritten. Klick platziert, Esc bricht ab.
+3. Die Kamera fährt in den **Baumodus** heran: Nur der Bauraum ist hell, rundum ausgegraut, darüber das 0,5-m-Raster.
+   Dort zieht man Formen mit Material. Seitlich steht eine Liste der Bauregeln mit Haken (erfüllt) oder Kreuz (fehlt),
+   Statikprobleme sind rot.
+4. „Fertig planen“ verlässt den Baumodus; Förmlinge holen Material und bauen. Später kann man den Bau wieder öffnen und
+   umbauen.
+
+**Detailtiefe:** Überall dasselbe 0,5-m-Raster, ein Sechseckfeld ist also etwa 6 Zellen breit. Formen lassen sich
+beliebig groß ziehen, sodass große Gebäude nicht mehr Klicks brauchen, kleine aber fein werden. Pflichtformen dürfen ein
+Muster sein. Beispiel Lagerfeuer: 1 Feld, Pflicht „Ring aus mindestens 5 Steinen um eine freie Mitte“, darin
+Brennholz; ein Höchstvolumen verhindert, dass ein Lagerfeuer zur Mauer wird. Das ist in einer Minute gebaut.
+
 ## Schritte
 
 Jeder Schritt einzeln auf Adrians PC testen, mit Screenshots, Merge erst nach OK. Die Feuerstelle ist der erste
