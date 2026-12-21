@@ -70,12 +70,12 @@ public static class Thoughts
     private static string BuildText(Kringelheim.Sim.Bauen.BuildPlan plan, Foermling f, World w, string carried)
     {
         // Akkusativ mit Artikel: eine Wand, eine Tür, einen Boden, eine Decke
-        string part = (plan.Key.Kind == Kringelheim.Sim.Bauen.PartKind.Floor ? "einen " : "eine ") + Observer.PartName(plan.Key.Kind);
+        string part = (plan.Key.Kind == Kringelheim.Sim.Bauen.PartKind.Floor ? "einen " : "eine ") + ToolState.PartName(plan.Key.Kind);
         var t = w.Terrain;
         if (plan.Site.FieldsUnder(t, plan.Key).Any(i => i >= 0 && t.Layers[i] != plan.Site.Layer)) return $"ebnet den Boden für {part} ein";
         if (!plan.HasMaterial)
             return f.Carried?.Id == plan.Material.Good ? $"bringt {plan.Material.Name}{carried} für {part}" : $"holt {plan.Material.Name} für {part}";
-        return $"baut {part} aus {plan.Material.Name} (Dringlichkeit {plan.Urgency})";
+        return $"baut {part} aus {plan.Material.Name} (Dringlichkeit {ToolState.DringlichkeitsName(plan.Urgency)})";
     }
 
     public static string ShapeName(FormShape s) => s switch

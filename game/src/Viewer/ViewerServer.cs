@@ -35,9 +35,10 @@ public partial class ViewerServer : Node
     public override void _Ready()
     {
         _host = GetNode<SimulationHost>(HostPath);
+        ProcessMode = ProcessModeEnum.Always; // auch im Pausemenü erreichbar bleiben
         _label = new Label
         {
-            AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -460, OffsetRight = -12, OffsetTop = 10,
+            AnchorLeft = 1, AnchorRight = 1, OffsetLeft = -560, OffsetRight = -12, OffsetTop = 112,
             HorizontalAlignment = HorizontalAlignment.Right, Visible = false,
         };
         _label.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.7f));
@@ -89,7 +90,7 @@ public partial class ViewerServer : Node
         while (_messages.TryDequeue(out var msg)) GD.Print(msg);
         if (_http == null)
         {
-            if (_error != null) _label.Text = _error + "\nF8 erneut versuchen";
+            if (_error != null) _label.Text = _error + "\nF9 erneut versuchen";
             return;
         }
         var sim = _host.Sim;
@@ -105,7 +106,7 @@ public partial class ViewerServer : Node
             _stateTimer = StateInterval;
             int viewers = _http.ActiveViewers;
             _http.State = ViewerSnapshot.State(sim, viewers);
-            _label.Text = $"Zuschauer: {_address}   PIN {_http.Pin}   ({viewers} da)\nF8 beendet den Zugang";
+            _label.Text = $"Zuschauer: {_address}   PIN {_http.Pin}   ({viewers} da)\nF9 beendet den Zugang";
         }
     }
 

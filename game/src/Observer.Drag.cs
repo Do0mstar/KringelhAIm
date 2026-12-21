@@ -10,7 +10,7 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Ziehen als Grundsteuerung (Feedback der Testsession): Linksklick setzt den Start, beim Ziehen zeigt eine Vorschau,
-/// was entsteht (grün geht, rot nicht), Loslassen platziert. Esc, Rücktaste oder Rechtsklick brechen ab.
+/// was entsteht (grün geht, rot nicht), Loslassen platziert. Esc (über die GUI), Rücktaste oder Rechtsklick brechen ab.
 /// Mit Umschalt entfernt das Ziehen, Strg+Klick ändert die Dringlichkeit. Gilt für Bauteile und Äcker.
 /// </summary>
 public partial class Observer
@@ -58,7 +58,7 @@ public partial class Observer
                 CancelDrag();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when _dragStart != null:
-            case InputEventKey { Pressed: true, Keycode: Key.Escape or Key.Backspace } when _dragStart != null:
+            case InputEventKey { Pressed: true, Keycode: Key.Backspace } when _dragStart != null:
                 CancelDrag();
                 GetViewport().SetInputAsHandled();
                 return true;
@@ -81,9 +81,9 @@ public partial class Observer
 
     private BuildingState.DragPreview? BuildPreview()
     {
-        var mat = MaterialCatalog.Get(BuildMaterialId);
+        var mat = MaterialCatalog.Get(Tool.MaterialId);
         if (mat == null || _dragStart is not { } s) return null;
-        return _host.Sim.World.Building.Preview(_host.Sim.World, Plane(s), Plane(_dragEnd), BuildKind, mat);
+        return _host.Sim.World.Building.Preview(_host.Sim.World, Plane(s), Plane(_dragEnd), Tool.Bauteil, mat);
     }
 
     // ---------- Äcker ----------
@@ -123,7 +123,7 @@ public partial class Observer
     {
         var w = _host.Sim.World;
         var t = w.Terrain;
-        if (BuildMode)
+        if (Tool.Werkzeug == Werkzeug.Bauen)
         {
             var p = BuildPreview();
             string key = p == null ? "-" : $"{p.Site.Id}:{p.Site.Angle}:{string.Join(",", p.Parts.Select(x => $"{x.Key}{x.Ok}"))}:{_dragRemove}";
@@ -132,16 +132,16 @@ public partial class Observer
             ResetPreviewNode();
             if (p == null)
             {
-                DragInfo = BuildKind is PartKind.Floor ? $"{PartName(BuildKind)}: erst eine Wand ziehen, sie legt den Bauplatz fest" : "hier geht es nicht";
+                DragInfo = Tool.Bauteil is PartKind.Floor ? $"{Tool.BauteilName}: erst eine Wand ziehen, sie legt den Bauplatz fest" : "hier geht es nicht";
                 return;
             }
             int ok = p.Parts.Count(x => x.Ok);
             DragInfo = _dragRemove
-                ? $"entfernt {p.Parts.Count} × {PartName(BuildKind)}"
-                : $"{ok} × {PartName(BuildKind)} aus {BuildMaterialName}" + (ok < p.Parts.Count ? $", {p.Parts.Count - ok} nicht möglich (Nebel, Wasser, Lager, Acker, zu steil oder zu nah an einem anderen Bauplatz)" : "");
+                ? $"entfernt {p.Parts.Count} × {Tool.BauteilName}"
+                : $"{ok} × {Tool.BauteilName} aus {Tool.MaterialName}" + (ok < p.Parts.Count ? $", {p.Parts.Count - ok} nicht möglich (Nebel, Wasser, Lager, Acker, zu steil oder zu nah an einem anderen Bauplatz)" : "");
             DrawParts(p);
         }
-        else if (FarmMode)
+        else if (Tool.Werkzeug == Werkzeug.Acker)
         {
             var fields = FarmFields();
             string key = string.Join(",", fields) + _dragRemove;
@@ -211,23 +211,23 @@ public partial class Observer
     private void CommitDrag()
     {
         var w = _host.Sim.World;
-        if (BuildMode)
+        if (Tool.Werkzeug == Werkzeug.Bauen)
         {
             var p = BuildPreview();
-            var mat = MaterialCatalog.Get(BuildMaterialId);
+            var mat = MaterialCatalog.Get(Tool.MaterialId);
             if (p == null || mat == null) return;
             if (_dragRemove)
             {
                 if (!p.NewSite) foreach (var (k, _) in p.Parts) w.Building.Remove(p.Site, k);
             }
-            else w.Building.Commit(w, p, mat, BuildUrgency);
+            else w.Building.Commit(w, p, mat, Tool.Dringlichkeit);
         }
-        else if (FarmMode)
+        else if (Tool.Werkzeug == Werkzeug.Acker)
         {
             var fields = FarmFields();
             if (_dragRemove) foreach (int f in fields) w.Village.RemoveFarm(f);
             else if (fields.Count == 1 && w.Village.Farms.ContainsKey(fields[0])) w.Village.RemoveFarm(fields[0]);
-            else foreach (int f in fields) w.Village.PlanFarm(w, f, FarmCrop);
+            else foreach (int f in fields) w.Village.PlanFarm(w, f, Tool.Pflanze);
             if (fields.Count > 0) { _field = fields[0]; _selected = null; }
         }
     }
@@ -235,12 +235,12 @@ public partial class Observer
     private void CycleUrgencyAt(Vector3 hit)
     {
         var w = _host.Sim.World;
-        if (BuildMode)
+        if (Tool.Werkzeug == Werkzeug.Bauen)
         {
-            var found = w.Building.PartAt(hit.X, hit.Z, BuildKind);
+            var found = w.Building.PartAt(hit.X, hit.Z, Tool.Bauteil);
             if (found is { } f && f.Site.Plans.Values.FirstOrDefault(p => p.Key.Slot == f.Key.Slot) is { } plan) w.Building.CycleUrgency(plan);
         }
-        else if (FarmMode)
+        else if (Tool.Werkzeug == Werkzeug.Acker)
         {
             int f = HexMetrics.FieldAt(w.Terrain, hit);
             if (f >= 0) w.Village.CycleUrgency(f);

@@ -1,0 +1,54 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/InfoWindow.cs" id="script"]
+
+[node name="InfoWindow" type="PanelContainer"]
+visible = false
+custom_minimum_size = Vector2(400, 0)
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+script = ExtResource("script")
+
+[node name="Box" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Titel" type="Label" parent="Box"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperTitle"
+
+[node name="Reiter" type="TabContainer" parent="Box"]
+unique_name_in_owner = true
+
+[node name="Tier" type="VBoxContainer" parent="Box/Reiter"]
+theme_override_constants/separation = 4
+
+[node name="TierText" type="Label" parent="Box/Reiter/Tier"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+autowrap_mode = 3
+
+[node name="Feld" type="VBoxContainer" parent="Box/Reiter"]
+theme_override_constants/separation = 4
+
+[node name="FeldText" type="Label" parent="Box/Reiter/Feld"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+autowrap_mode = 3
+
+[node name="Knoepfe" type="HBoxContainer" parent="Box"]
+theme_override_constants/separation = 10
+
+[node name="FolgenKnopf" type="Button" parent="Box/Knoepfe"]
+unique_name_in_owner = true
+text = "Kamera folgt"
+toggle_mode = true
+focus_mode = 0
+tooltip_text = "Die Kamera bleibt bei dem gewählten Tier (F)"
+size_flags_horizontal = 3
+
+[node name="SchliessenKnopf" type="Button" parent="Box/Knoepfe"]
+unique_name_in_owner = true
+text = "Schließen"
+focus_mode = 0
+tooltip_text = "Auswahl aufheben (Esc)"
+size_flags_horizontal = 3

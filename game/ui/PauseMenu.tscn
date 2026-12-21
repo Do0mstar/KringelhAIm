@@ -1,0 +1,53 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/PauseMenu.cs" id="script"]
+
+[node name="PauseMenu" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_force_pass_scroll_events = false
+color = Color(0.1, 0.07, 0.04, 0.5)
+script = ExtResource("script")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Window" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(440, 0)
+
+[node name="Box" type="VBoxContainer" parent="Center/Window"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Window/Box"]
+theme_type_variation = &"WoodTitle"
+text = "Pause"
+horizontal_alignment = 1
+
+[node name="ContinueButton" type="Button" parent="Center/Window/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+text = "Weiter"
+
+[node name="HelpButton" type="Button" parent="Center/Window/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+text = "Hilfe"
+
+[node name="QuitButton" type="Button" parent="Center/Window/Box"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 58)
+text = "Beenden"
+
+[node name="Note" type="Label" parent="Center/Window/Box"]
+theme_override_font_sizes/font_size = 17
+text = "Speichern gibt es noch nicht: Beim Beenden
+geht diese Welt verloren."
+horizontal_alignment = 1
