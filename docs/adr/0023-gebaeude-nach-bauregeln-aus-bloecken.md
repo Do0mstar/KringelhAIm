@@ -24,7 +24,7 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
   kippt es, und was darauf steht, fällt mit. Das entscheidet die Simulation in `sim/` (deterministisch, ohne Godot),
   bewertet beim Planen und bei jeder Änderung, keine Echtzeit-Starrkörperphysik; Godot zeigt den Einsturz nur.
   Halbfertige Bauten können anders kippen als fertige.
-- **Wer baut:** Der eigene Förmling beginnt ein Bauvorhaben und arbeitet selbst daran. Andere Förmlinge entscheiden
+- **Wer baut:** Der eigene Förmling plant ein Bauvorhaben oder eine Warenkette und arbeitet selbst mit. Andere Förmlinge entscheiden
   nach Nutzen, Bedürfnissen und Beziehung, ob sie helfen (ADR 0007, Spielvision Kap. 8 und 9). Gewicht macht Kooperation
   nötig: Ein Block, der zu schwer für einen ist, braucht gleichzeitige Helfer; die Gesamtarbeit kann einer allein leisten.
 - **Fortschritt aus Wissen und Können:** Ein Gebäudetyp ist baubar, wenn der Förmling ihn kennt (gesehen, gelernt,
@@ -34,7 +34,7 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
 - **Vorkommen am Boden:** Felder tragen Vorkommen mit Menge (Feldstein, Feuerstein, Lehm, Ton, Schilf, Kräuter …), aus
   dem Weltbau, im Gelände sichtbar. Nicht nachwachsende Vorkommen erschöpfen sich.
 - **Verarbeitung nach Rezepten:** Bauobjekte verarbeiten Stapel nach Rezepten als Daten (Nahrung am Feuer garen,
-  Fisch räuchern, Lehm brennen). Alles bleibt physisch in der Welt (ADR 0009). Keine Produktionsnetze als Selbstzweck.
+  Fisch räuchern, Lehm brennen). Alles bleibt physisch in der Welt (ADR 0009). Die Spielfigur plant, welche Ketten entstehen; Tiere, Wetter und Vorkommen behalten ihr Eigenleben.
 
 ## Folgen
 
@@ -44,5 +44,6 @@ Einebnen, eigene Wegregeln), und Wand für Wand zu bauen war viel Handarbeit ohn
 - Bauraster, gedrehter Bauplatz und freies Wände-Bauen bleiben hinter einem Startschalter spielbar, bis das neue Bauen
   sie ersetzt. Der alte Stand bleibt in der Historie von `main`.
 - Raum-Erkennung, Walmdach (ADR 0016) und Material aus der Welt werden weiterverwendet.
-- Spielerrolle (Adrian, 21.12.2026): Das Spiel beginnt wie in der Spielvision mit einem einzelnen Förmling. Architekt
-  wird ein Amt, das ein Förmling später erringen kann; Dringlichkeit und Abwahl gehören zu diesem Amt und ruhen bis dahin.
+- Spielerrolle (Adrian, 21.12.2026): Der Spieler steuert einen einzelnen Förmling und plant mit ihm von Anfang an
+  Gebäude und Warenketten (Amt Architekt). Anders als bisher baut er nicht Wand für Wand, und andere Förmlinge werden
+  nicht kommandiert, sondern helfen freiwillig. Abwahl bleibt möglich.
