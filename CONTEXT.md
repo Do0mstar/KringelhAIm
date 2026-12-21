@@ -229,7 +229,7 @@ Ein vom Spieler aus Blöcken gebauter Bau, der alle Bauregeln seines Gebäudetyp
 _Vermeiden_: Building, Fertiggebäude, Haus (für jeden Bau)
 
 **Gebäudetyp**:
-Die Vorlage für eine Art Gebäude (etwa Sägegrube, Backhaus, Wohnhaus) mit Bauraum, Pflichtblöcken, Mindestvolumen und Rezept; als Daten.
+Die Vorlage für eine Art Gebäude (etwa Windschutz, Hütte, Räuchergestell) mit Bauraum, Pflichtblöcken, Mindestvolumen und Rezept; als Daten. Baubar, wenn der Förmling ihn kennt.
 _Vermeiden_: Bauplan (das ist ein einzelner geplanter Block), Blueprint, Gebäudeklasse
 
 **Bauregel**:
@@ -249,7 +249,7 @@ Ein 0,5 m großes Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zy
 _Vermeiden_: Voxel, Brick, Bauteil (alt)
 
 **Pflichtblock**:
-Ein Block mit Funktion, den ein Gebäudetyp verlangt, etwa Ofen, Sägebock oder Bett.
+Ein Block mit Funktion, den ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Räucherstange.
 _Vermeiden_: Möbel (alt), Funktionsobjekt
 
 **Deko-Block**:
@@ -261,15 +261,15 @@ Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, k
 _Vermeiden_: Physik (allein), Stabilität
 
 **Vorkommen**:
-Ein Rohstoff im Boden eines Feldes mit Menge (Stein, Lehm, Ton, Sand, Erz, Kräuter), im Gelände sichtbar; manche wachsen nach, andere erschöpfen sich.
+Ein Rohstoff im Boden eines Feldes mit Menge (Feldstein, Feuerstein, Lehm, Ton, Schilf, Kräuter), im Gelände sichtbar; manche wachsen nach, andere erschöpfen sich.
 _Vermeiden_: Ressource, Lagerstätte, Node
 
 **Rezept**:
-Was ein Gebäude aus welchen Stapeln macht, etwa Holz zu Brettern; als Daten.
+Was ein Bauobjekt aus welchen Stapeln macht, etwa Fisch am Feuer garen oder räuchern; als Daten.
 _Vermeiden_: Produktion, Recipe, Kette (das ist die Folge mehrerer Rezepte)
 
 **Warenkette**:
-Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Korn → Mehl → Brot.
+Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Fisch → geräuchert → Wintervorrat.
 _Vermeiden_: Produktionskette, Wirtschaftskreislauf
 
 **Zaun**:
