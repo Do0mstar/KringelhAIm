@@ -1,0 +1,113 @@
+[gd_scene load_steps=2 format=3 uid="uid://cwoacsqek52oh"]
+
+[ext_resource type="Script" uid="uid://buo4b58ctirv3" path="res://src/StartMenu.cs" id="1_fb70i"]
+
+[node name="StartMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_fb70i")
+
+[node name="Hintergrund" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.52, 0.6, 0.66, 1)
+
+[node name="Fenster" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -170.0
+offset_right = 220.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rand" type="MarginContainer" parent="Fenster"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="Liste" type="VBoxContainer" parent="Fenster/Rand"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Titel" type="Label" parent="Fenster/Rand/Liste"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Kringelheim"
+horizontal_alignment = 1
+
+[node name="NeuesSpiel" type="Button" parent="Fenster/Rand/Liste"]
+layout_mode = 2
+text = "Neues Spiel"
+
+[node name="Laden" type="Button" parent="Fenster/Rand/Liste"]
+layout_mode = 2
+tooltip_text = "Kommt, sobald es ein Speicherformat gibt"
+disabled = true
+text = "Spielstand laden"
+
+[node name="Einstellungen" type="Button" parent="Fenster/Rand/Liste"]
+layout_mode = 2
+text = "Einstellungen"
+
+[node name="Beenden" type="Button" parent="Fenster/Rand/Liste"]
+layout_mode = 2
+text = "Beenden"
+
+[node name="Einstellungsfenster" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -170.0
+offset_right = 220.0
+offset_bottom = 170.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Rand" type="MarginContainer" parent="Einstellungsfenster"]
+layout_mode = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
+
+[node name="Liste" type="VBoxContainer" parent="Einstellungsfenster/Rand"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Titel" type="Label" parent="Einstellungsfenster/Rand/Liste"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Einstellungen"
+horizontal_alignment = 1
+
+[node name="Schnellstart" type="CheckButton" parent="Einstellungsfenster/Rand/Liste"]
+layout_mode = 2
+text = "Schnellstart"
+
+[node name="Vollbild" type="CheckButton" parent="Einstellungsfenster/Rand/Liste"]
+layout_mode = 2
+text = "Vollbild"
+
+[node name="Zurück" type="Button" parent="Einstellungsfenster/Rand/Liste"]
+layout_mode = 2
+text = "Zurück"
