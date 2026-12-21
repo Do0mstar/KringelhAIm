@@ -21,8 +21,12 @@ public sealed record MaterialLook(string Color = "#b0a090");
 public sealed record BuildMaterial(
     string Id, string Name, string Good,
     Dictionary<string, int> Costs, Dictionary<string, float> Days,
-    MaterialSource Source, float Warmth = 0.5f, float Durability = 0.5f, float Fire = 0.5f, MaterialLook? Look = null)
+    MaterialSource Source, float Warmth = 0.5f, float Durability = 0.5f, float Fire = 0.5f, MaterialLook? Look = null,
+    float Weight = 100f, float PerCell = 1f)
 {
+    /// <summary>Taugt das Material für Bauteile des alten Bauens (Wände, Türen, Böden)? Sonst nur für Formen (ADR 0025).</summary>
+    public bool HasParts => Costs.Count > 0;
+
     private static string Key(PartKind k) => k.ToString().ToLowerInvariant();
     public bool Allows(PartKind k) => Costs.ContainsKey(Key(k));
     public int Cost(PartKind k) => Costs.TryGetValue(Key(k), out var c) ? c : 0;

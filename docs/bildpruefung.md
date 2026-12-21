@@ -44,8 +44,9 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--haus-nr=N` | Kamera beim N-ten Haus (Taste H springt weiter) |
 | `--tierschau` | jede Tierart als Grundform und als Modell |
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
+| `--formen` | Werkzeug Formen (ADR 0025) mit einem Bauraum neben der Spielfigur: Steinring, ein kippender Holzbalken (rot) und eine laufende Vorschau (Zylinder aus Ästen); am besten mit `--lichtung` |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
-| `--werkzeug=lager\|acker\|boot\|bauen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
+| `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | `--auswahl=tier\|feld` | wählt beim Start die Spielfigur bzw. ihr Feld, das Infofenster rechts zeigt es |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |

@@ -58,6 +58,7 @@ public partial class Observer : Node
         CreateCone();
         CreatePlaces();
         CreateScent();
+        CreateForms();
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -97,7 +98,10 @@ public partial class Observer : Node
             case "acker": Tool.Waehle(Werkzeug.Acker); break;
             case "boot": Tool.Waehle(Werkzeug.Boot); break;
             case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
+            case "formen": Tool.Waehle(Werkzeug.Formen); break;
         }
+        // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
+        if (Switches.Has("--formen")) SetupFormDemo();
 
         // für Bildprüfungen: "-- --auswahl=tier" oder "--auswahl=feld" wählt gleich für das Infofenster vor
         switch (Switches.Text("--auswahl"))
@@ -146,6 +150,7 @@ public partial class Observer : Node
         // Ziehen ist die Grundsteuerung zum Bauen und für Äcker: Drücken setzt den Start, Ziehen zeigt die Vorschau,
         // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
         if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
+        if (Tool.Werkzeug == Werkzeug.Formen && HandleForms(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
             if (Tool.Werkzeug == Werkzeug.Lager)
@@ -185,6 +190,7 @@ public partial class Observer : Node
                 if (e.IsActionPressed("werkzeug_acker")) { Tool.Wechsle(Werkzeug.Acker); CancelDrag(); }
                 if (e.IsActionPressed("werkzeug_bauen")) { Tool.Wechsle(Werkzeug.Bauen); CancelDrag(); }
                 if (e.IsActionPressed("werkzeug_boot")) { Tool.Wechsle(Werkzeug.Boot); CancelDrag(); }
+                if (e.IsActionPressed("werkzeug_formen")) { Tool.Wechsle(Werkzeug.Formen); CancelDrag(); }
             }
             if (Tool.Werkzeug == Werkzeug.Bauen)
             {
@@ -270,6 +276,7 @@ public partial class Observer : Node
         UpdateCone();
         UpdatePlaces();
         UpdateScent(delta);
+        ProcessForms();
 
         if (_selected != null)
         {

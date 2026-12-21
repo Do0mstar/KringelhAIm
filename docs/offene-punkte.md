@@ -20,6 +20,17 @@ Startschalter.
 - Stapel sind im Bild klein (Äste und Feldsteine im Lager kaum zu erkennen).
 - Auf der Lichtung (feste Jahreszeit Sommer) zeigt die Kopfzeile immer „Sommer, Tag 8“, die Chronik „Frühling T1“.
 
+**M1 Schritt 2, Formen ziehen (21.12.2026, Branch `claude/m1-formen`, [ADR 0025](adr/0025-formraster-auf-dem-sechseckfeld.md)):**
+Bauräume (`FormPlot`) je Feld mit Quader, Zylinder und Kugel im 0,5-m-Raster, Statik, Werkzeug Formen (T),
+Schalter `--formen`. Offen:
+- Formen sind nur geplant: Niemand baut sie (ab Schritt 3 mit dem Gebäudetyp Feuerstelle), sie kosten noch nichts.
+- Bauräume werden nicht gespeichert (wie alles, es gibt noch keinen Spielstand) und haben keinen Gebäudetyp,
+  keine Regelliste und kein „Fertig planen“; Entf nimmt einen leeren Bauraum zurück.
+- Ein Bauraum ist genau ein Feld; Formen über mehrere Felder und Hänge (Feld unter dem Bauraum ist schief) fehlen.
+- Statik nur als Schwerpunkt über der Auflage, ohne Festigkeit des Materials: Eine lange dünne Säule hält alles,
+  was mittig darauf liegt.
+- Das Raster liegt mit abgeschalteter Tiefenprüfung über allem, auch über den Formen.
+
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am
@@ -203,5 +214,3 @@ Je Idee der kleinste sinnvolle Versuch.
   letzte Begegnung je Gegenüber merken, gelegentlich nachahmen); Gegenprobe an einer Wasserstelle, Spieltheorie
   (Gefangenendilemma, Hirschjagd) als Vergleich.
 - **Kriegskunst als erlernbare Fähigkeit:** Können und Bereitschaft zur Eskalation getrennt führen.
-=======
->>>>>>> claude/gui-schritt-3-infofenster

@@ -278,6 +278,10 @@ _Vermeiden_: Parzelle, Bauplatz, Footprint
 Ein Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material, im 0,5-m-Raster auf die gewünschte Größe gezogen; das Material gibt Gewicht, Festigkeit, Wärme und Kosten, und der Block kann kippen.
 _Vermeiden_: Voxel, Brick, Bauteil (alt)
 
+**Formraster**:
+Das 0,5-m-Raster, in dem Blöcke gezogen werden: Würfel mit 0,5 m Kante, an der Mitte des Bauraum-Felds aufgehängt und an der Welt ausgerichtet, 32 Zellen je Feld ([ADR 0025](docs/adr/0025-formraster-auf-dem-sechseckfeld.md)).
+_Vermeiden_: Bauraster (das alte, gedrehte Raster der Bauplätze), Voxelgitter
+
 **Pflichtform**:
 Eine Form mit Funktion, die ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Schornstein in der Schmiede.
 _Vermeiden_: Möbel (alt), Funktionsobjekt

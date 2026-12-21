@@ -4,7 +4,7 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Alle Bauplätze der Welt, ihre Baupläne und welche Felder sie belegen oder versperren.</summary>
-public sealed class BuildingState
+public sealed partial class BuildingState
 {
     private readonly TerrainGrid _t;
 

@@ -23,7 +23,7 @@ public partial class Observer
 
     /// <summary>Was das laufende Ziehen bewirken würde, für die Statuszeile; leer, wenn nicht gezogen wird.</summary>
     public string DragInfo { get; private set; } = "";
-    public bool Dragging => _dragStart != null;
+    public bool Dragging => _dragStart != null || _formStart != null;
 
     private static readonly StandardMaterial3D OkMat = Translucent(new Color(0.45f, 0.85f, 0.45f, 0.55f));
     private static readonly StandardMaterial3D BadMat = Translucent(new Color(0.9f, 0.3f, 0.25f, 0.55f));
@@ -69,6 +69,7 @@ public partial class Observer
     private void CancelDrag()
     {
         _dragStart = null;
+        _formStart = null;
         _previewKey = "";
         DragInfo = "";
         _preview?.QueueFree();

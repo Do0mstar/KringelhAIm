@@ -20,8 +20,10 @@ public partial class ToolBar : PanelContainer
     private readonly Dictionary<string, Button> _materialien = new();
     private readonly Dictionary<int, Button> _dringlichkeiten = new();
     private readonly Dictionary<string, Button> _pflanzen = new();
-    private Control _unterBauen = null!, _unterAcker = null!;
-    private Label _hinweis = null!;
+    private readonly Dictionary<ShapeKind, Button> _formen = new();
+    private readonly Dictionary<string, Button> _formMaterialien = new();
+    private Control _unterBauen = null!, _unterAcker = null!, _unterFormen = null!;
+    private Label _hinweis = null!, _hoehe = null!;
     private string _gezeigt = "";
 
     public override void _Ready()
@@ -29,6 +31,7 @@ public partial class ToolBar : PanelContainer
         _hinweis = GetNode<Label>("%Hinweis");
         _unterBauen = GetNode<Control>("%UnterleisteBauen");
         _unterAcker = GetNode<Control>("%UnterleisteAcker");
+        _unterFormen = GetNode<Control>("%UnterleisteFormen");
     }
 
     public void Setup(Observer observer, SimulationHost host)
@@ -43,6 +46,32 @@ public partial class ToolBar : PanelContainer
         AddWerkzeugKnopf(leiste, Werkzeug.Acker, "Äcker", "G", "Ziehen plant Äcker, Klick auf einen Acker hebt ihn auf");
         AddWerkzeugKnopf(leiste, Werkzeug.Boot, "Boote", "N", "Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz)");
         AddWerkzeugKnopf(leiste, Werkzeug.Bauen, "Bauen", "B", "Ziehen plant Wände, Türen oder Böden");
+        AddWerkzeugKnopf(leiste, Werkzeug.Formen, "Formen", "T", "Klick auf ein Feld macht es zum Bauraum, Ziehen plant Formen im 0,5-m-Raster");
+
+        // Unterleiste Formen: Grundform, Material, Höhe (ADR 0025)
+        foreach (var k in new[] { ShapeKind.Box, ShapeKind.Cylinder, ShapeKind.Sphere })
+        {
+            var b = new Button { Text = ToolState.FormNameOf(k), ToggleMode = true, FocusMode = FocusModeEnum.None };
+            b.Pressed += () => _tool.SetzeForm(k);
+            GetNode<HBoxContainer>("%Formen").AddChild(b);
+            _formen[k] = b;
+        }
+        foreach (var m in MaterialCatalog.Default)
+        {
+            var b = new Button { Text = m.Name, ToggleMode = true, FocusMode = FocusModeEnum.None };
+            b.Pressed += () => _tool.SetzeFormMaterial(m.Id);
+            GetNode<HBoxContainer>("%FormMaterialien").AddChild(b);
+            _formMaterialien[m.Id] = b;
+        }
+        var hoehe = GetNode<HBoxContainer>("%Hoehe");
+        var weniger = new Button { Text = "−", FocusMode = FocusModeEnum.None, TooltipText = "niedriger (−)" };
+        weniger.Pressed += () => _tool.SetzeFormHoehe(_tool.FormHoehe - 1);
+        _hoehe = new Label { CustomMinimumSize = new Vector2(64, 0), HorizontalAlignment = HorizontalAlignment.Center };
+        var mehr = new Button { Text = "+", FocusMode = FocusModeEnum.None, TooltipText = "höher (+)" };
+        mehr.Pressed += () => _tool.SetzeFormHoehe(_tool.FormHoehe + 1);
+        hoehe.AddChild(weniger);
+        hoehe.AddChild(_hoehe);
+        hoehe.AddChild(mehr);
 
         // Unterleiste Bauen: Bauteil, Material, Dringlichkeit
         foreach (PartKind k in new[] { PartKind.Wall, PartKind.Door, PartKind.Floor })
@@ -54,6 +83,7 @@ public partial class ToolBar : PanelContainer
         }
         foreach (var m in MaterialCatalog.Default)
         {
+            if (!m.HasParts) continue; // nur für Formen (ADR 0025)
             var b = new Button { Text = m.Name, ToggleMode = true, FocusMode = FocusModeEnum.None };
             b.Pressed += () => _tool.SetzeMaterial(m.Id);
             GetNode<HBoxContainer>("%Materialien").AddChild(b);
@@ -118,6 +148,10 @@ public partial class ToolBar : PanelContainer
         foreach (var (id, b) in _pflanzen) b.SetPressedNoSignal(_tool.Pflanze == id);
         _unterBauen.Visible = _tool.Werkzeug == Werkzeug.Bauen;
         _unterAcker.Visible = _tool.Werkzeug == Werkzeug.Acker;
+        foreach (var (k, b) in _formen) b.SetPressedNoSignal(_tool.Form == k);
+        foreach (var (id, b) in _formMaterialien) b.SetPressedNoSignal(_tool.FormMaterialId == id);
+        _hoehe.Text = $"{_tool.FormHoehe * FormGrid.CellMeters:0.0} m";
+        _unterFormen.Visible = _tool.Werkzeug == Werkzeug.Formen;
     }
 
     public override void _Process(double delta)
@@ -125,7 +159,8 @@ public partial class ToolBar : PanelContainer
         // Die Leiste ergibt erst nach der Ankunft einen Sinn; der Hinweis folgt dem Werkzeug und dem laufenden Ziehen.
         Visible = _host.Sim.World.Village.HasArrived;
         if (!Visible) return;
-        var hinweis = _observer.Dragging && _observer.DragInfo.Length > 0 ? _observer.DragInfo : Hinweis();
+        var hinweis = _observer.Dragging && _observer.DragInfo.Length > 0 ? _observer.DragInfo
+            : _observer.FormInfo.Length > 0 ? _observer.FormInfo : Hinweis();
         if (hinweis != _gezeigt)
         {
             _gezeigt = hinweis;
@@ -141,6 +176,10 @@ public partial class ToolBar : PanelContainer
         Werkzeug.Acker => "Ziehen plant Äcker, Klick auf einen Acker hebt ihn auf · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab: Pflanze · G oder Esc beendet",
         Werkzeug.Boot => "Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz), Klick auf ein Boot nimmt es zurück · Strg+Klick: Dringlichkeit · N oder Esc beendet",
         Werkzeug.Bauen => "Ziehen plant · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab: Bauteil · M: Material · U: Dringlichkeit · B oder Esc beendet",
+        Werkzeug.Formen => _observer.Bauraum is { } plot
+            ? $"Ziehen plant {_tool.FormName} aus {_tool.FormMaterialName} · Tab: Form · M: Material · +/−: Höhe · Rechtsklick nimmt die oberste Form zurück · "
+              + (plot.AllStand ? $"{plot.Shapes.Count} Blöcke, {plot.Volume:0.00} m³, alles steht" : "Rot: kippt") + " · T oder Esc beendet"
+            : "Klick auf ein Feld macht es zum Bauraum · T oder Esc beendet",
         _ => "Klick auf Felder und Tiere zeigt ihre Infos · Rechtsklick: die Spielfigur geht dorthin",
     };
 }
