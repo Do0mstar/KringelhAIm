@@ -1,0 +1,7 @@
+{
+  "_hinweis": "Rezepte am brennenden Feuer (M1 Schritt 5): input wird 1:1 zu output, minutesPerUnit = Spielminuten je Einheit bei brennendem Feuer (Glut gart nicht). Das Gegarte sättigt mehr (nutrition in gueter.json); Brennstoff kostet es über die Zeit, die das Feuer dafür brennen muss.",
+  "recipes": [
+    { "id": "fisch_braten", "name": "Fisch braten", "input": "fisch", "output": "fisch_gegart", "minutesPerUnit": 6 },
+    { "id": "fladen_backen", "name": "Fladen backen", "input": "korn", "output": "fladen", "minutesPerUnit": 4 }
+  ]
+}

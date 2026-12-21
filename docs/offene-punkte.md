@@ -56,6 +56,16 @@ nachlegen“ aus dem Lager (Spielfigur muss auf dem Feld stehen), Lichtkreis je 
 - Wird die Feuerstelle wieder geplant, ruht das Feuer mit seinem Brennstoff; wird sie entfernt, bleibt der Rest als
   Stapel liegen. Wieder fertig geplant flammt sie ohne Chronikeintrag auf.
 
+**M1 Schritt 5, Kochen (21.12.2026, Branch `claude/m1-kochen`):** `rezepte.json` (Fisch braten, Fladen backen), gegarte
+Güter `fisch_gegart` (sättigt 0,25 statt 0,15) und `fladen` (0,2 statt 0,12) mit `cooked`; `FireSystem.StartCooking`:
+bis zu 10 Einheiten roh ans Feuer, 1:1 gegart nur bei Flamme (6 bzw. 4 Minuten je Einheit), Gegartes liegt als
+Stapel am Feuer, Förmlinge tragen es ins Lager und essen Gegartes zuerst. Feuer-Panel mit Knopf je Rezept (5 aus dem
+Lager); die Spielfigur darf für Nachlegen und Kochen jetzt auch neben dem Feuer stehen. Schalter `--kochen`. Offen:
+- Nur die Spielfigur kocht; Förmlinge kochen nicht von selbst (mit Schritt 6 oder später).
+- Ein Rezept zur Zeit je Feuer; kein Verderben, rohes und gegartes Essen halten gleich lange.
+- Kochen kostet keinen zusätzlichen Brennstoff, nur die Zeit, die das Feuer dafür brennen muss.
+- Am Feuer sieht man nicht, was gart; nur Panel, Infofenster und Chronik.
+
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am

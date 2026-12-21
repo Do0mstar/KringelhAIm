@@ -46,6 +46,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
 | `--formen` | Baumodus (ADR 0025) mit einer Feuerstelle in Planung neben der Spielfigur: Steinring, Regelliste und eine laufende Vorschau (Zylinder aus Ästen als Brennholz); am besten mit `--lichtung` |
 | `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |
+| `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
 | `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | `--auswahl=tier\|feld` | wählt beim Start die Spielfigur bzw. ihr Feld, das Infofenster rechts zeigt es |

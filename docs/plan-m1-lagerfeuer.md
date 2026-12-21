@@ -59,6 +59,9 @@ Gebäudetyp nach den Bauregeln aus ADR 0023 (Entscheidung Adrian, 21.12.2026), d
    `feuerstelle` meldet Brenndauer. Werte sind Schätzungen ohne ADR: Ein Feuer muss versorgt werden.
 5. **Kochen:** Rezept roh → gegart am brennenden Feuer, gegarte Nahrung sättigt mehr. *Fertig, wenn* die Bilanz aus
    Rohware, Brennstoff und Hunger stimmt.
+   Erledigt 21.12.2026 (Branch `claude/m1-kochen`): `rezepte.json`, gegarte Güter sättigen gut 1,6-mal so viel, Garen 1:1
+   nur bei Flamme, Förmlinge essen Gegartes zuerst, Knöpfe im Feuer-Panel; Tests `KochenTests` (Bilanz: 10 Fisch werden
+   10 gebratene und kosten gut eine Stunde Brennzeit, etwa 3 Äste).
 6. **Treffpunkt:** Förmlinge kommen abends von selbst ans brennende Feuer, um zu essen und sich zu wärmen (erster
    Social Hub). Adrian (21.12.2026): Die Wärme soll die Förmlinge anziehen und ihnen Freude machen; wer sich über die
    Wärme freut, hilft danach wahrscheinlicher bei weiteren Bauvorhaben (Freude als Boost für Bauaufträge).

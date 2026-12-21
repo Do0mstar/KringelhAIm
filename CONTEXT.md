@@ -295,6 +295,11 @@ Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten (einer hält e
 am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
 _Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
 
+**Rezept**:
+Was am brennenden Feuer aus einer Rohware wird, 1:1 mit fester Zeit je Einheit (`rezepte.json`), etwa Fisch braten.
+Das Ergebnis ist **gegart** und sättigt mehr als die Rohware.
+_Vermeiden_: Kochrezept, Crafting
+
 **Statik**:
 Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, kippt er samt allem darauf. Rechnet die Simulation, Godot zeigt nur.
 _Vermeiden_: Physik (allein), Stabilität

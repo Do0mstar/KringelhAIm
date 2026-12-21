@@ -25,6 +25,8 @@ public sealed class Fire
     public bool Warm => Intensity > OutBelow;
     /// <summary>Die Wärmequelle, die dieses Feuer gerade ins Ökosystem gelegt hat (zum gezielten Entfernen).</summary>
     internal (int Field, float Strength)? Heat { get; set; }
+    /// <summary>Was gerade am Feuer gart (M1 Schritt 5), sonst null.</summary>
+    public CookJob? Cooking { get; internal set; }
 
     internal Fire(int plotId, int field)
     {
@@ -54,6 +56,8 @@ public sealed class FireSystem : ISimSystem
     public float MaxFuel { get; set; } = 30f;
     /// <summary>Wie lange Glut nach dem letzten Brennstoff hält (Tage); danach ist das Feuer aus.</summary>
     public float GlowDays { get; set; } = 1f / 12f;
+    /// <summary>So viel Rohware passt auf einmal ans Feuer.</summary>
+    public float MaxCooking { get; set; } = 10f;
 
     private readonly SortedDictionary<int, Fire> _fires = new();
 
@@ -75,6 +79,7 @@ public sealed class FireSystem : ISimSystem
             var gone = _fires[id];
             RemoveHeat(world, gone);
             if (gone.Fuel > 0.01f) world.Stacks.Put(gone.Field, GoodsCatalog.Get(FuelGood), gone.Fuel);
+            if (gone.Cooking is { Raw: > 0.001f } rest) world.Stacks.Put(gone.Field, rest.Recipe.InputGood, rest.Raw); // Rohes bleibt roh liegen
             _fires.Remove(id);
         }
 
@@ -116,6 +121,7 @@ public sealed class FireSystem : ISimSystem
                 if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, text);
             }
             SyncHeat(world, fire);
+            Cook(world, fire, dt);
         }
     }
 
@@ -135,6 +141,37 @@ public sealed class FireSystem : ISimSystem
         return take;
     }
 
+
+    /// <summary>
+    /// Rohware ans Feuer legen (Spielfigur, später Förmlinge): Gart nur, solange das Feuer mit Flamme brennt; das
+    /// Gegarte liegt als Stapel am Feuer, bis es jemand ins Lager trägt. Ein anderes Rezept geht erst, wenn das
+    /// vorige fertig ist; höchstens <see cref="MaxCooking"/> roh auf einmal. Gibt zurück, wie viel genommen wurde.
+    /// </summary>
+    public float StartCooking(World world, int plotId, Recipe recipe, float amount)
+    {
+        if (amount <= 0f || !_fires.TryGetValue(plotId, out var fire)) return 0f;
+        if (world.Building.FormPlotById(plotId) is not { Complete: true }) return 0f;
+        if (fire.Cooking is { Raw: > 0.001f } busy && busy.Recipe.Id != recipe.Id) return 0f;
+        if (fire.Cooking is not { Raw: > 0.001f } || fire.Cooking.Recipe.Id != recipe.Id) fire.Cooking = new CookJob(recipe);
+        float take = MathF.Min(amount, MaxCooking - fire.Cooking.Raw);
+        if (take <= 0.001f) return 0f;
+        fire.Cooking.Raw += take;
+        return take;
+    }
+
+    private static void Cook(World world, Fire fire, float dt)
+    {
+        if (fire.Cooking is not { Raw: > 0.001f } job || !fire.Lit) return;
+        float n = MathF.Min(job.Raw, dt * job.Recipe.UnitsPerDay);
+        job.Raw -= n;
+        job.Done += n;
+        world.Stacks.Put(fire.Field, job.Recipe.OutputGood, n);
+        if (job.Raw > 0.001f) return;
+        job.Raw = 0f;
+        string text = $"Am Feuer auf Feld {fire.Field}: {job.Recipe.OutputGood.Name} fertig ({job.Done:0}).";
+        world.Village.Record(world.Tick, text);
+        if (world.Log.On(LogTopic.Feuer)) world.Log.Write(world, LogTopic.Feuer, text);
+    }
     private static void Feed(World world, Fire fire, float wood, string igniteText)
     {
         bool wasOut = !fire.Warm;

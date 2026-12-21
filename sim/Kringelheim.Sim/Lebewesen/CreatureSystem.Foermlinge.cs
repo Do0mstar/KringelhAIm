@@ -136,10 +136,17 @@ public sealed partial class CreatureSystem
             if (f.Hunger <= 0.02f) f.DecisionCooldown = 0;
             return true;
         }
+        // Gegartes zuerst (M1 Schritt 5): sättigt mehr; sonst in der Reihenfolge der Stapel wie bisher
+        Good? food = null;
         foreach (var s in world.Stacks.On(f.Field))
         {
             if (!s.Good.IsFood) continue;
-            var good = s.Good;
+            if (s.Good.Cooked) { food = s.Good; break; }
+            food ??= s.Good;
+        }
+        if (food != null)
+        {
+            var good = food;
             float n = world.Stacks.Take(f.Field, good, bite);
             Feed(f, n * good.Nutrition);
             if (f.Hunger <= 0.02f) f.DecisionCooldown = 0;
