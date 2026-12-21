@@ -4,6 +4,13 @@ Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
+## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
+
+Entschieden, noch nicht gebaut. Rahmen ist die [Spielvision](spielvision.md): ein eigener Förmling, Steinzeit, zuerst
+Meilenstein 1 „Das erste Lagerfeuer“. Die Spielfigur plant Gebäude und Warenketten, andere helfen freiwillig (21.12.2026). Offen: wie das 0,5-m-Blockraster auf eine Sechseck-Grundstücksform gelegt wird; Blockgewichte je Material;
+Vorkommen im Weltbau und ihre Modelle (CC0). Das alte freie Bauen (ADR 0008/0010) bleibt bis dahin hinter einem
+Startschalter.
+
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am

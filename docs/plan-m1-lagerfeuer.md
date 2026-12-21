@@ -1,0 +1,52 @@
+# Plan Meilenstein 1: Das erste Lagerfeuer
+
+Bestandsaufnahme (M0) und Umsetzungsplan für Vertical Slice 01 aus der [Spielvision](spielvision.md), Stand 21.12.2026
+(`main` nach GUI Schritt 1–3). Richtung bestätigt am 21.12.2026: Spielvision; die Spielfigur plant von Anfang an, andere helfen freiwillig.
+
+## Bestand
+
+| Baustein aus M1 | Vorhanden | Fehlt |
+|---|---|---|
+| Einen Förmling steuern | `Foermling.IsPlayer`, `Village.Player`, `OrderMove` (Klickziel, eigene Wegsuche) | Aufträge außer Gehen (sammeln, bauen, nachlegen, kochen, einladen); Verhalten ohne Auftrag (die Spielfigur tut heute nichts von selbst) |
+| Andere handeln autonom | Förmlinge entscheiden nach Nutzen (`UtilityEvaluator`, Merkmale Mut, Fleiß, Geselligkeit) | – |
+| Sammeln und Tragen | `Gather`, `Haul`, `Carried`, Stapel in der Welt (ADR 0009), Holz aus Gehölz, Stein aus Hängen | Äste/Brennholz und Feldsteine als eigene Güter; Vorkommen sichtbar |
+| Essen und Trinken | Hunger, Durst, Müdigkeit, Reserve, Gesundheit; Essen aus Lagerstapeln | Rohe vs. zubereitete Nahrung |
+| Feuerstelle bauen | Baupläne mit Material und Arbeitstagen (`BuildPlan`, `CreatureSystem.Bauen`) | Bauobjekt „Feuerstelle“ auf einem Feld, unabhängig vom Bauraster |
+| Feuer versorgen | Temperatur je Feld, Erfrieren (`DeathCause.Cold`) | Brennstoffvorrat, Brenndauer, Erlöschen; Wärme und Licht des Feuers aufs Feld |
+| Nahrung zubereiten | Güter als Daten (`gueter.json`) | Rezepte (roh → gegart), Arbeit am Feuer |
+| Mahlzeit teilen, einladen | Geselligkeit lässt Förmlinge zueinander gehen | Einladung, Annehmen/Ablehnen mit Grund, gemeinsames Essen |
+| Erinnerung an die Begegnung | Ortsgedächtnis für Tiere (ADR 0019), Chronik als Textliste (max. 500) | Beziehung je Paar (Bekanntheit, Vertrauen), Ereignis mit Id, Beteiligten und Ort |
+| Nachvollziehbar scheitern | Infofenster mit Handlung und Grund (GUI Schritt 3), Ereignis-Log je Thema | Gründe für Ablehnung und fehlendes Material im Infofenster |
+| Reproduzierbarer Teststand | `Teststand` (ebenes 48×48, Wasserlöcher, Sommer/Winter), Runner, Seeds | Szenario „Lichtung“: Spielfigur, ein Gegenüber, Äste, Steine, Beeren, Fisch |
+| Speichern/Laden | – | kommt mit GUI Schritt 6, für M1 nicht nötig |
+
+## Schritte
+
+Jeder Schritt einzeln auf Adrians PC testen, mit Screenshots, Merge erst nach OK. Die Feuerstelle ist der erste
+Gebäudetyp nach den Bauregeln aus ADR 0023 (Entscheidung Adrian, 21.12.2026), damit das neue Bauen gleich sichtbar wird.
+
+1. **Teststand „Lichtung“** und Güter `aeste` und `feldstein`. *Fertig, wenn* der Runner das Szenario bitgleich
+   wiederholt und beide Güter als Stapel gesammelt werden.
+2. **Formen ziehen:** Grundformen (Würfel, Zylinder, Kugel …) mit Material im 0,5-m-Raster auf einem Feld ziehen, mit
+   Vorschau; einfache Statik (Schwerpunkt über der Auflage, sonst rot). *Fertig, wenn* Formen als Baupläne in der
+   Simulation liegen und die Statik im Test kippende Formen erkennt.
+3. **Gebäudetyp Feuerstelle** als Daten: 1 Feld, Pflichtform Steinring, Mindest- und Höchstvolumen. Regelprüfung mit
+   Anzeige, was fehlt; Förmlinge bauen sie mit Material aus der Welt. *Fertig, wenn* sie erst nach erfüllten Regeln als
+   Feuerstelle gilt und Unterbrechen kein Material doppelt verbraucht.
+4. **Feuer:** Brennstoff, Brenndauer, Erlöschen, Wärme und Licht aufs Feld; die Spielfigur kann nachlegen.
+   *Fertig, wenn* ein unversorgtes Feuer ausgeht und die Temperatur am Feuer steigt.
+5. **Kochen:** Rezept roh → gegart am brennenden Feuer, gegarte Nahrung sättigt mehr. *Fertig, wenn* die Bilanz aus
+   Rohware, Brennstoff und Hunger stimmt.
+6. **Treffpunkt:** Förmlinge kommen abends von selbst ans brennende Feuer, um zu essen und sich zu wärmen (erster
+   Social Hub). *Fertig, wenn* das Infofenster den Grund nennt und das Ökosystem im `lauf` unverändert bleibt.
+
+Danach (nächster Schritt, eigene Entscheidung): Interaktionen zwischen Förmlingen wie Einladen, Teilen, gemeinsam
+essen und Vertrauen (Spielvision Kap. 9).
+
+Schätzung: 5–7 Abende.
+
+## Offene Fragen
+
+- Was tut die Spielfigur ohne Auftrag? Vorschlag: nur dringende Bedürfnisse selbst stillen.
+- Wie das 0,5-m-Raster auf dem Sechseckfeld liegt (Schritt 2).
+- Gehören gesammelte Stapel der Spielfigur oder allen? Vorschlag für M1: alles gemeinsam, Besitz ab M2.

@@ -1,6 +1,6 @@
 # Kringelheim
 
-Ein PC-Spiel, in dem der Spieler als Architekt ein Dorf plant und am Leben hält, das in einem lebendigen Ökosystem steckt. Darunter läuft eine emergente Simulation, darüber liegt eine 2,5D-Optik mit Höhe in Schichten.
+Ein PC-Spiel, in dem der Spieler einen einzelnen Förmling in einer steinzeitlichen, lebendigen Welt steuert, mit ihm Gebäude und Warenketten plant und andere Förmlinge zum Mitmachen gewinnt ([Spielvision](docs/spielvision.md)). Darunter läuft eine emergente Simulation, darüber liegt eine 2,5D-Optik mit Höhe in Schichten.
 
 ## Grundregeln
 
@@ -250,9 +250,65 @@ _Vermeiden_: Log, Ereignisprotokoll, Verlauf
 Ein Anliegen, das ein Förmling von sich aus äußert (etwa ein größeres Haus oder ein Fest) und dessen Erfüllung seine Stimmung hebt.
 _Vermeiden_: Quest, Auftrag, Ziel, Mission
 
+**Gebäude**:
+Ein vom Spieler aus Blöcken gebauter Bau, der alle Bauregeln seines Gebäudetyps erfüllt; erst dann nimmt er seine Arbeit auf ([ADR 0023](docs/adr/0023-gebaeude-nach-bauregeln-aus-bloecken.md)).
+_Vermeiden_: Building, Fertiggebäude, Haus (für jeden Bau)
+
+**Gebäudetyp**:
+Die Vorlage für eine Art Gebäude (etwa Windschutz, Hütte, Räuchergestell) mit Bauraum, Pflichtformen, Mindest- und Höchstvolumen und Rezept; als Daten. Baubar, wenn der Förmling ihn kennt.
+_Vermeiden_: Bauplan (das ist ein einzelner geplanter Block), Blueprint, Gebäudeklasse
+
+**Bauregel**:
+Eine Bedingung eines Gebäudetyps, die der Bau erfüllen muss: Größe in Feldern, Pflichtformen, Mindest- und Höchstvolumen, später etwa Tür oder Dach.
+_Vermeiden_: Anforderung, Constraint, Check
+
+**Bauraum**:
+Der feste Kasten, in dem ein Gebäude gebaut wird: eine Grundstücksform aus ganzen Feldern plus eine Höchsthöhe.
+_Vermeiden_: Baugrenze, Bounding Box, Bauplatz (das alte Bauraster)
+
+**Grundstück**:
+Die Felder unter einem Bauraum; für Wasser, Wege und Tiere gelten sie als belegt.
+_Vermeiden_: Parzelle, Bauplatz, Footprint
+
+**Block**:
+Ein Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material, im 0,5-m-Raster auf die gewünschte Größe gezogen; das Material gibt Gewicht, Festigkeit, Wärme und Kosten, und der Block kann kippen.
+_Vermeiden_: Voxel, Brick, Bauteil (alt)
+
+**Pflichtform**:
+Eine Form mit Funktion, die ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Schornstein in der Schmiede.
+_Vermeiden_: Möbel (alt), Funktionsobjekt
+
+**Deko-Block**:
+Ein Block ohne Funktion, der ein Gebäude schmückt.
+_Vermeiden_: Verzierung, Cosmetic
+
+**Statik**:
+Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, kippt er samt allem darauf. Rechnet die Simulation, Godot zeigt nur.
+_Vermeiden_: Physik (allein), Stabilität
+
+**Vorkommen**:
+Ein Rohstoff im Boden eines Feldes mit Menge (Feldstein, Feuerstein, Lehm, Ton, Schilf, Kräuter), im Gelände sichtbar; manche wachsen nach, andere erschöpfen sich.
+_Vermeiden_: Ressource, Lagerstätte, Node
+
+**Rezept**:
+Was ein Bauobjekt aus welchen Stapeln macht, etwa Fisch am Feuer garen oder räuchern; als Daten.
+_Vermeiden_: Produktion, Recipe, Kette (das ist die Folge mehrerer Rezepte)
+
+**Warenkette**:
+Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Fisch → geräuchert → Wintervorrat.
+_Vermeiden_: Produktionskette, Wirtschaftskreislauf
+
+**Zaun**:
+Eine gezogene Linie auf Feldkanten (Zaun, Hecke, Palisade, Mauer), die den Schritt von Feld zu Feld sperrt; ein Tor darin öffnen nur Förmlinge.
+_Vermeiden_: Wand (das ist das alte Bauteil), Barriere
+
+**Gehege**:
+Ein von Zäunen geschlossener Ring aus Feldern, automatisch erkannt; hält Vieh drin oder Wild draußen. Mit Gras heißt es Weide.
+_Vermeiden_: Koppel, Pferch, Zone
+
 **Bauteil**:
-Ein einzelnes baubares Element wie Wand, Decke, Boden oder Deko (etwa eine Fackel); Bauwerke entstehen aus Bauteilen statt als fertige Gebäude.
-_Vermeiden_: Gebäude, Modul, Block, Piece
+Das alte Bauelement (Wand, Decke, Boden) des freien Bauens nach ADR 0008/0010; ruht hinter einem Startschalter, abgelöst durch Block und Gebäude (ADR 0023).
+_Vermeiden_: Gebäude, Modul, Piece
 
 **Material**:
 Der Stoff, aus dem ein Bauteil besteht (etwa Holz, Lehm, Stein), mit eigener Wärme, Haltbarkeit, Brandgefahr und eigenem Arbeitsaufwand.
@@ -329,7 +385,7 @@ Alle Felder, die die Spielfigur schon einmal gesehen hat; nur dort darf der Arch
 _Vermeiden_: Fog of War, erkundete Zone, Sichtbereich
 
 **Architekt**:
-Das Amt im Dorf, das Baupläne setzen darf; zu Spielbeginn hat es die Spielfigur inne.
+Das Amt, das Bauvorhaben und Warenketten planen darf; zu Spielbeginn hat es die Spielfigur inne. Andere Förmlinge werden nicht kommandiert, sondern helfen freiwillig nach Nutzen und Beziehung (Spielvision, ADR 0023).
 _Vermeiden_: Bürgermeister, Stadtplaner
 
 **Abwahl**:
