@@ -114,6 +114,35 @@ public sealed class VillageState
         BoatVersion++;
     }
 
+    /// <summary>Sammelziele (Meilenstein 1): Güter, von denen eine Menge im Lager liegen soll.</summary>
+    public List<GatherGoal> GatherGoals { get; } = new();
+    public int GatherGoalVersion { get; internal set; }
+    private int _nextGoalId = 1;
+
+    public GatherGoal? GatherGoalById(int id) => GatherGoals.Find(s => s.Id == id);
+
+    /// <summary>
+    /// Legt fest, wie viel von einem Gut im Lager liegen soll; 0 nimmt das Sammelziel zurück. Nur Güter, die man in der
+    /// Natur sammeln kann (<see cref="Good.Source"/>).
+    /// </summary>
+    public GatherGoal? SetGatherGoal(World world, string goodId, float target, int urgency = 2)
+    {
+        var good = GoodsCatalog.Get(goodId);
+        if (good.Source == null) return null;
+        var s = GatherGoals.Find(x => x.Good == good);
+        if (target <= 0f)
+        {
+            if (s != null) { GatherGoals.Remove(s); GatherGoalVersion++; }
+            return null;
+        }
+        if (s == null) GatherGoals.Add(s = new GatherGoal(_nextGoalId++, good, target, Math.Clamp(urgency, 1, MaxUrgency)));
+        s.Target = target;
+        s.Urgency = Math.Clamp(urgency, 1, MaxUrgency);
+        GatherGoalVersion++;
+        if (world.Log.On(LogTopic.Dorf)) world.Log.Write(world, LogTopic.Dorf, $"Sammelziel {good.Name}: {target:0} ins Lager (Dringlichkeit {s.Urgency})");
+        return s;
+    }
+
     public bool IsKnown(int field) => !HasArrived || Known[field];
 
     public void Record(long tick, string text)

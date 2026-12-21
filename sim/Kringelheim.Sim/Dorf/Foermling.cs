@@ -47,6 +47,9 @@ public sealed class Foermling : Creature
     /// <summary>Wo der Förmling gerade Material holt (Stapel oder Fundort), sonst -1.</summary>
     public int WorkSource { get; internal set; } = -1;
 
+    /// <summary>Sammelziel (Id), für das der Förmling gerade sammelt, sonst -1.</summary>
+    public int WorkGoal { get; internal set; } = -1;
+
     /// <summary>Boot, an dem der Förmling gerade baut (Id), sonst -1.</summary>
     public int WorkBoat { get; internal set; } = -1;
     /// <summary>Das Boot, in dem der Förmling sitzt, sonst null (ADR 0015).</summary>

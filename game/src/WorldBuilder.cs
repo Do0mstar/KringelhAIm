@@ -66,12 +66,16 @@ public static class WorldBuilder
         if (Switches.Text("--log") == "aus") return;
         LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
         sim.World.Log.Sink = LogFile;
-        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {Width}×{Depth} ===");
+        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {sim.World.Terrain.Width}×{sim.World.Terrain.FieldCount / sim.World.Terrain.Width}{(Clearing ? ", Teststand Lichtung" : "")} ===");
     }
+
+    /// <summary>"-- --lichtung": statt der Insel der Teststand „Lichtung“ (M1): kleine Waldlichtung, Spielfigur, ein Förmling, Vorrat an Ästen und Feldsteinen.</summary>
+    public static bool Clearing => Switches.Has("--lichtung");
 
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
+        if (Clearing) return BuildClearing();
         var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
         AttachLog(sim);
         if (RoofProbe) Sim.Bauen.DemoBuildings.BuildShapes(sim.World, new Sim.Core.SimRandom(Seed + 81));
@@ -135,6 +139,21 @@ public static class WorldBuilder
         for (long i = ((wanted - sim.World.Tick % perDay) % perDay + perDay) % perDay; i > 0; i--) sim.Step();
         if (RevealAll && sim.World.Village.HasArrived)
             sim.World.Village.Reveal(sim.World.Terrain, sim.World.Village.StorageFields[0], Width + Depth);
+        Progress = 1;
+        return sim;
+    }
+
+    /// <summary>Teststand „Lichtung“ ohne Vorlauf; "--tag=N" lässt die Förmlinge vorher N Tage sammeln, "--uhr=H" setzt die Uhrzeit.</summary>
+    private static Simulation BuildClearing()
+    {
+        var sim = Sim.Auswertung.Lichtung.Create(Seed, TicksPerSecond);
+        AttachLog(sim);
+        long ticks = (long)((ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
+        for (long i = 0; i < ticks; i++)
+        {
+            sim.Step();
+            if (i % 500 == 0) Progress = (float)i / ticks;
+        }
         Progress = 1;
         return sim;
     }

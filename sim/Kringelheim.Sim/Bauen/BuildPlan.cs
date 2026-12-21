@@ -1,13 +1,18 @@
 namespace Kringelheim.Sim.Bauen;
 
+/// <summary>Etwas, das auf Material aus der Welt wartet (Bauteil, Boot, Sammelziel); findet niemand einen Fundort, ruht es eine Weile.</summary>
+public interface IMaterialWait
+{
+    /// <summary>Bis zu diesem Tick hat niemand Material gefunden; bis dahin wartet der Auftrag.</summary>
+    long NoMaterialUntil { get; set; }
+}
+
 /// <summary>Etwas, wofür Förmlinge Material heranschaffen: ein Bauteil oder ein Boot (ADR 0015).</summary>
-public interface IMaterialOrder
+public interface IMaterialOrder : IMaterialWait
 {
     BuildMaterial Material { get; }
     /// <summary>Schon herangetragenes Material in Einheiten des Guts.</summary>
     float Delivered { get; set; }
-    /// <summary>Bis zu diesem Tick hat niemand Material gefunden; bis dahin wartet der Auftrag.</summary>
-    long NoMaterialUntil { get; set; }
 }
 
 /// <summary>

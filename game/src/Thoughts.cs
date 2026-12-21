@@ -55,6 +55,9 @@ public static class Thoughts
             ActionKind.Gather => $"sammelt Beeren{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Haul when f.Carried != null => $"trägt {f.Carried.Name}{carried} ins Lager",
             ActionKind.Haul => "holt einen herumliegenden Stapel ins Lager",
+            ActionKind.Work when f.WorkGoal >= 0 && v.GatherGoalById(f.WorkGoal) is { } goal => f.Carried == goal.Good
+                ? $"bringt {goal.Good.Name}{carried} ins Lager, weil dort erst {goal.Stored(w):0} von {goal.Target:0} liegen"
+                : $"sammelt {goal.Good.Name}, weil im Lager erst {goal.Stored(w):0} von {goal.Target:0} liegen",
             ActionKind.Work when f.WorkPlot >= 0 && v.Farms.TryGetValue(f.WorkPlot, out var farm) => farm.Stage == FarmStage.Planned
                 ? $"rodet einen Acker, weil du ihn mit Dringlichkeit {farm.Urgency} geplant hast"
                 : f.Carried != null ? $"bringt Saatgut{carried} zum Acker" : "holt Saatgut für einen Acker",

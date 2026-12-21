@@ -238,6 +238,10 @@ _Vermeiden_: Ressource, Item, Inventar, Vorrat
 Ein Raum oder Feld, das der Architekt zum Ablegen von Stapeln bestimmt.
 _Vermeiden_: Speicher, Depot, Lagerhaus
 
+**Sammelziel**:
+So viel eines Guts (etwa Äste, Feldsteine) soll im Lager liegen. Fehlt etwas, sammeln Förmlinge es von sich aus in der Natur oder von herumliegenden Stapeln und tragen es ins Lager; ein Angebot an Arbeit wie ein Bauplan, kein Befehl.
+_Vermeiden_: Vorrat, Quote, Auftrag
+
 **Zuhause**:
 Das Bett und mit der Zeit der Raum oder das Haus, das ein Förmling für sich beansprucht.
 _Vermeiden_: Wohnung, Unterkunft, Besitz

@@ -11,6 +11,15 @@ Meilenstein 1 „Das erste Lagerfeuer“. Die Spielfigur plant Gebäude und Ware
 Vorkommen im Weltbau und ihre Modelle (CC0). Das alte freie Bauen (ADR 0008/0010) bleibt bis dahin hinter einem
 Startschalter.
 
+**M1 Schritt 1, Teststand „Lichtung“ (21.12.2026, Branch `claude/m1-lichtung`):** Güter Äste und Feldstein, Sammelziele
+(`GatherGoal`), Schalter `--lichtung`, Runner `lichtung`. Offen:
+- Feldsteine haben noch kein Vorkommen mit Menge (ADR 0023): Jedes ebene, trockene Feld und jedes Feld am Wasser ist
+  eine unerschöpfliche Fundstelle, im Gelände ist nichts zu sehen. Äste kommen aus jedem Gehölz ab Dichte 0,2, also
+  auch aus Beerensträuchern (wie Holz).
+- Sammelziele kann man im Spiel noch nicht setzen; nur der Teststand legt sie an. Die Spielfigur sammelt nicht von selbst.
+- Stapel sind im Bild klein (Äste und Feldsteine im Lager kaum zu erkennen).
+- Auf der Lichtung (feste Jahreszeit Sommer) zeigt die Kopfzeile immer „Sommer, Tag 8“, die Chronik „Frühling T1“.
+
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am
