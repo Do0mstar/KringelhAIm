@@ -8,6 +8,7 @@ using Kringelheim.Sim.Auswertung;
 //   wasser    Hochwasser je Schicht, Trinkstellen und Jahresregen über mehrere Seeds (--jahre 2 --seeds 1-3)
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
+//   lichtung  Teststand „Lichtung“ (M1): Förmlinge sammeln Äste und Feldsteine ins Lager, je Seed zweimal (bitgleich?) (--tage 3 --seeds 1-3)
 //   jaeger    Zähler je Jägerart und Jahreszeit: sehen, verfolgen, fangen, satt werden (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   durst     Wasser in der Landschaft, Wissen und Verhalten durstiger Tiere, Lage beim Durst-Tod (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
@@ -29,11 +30,12 @@ string report = mode switch
     "wasser" => Water(opts),
     "fische" => Fish(opts),
     "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
+    "lichtung" => Clearing(opts),
     "jaeger" => Hunters(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, jaeger, durst, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, jaeger, durst, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -41,6 +43,22 @@ if (opts.TryGetValue("ausgabe", out var path))
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     File.WriteAllText(path, report);
     Console.Error.WriteLine($"Bericht gespeichert: {path}");
+}
+
+static string Clearing(Dictionary<string, string> o)
+{
+    int days = Args.Int(o, "tage", 3);
+    var sb = new StringBuilder();
+    sb.AppendLine($"Teststand „Lichtung“, {days} Tage, Sammelziel {Lichtung.BranchTarget:0} Äste und {Lichtung.StoneTarget:0} Feldsteine");
+    sb.AppendLine("Seed | Äste Lager | Feldsteine Lager | Beeren Lager | Äste draußen | Feldsteine draußen | Förmlinge | Gehölz vorher → nachher | Prüfsumme | 2. Lauf gleich");
+    foreach (ulong seed in Args.Seeds(o.GetValueOrDefault("seeds", "1-3")))
+    {
+        var a = Lichtung.Run(seed, days);
+        var b = Lichtung.Run(seed, days);
+        sb.AppendLine($"{seed} | {a.StoredOf("aeste"):0.#} | {a.StoredOf("feldstein"):0.#} | {a.StoredOf("beeren"):0.#} | {a.LooseOf("aeste"):0.#} | {a.LooseOf("feldstein"):0.#} | " +
+                      $"{a.Alive} | {a.CanopyBefore:0.00} → {a.CanopyAfter:0.00} | {a.Checksum:X16} | {(a.Checksum == b.Checksum ? "ja" : "NEIN")}");
+    }
+    return sb.ToString();
 }
 
 static string Hunters(Dictionary<string, string> o)

@@ -1,11 +1,15 @@
 {
-  "_hinweis": "Güter, die als Stapel in der Welt liegen (ADR 0009). nutrition = Hungerabbau je Einheit (0 = nicht essbar), carry = so viele Einheiten trägt ein Förmling auf einmal. look = nur Darstellung.",
+  "_hinweis": "Güter, die als Stapel in der Welt liegen (ADR 0009). nutrition = Hungerabbau je Einheit (0 = nicht essbar), carry = so viele Einheiten trägt ein Förmling auf einmal. look = nur Darstellung. source = wo Förmlinge das Gut für ein Sammelziel in der Natur sammeln (wie in materialien.json; tree mit kleinem densityPerUnit = Äste auflesen, ohne Bäume zu fällen; field = ebenes, trockenes Feld oder am Bach).",
   "goods": [
     { "id": "beeren", "name": "Beeren", "nutrition": 0.1, "carry": 10, "look": { "color": "#8a3b4a" } },
     { "id": "korn", "name": "Korn", "nutrition": 0.12, "carry": 10, "look": { "color": "#d2b456" } },
     { "id": "fisch", "name": "Fisch", "nutrition": 0.15, "carry": 8, "look": { "color": "#9aa8b0" } },
     { "id": "holz", "name": "Holz", "carry": 4, "look": { "color": "#7a5a3a" } },
     { "id": "stein", "name": "Stein", "carry": 3, "look": { "color": "#8c8a84" } },
-    { "id": "lehm", "name": "Lehm", "carry": 3, "look": { "color": "#a9805a" } }
+    { "id": "lehm", "name": "Lehm", "carry": 3, "look": { "color": "#a9805a" } },
+    { "id": "aeste", "name": "Äste", "carry": 12, "look": { "color": "#9a7b55" },
+      "source": { "kind": "tree", "minDensity": 0.2, "densityPerUnit": 0.002, "days": 0.01 } },
+    { "id": "feldstein", "name": "Feldstein", "carry": 4, "look": { "color": "#9d9a90" },
+      "source": { "kind": "field", "maxMoisture": 0.45, "days": 0.04 } }
   ]
 }

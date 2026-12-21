@@ -7,10 +7,13 @@ namespace Kringelheim.Sim.Bauen;
 public enum PartKind { Wall, Door, Floor, Roof }
 
 /// <summary>Woher Förmlinge ein Baumaterial in der Natur holen.</summary>
-public enum SourceKind { Tree, Wet, Rock }
+/// <remarks>Field: ebenes, trockenes Feld (höchstens <see cref="MaterialSource.MaxMoisture"/>) oder ein Feld am Bach oder Teich (Feldsteine).</remarks>
+public enum SourceKind { Tree, Wet, Rock, Field }
 
+/// <param name="DensityPerUnit">Tree: so viel Gehölz-Dichte kostet eine Einheit (Äste brauchen kaum welche, Holz fällt Bäume).</param>
+/// <param name="MaxMoisture">Field: höchste Bodenfeuchte eines trockenen Felds.</param>
 public sealed record MaterialSource(SourceKind Kind, float MinDensity = 0.3f, float DensityPerUnit = 0.03f,
-    float MinMoisture = 0.5f, float MinElevation = 0.45f, float Days = 0.05f);
+    float MinMoisture = 0.5f, float MinElevation = 0.45f, float Days = 0.05f, float MaxMoisture = 0.45f);
 
 public sealed record MaterialLook(string Color = "#b0a090");
 

@@ -153,7 +153,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
     {
         if (p.StorageField < 0) return 0f;
         float diligence = 0.6f + 0.8f * f.Diligence;
-        bool stillGathering = f.Action == ActionKind.Gather && f.Carried != null && f.CarriedAmount < f.Carried.Carry;
+        // wer noch sammelt (Beeren oder für ein Sammelziel), trägt erst heim, wenn die Hände voll sind
+        bool stillGathering = (f.Action == ActionKind.Gather || (f.Action == ActionKind.Work && f.WorkGoal >= 0)) && f.Carried != null && f.CarriedAmount < f.Carried.Carry;
         if (f.Carried != null && f.CarriedAmount > 0f) return (stillGathering ? 0.15f : 0.45f) * diligence * (0.5f + 0.5f * p.Wakefulness);
         return p.LooseStackField >= 0 ? 0.25f * diligence * p.Wakefulness : 0f;
     }

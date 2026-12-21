@@ -88,7 +88,7 @@ public sealed partial class CreatureSystem
             if (score > bestFood) { bestFood = score; p.FoodField = j; }
         }
 
-        (p.WorkField, p.WorkUrgency, p.WorkPlan, p.WorkBoat) = ChooseWork(world, f);
+        (p.WorkField, p.WorkUrgency, p.WorkPlan, p.WorkBoat, p.WorkGoal) = ChooseWork(world, f);
         PerceiveBoats(world, f, ref p);
 
         // Was im Lager liegt, weiß jeder Förmling, auch wenn er es gerade nicht sieht
@@ -285,11 +285,11 @@ public sealed partial class CreatureSystem
     /// Der Bauplan, an dem sich die Arbeit am meisten lohnt: dringlich und nah; einer, an dem schon jemand anderes
     /// arbeitet, nicht. Äcker und Bauteile stehen gleichberechtigt nebeneinander.
     /// </summary>
-    private (int Field, int Urgency, int Plan, int Boat) ChooseWork(World world, Foermling f)
+    private (int Field, int Urgency, int Plan, int Boat, int GatherGoal) ChooseWork(World world, Foermling f)
     {
         var v = world.Village;
         var b = world.Building;
-        if (v.Farms.Count == 0 && b.Plans.Count == 0 && v.Boats.Count == 0) return (-1, 0, -1, -1);
+        if (v.Farms.Count == 0 && b.Plans.Count == 0 && v.Boats.Count == 0 && v.GatherGoals.Count == 0) return (-1, 0, -1, -1, -1);
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
         int best = -1, bestUrgency = 0, bestPlan = -1;
@@ -321,13 +321,30 @@ public sealed partial class CreatureSystem
             float score = boat.Urgency * 10f - here.DistanceTo(t.CoordOf(boat.Dock)) + (boat.HasMaterial ? 2f : 0f);
             if (score > bestScore) { bestScore = score; best = boat.Dock; bestUrgency = boat.Urgency; bestPlan = -1; bestBoat = boat.Id; }
         }
-        if (bestBoat >= 0) return (best, bestUrgency, -1, bestBoat);
-        return (best, bestUrgency, bestPlan, -1);
+        // Sammelziele: gesammelt wird zum Lager; mehrere dürfen für dasselbe Sammelziel sammeln. Ein wenig hinter
+        // Bauplänen gleicher Dringlichkeit, damit Gesammeltes nicht die Arbeit am Bau verdrängt.
+        int bestGoal = -1;
+        // Die Spielfigur sammelt nicht von selbst für Sammelziele (plan-m1-lagerfeuer.md: ohne Auftrag nur dringende Bedürfnisse).
+        if (v.GatherGoals.Count > 0 && !f.IsPlayer)
+        {
+            int storage = v.NearestStorage(t, f.Field);
+            if (storage >= 0)
+                foreach (var goal in v.GatherGoals)
+                {
+                    if (!goal.NeedsWork(world)) continue;
+                    float score = goal.Urgency * 10f - here.DistanceTo(t.CoordOf(storage)) - 1f;
+                    if (score > bestScore) { bestScore = score; best = storage; bestUrgency = goal.Urgency; bestPlan = -1; bestBoat = -1; bestGoal = goal.Id; }
+                }
+        }
+        if (bestBoat >= 0) return (best, bestUrgency, -1, bestBoat, -1);
+        if (bestGoal >= 0) return (best, bestUrgency, -1, -1, bestGoal);
+        return (best, bestUrgency, bestPlan, -1, -1);
     }
 
     private void Work(World world, Foermling f, float dt)
     {
         var v = world.Village;
+        if (f.WorkGoal >= 0) { GatherGoalWork(world, f, dt); return; }
         if (f.WorkBoat >= 0) { BoatWork(world, f, dt); return; }
         if (f.WorkPlan >= 0)
         {

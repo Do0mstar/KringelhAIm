@@ -7,7 +7,8 @@ namespace Kringelheim.Sim.Dorf;
 public sealed record GoodLook(string Color = "#888888");
 
 /// <summary>Ein Gut, das als Stapel in der Welt liegt (ADR 0009), etwa Beeren, Holz oder Stein.</summary>
-public sealed record Good(string Id, string Name, float Nutrition = 0f, int Carry = 5, GoodLook? Look = null)
+/// <param name="Source">Wo Förmlinge das Gut für ein Sammelziel (<see cref="GatherGoal"/>) in der Natur sammeln, sonst null.</param>
+public sealed record Good(string Id, string Name, float Nutrition = 0f, int Carry = 5, GoodLook? Look = null, Bauen.MaterialSource? Source = null)
 {
     public bool IsFood => Nutrition > 0f;
 }
