@@ -69,19 +69,18 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 - **Beim Verlassen** bekommt `sim/` die ruhende Endlage: je Teil Art, Größe, Material, Ort und Drehung. Das ist eine
   Eingabe des Spielers wie jeder andere Befehl. Dieselben Eingaben ergeben damit weiter denselben Lauf.
 - **Plätze und ihre Wirkungen** prüft `sim/`, ohne Godot und mit Tests.
-  Regen und Wind gibt es dort schon. Danach steht der Bau fest und kostet keine laufende Physik. Ob
-  der Wind ihn umwirft, rechnet `sim/` aus Gewicht, Auflage und Windstärke; Godot zeigt dann nur den Einsturz.
+  Regen und Wind gibt es dort schon. Danach steht der Bau fest und kostet keine laufende Physik. Bei
+  welcher Windstärke er fällt, misst eine Windprobe beim Verlassen; `sim/` vergleicht den Wert nur noch mit dem Wetter.
 - **Ändert sich etwas**, etwa durch Wegnehmen eines Teils, wird der Bau im Baumodus wieder beweglich.
 - Die vorhandene Feuerstelle (`FireSystem`, Kochen, Treffpunkt) hängt sich an den erkannten Platz statt an den `FormPlot`.
 
 ## Schritte
 
 1. Steuerung im Bauversuch, bis Adrian sie gut findet. *(läuft)*
-2. Das Lagerfeuer wird echt: Endlage in die Simulation, speichern, Teile aus dem Lager, Förmlinge nutzen das Feuer.
-3. Mehrere Hexfelder wählen, freies Basteln ohne vorher gewählten Platz. Dazu der Schlafplatz und die Wirkung „trocken“,
-   damit sich ein selbst gebautes Dach sofort lohnt. Danach Zugluft und Umkippen bei Wind, zuletzt Lärm.
-4. Der Trockenplatz. Neu sind zwei Handgriffe, Einstecken in den Boden und Astgabeln als Teil.
-   Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
+2. **Schlafplatz und Haus** als Versuch, danach werden Lagerfeuer, Schlafplatz und Haus zusammen echt (Reihenfolge von
+   Adrian, 22.12.2026): [Plan Schlafplatz und Haus](plan-schlafplatz-und-haus.md).
+3. Mehrere Hexfelder wählen, freies Basteln ohne vorher gewählten Platz. Dazu Lärm.
+4. Der Trockenplatz. Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
 5. Größere und schwerere Teile, die mehrere Förmlinge gemeinsam bewegen.
 
 Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adrians Test.
@@ -89,8 +88,9 @@ Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adri
 ## Ideen für später
 
 - **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
-  Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag: Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang
-  halten das Wasser, und schiefe Furchen sehen schief aus, wachsen aber trotzdem.
+  Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag:
+  Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang halten das Wasser, und schiefe
+  Furchen sehen schief aus, wachsen aber trotzdem.
 
 ## Offen, von Adrian zu entscheiden
 
