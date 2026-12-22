@@ -3,7 +3,7 @@
 - Sprache mit dem Nutzer: Deutsch. Code-Bezeichner Englisch, Kommentare Deutsch.
 - `sim/` darf niemals Godot referenzieren. Zufall nur über `SimRandom`.
 - Neue Regeln als `ISimSystem` mit Test in `sim/Kringelheim.Sim.Tests`.
-- Prüfen: `dotnet build Kringelheim.sln` und `dotnet test sim/Kringelheim.Sim.Tests`.
+- Prüfen: `dotnet build Kringelheim.sln`, `dotnet test sim/Kringelheim.Sim.Tests` und `dotnet test game/Kringelheim.Game.Tests`.
 - Godot 4.4 .NET: `C:\Users\leoni\Desktop\Godot_v4.4-stable_mono_win64\Godot_v4.4-stable_mono_win64_console.exe`.
 - Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
   hatten sonst schon dieselbe Nummer vergeben (0011/0012).
