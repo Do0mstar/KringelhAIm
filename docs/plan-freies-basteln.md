@@ -13,6 +13,7 @@ Stand 22.12.2026. **Nur Planung.** Gebaut wird erst weiter, wenn Adrian die Steu
   Die Konstruktion drumherum, zum Beispiel eine schräge Fläche als Dach, ist frei wählbar.
 - Kein zweites Raster. Teile werden mit der Maus gegriffen und bleiben mit Physik liegen oder eben nicht.
 - Später ist es die Kunst, mit größeren Teilen Schwierigeres zu bauen, ohne dass es einstürzt.
+- Alles muss im Spiel sinnvoll vorkommen. Handarbeit mit der Maus hat immer einen Zweck, nichts ist nur Zierde.
 - Wenn etwas misslingt, dann charmant ([Spielvision](spielvision.md)).
 
 Alles ab hier ist ein Vorschlag.
@@ -88,7 +89,7 @@ Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adri
 ## Ideen für später
 
 - **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
-  Maus durch die Erde. Vorschlag: Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang
+  Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag: Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang
   halten das Wasser, und schiefe Furchen sehen schief aus, wachsen aber trotzdem.
 
 ## Offen, von Adrian zu entscheiden
