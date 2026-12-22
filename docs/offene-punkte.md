@@ -7,7 +7,7 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
 
 **Neue Richtung (Adrian, 22.12.2026):** Frei basteln mit gegriffenen Teilen und Physik statt Formraster, das Spiel
-erkennt Aufbauten an groben Regeln. Plan und offene Fragen: [plan-freies-basteln.md](plan-freies-basteln.md). Der Bauversuch
+gibt nur Plätze mit einer Aufgabe vor (Feuerstelle, Schlafplatz, Mahlstein), die Konstruktion drumherum ist frei. Plan und offene Fragen: [plan-freies-basteln.md](plan-freies-basteln.md). Der Bauversuch
 liegt auf `claude/m1-bauen-physik`, ADR 0023 und 0025 werden erst nach Adrians Test abgelöst.
 
 Entschieden, noch nicht gebaut. Rahmen ist die [Spielvision](spielvision.md): ein eigener Förmling, Steinzeit, zuerst
