@@ -25,6 +25,7 @@ public partial class ToolBar : PanelContainer
     private readonly Dictionary<string, Button> _gebaeude = new();
     private Control _unterBauen = null!, _unterAcker = null!, _unterFormen = null!;
     private Label _hinweis = null!, _hoehe = null!;
+    private Button _rueck = null!;
     private string _gezeigt = "";
 
     public override void _Ready()
@@ -86,6 +87,9 @@ public partial class ToolBar : PanelContainer
         hoehe.AddChild(weniger);
         hoehe.AddChild(_hoehe);
         hoehe.AddChild(mehr);
+        _rueck = new Button { Text = "↶ Rückgängig", FocusMode = FocusModeEnum.None, TooltipText = "letzten Schritt zurücknehmen (Strg+Z)" };
+        _rueck.Pressed += () => _observer.Undo();
+        hoehe.AddChild(_rueck);
 
         // Unterleiste Bauen: Bauteil, Material, Dringlichkeit
         foreach (PartKind k in new[] { PartKind.Wall, PartKind.Door, PartKind.Floor })
@@ -174,7 +178,8 @@ public partial class ToolBar : PanelContainer
         // Die Leiste ergibt erst nach der Ankunft einen Sinn; der Hinweis folgt dem Werkzeug und dem laufenden Ziehen.
         Visible = _host.Sim.World.Village.HasArrived;
         if (!Visible) return;
-        var hinweis = _observer.Dragging && _observer.DragInfo.Length > 0 ? _observer.DragInfo
+        _rueck.Disabled = !_observer.CanUndo;
+        var hinweis = (_observer.Dragging || _observer.Bauraum != null) && _observer.DragInfo.Length > 0 ? _observer.DragInfo
             : _observer.FormInfo.Length > 0 ? _observer.FormInfo : Hinweis();
         if (hinweis != _gezeigt)
         {
@@ -192,7 +197,7 @@ public partial class ToolBar : PanelContainer
         Werkzeug.Boot => "Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz), Klick auf ein Boot nimmt es zurück · Strg+Klick: Dringlichkeit · N oder Esc beendet",
         Werkzeug.Bauen => "Ziehen plant · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab: Bauteil · M: Material · U: Dringlichkeit · B oder Esc beendet",
         Werkzeug.Formen => _observer.Bauraum is { } plot
-            ? $"Ziehen plant {_tool.FormName} aus {_tool.FormMaterialName} · Tab: Form · M: Material · +/−: Höhe · Rechtsklick nimmt die oberste Form zurück · "
+            ? $"Klick setzt {_tool.FormName} aus {_tool.FormMaterialName}, Ziehen macht sie größer · Tab: Form · M: Material · +/− oder Umschalt+Rad: Höhe · Rechtsklick entfernt den markierten Block · Strg+Z: zurück · "
               + (plot.AllStand ? $"{plot.Shapes.Count} Blöcke, {plot.Volume:0.00} m³, alles steht" : "Rot: kippt") + " · T oder Esc beendet"
             : "Klick auf ein Feld macht es zum Bauraum · T oder Esc beendet",
         Werkzeug.Gebaeude => $"Klick legt den Bauraum der {_tool.GebaeudeName} an (1 Feld): grün passt, rot nicht · Esc oder Rechtsklick bricht ab",

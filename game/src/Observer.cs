@@ -58,7 +58,7 @@ public partial class Observer : Node
         CreateCone();
         CreatePlaces();
         CreateScent();
-        CreateForms();
+        CreateForms(layer);
         CreateBuildingTool(layer);
         CreateFireTool(layer);
 
@@ -104,6 +104,8 @@ public partial class Observer : Node
         }
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
         if (Switches.Has("--formen")) SetupFormDemo();
+        // "-- --bauablauf=N": spielt den Bauablauf mit gespielten Mausereignissen bis Schritt N (Observer.Bauablauf.cs)
+        if (Switches.Text("--bauablauf") is { Length: > 0 } ablauf && int.TryParse(ablauf, out int schritte)) SetupBuildScript(schritte);
         // für Bildprüfungen: "-- --feuerstelle" wählt das Feld der Feuerstelle (Feuerzustand im Infofenster und Feuer-Panel)
         if (Switches.Has("--feuerstelle"))
             _field = _host.Sim.World.Building.FormPlots.FirstOrDefault(p => p.Type?.Id == FireSystem.FireplaceId)?.Field ?? -1;

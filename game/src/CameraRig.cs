@@ -39,6 +39,8 @@ public partial class CameraRig : Node3D
     {
         if (e is InputEventMouseButton { Pressed: true } mb)
         {
+            // Umschalt+Rad gehört dem Baumodus (Höhe), dabei nicht zoomen
+            if (mb.ShiftPressed) return;
             if (mb.ButtonIndex == MouseButton.WheelUp) _cam.Size = Mathf.Max(MinSize, _cam.Size * 0.9f);
             if (mb.ButtonIndex == MouseButton.WheelDown) _cam.Size = Mathf.Min(MaxSize, _cam.Size * 1.1f);
         }

@@ -162,6 +162,21 @@ public sealed class FormPlot
         return _shapes.All(s => !StaticsOf(s).Ok || copy.StaticsOf(s).Ok);
     }
 
+
+    /// <summary>
+    /// Setzt eine zurückgenommene Form genau an ihre alte Stelle (Rückgängig im Baumodus); null, wenn dort inzwischen
+    /// etwas steht oder sie nicht passt. Sie gilt wieder als geplant, nicht gebaut.
+    /// </summary>
+    public FormBlock? Restore(ShapeKind kind, int i0, int j0, int k0, int i1, int j1, int k1, BuildMaterial material)
+    {
+        var shape = new FormBlock(_nextShapeId, kind, i0, j0, k0, i1, j1, k1, material);
+        if (Check(shape) != FormProblem.None || shape.Cells.Any(_occupied.ContainsKey)) return null;
+        _nextShapeId++;
+        _shapes.Add(shape);
+        foreach (var c in shape.Cells) _occupied[c] = shape;
+        Changed();
+        return shape;
+    }
     /// <summary>Nimmt eine Form zurück. Was darauf stand, bleibt stehen (und kippt womöglich).</summary>
     public bool Remove(int shapeId)
     {
