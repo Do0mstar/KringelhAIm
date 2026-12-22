@@ -22,8 +22,9 @@
 - Modelle nur CC0, Quelle und Lizenz je Datei in `game/assets/models/QUELLEN.md`.
 - Ein Branch je Thema. Doku, Tests, Bugfixes und Leistung gleich mergen, wenn die CI grün ist; Gameplay erst nach
   Adrians Test-OK. Fertig ist ein Thema erst auf `main`: Ein PR in einen anderen Branch zählt nicht als gemergt.
-  Vor der Arbeit an einem Bereich nachsehen, ob ein
-  anderer Thread dort einen ungemergten Branch hat (`git fetch`, `git branch -r --no-merged origin/main`).
+  Während ein Gameplay-Test aussteht, mit dem nächsten Schritt weitermachen. Ausnahme neue Bedienung (Werkzeug,
+  Baumodus, Steuerung): Adrian testet sie zuerst, erst danach darauf aufbauen (Entscheidung 22.12.2026).
+  Vor der Arbeit an einem Bereich nachsehen, ob ein anderer Thread dort einen ungemergten Branch hat (`git fetch`, `git branch -r --no-merged origin/main`).
 - Code-Aufgaben macht entweder die Cloud oder der PC; vor Beginn festlegen, wer.
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
   im Runner `lauf … --log <ordner>`. Beim Untersuchen von Balance oder Fehlern zuerst dort nachsehen. Neue Ereignisse
