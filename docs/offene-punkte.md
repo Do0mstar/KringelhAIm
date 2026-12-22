@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
+Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
@@ -72,7 +72,9 @@ mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`
   Fischotter als bessere Jäger (10.12., schneller fangen, weiter sehen, Fisch stillt Durst): Ende 17, 17, 24, keiner
   stirbt aus. Stockenten enden bei 60–118 (Durst 54 %).
   Offen: große Bäche tiefer und breiter (siehe Flüsse), Stockenten im zweiten Jahr, `lauf` dauerte mit
-  Fischen 136–151 s statt 107–116 s je Seed (mit `leistung` nachmessen), Fische im Zuschauer-Viewer.
+  Fischen 136–151 s statt 107–116 s je Seed; `leistung` (192×128, 4 Tage, Ryzen 7 3700X) misst 1,249 ms je Tick
+  (2,1× über dem Budget von 0,6 ms), davon `FishSystem` nur 0,036 ms (3 %), `CreatureSystem` 0,604 ms (48 %): Die
+  Mehrzeit kommt nicht vom `FishSystem` selbst, vermutlich von mehr fischenden Tieren ([Messung](messungen/2026-12-10-leistung-fische.md)), Fische im Zuschauer-Viewer.
 - **Boote (erste Stufe gebaut):** planen mit N am Ufer, 8 Holz, fischen mit dem Netz bis 10 Felder hinaus. Offen:
   Waren über Wasser fahren und neue Ufer erreichen, mehrere Förmlinge je Boot, Boot treibt beim Tod draußen nicht
   ab (springt zum Liegeplatz), Boote im Zuschauer-Viewer.
@@ -95,7 +97,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
   Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
-  den Durst nicht. Hunger ist jetzt bei fast allen Arten die häufigste Todesursache.
+  den Durst nicht. Hunger ist jetzt bei fast allen Arten die häufigste Todesursache. Ältere Untersuchung vom
+  10.12.2026: [Durst im ersten Sommer](messungen/2026-12-10-durst-sommer.md). Beim Durst-Tod steht der Abstand zum
+  nächsten Wasser im Log.
 - **Zeitskala 15 Tage je Jahreszeit (06.12.2026):** Mit der Lebensuhr (`Calendar.LifeScale`) liegt der Langzeitlauf
   (5 Jahre, Seeds 1–3, Zuwanderung an) nahe am alten Stand: am Ende 11, 11 und 8 von 11 Arten (vorher 10, 11, 11),
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,
