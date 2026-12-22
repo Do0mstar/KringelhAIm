@@ -18,7 +18,6 @@ public partial class Observer
     private static readonly Vector3 PhysOrigin = new(0, -600f, 0);
     private const float Meters = 3f;          // Meter je Einheit der Anzeige
     private const float WorkRadius = 1.5f;    // Innenradius der Arbeitsfläche (m): das Feld
-    private const float HoldGap = 0.06f;      // so weit schwebt ein gehaltenes Teil über dem, was darunter liegt
     private const float PadTop = 0.06f;       // Vorratsbrett etwas über dem Boden, damit es nicht mit dem Gelände flimmert
 
     private sealed class Piece
@@ -42,8 +41,6 @@ public partial class Observer
     private int _bpField = -1;
     private Vector3 _bpWorld;       // Feldmitte in der Welt (Anzeige)
     private Piece? _held, _hovered;
-    private Basis _heldTarget;
-    private float _holdY;
     private MeshInstance3D _landing = null!;
     private PanelContainer _bpPanel = null!;
     private RichTextLabel _bpText = null!;
@@ -77,6 +74,7 @@ public partial class Observer
         box.AddChild(title);
         box.AddChild(_bpText);
         box.AddChild(_bpLight);
+        CreateGriffUi(box);
         box.AddChild(_bpReset);
         box.AddChild(_bpBack);
         _bpPanel.AddChild(box);
@@ -155,6 +153,7 @@ public partial class Observer
             Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         _bpView.AddChild(_landing);
+        CreateGriffAnzeige();
         _bpLit = false;
         _bpShown = "";
         _bpPanel.Visible = true;
@@ -243,7 +242,7 @@ public partial class Observer
         {
             Mass = mass, ContinuousCd = true, ContactMonitor = true, MaxContactsReported = 4, CanSleep = true,
             LinearDamp = 0.3f, AngularDamp = 1.2f,
-            PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.85f, Bounce = 0.02f },
+            PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.7f, Bounce = 0.05f },
         };
         body.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = points } });
         var mat = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.95f };
@@ -326,71 +325,6 @@ public partial class Observer
         return _pieces.FirstOrDefault(p => p.Body == col);
     }
 
-    /// <returns>true, wenn das Ereignis zum Versuch gehörte.</returns>
-    private bool HandleBauPhysik(InputEvent e)
-    {
-        if (_bp == null) return false;
-        switch (e)
-        {
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
-                if (PieceUnder(mb.Position) is { } p) Grab(p);
-                return true;
-            case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
-                ReleasePiece();
-                return true;
-            case InputEventMouseButton { Pressed: true } wheel when _held != null
-                && wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
-            {
-                float step = Mathf.DegToRad(15f) * (wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelLeft ? 1 : -1);
-                // Rad dreht um die Senkrechte, Umschalt+Rad kippt um die Achse quer zur Blickrichtung
-                var axis = wheel.ShiftPressed ? (_cam.GlobalBasis.X with { Y = 0 }).Normalized() : Vector3.Up;
-                _heldTarget = new Basis(axis, step) * _heldTarget;
-                return true;
-            }
-            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
-                return true; // die Spielfigur geht im Versuch nicht los
-            case InputEventKey { Pressed: true, Keycode: Key.Escape }:
-                StopBauPhysik();
-                return true;
-        }
-        return false;
-    }
-
-    private void Grab(Piece p)
-    {
-        _held = p;
-        _heldTarget = p.Body.GlobalBasis.Orthonormalized();
-        _holdY = p.Body.GlobalPosition.Y - PhysOrigin.Y + HoldGap;
-        p.Body.GravityScale = 0f;
-        p.Body.Sleeping = false;
-        CameraRig.WheelLocked = true;
-    }
-
-    /// <summary>Mittelpunkt-Höhe, auf der das Teil in seiner Zieldrehung über <paramref name="at"/> aufsetzen würde (Formabwurf).</summary>
-    private float LandingY(Piece h, Vector3 at)
-    {
-        var cs = h.Body.GetChild<CollisionShape3D>(0);
-        const float top = 4f, fall = 8f;
-        var q = new PhysicsShapeQueryParameters3D
-        {
-            Shape = cs.Shape, Transform = new Transform3D(_heldTarget, at with { Y = PhysOrigin.Y + top }) * cs.Transform,
-            Motion = Vector3.Down * fall, Exclude = new Godot.Collections.Array<Rid> { h.Body.GetRid() },
-        };
-        var r = _cam.GetWorld3D().DirectSpaceState.CastMotion(q);
-        return r[0] >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * r[0];
-    }
-
-    private void ReleasePiece()
-    {
-        if (_held is not { } p) return;
-        p.Body.GravityScale = 1f;
-        // Schwung der Maus bleibt erhalten: wer schwungvoll loslässt, wirft (Adrian: „lustig, wie die Steine wegfliegen“).
-        // Nur das Drehen wird gedämpft, damit ruhig Abgelegtes nicht nachkippt.
-        p.Body.AngularVelocity *= 0.3f;
-        p.ReleasedAt = Now;
-        _held = null;
-        CameraRig.WheelLocked = false;
-    }
 
     public override void _PhysicsProcess(double delta)
     {
@@ -402,33 +336,7 @@ public partial class Observer
         // Überfahren: Teil unter der Maus leuchtet
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
 
-        if (_held is { } h)
-        {
-            // Ziel unter der Maus in der Haltehöhe, darüber, was darunter liegt, plus Abstand
-            var (o, d) = PhysRay(mouse);
-            float planeY = PhysOrigin.Y + _holdY;
-            var target = Mathf.Abs(d.Y) > 1e-4f ? o + d * ((planeY - o.Y) / d.Y) : h.Body.GlobalPosition;
-            // Haltehöhe: die ganze Form von oben herabfallen lassen, so weit sie frei kommt, plus Abstand; hoch geht es schnell
-            // (damit ein Teil auf einen Stapel gehoben statt hineingeschoben wird), herunter sanft
-            // über den ganzen Weg bis zur Maus schauen, damit ein schneller Zug über einen Stapel hinweg hebt statt ihn zu rammen
-            float wantY = PhysOrigin.Y;
-            var ahead = target + (h.Body.LinearVelocity with { Y = 0 }) * 0.2f; // auch ein Stück voraus in Zugrichtung
-            for (int s = 0; s <= 4; s++) wantY = Mathf.Max(wantY, LandingY(h, h.Body.GlobalPosition.Lerp(target, s / 4f)));
-            wantY = Mathf.Max(wantY, LandingY(h, ahead));
-            wantY += HoldGap;
-            // hoch sofort, herunter sanft
-            _holdY = wantY - PhysOrigin.Y > _holdY ? wantY - PhysOrigin.Y : Mathf.Lerp(_holdY, wantY - PhysOrigin.Y, 1f - Mathf.Exp(-8f * dt));
-            target.Y = PhysOrigin.Y + _holdY;
-            var vel = (target - h.Body.GlobalPosition) / dt * 0.25f;
-            if (vel.Length() > 12f) vel = vel.Normalized() * 12f;
-            h.Body.LinearVelocity = vel;
-            var q = new Quaternion(_heldTarget) * new Quaternion(h.Body.GlobalBasis.Orthonormalized()).Inverse();
-            q = q.Normalized();
-            float angle = 2f * Mathf.Acos(Mathf.Clamp(q.W, -1f, 1f));
-            if (angle > Mathf.Pi) angle -= Mathf.Tau;
-            var axis = new Vector3(q.X, q.Y, q.Z);
-            h.Body.AngularVelocity = axis.LengthSquared() > 1e-8f ? axis.Normalized() * angle / dt * 0.25f : Vector3.Zero;
-        }
+        if (_held != null) DriveHeld(dt);
 
         // Was über den Rand fällt, kommt nach kurzer Zeit zurück aufs Brett
         foreach (var p in _pieces)
@@ -510,22 +418,8 @@ public partial class Observer
             if (p.Line.AlbedoColor != c) p.Line.AlbedoColor = c;
         }
 
-        // Landemarke unter dem gehaltenen Teil
-        if (_held is { } h)
-        {
-            var pos = h.Body.GlobalPosition;
-            var below = Cast(pos, pos + Vector3.Down * 6f, h.Body.GetRid());
-            if (below.Count > 0)
-            {
-                var hp = (Vector3)below["position"] - PhysOrigin;
-                float size = h.IsStick ? 0.35f : h.Points.Max(pt => new Vector2(pt.X, pt.Z).Length()) * 1.6f;
-                _landing.Position = hp + new Vector3(0, 0.006f, 0);
-                _landing.Scale = new Vector3(size, 1, size);
-                _landing.Visible = true;
-            }
-            else _landing.Visible = false;
-        }
-        else _landing.Visible = false;
+        UpdateGriffAnzeige();
+
 
         // Arbeitslicht nur, wenn es dunkel ist
         if (_bpView.GetNodeOrNull<OmniLight3D>("Arbeitslicht") is { } lamp)
@@ -554,7 +448,7 @@ public partial class Observer
         string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
             + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
             + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : "\nLinke Maustaste halten: greifen · Rad: drehen · Umschalt+Rad: kippen");
+            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : "\nLinke Maustaste halten: greifen · rechte dazu + Maus hoch/runter: heben · Rad: anstoßen");
         if (text != _bpShown)
         {
             _bpShown = text;

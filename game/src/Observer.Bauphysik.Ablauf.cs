@@ -6,16 +6,20 @@ using Kringelheim.Sim.Welt;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Bildprüfung des Bau-Versuchs mit gespielter Maus: "-- --bauphysik=ring:N" legt einen Ring und zündet an,
-/// "-- --bauphysik=stapel:N" stapelt drei Steine, misst, ob sie 30 s stehen, legt einen vierten schlecht auf und zieht
-/// dann den mittleren heraus. Nach N Schritten hält der Ablauf an. Messwerte stehen als "MESSUNG-BAU" im Log.
-/// Die Ereignisse gehen direkt an den Versuch (wie von der Maus), Knöpfe werden über ihre Signale gedrückt.
+/// Bildprüfung des Bau-Versuchs mit gespielter Maus (Ereignisse gehen direkt an den Versuch, wie von der Maus; Knöpfe
+/// über ihre Signale). Nach N Schritten hält der Ablauf an; Messwerte stehen als "MESSUNG-BAU" im Log.
+/// - "-- --bauphysik=ring:N": Ring aus 8 Steinen legen, 4 Stöcke über den Ring heben und in die Mitte legen, anzünden.
+/// - "-- --bauphysik=stock:N": Stock am Ende packen, anheben (hängt), langsam und dann schnell ziehen, Winkel messen.
+/// - "-- --bauphysik=stapel:N": drei Steine aufeinander heben, 30 s stehen lassen, mit einem vierten schnell hineinrammen.
+/// - "-- --bauphysik=gewicht:N": großen und kleinen Stein gleich ziehen und den Nachlauf vergleichen.
+/// Manche Schritte frieren beim Anhalten die Teile ein (Freeze), etwa mitten im schnellen Zug, damit das Bild ihn zeigt.
 /// </summary>
 public partial class Observer
 {
     private IEnumerator<double>? _bpScript;
     private double _bpScriptAt;
     private int _bpScriptStep, _bpScriptStop = int.MaxValue;
+    private bool _bpFreeze;
 
     private void SetupBauPhysikScript(string spec)
     {
@@ -35,15 +39,36 @@ public partial class Observer
             break;
         }
         if (_bp == null) return;
-        _bpScript = (parts[0] == "stapel" ? StackScript() : RingScript()).GetEnumerator();
+        _bpScript = (parts[0] switch
+        {
+            "stapel" => StackScript(),
+            "stock" => StickScript(),
+            "gewicht" => WeightScript(),
+            _ => RingScript(),
+        }).GetEnumerator();
         _bpScriptAt = Now + 1.0;
     }
 
     private void RunBauPhysikScript()
     {
-        if (_bpScript == null || _bp == null || Now < _bpScriptAt || _bpScriptStep >= _bpScriptStop) return;
+        if (_bpScript == null || _bp == null) return;
+        if (_bpScriptStep >= _bpScriptStop)
+        {
+            if (_bpFreeze && !_pieces[0].Body.Freeze)
+                foreach (var p in _pieces) { p.Body.Freeze = true; p.Prev = p.Curr = p.Body.GlobalTransform; }
+            return;
+        }
+        if (Now < _bpScriptAt) return;
         if (!_bpScript.MoveNext()) { _bpScript = null; return; }
         _bpScriptAt = Now + _bpScript.Current;
+    }
+
+    /// <summary>Schritt fertig; mit <paramref name="freeze"/> bleibt das Bild stehen, falls hier angehalten wird.</summary>
+    private void StepDone(string name, bool freeze = false)
+    {
+        _bpScriptStep++;
+        if (_bpScriptStep >= _bpScriptStop) _bpFreeze = freeze;
+        GD.Print($"MESSUNG-BAU schritt {_bpScriptStep}: {name}");
     }
 
     /// <summary>Bildschirmpunkt eines Punkts im Physikraum (Meter, relativ zur Feldmitte).</summary>
@@ -51,50 +76,68 @@ public partial class Observer
 
     private Vector3 LocalOf(Piece p) => p.Body.GlobalPosition - PhysOrigin;
 
-    private void ScriptPress() => HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = _scriptMouse ?? default });
-    private void ScriptRelease() => HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = _scriptMouse ?? default });
-    private void ScriptWheel(bool up, bool shift = false) => HandleBauPhysik(new InputEventMouseButton { ButtonIndex = up ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, ShiftPressed = shift, Position = _scriptMouse ?? default });
+    private void ScriptButton(MouseButton b, bool pressed) =>
+        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = b, Pressed = pressed, Position = _scriptMouse ?? default });
 
-    /// <summary>Greift ein Teil, zieht es in kleinen Schritten über <paramref name="to"/> (Meter, Bodenhöhe des Ziels) und hält es dort.</summary>
-    private IEnumerable<double> Drag(Piece p, Vector3 to, int turns = 0)
+    /// <summary>Packt das Teil am Punkt <paramref name="local"/> (Meter, relativ zur Feldmitte, auf seiner Oberfläche).</summary>
+    private IEnumerable<double> Press(Piece p, Vector3 local)
     {
-        _scriptMouse = ScreenOf(LocalOf(p));
+        _scriptMouse = ScreenOf(local);
         yield return 0.15;
-        ScriptPress();
+        ScriptButton(MouseButton.Left, true);
         if (_held != p)
         {
-            // ein anderes Teil lag davor: im Ablauf trotzdem das gewünschte nehmen (im Spiel nähme man das vordere)
             GD.Print("MESSUNG-BAU verdeckt: anderes Teil unter der Maus");
             ReleasePiece();
-            Grab(p);
+            Grab(p, local + PhysOrigin);
         }
-        yield return 0.1;
-        for (int i = 0; i < turns; i++) { ScriptWheel(true); yield return 0.05; }
-        var from = LocalOf(p);
-        for (int s = 1; s <= 60; s++) // ruhig ziehen, etwa eine Sekunde
-        {
-            float k = s / 60f;
-            var lp = from.Lerp(to, k);
-            lp.Y = LocalOf(p).Y; // in Haltehöhe zielen
-            _scriptMouse = ScreenOf(lp);
-            yield return 1.0 / 60.0;
-        }
-        // in der Haltehöhe nachzielen, bis das Teil über dem Ziel steht
-        for (int s = 0; s < 40; s++)
-        {
-            var lp = LocalOf(p);
-            var err = new Vector2(to.X - lp.X, to.Z - lp.Z);
-            if (err.Length() < 0.01f) break;
-            _scriptMouse = ScreenOf(new Vector3(to.X, lp.Y, to.Z));
-            yield return 1.0 / 60.0;
-        }
-        yield return 0.25;
+        yield return 0.3;
     }
 
-    /// <summary>Lässt los und misst, wie lange das Teil braucht, bis es ruht.</summary>
+    /// <summary>Oberseite des Teils über seinem Mittelpunkt (für einen Klick darauf).</summary>
+    private Vector3 TopOf(Piece p, float along = 0f)
+    {
+        var b = p.Body.GlobalBasis;
+        var c = LocalOf(p) + b.X * along;
+        var (o, d) = (c + Vector3.Up * 3f + PhysOrigin, Vector3.Down);
+        var hit = Cast(o, o + d * 6f);
+        return hit.Count > 0 ? (Vector3)hit["position"] - PhysOrigin : c;
+    }
+
+    /// <summary>Hebt oder senkt die Hand mit rechter Maustaste + Mausbewegung auf <paramref name="height"/> m.</summary>
+    private IEnumerable<double> Lift(float height, float seconds = 0.5f)
+    {
+        ScriptButton(MouseButton.Right, true);
+        int steps = Mathf.Max(1, (int)(seconds * 60));
+        float perStep = (height - _handY) / steps;
+        for (int s = 0; s < steps; s++)
+        {
+            HandleBauPhysik(new InputEventMouseMotion { Relative = new Vector2(0, -perStep / Griff.LiftPerPixel), Position = _scriptMouse ?? default });
+            yield return 1.0 / 60.0;
+        }
+        ScriptButton(MouseButton.Right, false);
+        yield return 0.1;
+    }
+
+    /// <summary>Führt die Hand waagrecht nach <paramref name="to"/> (x, z in Metern) in <paramref name="seconds"/>.</summary>
+    private IEnumerable<double> Move(Vector3 to, float seconds, System.Action<float>? each = null)
+    {
+        var from = _hand - PhysOrigin;
+        int steps = Mathf.Max(1, (int)(seconds * 60));
+        for (int s = 1; s <= steps; s++)
+        {
+            float k = s / (float)steps;
+            var d = from.Lerp(to, k);
+            _scriptMouse = ScreenOf(new Vector3(d.X - _handOffset.X, _handY, d.Z - _handOffset.Z));
+            each?.Invoke(k);
+            yield return 1.0 / 60.0;
+        }
+    }
+
+    /// <summary>Lässt los und misst, wie lange das Teil bis zur Ruhe braucht.</summary>
     private IEnumerable<double> DropAndWait(Piece p, string name)
     {
-        ScriptRelease();
+        ScriptButton(MouseButton.Left, false);
         double t0 = Now;
         while (Now - t0 < 6.0)
         {
@@ -105,76 +148,169 @@ public partial class Observer
         yield return 0.2;
     }
 
+    private IEnumerable<double> Seq(params IEnumerable<double>[] parts) => parts.SelectMany(x => x);
 
     private IEnumerable<double> RingScript()
     {
         var stones = _pieces.Where(p => !p.IsStick).ToList();
         var sticks = _pieces.Where(p => p.IsStick).ToList();
-        // 1: Anfang, Maus über einem Stein
         _scriptMouse = ScreenOf(LocalOf(stones[0]));
-        _bpScriptStep++;
+        StepDone("anfang");
         yield return 0.5;
-        // 2: Stein gehalten mit Landemarke
-        foreach (var d in Drag(stones[0], new Vector3(0.85f, 0, 0))) yield return d;
-        _bpScriptStep++;
-        yield return 0.3;
-        // 3–10: acht Steine im Ring (Schritt 6: halber Ring)
+        // 2–9: acht Steine im Ring; tief über das leere Feld ziehen, vor dem Ablegen ruhig auspendeln lassen
         for (int i = 0; i < 8; i++)
         {
             float a = Mathf.Tau * i / 8f;
             var at = new Vector3(0.85f * Mathf.Cos(a), 0, 0.85f * Mathf.Sin(a));
-            if (i > 0) foreach (var d in Drag(stones[i], at, turns: i % 3)) yield return d;
+            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Lift(0.35f), Move(at, 1.2f))) yield return d;
+            yield return 0.8;
+            foreach (var d in Seq(Lift(0.2f, 0.4f))) yield return d;
+            yield return 0.6;
             foreach (var d in DropAndWait(stones[i], $"stein {i + 1}")) yield return d;
-            _bpScriptStep++;
+            StepDone($"stein {i + 1}");
         }
-        // 11–14: vier Stöcke in die Mitte, verschieden gedreht
+        // 10–13: vier Stöcke in der Mitte gepackt, über den Ring gehoben, in die Mitte gesenkt
         for (int i = 0; i < 4; i++)
         {
             float a = Mathf.Tau * i / 4f;
             var at = new Vector3(0.08f * Mathf.Cos(a), 0, 0.08f * Mathf.Sin(a));
-            foreach (var d in Drag(sticks[i], at, turns: 3 * i)) yield return d;
+            foreach (var d in Seq(Press(sticks[i], TopOf(sticks[i])), Lift(0.55f), Move(at, 1.2f))) yield return d;
+            yield return 1.0;
+            foreach (var d in Seq(Lift(0.18f + 0.05f * i, 0.5f))) yield return d;
+            yield return 0.6;
             foreach (var d in DropAndWait(sticks[i], $"stock {i + 1}")) yield return d;
-            _bpScriptStep++;
+            StepDone($"stock {i + 1}");
         }
-        // 15: anzünden, sobald alles ruht
+        // 14: anzünden, sobald alles ruht
         _scriptMouse = ScreenOf(new Vector3(0, 0, 1.4f));
         for (int i = 0; i < 40 && !_bpLight.Visible; i++) yield return 0.25;
         GD.Print($"MESSUNG-BAU ziel: ring {_bpGoal.Ring} steine {_bpGoal.Stones} lücke {_bpGoal.Gap:0} stöcke {_bpGoal.Sticks} still {_bpGoal.Still}");
         if (_bpLight.Visible) _bpLight.EmitSignal(BaseButton.SignalName.Pressed);
-        _bpScriptStep++;
+        StepDone("anzünden");
         yield return 1.0;
+    }
+
+    /// <summary>Neigung des Stocks gegen die Waagrechte und Gierwinkel gegen die Zugrichtung (Grad).</summary>
+    private (float Pitch, float Yaw) StickAngles(Piece p, Vector3 dragDir)
+    {
+        var ax = p.Body.GlobalBasis.X.Normalized();
+        float pitch = Mathf.RadToDeg(Mathf.Asin(Mathf.Abs(ax.Y)));
+        var flat = new Vector3(ax.X, 0, ax.Z);
+        float yaw = flat.Length() < 0.05f ? 0f : Mathf.RadToDeg(Mathf.Acos(Mathf.Abs(flat.Normalized().Dot(dragDir))));
+        return (pitch, yaw);
+    }
+
+    private IEnumerable<double> StickScript()
+    {
+        var stick = _pieces.First(p => p.IsStick);
+        float len = stick.Points.Max(pt => pt.X) * 2f;
+        // 1: am Ende packen
+        foreach (var d in Press(stick, TopOf(stick, len * 0.45f))) yield return d;
+        StepDone("am ende gepackt");
+        // 2: anheben, er hängt herunter
+        foreach (var d in Lift(0.7f, 0.6f)) yield return d;
+        yield return 1.5;
+        var (p0, _) = StickAngles(stick, Vector3.Right);
+        GD.Print($"MESSUNG-BAU stock hängt: neigung {p0:0}°");
+        StepDone("stock hängt");
+        // 3: langsam quer über das Feld (2,5 s)
+        var start = _hand - PhysOrigin;
+        var target = new Vector3(0.6f, 0, 0.3f);
+        var dir = (target - start) with { Y = 0 };
+        dir = dir.Normalized();
+        double tLog = 0;
+        foreach (var d in Move(target, 2.5f, k =>
+        {
+            if (Now < tLog) return;
+            tLog = Now + 0.1;
+            var (pi, ya) = StickAngles(stick, dir);
+            GD.Print($"MESSUNG-BAU langsam k={k:0.00} neigung {pi:0}° gier {ya:0}° nachlauf {(_hand - stick.Body.GlobalTransform * _grabLocal).Length() * 100:0} cm");
+        })) yield return d;
+        yield return 1.5;
+        StepDone("langsam gezogen");
+        // 4: schnell zurück (0,35 s), Bild mitten im Zug
+        var back = start with { Y = 0 };
+        var dirBack = (back - target).Normalized();
+        bool frozen = false;
+        foreach (var d in Move(back, 0.35f, k =>
+        {
+            var (pi, ya) = StickAngles(stick, dirBack);
+            GD.Print($"MESSUNG-BAU schnell k={k:0.00} neigung {pi:0}° gier {ya:0}° nachlauf {(_hand - stick.Body.GlobalTransform * _grabLocal).Length() * 100:0} cm");
+            if (k >= 0.6f && !frozen) { frozen = true; StepDone("mitten im schnellen zug", freeze: true); }
+        })) yield return d;
+        for (int i = 0; i < 12; i++)
+        {
+            var (pi, ya) = StickAngles(stick, dirBack);
+            GD.Print($"MESSUNG-BAU nachschwingen t={i * 0.1:0.0} neigung {pi:0}° gier {ya:0}°");
+            yield return 0.1;
+        }
+        StepDone("ausgependelt");
+        foreach (var d in DropAndWait(stick, "stock")) yield return d;
     }
 
     private IEnumerable<double> StackScript()
     {
         var stones = _pieces.Where(p => !p.IsStick).ToList();
         var at = new Vector3(0.2f, 0, 0.3f);
-        // 1–3: drei Steine aufeinander
+        // 1–3: drei Steine aufeinander heben und ruhig ablegen
         for (int i = 0; i < 3; i++)
         {
-            foreach (var d in Drag(stones[i], at)) yield return d;
+            float top = 0.22f + 0.2f * i;
+            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Lift(top + 0.25f), Move(at, 1.4f))) yield return d;
+            yield return 1.0;
+            if (i == 2) { StepDone("stein angehoben über dem stapel"); yield return 0.01; }
+            foreach (var d in Lift(top + 0.1f, 0.6f)) yield return d;
+            yield return 0.8;
             foreach (var d in DropAndWait(stones[i], $"stapel {i + 1}")) yield return d;
             GD.Print($"MESSUNG-BAU stapel {i + 1} lagen: " + string.Join(" ", stones.Take(i + 1).Select(s => $"({LocalOf(s).X:0.00} {LocalOf(s).Y:0.00} {LocalOf(s).Z:0.00})")));
-            _bpScriptStep++;
+            if (i < 2) StepDone($"stapel {i + 1}");
         }
-        // 4: 30 s stehen lassen und messen, wie weit sich der oberste bewegt
+        StepDone("stapel 3");
+        // 5: 30 s stehen lassen
         var top0 = LocalOf(stones[2]);
         yield return 30.0;
         var top1 = LocalOf(stones[2]);
         GD.Print($"MESSUNG-BAU stapel nach 30 s: oberster Stein bewegt {(top1 - top0).Length() * 100f:0.0} cm, Höhe {top1.Y:0.00} m");
-        _bpScriptStep++;
-        // 5: ein vierter Stein, schlecht aufgelegt (weit über die Kante)
-        foreach (var d in Drag(stones[3], at + new Vector3(0.22f, 0, 0))) yield return d;
-        foreach (var d in DropAndWait(stones[3], "schlecht aufgelegt")) yield return d;
-        GD.Print($"MESSUNG-BAU schlecht aufgelegt: liegt auf Höhe {LocalOf(stones[3]).Y:0.00} m");
-        _bpScriptStep++;
-        yield return 0.5;
-        // 6: den mittleren Stein seitlich herausziehen
-        foreach (var d in Drag(stones[1], at + new Vector3(0, 0, -0.9f))) yield return d;
-        foreach (var d in DropAndWait(stones[1], "herausgezogen")) yield return d;
-        yield return 1.5;
-        GD.Print($"MESSUNG-BAU nach dem Herausziehen: oberster auf Höhe {LocalOf(stones[2]).Y:0.00} m");
-        _bpScriptStep++;
-        yield return 1.0;
+        StepDone("30 s gestanden");
+        // 6: vierten Stein tief packen und schnell hineinrammen
+        foreach (var d in Seq(Press(stones[3], TopOf(stones[3])), Lift(0.8f), Move(at + new Vector3(0, 0, 1.6f), 1.0f))) yield return d;
+        yield return 0.8;
+        // Schwung holen und kurz vor dem Stapel loslassen: der Stein fliegt hinein
+        bool thrown = false;
+        foreach (var d in Move(at + new Vector3(0, 0, -1.2f), 0.45f, k =>
+        {
+            if (thrown || k < 0.95f) return; // erst hinter dem Stapel loslassen: durchrammen
+            thrown = true;
+            GD.Print($"MESSUNG-BAU wurf mit {stones[3].Body.LinearVelocity.Length():0.0} m/s");
+            ScriptButton(MouseButton.Left, false);
+        })) yield return d;
+        foreach (var d in DropAndWait(stones[3], "gerammt")) yield return d;
+        yield return 2.0;
+        GD.Print($"MESSUNG-BAU nach dem Rammen: " + string.Join(" ", stones.Take(3).Select(s => $"({LocalOf(s).X:0.00} {LocalOf(s).Y:0.00} {LocalOf(s).Z:0.00})")));
+        StepDone("nach dem rammen");
+    }
+
+    private IEnumerable<double> WeightScript()
+    {
+        var stones = _pieces.Where(p => !p.IsStick).OrderBy(p => p.Body.Mass).ToList();
+        foreach (var (p, name) in new[] { (stones.Last(), "groß"), (stones.First(), "klein") })
+        {
+            foreach (var d in Seq(Press(p, TopOf(p)), Lift(0.9f))) yield return d;
+            yield return 1.2;
+            float sag = (_hand - p.Body.GlobalTransform * _grabLocal).Length();
+            float maxLag = 0;
+            // gleicher Zug für beide: 1 m Richtung Feldmitte in 0,4 s
+            var start = _hand - PhysOrigin;
+            var to = start + (-start with { Y = 0 }).Normalized() * 1f;
+            foreach (var d in Move(to, 0.4f, _ => maxLag = Mathf.Max(maxLag, (_hand - p.Body.GlobalTransform * _grabLocal).Length()))) yield return d;
+            double t0 = Now;
+            while (Now - t0 < 3 && (_hand - p.Body.GlobalTransform * _grabLocal).Length() > sag + 0.03f) yield return 1.0 / 60.0;
+            GD.Print($"MESSUNG-BAU gewicht {name} ({p.Body.Mass:0.0} kg, start {start.X:0.00} {start.Y:0.00} {start.Z:0.00}, ziel {to.X:0.00} {to.Z:0.00}): durchhang {sag * 100:0} cm, größter nachlauf {maxLag * 100:0} cm, eingeholt nach {Now - t0:0.00} s");
+            foreach (var d in Lift(0.2f, 0.4f)) yield return d;
+            foreach (var d in DropAndWait(p, name)) yield return d;
+            StepDone($"gewicht {name}");
+        }
+        float stickMass = _pieces.First(p => p.IsStick).Body.Mass;
+        GD.Print($"MESSUNG-BAU stockmasse {stickMass:0.00} kg");
     }
 }

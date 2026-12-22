@@ -79,6 +79,21 @@ Offen:
 - Ob die eingebaute Godot-Physik schlechter stapelt, ist nicht verglichen: Jolt war von Anfang an an und stapelt sauber.
 - Das alte Werkzeug Formen (T) bleibt unverändert erreichbar.
 
+**Greifen mit Gewicht (22.12.2026, nach Adrians Test: „janky Physics“, „dass man das nach oben ziehen muss“):** Teile
+werden am Klickpunkt gepackt; eine gedämpfte Feder mit begrenzter Kraft zieht ihn zur Hand (oranges Seil, Kugel = Hand),
+die Drehung ist frei, die Schwerkraft wirkt weiter (die Hand trägt 85 %). Ein am Ende gepackter Stock hängt
+(gemessen 82–84°), langsam gezogen pendelt er hängend, schnell gezogen liegt er fast waagrecht in Zugrichtung (3–25°)
+und schwingt danach nach. Große Steine (81 kg) hängen tiefer (17 cm) und pendeln länger als kleine (50 kg, 12 cm).
+Die Hand bleibt in ihrer Höhe; heben: beim Halten rechte Maustaste + Maus hoch/runter, ein Lot zeigt die Höhe. Knopf
+„Heben: von Hand / automatisch“ zum Vergleich. Mausrad gibt einen Drehstoß. Alle Stellgrößen stehen in `Griff` in
+`game/src/Observer.Bauphysik.Griff.cs`. Steine: Reibung 0,7 statt 0,85, damit ein Stapel bei hartem Rammen fällt.
+Offen:
+- Ob Heben mit rechter Maustaste sich gut anfühlt, muss Adrian sagen; die Maus läuft dabei auf dem Bildschirm weiter
+  und die Hand bleibt danach stehen, bis man wieder zieht (Versatz).
+- Werfen in einen Stapel (3,5 m/s) stößt den obersten Stein nur an; Durchrammen mit gehaltenem Stein wirft ihn herunter.
+- Große Steine pendeln nach einem schnellen Zug bis zu 3 s; das kann wackelig wirken.
+- Im Ring-Ablauf landete der letzte Stein mehrmals zu weit innen (Ziel trotzdem erfüllt, größte Lücke 132°).
+
 **Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**
 - Das Infofenster rechts verdeckt einen Teil der Chronik.
 - Die Kopfleiste zeigt „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“; Ursache ungeprüft (vielleicht die feste
