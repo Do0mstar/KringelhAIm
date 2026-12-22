@@ -31,6 +31,15 @@ public sealed class SimRandom
         return minInclusive + (int)(NextULong() % (ulong)(maxExclusive - minInclusive));
     }
 
-    /// <summary>Unabhängiger Teilstrom, z. B. pro System, damit neue Systeme alte nicht verschieben.</summary>
+    /// <summary>
+    /// Teilstrom aus diesem Strom. Achtung: Fork rückt diesen Strom selbst weiter, ein zusätzlicher Fork verschiebt
+    /// also alle späteren Forks. Für neue Systeme deshalb <see cref="Derive"/> nehmen.
+    /// </summary>
     public SimRandom Fork(ulong salt) => new(NextULong() ^ (salt * 0x9E3779B97F4A7C15UL));
+
+    /// <summary>
+    /// Eigener Strom aus dem Welt-Seed und einem festen Salz je System. Liest keinen anderen Strom, ein neues System
+    /// verschiebt so die Zufallsfolgen der bestehenden nicht.
+    /// </summary>
+    public static SimRandom Derive(ulong worldSeed, ulong salt) => new(worldSeed ^ salt);
 }

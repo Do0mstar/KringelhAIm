@@ -1,10 +1,12 @@
 # Kringelheim – Hinweise für Claude
 
 - Sprache mit dem Nutzer: Deutsch. Code-Bezeichner Englisch, Kommentare Deutsch.
-- `sim/` darf niemals Godot referenzieren. Zufall nur über `SimRandom`.
+- `sim/` darf niemals Godot referenzieren. Zufall nur über `SimRandom`. Neue Systeme holen ihren Strom mit
+  `SimRandom.Derive(seed, salz)`: Ein zusätzlicher `Fork` verschiebt alle späteren Zufallsfolgen.
 - Neue Regeln als `ISimSystem` mit Test in `sim/Kringelheim.Sim.Tests`.
 - Prüfen: `dotnet build Kringelheim.sln`, `dotnet test sim/Kringelheim.Sim.Tests` und `dotnet test game/Kringelheim.Game.Tests`.
 - Godot 4.4 .NET: `C:\Users\leoni\Desktop\Godot_v4.4-stable_mono_win64\Godot_v4.4-stable_mono_win64_console.exe`.
+  In der Linux-Cloud macht `tools/godot-bild.sh <ordner> --nah` ein Probebild (OpenGL statt Vulkan).
 - Neue ADR: Nummer erst direkt vor dem Anlegen aus `origin/main` (`git fetch`, `docs/adr/`) nehmen. Parallele Threads
   hatten sonst schon dieselbe Nummer vergeben (0011/0012).
 - Tasten: F5–F8 gehören dem Godot-Editor (F8 stoppt das laufende Spiel). Spielfunktionen nicht darauf legen.
@@ -18,7 +20,9 @@
   Nach jeder Grafikänderung vorher und nachher messen (`--messen`) und die Bildrate im Bericht nennen.
   Neue Schalter in `game/src/Switches.cs` und in der Tabelle dort eintragen.
 - Modelle nur CC0, Quelle und Lizenz je Datei in `game/assets/models/QUELLEN.md`.
-- Ein Branch je Thema, nach Adrians Test-OK gleich mergen statt sammeln. Vor der Arbeit an einem Bereich nachsehen, ob ein
+- Ein Branch je Thema. Doku, Tests, Bugfixes und Leistung gleich mergen, wenn die CI grün ist; Gameplay erst nach
+  Adrians Test-OK. Fertig ist ein Thema erst auf `main`: Ein PR in einen anderen Branch zählt nicht als gemergt.
+  Vor der Arbeit an einem Bereich nachsehen, ob ein
   anderer Thread dort einen ungemergten Branch hat (`git fetch`, `git branch -r --no-merged origin/main`).
 - Code-Aufgaben macht entweder die Cloud oder der PC; vor Beginn festlegen, wer.
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
