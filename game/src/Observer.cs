@@ -108,11 +108,13 @@ public partial class Observer : Node
         if (Switches.Has("--feuerstelle"))
             _field = _host.Sim.World.Building.FormPlots.FirstOrDefault(p => p.Type?.Id == FireSystem.FireplaceId)?.Field ?? -1;
 
-        // für Bildprüfungen: "-- --auswahl=tier" oder "--auswahl=feld" wählt gleich für das Infofenster vor
+        // für Bildprüfungen: "-- --auswahl=tier", "--auswahl=foermling" (der erste, der nicht die Spielfigur ist) oder
+        // "--auswahl=feld" wählt gleich für das Infofenster vor
         switch (Switches.Text("--auswahl"))
         {
             case "tier": if (_host.Sim.World.Village.Player is { Alive: true } p) _selected = p; break;
             case "feld": if (_host.Sim.World.Village.Player is { } wahl) _field = wahl.Field; break;
+            case "foermling": if (_host.Sim.World.Village.Members.FirstOrDefault(m => !m.IsPlayer && m.Alive) is { } other) _selected = other; break;
         }
     }
 

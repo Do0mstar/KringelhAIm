@@ -7,6 +7,10 @@ namespace Kringelheim.Sim.Bauen;
 /// <summary>Bauräume aus Formen (ADR 0023/0025), je Feld höchstens einer.</summary>
 public sealed partial class BuildingState
 {
+    /// <summary>Alle Feuer (M1 Schritt 4); das <see cref="FireSystem"/> hält die Liste aktuell. Förmlinge sehen sie nur über ihre Wahrnehmung.</summary>
+    public IReadOnlyList<Fire> Fires => FireList;
+    internal readonly List<Fire> FireList = new();
+
     private readonly Dictionary<int, FormPlot> _formPlots = new();
     private int _nextFormPlotId = 1;
 

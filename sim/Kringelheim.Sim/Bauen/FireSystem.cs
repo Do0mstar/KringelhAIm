@@ -123,6 +123,8 @@ public sealed class FireSystem : ISimSystem
             SyncHeat(world, fire);
             Cook(world, fire, dt);
         }
+        world.Building.FireList.Clear();
+        world.Building.FireList.AddRange(_fires.Values);
     }
 
     /// <summary>

@@ -300,6 +300,11 @@ Was am brennenden Feuer aus einer Rohware wird, 1:1 mit fester Zeit je Einheit (
 Das Ergebnis ist **gegart** und sättigt mehr als die Rohware.
 _Vermeiden_: Kochrezept, Crafting
 
+**Treffpunkt**:
+Das brennende Feuer, an dem sich Förmlinge abends von selbst einfinden, um sich zu wärmen; dort wächst ihre **Freude**,
+die sie danach lieber beim Bauen helfen lässt. Sie gehen nur zu einem Feuer, das sie gesehen haben.
+_Vermeiden_: Social Hub, Lagerplatz
+
 **Statik**:
 Ob ein Bau steht: Liegt der Schwerpunkt eines Teils außerhalb seiner Auflage, kippt er samt allem darauf. Rechnet die Simulation, Godot zeigt nur.
 _Vermeiden_: Physik (allein), Stabilität

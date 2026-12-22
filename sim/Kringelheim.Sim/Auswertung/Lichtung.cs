@@ -141,12 +141,13 @@ public static class Lichtung
 
     /// <summary>
     /// Plant die Beispiel-Feuerstelle (M1 Schritt 3) zwei Felder neben dem Lager: Steinring aus 8 Feldsteinen, darin ein
-    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen.
+    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen;
+    /// <paramref name="field"/> setzt ein anderes Feld.
     /// </summary>
-    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true)
+    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true, int? field = null)
     {
         var type = Bauen.BuildingTypeCatalog.Get("feuerstelle")!;
-        var plot = w.Building.PlanForms(w, w.Village.StorageFields[0] + 2, type);
+        var plot = w.Building.PlanForms(w, field ?? w.Village.StorageFields[0] + 2, type);
         if (plot == null) return null;
         var stone = Bauen.MaterialCatalog.Get("feldstein")!;
         foreach (var (i, j) in RingCells) plot.Add(Bauen.ShapeKind.Box, (i, j), (i, j), 1, stone);

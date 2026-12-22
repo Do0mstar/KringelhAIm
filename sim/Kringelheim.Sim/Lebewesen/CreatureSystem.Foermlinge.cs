@@ -102,11 +102,63 @@ public sealed partial class CreatureSystem
                 if (d < bestD) { bestD = d; p.StackFoodField = s; }
             }
         }
+        PerceiveFire(world, f, ref p);
     }
 
+    // ---------- Treffpunkt am Feuer (M1 Schritt 6) ----------
+
+    /// <summary>So viel Freude je Tag am brennenden Feuer (voll nach gut 2 Stunden).</summary>
+    public float JoyPerDay { get; set; } = 10f;
+    /// <summary>So viel Freude klingt je Tag ab.</summary>
+    public float JoyDecayPerDay { get; set; } = 0.5f;
+    /// <summary>So viel Müdigkeit je Tag baut Sitzen am Feuer ab (Schlafen: 3).</summary>
+    public float RestAtFirePerDay { get; set; } = 1.5f;
+
+    /// <summary>
+    /// Feuer wahrnehmen (ADR 0020): nur ein brennendes, das in Sicht ist (sein Licht reicht <see cref="FireSightRange"/>);
+    /// es wird gemerkt. Steht er nah an der gemerkten Stelle und sieht dort kein Feuer, vergisst er sie.
+    /// </summary>
+    private static void PerceiveFire(World world, Foermling f, ref Perception p)
+    {
+        p.FireField = -1;
+        float tod = world.Calendar.TimeOfDay(world.Tick) * 24f;
+        p.Evening = tod < 17f ? 0f : tod < 18f ? tod - 17f : tod < 22f ? 1f : (24f - tod) / 2f;
+        var fires = world.Building.Fires;
+        if (fires.Count == 0 && f.KnownFire < 0) return;
+        var t = world.Terrain;
+        var origin = t.CoordOf(f.Field);
+        int range = Math.Max(FireSightRange, (int)MathF.Round(f.Senses.SightRange(f.Species)));
+        int best = int.MaxValue;
+        foreach (var fire in fires)
+        {
+            if (!fire.Lit) continue;
+            int d = origin.DistanceTo(t.CoordOf(fire.Field));
+            if (d <= range && d < best) { best = d; p.FireField = fire.Field; p.FireDistance = d; }
+        }
+        if (p.FireField >= 0) f.KnownFire = p.FireField;
+        else if (f.KnownFire >= 0 && origin.DistanceTo(t.CoordOf(f.KnownFire)) <= 1) f.KnownFire = -1; // dort brennt nichts mehr
+    }
+
+    /// <summary>Ein brennendes Feuer sieht man so weit, auch wenn die Sicht sonst kürzer ist (sein Licht).</summary>
+    public const int FireSightRange = 6;
+
+    /// <summary>Ans Feuer gehen und sich dort wärmen; am brennenden Feuer wächst die Freude.</summary>
+    private void WarmAtFire(World world, Foermling f, float dt)
+    {
+        if (f.TargetField < 0) { f.DecisionCooldown = 0; return; }
+        var t = world.Terrain;
+        if (t.CoordOf(f.Field).DistanceTo(t.CoordOf(f.TargetField)) > 1) { Step(world, f, f.TargetField, false); return; }
+        bool burning = false;
+        foreach (var fire in world.Building.Fires)
+            if (fire.Field == f.TargetField && fire.Lit) { burning = true; break; }
+        if (!burning) { f.KnownFire = -1; f.DecisionCooldown = 0; return; } // erinnert, aber aus
+        f.Joy = MathF.Min(1f, f.Joy + dt * JoyPerDay);
+        f.Tiredness = MathF.Max(0f, f.Tiredness - RestAtFirePerDay * dt); // am Feuer sitzen ist auch ausruhen
+    }
     /// <returns>true, wenn die Handlung hier erledigt ist; sonst gilt das allgemeine Verhalten.</returns>
     private bool ActVillager(World world, Foermling f, float dt)
     {
+        if (f.Joy > 0f) f.Joy = MathF.Max(0f, f.Joy - dt * JoyDecayPerDay); // Freude klingt ab
         switch (f.Action)
         {
             case ActionKind.Eat: return EatFromStacks(world, f, dt);
@@ -120,6 +172,7 @@ public sealed partial class CreatureSystem
             case ActionKind.Work: Work(world, f, dt); return true;
             case ActionKind.Fish: BoatFish(world, f, dt); return true;
             case ActionKind.Wander: return WanderNearVillage(world, f);
+            case ActionKind.Warm: WarmAtFire(world, f, dt); return true;
             default: return false;
         }
     }

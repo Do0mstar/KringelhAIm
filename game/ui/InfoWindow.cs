@@ -103,6 +103,7 @@ public partial class InfoWindow : PanelContainer
             AppendNeeds(sb, f.Hunger, f.Thirst, f.Tiredness, f.Health);
             sb.AppendLine();
             sb.AppendLine($"Mut: {Words.Mut(f.Courage)}, Fleiß: {Words.Fleiss(f.Diligence)}, Geselligkeit: {Words.Gesellig(f.Sociability)}");
+            if (f.Joy > 0.05f) sb.AppendLine($"Freude: {(f.Joy > 0.66f ? "groß" : f.Joy > 0.33f ? "spürbar" : "ein wenig")} (vom Feuer; hilft lieber beim Bauen)");
             sb.AppendLine();
             sb.AppendLine(f.Carried != null ? $"Trägt: {f.CarriedAmount:0} {f.Carried.Name}" : "Trägt nichts");
             sb.AppendLine("Zuhause: noch keins");

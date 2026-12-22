@@ -66,6 +66,19 @@ Lager); die Spielfigur darf für Nachlegen und Kochen jetzt auch neben dem Feuer
 - Kochen kostet keinen zusätzlichen Brennstoff, nur die Zeit, die das Feuer dafür brennen muss.
 - Am Feuer sieht man nicht, was gart; nur Panel, Infofenster und Chronik.
 
+**M1 Schritt 6, Treffpunkt (22.12.2026, Branch `claude/m1-treffpunkt`):** Förmlinge sehen ein brennendes Feuer bis
+6 Felder weit (sein Licht) und merken sich, wo es brannte (`Foermling.KnownFire`, darf veraltet sein: wer hinkommt und
+es aus findet, vergisst es). Abends (ab 17 Uhr, voll 18–22 Uhr) und bei Kälte gehen sie hin (`ActionKind.Warm`),
+gesellige lieber; abends legen sie sich nicht gleich schlafen, Sitzen am Feuer ist auch Ausruhen. Am brennenden Feuer
+wächst die Freude (`Foermling.Joy`, voll nach gut 2 Stunden, halbiert sich in einem Tag ohne Feuer); Freude macht Bauen
+bis zu 50 % attraktiver (Adrian, 21.12.2026). Infofenster: „wärmt sich am Feuer, weil es Abend ist, und freut sich
+darüber“, Zeile „Freude“. Schalter `--treffpunkt`, `--auswahl=foermling`. Offen:
+- Essen am Feuer ergibt sich nur, wenn dort Gegartes liegt (Stapel am Feuer); kein eigenes „gemeinsam essen“.
+- Förmlinge legen nicht nach; brennt das Feuer abends nicht, gibt es keinen Treffpunkt.
+- Kein Platz am Feuer: alle stehen auf dem Feld oder daneben, sie sitzen nicht sichtbar im Kreis.
+- Freude wirkt nur auf das Bauen, noch nicht auf Beziehungen (nächster Schritt: Interaktionen, Spielvision Kap. 9).
+- Werte geschätzt: Lichtweite 6, Freude 10 je Tag, Abklingen 0,5 je Tag, Bau-Boost 0,5, Abendlust 0,7.
+
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
 - **Langzeitlauf** ([Messung](messungen/2026-12-06-kueste-gebirge.md), 10 Jahre, Seeds 1–3): Auf 192×128 bleiben am

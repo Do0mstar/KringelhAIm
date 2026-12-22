@@ -53,4 +53,7 @@ public record struct Perception
     public int BoatDock;         // Liegeplatz eines freien Boots, -1 keins (ADR 0015)
     public int BoatFishField;    // bestes Fischfeld, das man von dort mit dem Boot erreicht, -1 keins
     public float BoatFishScore;  // dessen Fisch, abgeschwächt mit dem Abstand
+    public int FireField;        // nächstes gesehenes brennendes Feuer (Licht reicht weiter als die Sicht), -1 keins (M1 Schritt 6)
+    public int FireDistance;
+    public float Evening;        // 0..1: wie sehr es Abend ist (ab 17 Uhr, voll 18–22 Uhr, bis Mitternacht)
 }

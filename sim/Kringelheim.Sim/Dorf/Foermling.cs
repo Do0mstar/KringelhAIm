@@ -60,6 +60,13 @@ public sealed class Foermling : Creature
     /// <summary>Liegeplatz des Boots, mit dem der Förmling fischen will, sonst -1.</summary>
     public int FishDock { get; internal set; } = -1;
 
+    /// <summary>Gedächtnis: Feld der zuletzt brennend gesehenen Feuerstelle, sonst -1 (M1 Schritt 6). Darf veraltet sein.</summary>
+    public int KnownFire { get; internal set; } = -1;
+    /// <summary>Freude 0..1: wächst, solange er sich an einem brennenden Feuer wärmt, und klingt über Tage ab; macht Lust zu bauen.</summary>
+    public float Joy { get; internal set; }
+    /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
+    public bool WarmBecauseCold { get; internal set; }
+
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;
