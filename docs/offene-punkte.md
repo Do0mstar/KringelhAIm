@@ -76,6 +76,8 @@ darüber“, Zeile „Freude“. Schalter `--treffpunkt`, `--auswahl=foermling`.
 - Essen am Feuer ergibt sich nur, wenn dort Gegartes liegt (Stapel am Feuer); kein eigenes „gemeinsam essen“.
 - Förmlinge legen nicht nach; brennt das Feuer abends nicht, gibt es keinen Treffpunkt.
 - Kein Platz am Feuer: alle stehen auf dem Feld oder daneben, sie sitzen nicht sichtbar im Kreis.
+- Flamme und Licht (22.12.2026): Low-Poly-Flammenzungen flackern, Glut als dunkelroter Kern, warmes `OmniLight3D` ohne
+  Schatten; Feuer-Panel sitzt unter der Kopfleiste. Schalter `--glut` für Bilder der Glut.
 - Freude wirkt nur auf das Bauen, noch nicht auf Beziehungen (nächster Schritt: Interaktionen, Spielvision Kap. 9).
 - Werte geschätzt: Lichtweite 6, Freude 10 je Tag, Abklingen 0,5 je Tag, Bau-Boost 0,5, Abendlust 0,7.
 

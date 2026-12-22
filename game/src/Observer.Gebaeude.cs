@@ -41,7 +41,7 @@ public partial class Observer
         box.AddChild(_finish);
         _rulesPanel.AddChild(box);
         layer.AddChild(_rulesPanel);
-        _rulesPanel.Position = new Vector2(12, 84);
+        _rulesPanel.Position = new Vector2(12, 84); // in ProcessBuildingTool unter die Kopfleiste gesetzt
     }
 
     /// <returns>true, wenn das Ereignis zum Werkzeug Gebäude gehörte.</returns>
@@ -100,6 +100,7 @@ public partial class Observer
         // Regelliste im Baumodus
         var plot = Tool.Werkzeug == Werkzeug.Formen ? Bauraum : null;
         _rulesPanel.Visible = plot != null;
+        _rulesPanel.Position = new Vector2(12, BelowTopBar());
         if (plot == null) return;
         var sb = new StringBuilder();
         foreach (var r in plot.Rules()) sb.AppendLine($"{(r.Ok ? "✔" : "✘")}  {r.Text}");

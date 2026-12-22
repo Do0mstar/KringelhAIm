@@ -159,12 +159,15 @@ public static class WorldBuilder
         // "-- --treffpunkt" (mit --feuerstelle): Das Feuer wird im Vorlauf aus dem Lager versorgt (wie es die Spielfigur täte),
         // damit es abends brennt (M1 Schritt 6)
         bool treffpunkt = Switches.Has("--treffpunkt") && Switches.Has("--feuerstelle");
+        // "-- --glut" (mit --treffpunkt): in den letzten 5 Stunden des Vorlaufs nicht mehr nachlegen, damit das Feuer zur
+        // Startzeit nur noch glüht (Bildprüfung der Glut)
+        long stopFeeding = Switches.Has("--glut") ? (long)(5.0 / 24.0 * sim.World.Calendar.TicksPerDay) : 0;
         long ticks = (long)((ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)
         {
             sim.Step();
             if (i % 500 == 0) Progress = (float)i / ticks;
-            if (treffpunkt && fires != null)
+            if (treffpunkt && fires != null && ticks - i > stopFeeding)
                 foreach (var burning in fires.Fires)
                     if (burning.Fuel < 3f && sim.World.Building.FormPlotById(burning.PlotId) is { Complete: true })
                     {
