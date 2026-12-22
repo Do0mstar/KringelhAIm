@@ -18,6 +18,11 @@ muss sichtbar bleiben. Nur Werte vergleichen, die direkt nacheinander gemessen s
 Grafikkarte (z. B. Godot selbst), halbiert sich die Bildrate leicht (am 14.12.2026: 157 statt 325 FPS bei gleichem Stand).
 Für den Stand vorher notfalls einen älteren Commit in einem `git worktree` mitmessen. Vergleichswerte: [leistung.md](leistung.md).
 
+**Vergleichsmessungen alter Stände** (vorher/nachher) nur in einem eigenen Worktree, nie in dem Ordner, in dem Adrian
+testet: Dort blieb am 22.12.2026 nach einer Messung die DLL des alten Stands liegen, und ein normales `dotnet build`
+hielt sie für aktuell. Am Ende jeder Arbeit im Testordner `dotnet build Kringelheim.sln --no-incremental` und den
+Spielerweg einmal ohne Prüfschalter gehen (nur `--lichtung` o. ä., Knöpfe wie ein Spieler).
+
 ## Startschalter
 
 Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 Jahre Vorlauf) anhängen. Die Liste steht in
