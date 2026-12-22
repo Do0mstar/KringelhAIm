@@ -49,6 +49,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
 | `--treffpunkt` | nur mit `--lichtung --feuerstelle`: Das Feuer wird im Vorlauf aus dem Lager versorgt (Teststand füllt notfalls Äste nach), damit es abends brennt und die Förmlinge sich daran treffen (M1 Schritt 6); dazu `--auswahl=foermling` |
 | `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
+| `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
 | `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | `--auswahl=tier\|foermling\|feld` | wählt beim Start die Spielfigur, den ersten anderen Förmling bzw. das Feld der Spielfigur, das Infofenster rechts zeigt es |

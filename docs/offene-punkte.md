@@ -27,20 +27,39 @@ Schalter `--formen`. Offen:
 - Ein Bauraum ist genau ein Feld; Formen über mehrere Felder und Hänge (Feld unter dem Bauraum ist schief) fehlen.
 - Statik nur als Schwerpunkt über der Auflage, ohne Festigkeit des Materials: Eine lange dünne Säule hält alles,
   was mittig darauf liegt.
-- Das Raster liegt mit abgeschalteter Tiefenprüfung über allem, auch über den Formen.
+- ~~Das Raster liegt mit abgeschalteter Tiefenprüfung über allem~~ (erledigt im Baumodus-Umbau 22.12.2026).
 
 **M1 Schritt 3, Gebäudetyp Feuerstelle (21.12.2026, Branch `claude/m1-feuerstelle`):** `gebaeudetypen.json` mit
 Bauregeln (Steinring aus mindestens 5 Feldsteinen um eine freie Mitte, Brennholz im Ring, 0,5 bis 3 m³, alles steht),
 Knopf „Feuerstelle“ in der Werkzeugleiste, Regelliste mit „Fertig planen“ im Baumodus, Förmlinge bauen Block für Block
 mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`. Offen:
 - Die Feuerstelle tut außer brennen und wärmen noch nichts: Treffpunkt kommt mit Schritt 6.
-- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig), ebenso das Ausgrauen rund um den Bauraum.
+- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig); das Ausgrauen rund um den Bauraum gibt es seit dem Baumodus-Umbau.
 - Bauräume haben keine eigene Dringlichkeit im Spiel (immer mittel) und lassen sich nicht über das Infofenster öffnen;
   wieder öffnen geht mit dem Werkzeug Formen (T) und Klick auf den Bauraum, jede Änderung hält den Bau an.
 - Der Ring wird geometrisch erkannt (Mitte frei, rund, keine Lücke über 135°); ungewöhnliche Ringe aus großen Blöcken
   gelten womöglich nicht.
 - Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
 - Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
+
+**Baumodus überarbeitet (22.12.2026, Branch `claude/m1-baumodus`, nach Adrians Test: „man sieht nicht wirklich was
+man macht bevor man es macht“):** Vorschau hängt schon vor dem Klick an der Maus (Materialfarbe, echte Größe, Umriss
+grün/gelb/rot, Grundfläche), Zielen per Strahl durch das Formraster (`FormPick`, der vorderste Treffer zählt, oben
+drauf, an der Seite daneben), orange markierter Block für Rechtsklick, Grund am Mauszeiger, Zucken bei abgelehntem
+Klick, Setz-/Entfernen-Animation, Strg+Z und Knopf Rückgängig (`FormPlot.Restore`), Umschalt+Mausrad für die Höhe,
+helle Baufläche mit dunklem Raster, abgedunkelte Umgebung, Kanten an allen Blöcken (gebaut dunkel, geplant blau),
+Arbeitslicht bei Nacht, Hilfe für die Feuerstelle (offene Ringzellen, freie Mitte), Bauregeln mit grünem Haken und
+rotem Kreuz, erfüllte Regel blitzt auf. Schalter `--bauablauf=N` spielt den Ablauf mit gespielten Mausereignissen.
+Offen:
+- Adrians Test steht aus; erst danach baut weiteres auf der Bedienung auf.
+- An einer Seitenfläche baut man in der Zelle daneben, die Form fällt dort aber wie bisher auf das, was darunter steht
+  (sie schwebt nicht neben dem getroffenen Block); die Vorschau zeigt das ehrlich.
+- Zylinder und Kugeln werden beim Zielen wie ihre Zellen behandelt (Kästchen), nicht wie ihre runde Form.
+- Rückgängig eines entfernten, schon gebauten Blocks setzt ihn wieder als geplant, das zurückgegebene Material bleibt
+  als Stapel liegen; Rückgängig gilt nur im offenen Bauraum und wird beim Verlassen geleert.
+- Die Umgebung wird nur am Boden abgedunkelt (Ring um das Feld); Bäume und Tiere bleiben hell.
+- `--bauablauf` schickt die Ereignisse direkt an das Werkzeug, nicht durch die Bedienfelder; die Knöpfe Rückgängig
+  und Fertig planen sind in echt geprüft, im Ablauf über dieselben Methoden.
 
 **M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen):** `FireSystem` mit
 Brennstoff in Ast-Einheiten, Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld. Wird eine Feuerstelle fertig,
