@@ -191,7 +191,7 @@ public partial class ToolBar : PanelContainer
     }
 
     private string Hinweis() => _observer.BauPhysikAktiv
-        ? "Teil mit der linken Maustaste greifen, ziehen, loslassen · beim Halten rechte Maustaste + Maus hoch/runter hebt · Rad stößt das Teil an, Umschalt+Rad kippt · Esc: zurück"
+        ? "Teil mit der linken Maustaste greifen, ziehen, loslassen · beim Halten: Rad hebt und senkt (auch rechte Maustaste + Maus hoch/runter) · Umschalt+Rad dreht · Strg+Rad kippt · Esc: zurück"
         : _tool.Werkzeug switch
     {
         Werkzeug.Lager => "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet",

@@ -448,7 +448,7 @@ public partial class Observer
         string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
             + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
             + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : "\nLinke Maustaste halten: greifen · rechte dazu + Maus hoch/runter: heben · Rad: anstoßen");
+            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : "\nLinke Maustaste halten: greifen · Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen");
         if (text != _bpShown)
         {
             _bpShown = text;

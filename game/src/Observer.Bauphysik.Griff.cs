@@ -43,6 +43,8 @@ public partial class Observer
         public static float MinHand = 0.02f, MaxHand = 1.6f;
         /// <summary>Automatisch heben: so weit über dem, was unter der Hand liegt, hält die Hand das Teil (m).</summary>
         public static float AutoGap = 0.08f;
+        /// <summary>Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
+        public static float WheelLift = 0.1f;
         /// <summary>Drehstoß je Mausrad-Raste (rad/s).</summary>
         public static float WheelSpin = 2.5f;
     }
@@ -54,6 +56,9 @@ public partial class Observer
     private Vector3 _handVel, _handLast; // Tempo der Hand (gemittelt): gedämpft wird gegen die Hand, nicht gegen den Boden
     private bool _lifting;           // rechte Maustaste gedrückt: Maus hoch/runter hebt die Hand
     private bool _autoLift;          // Umschalter „Heben: automatisch“
+    private float _autoExtra;        // im automatischen Modus mit Umschalt+Rad zusätzlich eingestellte Höhe (m)
+    private double _heightShownUntil; // Höhe neben dem Teil zeigen, solange sie sich ändert
+    private Label3D _heightLabel = null!;
     private Button _bpLiftMode = null!;
 
     private void CreateGriffUi(VBoxContainer box)
@@ -80,7 +85,13 @@ public partial class Observer
         }
         // Seil vom Packpunkt zur Hand, Lot vom Teil zum Boden, Hand als Kugel (Meter, die Ansicht skaliert)
         _rope = Add(new CylinderMesh { TopRadius = 0.012f, BottomRadius = 0.012f, Height = 1f, RadialSegments = 6, Rings = 1 }, new Color(1f, 0.72f, 0.25f));
-        _plumb = Add(new CylinderMesh { TopRadius = 0.006f, BottomRadius = 0.006f, Height = 1f, RadialSegments = 4, Rings = 1 }, new Color(0.12f, 0.08f, 0.04f, 0.8f));
+        _plumb = Add(new CylinderMesh { TopRadius = 0.013f, BottomRadius = 0.013f, Height = 1f, RadialSegments = 6, Rings = 1 }, new Color(0.1f, 0.06f, 0.03f));
+        _heightLabel = new Label3D
+        {
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 96, OutlineSize = 28, PixelSize = 0.0035f,
+            Modulate = new Color(1f, 0.95f, 0.85f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
+        };
+        _bpView!.AddChild(_heightLabel);
         _handMark = Add(new SphereMesh { Radius = 0.035f, Height = 0.07f, RadialSegments = 8, Rings = 4 }, new Color(1f, 0.72f, 0.25f));
     }
 
@@ -123,17 +134,26 @@ public partial class Observer
             case InputEventMouseButton { Pressed: true } wheel when _held != null
                 && wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
             {
-                // sanfter Drehstoß: Rad um die Senkrechte, Umschalt+Rad um die Achse quer zur Blickrichtung
                 float sign = wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelLeft ? 1 : -1;
-                var axis = wheel.ShiftPressed ? (_cam.GlobalBasis.X with { Y = 0 }).Normalized() : Vector3.Up;
-                _held.Body.AngularVelocity += axis * Griff.WheelSpin * sign;
+                // Beim Halten (Adrian 22.12.2026): Rad allein hebt und senkt die Hand, Umschalt+Rad dreht um die Senkrechte,
+                // Strg+Rad kippt um die Achse quer zur Blickrichtung (beides als sanfter Stoß). Windows meldet Umschalt+Rad je
+                // nach Maus als waagrechtes Rad, deshalb dreht das waagrechte Rad auch.
+                if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
+                else if (wheel.ShiftPressed || wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
+                    _held.Body.AngularVelocity += Vector3.Up * Griff.WheelSpin * sign;
+                else
+                {
+                    if (_autoLift) _autoExtra = Mathf.Clamp(_autoExtra + sign * Griff.WheelLift, 0f, Griff.MaxHand);
+                    else _handY = Mathf.Clamp(_handY + sign * Griff.WheelLift, Griff.MinHand, Griff.MaxHand);
+                    _heightShownUntil = Now + 1.5;
+                }
                 return true;
             }
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rb:
                 // rechte Maustaste beim Halten: Maus hoch/runter hebt und senkt die Hand
                 if (_held != null && !_autoLift)
                 {
-                    if (rb.Pressed) _lifting = true;
+                    if (rb.Pressed) { _lifting = true; _heightShownUntil = double.MaxValue; }
                     else EndLift(rb.Position);
                 }
                 return true; // die Spielfigur geht im Versuch nicht los
@@ -152,6 +172,7 @@ public partial class Observer
     {
         if (!_lifting) return;
         _lifting = false;
+        _heightShownUntil = Now + 1.0;
         _handOffset = _hand - MouseOnHandPlane(screen) with { Y = 0 };
         _handOffset.Y = 0;
     }
@@ -175,6 +196,7 @@ public partial class Observer
         _handOffset = _hand - MouseOnHandPlane(_scriptMouse ?? GetViewport().GetMousePosition());
         _handOffset.Y = 0;
         _lifting = false;
+        _autoExtra = 0f;
         p.Body.Sleeping = false;
         p.Body.GravityScale = Griff.HeldGravity;
         p.Body.AngularDamp = Griff.HeldAngularDamp;
@@ -226,7 +248,7 @@ public partial class Observer
         {
             // weich über das heben, was unter der Hand liegt: Teil in jetziger Drehung dort absetzen, Packpunkt darüber
             float rest = LandingY(h, _hand) + (grab.Y - body.GlobalPosition.Y);
-            float want = rest + Griff.AutoGap - PhysOrigin.Y;
+            float want = rest + Griff.AutoGap + _autoExtra - PhysOrigin.Y;
             _handY = Mathf.Lerp(_handY, Mathf.Clamp(want, Griff.MinHand, Griff.MaxHand), 1f - Mathf.Exp(-6f * dt));
             _hand.Y = PhysOrigin.Y + _handY;
         }
@@ -252,7 +274,7 @@ public partial class Observer
     {
         if (_held is not { } h)
         {
-            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = false;
+            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = _heightLabel.Visible = false;
             return;
         }
         var grab = h.Body.GlobalTransform * _grabLocal - PhysOrigin;
@@ -267,11 +289,16 @@ public partial class Observer
             var hp = (Vector3)below["position"] - PhysOrigin;
             // Lot: wie hoch das Teil über dem hängt, was darunter liegt
             Span(_plumb, pos - PhysOrigin, hp);
+            // Höhe in Metern neben dem Teil, solange sie sich ändert: Abstand der Unterkante zu dem, was darunter liegt
+            float bottom = h.Points.Min(pt => (h.Body.GlobalTransform * pt).Y) - PhysOrigin.Y;
+            _heightLabel.Visible = Now < _heightShownUntil;
+            _heightLabel.Text = $"{Mathf.Max(0f, bottom - hp.Y):0.00} m";
+            _heightLabel.Position = pos - PhysOrigin + new Vector3(0, 0.25f, 0);
             float size = h.IsStick ? 0.35f : h.Points.Max(pt => new Vector2(pt.X, pt.Z).Length()) * 1.6f;
             _landing.Position = hp + new Vector3(0, 0.006f, 0);
             _landing.Scale = new Vector3(size, 1, size);
             _landing.Visible = true;
         }
-        else _landing.Visible = _plumb.Visible = false;
+        else _landing.Visible = _plumb.Visible = _heightLabel.Visible = false;
     }
 }

@@ -54,6 +54,7 @@ public partial class Observer
         if (_bpScript == null || _bp == null) return;
         if (_bpScriptStep >= _bpScriptStop)
         {
+            if (_held != null) _heightShownUntil = double.MaxValue; // im angehaltenen Ablauf die Höhe fürs Bild stehen lassen
             if (_bpFreeze && !_pieces[0].Body.Freeze)
                 foreach (var p in _pieces) { p.Body.Freeze = true; p.Prev = p.Curr = p.Body.GlobalTransform; }
             return;
@@ -117,6 +118,17 @@ public partial class Observer
         }
         ScriptButton(MouseButton.Right, false);
         yield return 0.1;
+    }
+
+    /// <summary>Hebt oder senkt die Hand mit dem Mausrad (Rasten), bis sie <paramref name="height"/> m erreicht.</summary>
+    private IEnumerable<double> Wheel(float height)
+    {
+        for (int i = 0; i < 40 && Mathf.Abs(_handY - height) > Griff.WheelLift / 2f; i++)
+        {
+            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = _handY < height ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, Position = _scriptMouse ?? default });
+            yield return 0.08;
+        }
+        yield return 0.3;
     }
 
     /// <summary>Führt die Hand waagrecht nach <paramref name="to"/> (x, z in Metern) in <paramref name="seconds"/>.</summary>
@@ -213,6 +225,16 @@ public partial class Observer
         var (p0, _) = StickAngles(stick, Vector3.Right);
         GD.Print($"MESSUNG-BAU stock hängt: neigung {p0:0}°");
         StepDone("stock hängt");
+        // 2b: mit Umschalt+Rad drehen (Gierwinkel vorher/nachher)
+        float yaw0 = Mathf.RadToDeg(Mathf.Atan2(stick.Body.GlobalBasis.Z.Z, stick.Body.GlobalBasis.Z.X)); // der Stock hängt: seine Querachse zeigt die Drehung
+        for (int i = 0; i < 4; i++)
+        {
+            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, ShiftPressed = true, Position = _scriptMouse ?? default });
+            yield return 0.15;
+        }
+        yield return 0.6;
+        float yaw1 = Mathf.RadToDeg(Mathf.Atan2(stick.Body.GlobalBasis.Z.Z, stick.Body.GlobalBasis.Z.X));
+        GD.Print($"MESSUNG-BAU umschalt+rad: stock um {Mathf.Abs(Mathf.Wrap(yaw1 - yaw0, -180f, 180f)):0}° gedreht, hand bleibt auf {_handY:0.00} m");
         // 3: langsam quer über das Feld (2,5 s)
         var start = _hand - PhysOrigin;
         var target = new Vector3(0.6f, 0, 0.3f);
@@ -256,10 +278,10 @@ public partial class Observer
         for (int i = 0; i < 3; i++)
         {
             float top = 0.22f + 0.2f * i;
-            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Lift(top + 0.25f), Move(at, 1.4f))) yield return d;
+            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Wheel(top + 0.3f), Move(at, 1.4f))) yield return d;
             yield return 1.0;
-            if (i == 2) { StepDone("stein angehoben über dem stapel"); yield return 0.01; }
-            foreach (var d in Lift(top + 0.1f, 0.6f)) yield return d;
+            if (i == 2) { StepDone("stein mit dem rad über den stapel gehoben, höhe angezeigt"); yield return 0.01; }
+            foreach (var d in Wheel(top + 0.1f)) yield return d;
             yield return 0.8;
             foreach (var d in DropAndWait(stones[i], $"stapel {i + 1}")) yield return d;
             GD.Print($"MESSUNG-BAU stapel {i + 1} lagen: " + string.Join(" ", stones.Take(i + 1).Select(s => $"({LocalOf(s).X:0.00} {LocalOf(s).Y:0.00} {LocalOf(s).Z:0.00})")));
