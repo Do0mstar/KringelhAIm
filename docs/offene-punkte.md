@@ -61,6 +61,29 @@ Offen:
 - `--bauablauf` schickt die Ereignisse direkt an das Werkzeug, nicht durch die Bedienfelder; die Knöpfe Rückgängig
   und Fertig planen sind in echt geprüft, im Ablauf über dieselben Methoden.
 
+**Versuch „Bauen mit Physik“ (22.12.2026, Branch `claude/m1-bauen-physik`, Adrian: „das zweite Grid bockt nicht“, Teile
+greifen, ziehen, fallen lassen):** Der Knopf Feuerstelle startet nach dem Hex-Platzieren statt des Formrasters einen
+Versuch: helle Arbeitsfläche ohne Raster, Brett mit 8 Steinen und 6 Stöcken, Greifen mit der linken Maustaste
+(Teil unter der Maus leuchtet gelb, gehaltenes orange), Landefleck, Rad dreht, Umschalt+Rad kippt, Loslassen behält den
+Schwung (Werfen geht), Staub beim Aufprall, Zielanzeige links, „Anzünden“ setzt die vorhandene Flamme mit Licht auf die
+Stöcke, „Neu anfangen“, „Zurück“/Esc. Physik: Jolt (Projekteinstellung), eigener Bereich in Metern 600 m unter der
+Welt, 120 Physikschritte je Sekunde nur während des Versuchs, läuft in Echtzeit unabhängig von Tempo und Pause.
+Nur Schau, die Simulation weiß nichts davon:
+- Das Feuer im Versuch ist kein `Fire` im `FireSystem`, die gelegten Steine und Stöcke kosten kein Material aus dem
+  Lager, und nach „Zurück“ ist alles weg (keine Speicherung). Die Förmlinge bauen dort keine Feuerstelle.
+Offen:
+- Adrians Test steht aus: fühlt sich Greifen, Ziehen und Fallenlassen gut an? Erst danach mehr darauf bauen.
+- Förmlinge und ihre Beschriftungen laufen durch die Arbeitsfläche (die Simulation läuft weiter).
+- Ein Teil hinter einem anderen ist schwer zu greifen; im Ablauf greift das Skript dann direkt das gewünschte.
+- Stöcke sind ein Sechskant-Prisma (rollen kurz, bleiben liegen); Steine eine abgeschrägte Kiste mit flacher Unterseite.
+- Ob die eingebaute Godot-Physik schlechter stapelt, ist nicht verglichen: Jolt war von Anfang an an und stapelt sauber.
+- Das alte Werkzeug Formen (T) bleibt unverändert erreichbar.
+
+**Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**
+- Das Infofenster rechts verdeckt einen Teil der Chronik.
+- Die Kopfleiste zeigt „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“; Ursache ungeprüft (vielleicht die feste
+  Jahreszeit der Lichtung).
+
 **M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen):** `FireSystem` mit
 Brennstoff in Ast-Einheiten, Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld. Wird eine Feuerstelle fertig,
 wandert das eingebaute Brennholz ins Feuer (`FormBlock.Spent`, kommt beim Zurücknehmen nicht wieder); ein Ast brennt

@@ -66,6 +66,8 @@ public partial class Observer
                     FormInfo = $"Hier geht keine {type.Name}: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
                     return true;
                 }
+                // Versuch „Bauen mit Physik“: die Feuerstelle legt man aus vorgegebenen Steinen und Stöcken
+                if (type.Id == Sim.Bauen.FireSystem.FireplaceId) { StartBauPhysik(f); return true; }
                 Tool.Waehle(Werkzeug.Formen);
                 EnterFormPlot(f, type);
                 // für eine Feuerstelle passen Feldsteine am besten

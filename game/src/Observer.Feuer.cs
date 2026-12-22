@@ -263,4 +263,7 @@ internal sealed class FireView
     }
 
     public void Hide() => _root.Visible = false;
+
+    /// <summary>Für Eltern mit anderem Maßstab (Bau-Versuch rechnet in Metern): gleicht deren Skalierung aus.</summary>
+    public void ScaleTo(float s) => _root.Scale = new Vector3(s, s, s);
 }

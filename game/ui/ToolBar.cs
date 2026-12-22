@@ -190,7 +190,9 @@ public partial class ToolBar : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 12);
     }
 
-    private string Hinweis() => _tool.Werkzeug switch
+    private string Hinweis() => _observer.BauPhysikAktiv
+        ? "Teil mit der linken Maustaste greifen, ziehen, loslassen · Rad dreht, Umschalt+Rad kippt das gehaltene Teil · Esc: zurück"
+        : _tool.Werkzeug switch
     {
         Werkzeug.Lager => "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet",
         Werkzeug.Acker => "Ziehen plant Äcker, Klick auf einen Acker hebt ihn auf · Umschalt+Ziehen entfernt · Strg+Klick: Dringlichkeit · Tab: Pflanze · G oder Esc beendet",

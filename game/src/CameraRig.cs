@@ -35,12 +35,15 @@ public partial class CameraRig : Node3D
         ApplyRotation();
     }
 
+    /// <summary>Solange im Bau-Versuch ein Teil gehalten wird, dreht das Rad das Teil statt zu zoomen.</summary>
+    public static bool WheelLocked { get; set; }
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventMouseButton { Pressed: true } mb)
         {
             // Umschalt+Rad gehört dem Baumodus (Höhe), dabei nicht zoomen
-            if (mb.ShiftPressed) return;
+            if (mb.ShiftPressed || WheelLocked) return;
             if (mb.ButtonIndex == MouseButton.WheelUp) _cam.Size = Mathf.Max(MinSize, _cam.Size * 0.9f);
             if (mb.ButtonIndex == MouseButton.WheelDown) _cam.Size = Mathf.Min(MaxSize, _cam.Size * 1.1f);
         }
