@@ -1,5 +1,9 @@
 # Roadmap Kringelheim (Stand 15.12.2026)
 
+> Nachtrag 22.12.2026: Ökosystem Phase 0 bis 6 und GUI Schritt 1 bis 3 sind auf `main`. Seit dem 21.12.2026 hat das
+> Spiel selbst Vorrang ([Spielvision](spielvision.md), [Plan Lagerfeuer](plan-m1-lagerfeuer.md)). Termine und Reihenfolge
+> unten sind der Stand vom 15.12.2026.
+
 Gesamtplan aus vier Strängen: **Ökosystem** (Phasen 0–10 nach [plan-jaeger.md](plan-jaeger.md) und Gesamtplan 0.4),
 **Benutzeroberfläche** (ADR 0017, sechs Schritte), **Kampf und Begegnungen** (Gesamtplan 0.4, Kapitel 4) und
 **Förmlinge lernen** (Skillsystem und Kampfsport, Gesamtplan 0.4, Kapitel 5 und 6, zurückgestellt bis nach dem Ökosystem). Alle Zeitangaben sind

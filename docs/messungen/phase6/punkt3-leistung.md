@@ -1,3 +1,6 @@
+> Ausreißer (20.12.2026): Nachgemessen am 21.12.2026 in vier Läufen im Wechsel, 1,92 ms je Tick mit und 1,90 ms ohne
+> Punkt 3 (Wachsamkeit).
+
 # Leistung: Welt 192×128, Seed 1337, 4 Tage (2000 Ticks), 2004 Tiere am Ende, 16 Kerne
 
 - Zeit je Tick: **3,715 ms**

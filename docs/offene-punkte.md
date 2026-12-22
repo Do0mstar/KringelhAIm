@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Neues hier eintragen, Erledigtes streichen. Stand: 06.12.2026.
+Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
@@ -97,7 +97,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
   Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
-  den Durst nicht. Hunger ist jetzt bei fast allen Arten die häufigste Todesursache.
+  den Durst nicht. Hunger ist jetzt bei fast allen Arten die häufigste Todesursache. Ältere Untersuchung vom
+  10.12.2026: [Durst im ersten Sommer](messungen/2026-12-10-durst-sommer.md). Beim Durst-Tod steht der Abstand zum
+  nächsten Wasser im Log.
 - **Zeitskala 15 Tage je Jahreszeit (06.12.2026):** Mit der Lebensuhr (`Calendar.LifeScale`) liegt der Langzeitlauf
   (5 Jahre, Seeds 1–3, Zuwanderung an) nahe am alten Stand: am Ende 11, 11 und 8 von 11 Arten (vorher 10, 11, 11),
   Tierbestände im Mittel ähnlich. Krautige Pflanzen und Beeren enden etwas tiefer (Wildblumen 26 % statt 42 %,

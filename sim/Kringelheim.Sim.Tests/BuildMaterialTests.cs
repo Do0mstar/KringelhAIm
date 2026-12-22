@@ -45,9 +45,9 @@ public class BuildMaterialTests
     }
 
     [Fact]
-    public void Katalog_JedesMaterialErlaubtWaende_ErlaubteBauteileKostenUndDauernMehrAlsNull()
+    public void Katalog_MaterialMitBauteilenErlaubtWaende_ErlaubteBauteileKostenUndDauernMehrAlsNull()
     {
-        foreach (var material in MaterialCatalog.Default)
+        foreach (var material in MaterialCatalog.Default.Where(m => m.HasParts))
         {
             Assert.True(material.Allows(PartKind.Wall), $"Material '{material.Id}' erlaubt keine Wände.");
             foreach (var part in Enum.GetValues<PartKind>().Where(material.Allows))
@@ -55,6 +55,18 @@ public class BuildMaterialTests
                 Assert.True(material.Cost(part) > 0, $"Material '{material.Id}': Kosten für {part} nicht positiv.");
                 Assert.True(material.WorkDays(part) > 0f, $"Material '{material.Id}': Arbeitstage für {part} nicht positiv.");
             }
+        }
+    }
+
+    [Fact]
+    public void Katalog_JedesMaterialTaugtFuerFormen_GewichtUndGueterJeZelleMehrAlsNull()
+    {
+        // Feldstein und Äste haben keine Bauteile, sie sind nur für Formen da (ADR 0025).
+        Assert.Contains(MaterialCatalog.Default, m => !m.HasParts);
+        foreach (var material in MaterialCatalog.Default)
+        {
+            Assert.True(material.Weight > 0f, $"Material '{material.Id}' hat kein Gewicht.");
+            Assert.True(material.PerCell > 0f, $"Material '{material.Id}' braucht keine Güter je Formzelle.");
         }
     }
 
