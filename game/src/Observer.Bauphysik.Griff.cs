@@ -40,13 +40,13 @@ public partial class Observer
         /// <summary>Heben mit rechter Maustaste: Meter je Bildschirmpunkt Mausweg.</summary>
         public static float LiftPerPixel = 0.0035f;
         /// <summary>Höchste und tiefste Handhöhe (m über der Fläche).</summary>
-        public static float MinHand = 0.02f, MaxHand = 1.6f;
+        public static float MinHand = 0.02f, MaxHand = 2.8f;
         /// <summary>Automatisch heben: so weit über dem, was unter der Hand liegt, hält die Hand das Teil (m).</summary>
         public static float AutoGap = 0.08f;
         /// <summary>Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
         public static float WheelLift = 0.1f;
         /// <summary>Drehstoß je Mausrad-Raste (rad/s).</summary>
-        public static float WheelSpin = 2.5f;
+        public static float WheelSpin = 0.9f; // etwa 20° je Raste: fein genug, um eine Stange über zwei Gabeln auszurichten
     }
 
     private Vector3 _grabLocal;      // Packpunkt im Teil (lokal)
@@ -141,7 +141,7 @@ public partial class Observer
                 if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
                 else if (wheel.ShiftPressed || wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
                     _held.Body.AngularVelocity += Vector3.Up * Griff.WheelSpin * sign;
-                else
+                else if (!WheelInsert(_held, sign))
                 {
                     if (_autoLift) _autoExtra = Mathf.Clamp(_autoExtra + sign * Griff.WheelLift, 0f, Griff.MaxHand);
                     else _handY = Mathf.Clamp(_handY + sign * Griff.WheelLift, Griff.MinHand, Griff.MaxHand);
@@ -188,7 +188,7 @@ public partial class Observer
     {
         _held = p;
         _grabLocal = p.Body.GlobalTransform.AffineInverse() * point;
-        _handY = point.Y - PhysOrigin.Y + Griff.StartLift;
+        _handY = point.Y - PhysOrigin.Y + (p.Stuck ? 0f : Griff.StartLift); // einen steckenden Stock nicht gleich herausziehen
         _hand = point with { Y = PhysOrigin.Y + _handY };
         _handLast = _hand;
         _handVel = Vector3.Zero;
@@ -274,7 +274,8 @@ public partial class Observer
     {
         if (_held is not { } h)
         {
-            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = _heightLabel.Visible = false;
+            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = false;
+            _heightLabel.Visible = ShowDepth();
             return;
         }
         var grab = h.Body.GlobalTransform * _grabLocal - PhysOrigin;
@@ -297,8 +298,9 @@ public partial class Observer
             float size = h.IsStick ? 0.35f : h.Points.Max(pt => new Vector2(pt.X, pt.Z).Length()) * 1.6f;
             _landing.Position = hp + new Vector3(0, 0.006f, 0);
             _landing.Scale = new Vector3(size, 1, size);
-            _landing.Visible = true;
+            _landing.Visible = !h.Stuck;
         }
         else _landing.Visible = _plumb.Visible = _heightLabel.Visible = false;
+        if (ShowDepth()) _plumb.Visible = _landing.Visible = false;
     }
 }

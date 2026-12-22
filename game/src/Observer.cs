@@ -106,7 +106,7 @@ public partial class Observer : Node
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
         if (Switches.Has("--formen")) SetupFormDemo();
         // "-- --bauablauf=N": spielt den Bauablauf mit gespielten Mausereignissen bis Schritt N (Observer.Bauablauf.cs)
-        // "-- --bauphysik=ring:N" oder "=stapel:N": Bau-Versuch mit gespielter Maus (Observer.Bauphysik.Ablauf.cs)
+        // "-- --bauphysik=ring:N", "=stapel:N", "=geruest:N" …: Bau-Versuch mit gespielter Maus (Observer.Bauphysik.Ablauf.cs, .Geruest.cs)
         if (Switches.Text("--bauphysik") is { Length: > 0 } bauphysik) SetupBauPhysikScript(bauphysik);
         if (Switches.Text("--bauablauf") is { Length: > 0 } ablauf && int.TryParse(ablauf, out int schritte)) SetupBuildScript(schritte);
         // für Bildprüfungen: "-- --feuerstelle" wählt das Feld der Feuerstelle (Feuerzustand im Infofenster und Feuer-Panel)

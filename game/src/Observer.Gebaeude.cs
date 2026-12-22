@@ -59,6 +59,13 @@ public partial class Observer
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
             {
                 int f = PickField(mb.Position, out _);
+                // Versuch „Schlafplatz“ (Schritt 1, nur Darstellung): Gerüst aus Stöcken, Gabeln und Stangen
+                if (Tool.GebaeudeTyp == ToolState.SchlafplatzVersuch)
+                {
+                    if (f >= 0 && w.Building.CanPlanForms(w, f)) StartBauPhysik(f, BauArt.Schlafplatz);
+                    else if (f >= 0) FormInfo = "Hier geht kein Schlafplatz: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
+                    return true;
+                }
                 var type = BuildingTypeCatalog.Get(Tool.GebaeudeTyp);
                 if (f < 0 || type == null) return true;
                 if (!w.Building.CanPlanForms(w, f))

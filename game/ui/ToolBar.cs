@@ -62,6 +62,15 @@ public partial class ToolBar : PanelContainer
             leiste.AddChild(b);
             _gebaeude[typ.Id] = b;
         }
+        // Versuch Schlafplatz (Gerüst aus Stöcken): gleicher Ablauf wie die Feuerstelle, ohne Gebäudetyp der Simulation
+        var schlaf = new Button
+        {
+            Text = "Schlafplatz", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 48),
+            TooltipText = "Versuch: Feld wählen, dann ein Gerüst aus Stöcken, Astgabeln und Stangen bauen",
+        };
+        schlaf.Pressed += () => _tool.WaehleGebaeude(ToolState.SchlafplatzVersuch);
+        leiste.AddChild(schlaf);
+        _gebaeude[ToolState.SchlafplatzVersuch] = schlaf;
 
         // Unterleiste Formen: Grundform, Material, Höhe (ADR 0025)
         foreach (var k in new[] { ShapeKind.Box, ShapeKind.Cylinder, ShapeKind.Sphere })
@@ -190,7 +199,9 @@ public partial class ToolBar : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 12);
     }
 
-    private string Hinweis() => _observer.BauPhysikAktiv
+    private string Hinweis() => _observer.BauHausAktiv
+        ? "Teil greifen und ziehen · beim Halten: Rad hebt und senkt, an einem senkrechten Stock mit der Spitze am Boden steckt es ihn ein · Umschalt+Rad dreht · Strg+Rad kippt · Q/E: Sicht drehen · Esc: zurück"
+        : _observer.BauPhysikAktiv
         ? "Teil mit der linken Maustaste greifen, ziehen, loslassen · beim Halten: Rad hebt und senkt (auch rechte Maustaste + Maus hoch/runter) · Umschalt+Rad dreht · Strg+Rad kippt · Esc: zurück"
         : _tool.Werkzeug switch
     {
@@ -202,6 +213,7 @@ public partial class ToolBar : PanelContainer
             ? $"Klick setzt {_tool.FormName} aus {_tool.FormMaterialName}, Ziehen macht sie größer · Tab: Form · M: Material · +/− oder Umschalt+Rad: Höhe · Rechtsklick entfernt den markierten Block · Strg+Z: zurück · "
               + (plot.AllStand ? $"{plot.Shapes.Count} Blöcke, {plot.Volume:0.00} m³, alles steht" : "Rot: kippt") + " · T oder Esc beendet"
             : "Klick auf ein Feld macht es zum Bauraum · T oder Esc beendet",
+        Werkzeug.Gebaeude when _tool.GebaeudeTyp == ToolState.SchlafplatzVersuch => "Klick wählt das Feld für den Schlafplatz: grün passt, rot nicht · Esc oder Rechtsklick bricht ab",
         Werkzeug.Gebaeude => $"Klick legt den Bauraum der {_tool.GebaeudeName} an (1 Feld): grün passt, rot nicht · Esc oder Rechtsklick bricht ab",
         _ => "Klick auf Felder und Tiere zeigt ihre Infos · Rechtsklick: die Spielfigur geht dorthin",
     };

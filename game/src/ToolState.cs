@@ -36,7 +36,10 @@ public sealed class ToolState
     /// <summary>Gebäudetyp (Id), dessen Grundriss das Werkzeug Gebäude an der Maus zeigt (ADR 0023).</summary>
     public string GebaeudeTyp { get; private set; } = "feuerstelle";
 
-    public string GebaeudeName => BuildingTypeCatalog.Get(GebaeudeTyp)?.Name ?? GebaeudeTyp;
+    public string GebaeudeName => GebaeudeTyp == SchlafplatzVersuch ? "Schlafplatz" : BuildingTypeCatalog.Get(GebaeudeTyp)?.Name ?? GebaeudeTyp;
+
+    /// <summary>Knopf „Schlafplatz“: Versuch Gerüstbau (nur Darstellung, kein Gebäudetyp der Simulation).</summary>
+    public const string SchlafplatzVersuch = "schlafplatz-versuch";
 
     /// <summary>Knopf eines Gebäudetyps: wählt ihn und das Werkzeug Gebäude; ein zweiter Druck beendet es.</summary>
     public void WaehleGebaeude(string typ)

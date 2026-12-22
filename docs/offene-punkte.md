@@ -95,6 +95,28 @@ Offen:
 - Große Steine pendeln nach einem schnellen Zug bis zu 3 s; das kann wackelig wirken.
 - Im Ring-Ablauf landete der letzte Stein mehrmals zu weit innen (Ziel trotzdem erfüllt, größte Lücke 132°).
 
+**Versuch Schlafplatz, Schritt 1: Stecken, Auflegen, Anlehnen (22.12.2026, Branch `claude/m1-bauen-haus`):** Knopf
+„Schlafplatz“ neben „Feuerstelle“, gleicher Ablauf. Auf dem Brett liegen 8 lange Stangen (2,5 m), 4 Astgabeln (etwa
+1,45 m, Gabel aus zwei Zinken, je eigene Kollisionsform), 6 kurze Stöcke (1,2 m) und 6 Steine; Stöcke und Steine sind
+dieselben Teile wie bei der Feuerstelle (`MakeRod`, `MakeStone`). Einstecken: Einen Stock senkrecht halten (höchstens
+35° schräg), Spitze auf den Boden, Rad runter: je Raste 5 cm tiefer (höchstens 40 cm), Anzeige „steckt 20 cm“, Loch und
+aufgeworfene Erde. Rad hoch zieht ihn heraus. Der Boden hält den Stock wie eine weiche Fassung: Eintrittspunkt und
+Richtung federn zurück, aber nur bis zu einem Grenzmoment (1,5 Nm + 2600 Nm/m² · Tiefe², bei 30 cm also 236 Nm). Mehr
+Last drückt ihn schief, über 68° fällt er heraus, seitlich weit herausgezogen auch. Ruht nichts mehr merklich und hält
+niemand etwas, schläft der ganze Bau, bis ihn jemand anstößt (kein Zittern, kein Kriechen). Teile zwischen Kamera und
+gehaltenem oder überfahrenem Teil werden durchscheinend. Bäume und Büsche schneidet der Schnitt im Versuch bis zum Boden
+ab. Mausrad drehen: etwa 20° je Raste statt vorher 40–60°, damit man eine Stange über zwei Gabeln ausrichten kann. Werte
+in `Gerüst` in `game/src/Observer.Bauphysik.Haus.cs`. Nur Darstellung, `sim/` unverändert.
+Offen:
+- Die Gabeln verdrehen sich beim Absenken mit dem Rad um 20–40°; die Zinken stehen dann schräg zum First. Der First
+  hält trotzdem, wenn man ihn genau über beide Kerben legt (Ablauf: ausgerichtet auf die Kerben statt auf die Mitte).
+- Ein steckender Stock lässt sich mit Umschalt+Rad kaum noch drehen, weil die Hand ihn am Packpunkt festhält.
+- Beim Senken mit 10 cm je Raste ruckt der Stock; er steckt dann oft 5–15° schräg. Wer gerade will, führt die Hand vor
+  dem Loslassen über das Loch.
+- Flach gesteckt (10 cm) stehen die Gabeln allein, unter First und Stangen kippen sie; mit 5 cm fallen sie schon beim
+  Loslassen.
+- Förmlinge laufen weiter über die Baufläche und verdecken sie.
+
 **Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**
 - Das Infofenster rechts verdeckt einen Teil der Chronik.
 - Die Kopfleiste zeigt „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“; Ursache ungeprüft (vielleicht die feste
