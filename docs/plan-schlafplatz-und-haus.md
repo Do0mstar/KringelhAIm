@@ -18,14 +18,20 @@ reichen etwa 1,3 m Höhe. Wer größer bauen will, wählt mehrere zusammenhänge
 
 ## Teile
 
-| Teil | Maß | Wofür |
-|---|---|---|
-| Laubbündel | weich, etwa 50 cm | Bett |
-| Astgabel | etwa 1,5 m | einstecken, trägt eine Stange |
-| Kurze Stange | etwa 1,2 m | Pfosten, Seiten |
-| Lange Stange | etwa 2,5 m | First, schräge Sparren |
-| Reisigbündel | flach, etwa 80 cm | Dach und Wand decken, hakt sich fest |
-| Stein | wie beim Lagerfeuer | beschweren, Wand unten abdichten |
+Wenige Bauteile, die überall wieder vorkommen (Adrian, 22.12.2026). Jedes Teil hat mehrere Aufgaben:
+
+| Teil | Maß | Am Boden | Am Bau |
+|---|---|---|---|
+| Stein | wie beim Lagerfeuer | Feuerkreis, flach als Unterlage | beschweren, Wand unten abdichten |
+| Stock | kurz 1,2 m, lang 2,5 m, manche mit Astgabel | Brennholz, Einfassung | Pfosten, First, Sparren |
+| Blätter | weiches Bündel, etwa 50 cm; auch Gras und Farn | Bett | Dach decken, Ritzen stopfen |
+| Schilf | flaches Bündel, etwa 80 cm; auch Reisig | Matte | Dach und Wand |
+
+Jedes Teil verhält sich anders: Blätter fliegen ohne Gewicht darauf davon. Schilf hakt sich fest, lässt dünn gelegt aber
+Regen durch. Später kommen Rinde (dicht, rutscht aber ab) und Lehm (dichtet und glättet) dazu, noch später Fell und
+Schnur. Die Funde dazu stehen in
+[Steinzeit-Bauten für Kringelheim](https://claude.ai/artifact/4bgNfZQQCrBJmXJ7h2PR6H): Laub, Gras, Farn, Rinde, Lehm und
+Astgabeln sind gut belegt, Schilf als Dach ist unsicher.
 
 Ein kleines Haus soll mit etwa 25 bis 40 Teilen gelingen. Mehr wird mühsam, und genau das muss der Versuch zeigen.
 Später kommt das Material aus dem Lager, im Versuch liegt es bereit.
@@ -36,8 +42,9 @@ Später kommt das Material aus dem Lager, im Versuch liegt es bereit.
    fester. Das nutzt die Höhensteuerung, die es dann schon gibt, und braucht keine neue Taste.
 2. **Auflegen.** Eine Stange liegt sicher in einer Astgabel.
 3. **Anlehnen.** Schräge Stangen halten durch ihr Gewicht und Reibung, wenn sie unten nicht wegrutschen.
-4. **Decken.** Reisig rutscht auf schrägen Stangen kaum, von unten nach oben gelegt hält es am besten.
-5. **Beschweren.** Steine halten unten die Stangen und oben das Reisig fest.
+4. **Decken.** Schilf rutscht auf schrägen Stangen kaum, Blätter brauchen etwas, das sie festhält. Von unten nach oben
+   gelegt wird es am dichtesten.
+5. **Beschweren.** Steine halten unten die Stangen und oben Blätter und Schilf fest.
 
 Binden mit Schnur kommt erst später. Das Dach ist dann zunächst immer schräg, eine flache Decke bleibt die Kür.
 
@@ -71,9 +78,9 @@ fertige Häuser kosten keine Physik.
 
 Jeder Schritt ist ein eigener Versuch, den Adrian testet, bevor der nächste darauf aufbaut.
 
-1. **Stecken und auflegen:** lange Stange, Astgabel, Einstecken per Mausrad. Frage: Bekommt man leicht ein stabiles
+1. **Stecken und auflegen:** lange Stöcke, Stöcke mit Astgabel, Einstecken per Mausrad. Frage: Bekommt man leicht ein stabiles
    Gerüst hin, und fällt ein schlechtes lustig um?
-2. **Bett und Dach:** Laub, Reisig, Regen- und Windprobe, Anzeige „trocken“ und „zieht“. Noch Schau, wie das Feuer im
+2. **Bett und Dach:** Blätter, Schilf, Regen- und Windprobe, Anzeige „trocken“ und „zieht“. Noch Schau, wie das Feuer im
    Versuch.
 3. **Es wird echt:** Feuerstelle, Schlafplatz und Haus kommen mit ihrer Endlage in die Simulation, werden gespeichert und
    kosten Material. Der Förmling schläft dort, wird nass oder nicht, und Wind kann das Haus umwerfen.
@@ -81,6 +88,6 @@ Jeder Schritt ist ein eigener Versuch, den Adrian testet, bevor der nächste dar
 
 ## Risiken
 
-- **Zu viele Teile.** Gegenmittel: Reisig als große Bündel statt einzelner Zweige.
+- **Zu viele Teile.** Gegenmittel: Blätter und Schilf als große Bündel statt einzeln.
 - **Gestapelte Stangen zittern.** Eingesteckte und ruhende Teile werden festgehalten, bis sie jemand anstößt.
 - **Verdecktes Innere.** Wird in Schritt 1 gleich mit geprüft, sonst ist Schritt 2 nicht spielbar.
