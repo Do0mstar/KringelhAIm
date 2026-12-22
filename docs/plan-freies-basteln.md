@@ -85,6 +85,12 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 
 Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adrians Test.
 
+## Ideen für später
+
+- **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
+  Maus durch die Erde. Vorschlag: Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang
+  halten das Wasser, und schiefe Furchen sehen schief aus, wachsen aber trotzdem.
+
 ## Offen, von Adrian zu entscheiden
 
 - **Was machen die anderen Förmlinge?** Vorschlag: Du bastelst selbst, sie bringen Material. Hat einer einen Bau
