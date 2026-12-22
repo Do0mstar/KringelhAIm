@@ -45,13 +45,19 @@ Weitere Plätze, Funde und Werkzeugstufen sammelt
 
 Windschutz, Hütte, Dach und Wand sind **keine** Bautypen. Es gibt dafür keine Regelliste und keine Meldung.
 
-Vorschlag, noch nicht bestätigt: Das Spiel prüft nur, was die Konstruktion an einem Platz bewirkt.
+Bewertet wird nur, was die Konstruktion an einem Platz bewirkt (Adrian, 22.12.2026: „man soll genau das bewerten. Ist er
+wirklich voll umschlossen oder zieht die Hütte bei Wind? Kippt es dann halt um bei zu viel Wind? Ist es laut?“).
 
-| Wirkung am Platz | Kommt von |
+| Frage | Woran es liegt |
 |---|---|
-| trocken | etwas darüber hält den Regen ab |
-| windstill | etwas steht auf der Seite, von der der Wind kommt |
-| warm | ein Feuer in der Nähe, wenig Wind |
+| Ist es trocken? | etwas darüber hält den Regen ab |
+| Zieht es? | wie weit der Platz umschlossen ist und ob Lücken zur Windseite zeigen |
+| Hält es dem Wind stand? | Gewicht, Auflage und Angriffsfläche; bei zu viel Wind kippt es um |
+| Ist es laut? | Quellen in der Nähe und wie viel die Wände davon abhalten |
+| Ist es warm? *(Vorschlag)* | ein Feuer in der Nähe, wenig Zugluft |
+
+Die Antworten sind abgestuft, nicht nur ja oder nein: Eine Hütte mit einer Lücke zieht ein bisschen. Der Förmling sagt es
+in Worten, zum Beispiel „Hier zieht es“, damit man merkt, was man verbessern kann.
 
 Unter einer schrägen Fläche schläft man also besser, weil es dort trocken ist, und nicht, weil das Spiel sie als
 Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz bleibt ein Schlafplatz.
@@ -62,7 +68,8 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 - **Beim Verlassen** bekommt `sim/` die ruhende Endlage: je Teil Art, Größe, Material, Ort und Drehung. Das ist eine
   Eingabe des Spielers wie jeder andere Befehl. Dieselben Eingaben ergeben damit weiter denselben Lauf.
 - **Plätze und ihre Wirkungen** prüft `sim/`, ohne Godot und mit Tests.
-  Regen und Wind gibt es dort schon. Danach steht der Bau fest und kostet keine laufende Physik.
+  Regen und Wind gibt es dort schon. Danach steht der Bau fest und kostet keine laufende Physik. Ob
+  der Wind ihn umwirft, rechnet `sim/` aus Gewicht, Auflage und Windstärke; Godot zeigt dann nur den Einsturz.
 - **Ändert sich etwas**, etwa durch Wegnehmen eines Teils, wird der Bau im Baumodus wieder beweglich.
 - Die vorhandene Feuerstelle (`FireSystem`, Kochen, Treffpunkt) hängt sich an den erkannten Platz statt an den `FormPlot`.
 
@@ -71,7 +78,7 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 1. Steuerung im Bauversuch, bis Adrian sie gut findet. *(läuft)*
 2. Das Lagerfeuer wird echt: Endlage in die Simulation, speichern, Teile aus dem Lager, Förmlinge nutzen das Feuer.
 3. Mehrere Hexfelder wählen, freies Basteln ohne vorher gewählten Platz. Dazu der Schlafplatz und die Wirkung „trocken“,
-   damit sich ein selbst gebautes Dach sofort lohnt.
+   damit sich ein selbst gebautes Dach sofort lohnt. Danach Zugluft und Umkippen bei Wind, zuletzt Lärm.
 4. Der Trockenplatz. Neu sind zwei Handgriffe, Einstecken in den Boden und Astgabeln als Teil.
    Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
 5. Größere und schwerere Teile, die mehrere Förmlinge gemeinsam bewegen.
@@ -83,4 +90,5 @@ Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adri
 - **Was machen die anderen Förmlinge?** Vorschlag: Du bastelst selbst, sie bringen Material. Hat einer einen Bau
   gesehen, kann er ihn später nachbauen, etwas schief und auf seine Art.
 - **Wie halten Stöcke zusammen?** Vorschlag: Erst einstecken und in Astgabeln legen, Binden mit Schnur kommt später.
-- **Kann ein fertiger Bau später einstürzen**, etwa durch Sturm oder ein Tier? Vorschlag: Ja, aber erst nach Schritt 3.
+- **Was macht Lärm?** Vorschlag: Tiere, Arbeit am Mahlstein, Schnarchen und starker Wind.
+- **Können auch Tiere einen Bau umwerfen?** Dass Wind ihn umkippen kann, ist entschieden.
