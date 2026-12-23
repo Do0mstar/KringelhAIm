@@ -80,7 +80,7 @@ public partial class Observer
         var w = _host.Sim.World;
         if (_bpFields.Count >= Flaeche.MaxFields) return $"Höchstens {Flaeche.MaxFields} Felder";
         if (w.Terrain.Layers[f] != w.Terrain.Layers[_bpField]) return "Liegt höher oder tiefer";
-        if (!w.Building.CanPlanForms(w, f)) return "Hier kann man nicht bauen";
+        if (w.Building.CraftAt(f)?.Origin != _bpField && !w.Building.CanPlanForms(w, f)) return "Hier kann man nicht bauen";
         return null;
     }
 
@@ -129,7 +129,7 @@ public partial class Observer
         };
         _bpView!.AddChild(_areaHex);
         _bpView.AddChild(_areaLabel);
-        AddField(_bpField);
+        foreach (int f in StandAt(_bpField)?.Fields ?? new List<int> { _bpField }) AddField(f);
     }
 
     private void AddField(int f)
@@ -227,7 +227,7 @@ public partial class Observer
         _rig.MaxSize = Mathf.Max(_rig.MaxSize, _cam.Size);
         var right = Flat(_cam.GlobalBasis.X).Normalized();
         _rig.Position = _bpWorld + mid / Meters - right * (Kasten.ViewShift * _cam.Size)
-            + Vector3.Up * (_bpArt == BauArt.Schlafplatz ? Kasten.ViewLiftHaus / Meters : 0f);
+            + Vector3.Up * (Kasten.ViewLift / Meters);
         _rig.PivotAt(_bpWorld + mid / Meters); // Sicht dreht um die Mitte der Baufläche (neben der Tafel), nicht um den Rig-Punkt
     }
 

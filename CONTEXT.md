@@ -290,9 +290,25 @@ _Vermeiden_: Möbel (alt), Funktionsobjekt
 Ein Block ohne Funktion, der ein Gebäude schmückt.
 _Vermeiden_: Verzierung, Cosmetic
 
+**Frei Gebautes**:
+Was der Spieler aus Steinen, Stöcken, Ästen und Blättern hingelegt und mit „Fertig“ stehen gelassen hat, auf einem oder mehreren Feldern (ADR 0026).
+_Vermeiden_: Konstruktion, Craft, Bauwerk
+
+**Platz**:
+Eine Stelle in frei Gebautem, die das Spiel an ihrer Form erkannt hat und an der ein Förmling etwas tun kann: Feuerstelle, Bett oder Trockengestell.
+_Vermeiden_: Station, Arbeitsplatz, Gebäude, Spot
+
+**Bett**:
+Ein Platz aus dicht liegenden Blättern, so lang wie ein Förmling; ein Dach darüber hält es trocken, Wände halten den Wind ab.
+_Vermeiden_: Schlafplatz (alter Name des Versuchs), Lager (das ist der Vorrat)
+
+**Trockengestell**:
+Ein Platz aus einer etwa waagrechten Stange auf zwei Stützen, an der Fisch hängt, bis er trocken ist.
+_Vermeiden_: Räucherofen, Fischständer
+
 **Feuer**:
-Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
-am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
+Ein Feuer auf einem fertigen Bauraum oder einer frei gebauten Feuerstelle: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
+am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tun die Spielfigur und an frei gebauten Feuerstellen auch die Förmlinge.
 _Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
 
 **Rezept**:

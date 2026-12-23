@@ -556,7 +556,7 @@ public partial class Observer
     private void ProcessForms()
     {
         if (Tool.Werkzeug != Werkzeug.Formen && _formField >= 0) LeaveFormPlot();
-        if (Tool.Werkzeug != Werkzeug.Formen) FormInfo = "";
+        if (Tool.Werkzeug is not (Werkzeug.Formen or Werkzeug.Basteln)) FormInfo = "";
         RunBuildScript();
         if (Bauraum is { } plot && Tool.Werkzeug == Werkzeug.Formen)
         {

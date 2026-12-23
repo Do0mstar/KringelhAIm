@@ -21,7 +21,8 @@ public sealed class Spot
     public List<DryBatch> Hanging { get; } = new();
     public float HangingAmount => Hanging.Sum(b => b.Amount);
     /// <summary>Trockengestell: so viele Fische haben Platz.</summary>
-    public float Capacity => Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(Shape.Size / 0.1f)) : 0f;
+    public float Capacity => CapacityOf(Shape);
+    public static float CapacityOf(SpotShape s) => s.Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(s.Size / 0.1f)) : 0f;
 
     /// <summary>Wie viel Regen hier ankommt (0..1).</summary>
     public float Wet(World w) => RainAt(w) * (1f - Shape.Cover);

@@ -174,7 +174,7 @@ public partial class Observer
                 if (_held == null && rb.Pressed && AreaRightClick()) return true;
                 return true; // die Spielfigur geht im Versuch nicht los (beim Halten tut die rechte Maustaste nichts)
             case InputEventKey { Pressed: true, Keycode: Key.Escape }:
-                StopBauPhysik();
+                FinishBauPhysik();
                 return true;
         }
         return false;

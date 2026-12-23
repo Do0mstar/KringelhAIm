@@ -16,7 +16,11 @@ Stand 22.12.2026. **Nur Planung.** Gebaut wird erst weiter, wenn Adrian die Steu
 - Alles muss im Spiel sinnvoll vorkommen. Handarbeit mit der Maus hat immer einen Zweck, nichts ist nur Zierde.
 - Wenn etwas misslingt, dann charmant ([Spielvision](spielvision.md)).
 
-Alles ab hier ist ein Vorschlag.
+**Stand 23.12.2026:** Feuerstelle, Bett und Trockengestell werden erkannt und benutzt, es gibt nur noch einen Knopf „Bauen“,
+und die Förmlinge sind kleiner: [ADR 0026](adr/0026-frei-gebautes-erkennen.md), Branch `claude/project-thread-d4bbat`, wartet
+auf Adrians Test. Offen bleiben Mahlstein, Lärm, Umwerfen durch Wind und echte Materialkosten.
+
+Alles ab hier war der Vorschlag dazu.
 
 ## Ablauf für den Spieler
 
@@ -87,6 +91,9 @@ Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adri
 
 ## Ideen für später
 
+- **Zaun und Tiere halten** (Adrian, 23.12.2026: „Vielleicht noch eine Art Zaun und Tiere halten“): Ein geschlossener Kreis
+  aus Stöcken über ein oder mehrere Felder wird als Gehege erkannt. Tiere darin können nicht heraus, brauchen Futter und
+  Wasser. Vorher zu klären: Frei Gebautes müsste dafür Wege versperren, bisher geht jeder hindurch.
 - **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
   Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag:
   Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang halten das Wasser, und schiefe

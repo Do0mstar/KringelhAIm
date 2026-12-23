@@ -22,7 +22,6 @@ public partial class ToolBar : PanelContainer
     private readonly Dictionary<string, Button> _pflanzen = new();
     private readonly Dictionary<ShapeKind, Button> _formen = new();
     private readonly Dictionary<string, Button> _formMaterialien = new();
-    private readonly Dictionary<string, Button> _gebaeude = new();
     private Control _unterBauen = null!, _unterAcker = null!, _unterFormen = null!;
     private Label _hinweis = null!, _hoehe = null!;
     private Button _rueck = null!;
@@ -47,30 +46,7 @@ public partial class ToolBar : PanelContainer
         AddWerkzeugKnopf(leiste, Werkzeug.Lager, "Lager", "L", "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf");
         AddWerkzeugKnopf(leiste, Werkzeug.Acker, "Äcker", "G", "Ziehen plant Äcker, Klick auf einen Acker hebt ihn auf");
         AddWerkzeugKnopf(leiste, Werkzeug.Boot, "Boote", "N", "Linksklick auf ein Uferfeld neben tiefem Wasser plant ein Boot (8 Holz)");
-        AddWerkzeugKnopf(leiste, Werkzeug.Bauen, "Bauen", "B", "Ziehen plant Wände, Türen oder Böden");
-        AddWerkzeugKnopf(leiste, Werkzeug.Formen, "Formen", "T", "Klick auf ein Feld macht es zum Bauraum, Ziehen plant Formen im 0,5-m-Raster");
-
-        // je Gebäudetyp ein Knopf (Bauablauf aus Spielersicht, M1 Schritt 3)
-        foreach (var typ in BuildingTypeCatalog.Default)
-        {
-            var b = new Button
-            {
-                Text = typ.Name, ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 48),
-                TooltipText = $"Zeigt den Grundriss der {typ.Name} an der Maus, ein Klick legt den Bauraum an",
-            };
-            b.Pressed += () => _tool.WaehleGebaeude(typ.Id);
-            leiste.AddChild(b);
-            _gebaeude[typ.Id] = b;
-        }
-        // Versuch Schlafplatz (Gerüst aus Stöcken): gleicher Ablauf wie die Feuerstelle, ohne Gebäudetyp der Simulation
-        var schlaf = new Button
-        {
-            Text = "Schlafplatz", ToggleMode = true, FocusMode = FocusModeEnum.None, CustomMinimumSize = new Vector2(0, 48),
-            TooltipText = "Versuch: Feld wählen, dann ein Gerüst aus Stöcken, Astgabeln und Stangen bauen",
-        };
-        schlaf.Pressed += () => _tool.WaehleGebaeude(ToolState.SchlafplatzVersuch);
-        leiste.AddChild(schlaf);
-        _gebaeude[ToolState.SchlafplatzVersuch] = schlaf;
+        AddWerkzeugKnopf(leiste, Werkzeug.Basteln, "Bauen", "B", "Feld wählen und dort frei bauen: Feuerstelle, Bett, Trockengestell, Hütte …");
 
         // Unterleiste Formen: Grundform, Material, Höhe (ADR 0025)
         foreach (var k in new[] { ShapeKind.Box, ShapeKind.Cylinder, ShapeKind.Sphere })
@@ -165,7 +141,6 @@ public partial class ToolBar : PanelContainer
     private void UpdateKnöpfe()
     {
         foreach (var (w, b) in _werkzeuge) b.SetPressedNoSignal(_tool.Werkzeug == w);
-        foreach (var (id, b) in _gebaeude) b.SetPressedNoSignal(_tool.Werkzeug == Werkzeug.Gebaeude && _tool.GebaeudeTyp == id);
         foreach (var (k, b) in _bauteile) b.SetPressedNoSignal(_tool.Bauteil == k);
         foreach (var (id, b) in _materialien)
         {
@@ -199,10 +174,8 @@ public partial class ToolBar : PanelContainer
         SetAnchorsAndOffsetsPreset(LayoutPreset.CenterBottom, LayoutPresetMode.Minsize, 12);
     }
 
-    private string Hinweis() => _observer.BauHausAktiv
-        ? "Teil aus dem Baukasten ziehen · beim Halten: Rad hebt und senkt, Leertaste bindet an einen Ast oder gräbt ein · Umschalt+Rad dreht · auf den Baukasten: weg · Rechtsklick auf Bindung: lösen · Klick neben die Fläche: Feld dazu, Rechtsklick: weg · Q/E: Sicht · Mittlere Maustaste ziehen: Sicht drehen · Esc: zurück"
-        : _observer.BauPhysikAktiv
-        ? "Teil aus dem Baukasten ziehen, loslassen · beim Halten: Rad hebt und senkt (auch rechte Maustaste + Maus hoch/runter) · Umschalt+Rad dreht · Strg+Rad kippt · Leertaste bindet Stöcke · auf den Baukasten: weg · Mittlere Maustaste ziehen: Sicht drehen · Esc: zurück"
+    private string Hinweis() => _observer.BauPhysikAktiv
+        ? "Teil aus dem Baukasten ziehen · beim Halten: Rad hebt und senkt, Leertaste bindet an einen Ast oder gräbt ein · Umschalt+Rad dreht · auf den Baukasten: weg · Rechtsklick auf Bindung: lösen · Klick neben die Fläche: Feld dazu, Rechtsklick: weg · Q/E: Sicht · Mittlere Maustaste ziehen: Sicht drehen · Esc: fertig"
         : _tool.Werkzeug switch
     {
         Werkzeug.Lager => "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet",
@@ -213,8 +186,7 @@ public partial class ToolBar : PanelContainer
             ? $"Klick setzt {_tool.FormName} aus {_tool.FormMaterialName}, Ziehen macht sie größer · Tab: Form · M: Material · +/− oder Umschalt+Rad: Höhe · Rechtsklick entfernt den markierten Block · Strg+Z: zurück · "
               + (plot.AllStand ? $"{plot.Shapes.Count} Blöcke, {plot.Volume:0.00} m³, alles steht" : "Rot: kippt") + " · T oder Esc beendet"
             : "Klick auf ein Feld macht es zum Bauraum · T oder Esc beendet",
-        Werkzeug.Gebaeude when _tool.GebaeudeTyp == ToolState.SchlafplatzVersuch => "Klick wählt das Feld für den Schlafplatz: grün passt, rot nicht · Esc oder Rechtsklick bricht ab",
-        Werkzeug.Gebaeude => $"Klick legt den Bauraum der {_tool.GebaeudeName} an (1 Feld): grün passt, rot nicht · Esc oder Rechtsklick bricht ab",
+        Werkzeug.Basteln => "Klick wählt das Feld zum Bauen: grün passt, rot nicht · Klick auf etwas Gebautes baut dort weiter · B, Esc oder Rechtsklick bricht ab",
         _ => "Klick auf Felder und Tiere zeigt ihre Infos · Rechtsklick: die Spielfigur geht dorthin",
     };
 }

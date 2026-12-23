@@ -248,12 +248,13 @@ public static class SpotFinder
                 if (clear) open += span.L / steps;
             }
             if (why == null && open < 0.25f) why = "darunter ist kein Platz zum Aufhängen";
+            var points = Enumerable.Range(0, 7).Select(k => Vector3.Lerp(span.A, span.B, (k + 0.5f) / 7f)).Select(p => new Vector2(p.X, p.Z)).ToList();
             if (why != null)
             {
-                hints?.Add(new SpotHint(SpotKind.DryingRack, center, $"Fast ein Trockengestell: {why}"));
+                // Brennholz auf den Steinen ist keine Stange, und Stangen unter einem Blätterdach tragen das Dach: dazu kein Hinweis
+                if (center.Y > 0.25f && CoverOver(parts, points, 0f, center.Y - 0.1f) < 0.1f) hints?.Add(new SpotHint(SpotKind.DryingRack, center, $"Fast ein Trockengestell: {why}"));
                 continue;
             }
-            var points = Enumerable.Range(0, 7).Select(k => Vector3.Lerp(span.A, span.B, (k + 0.5f) / 7f)).Select(p => new Vector2(p.X, p.Z)).ToList();
             spots.Add(new SpotShape(SpotKind.DryingRack, center, MathF.Atan2(span.B.Z - span.A.Z, span.B.X - span.A.X), open,
                 CoverOver(parts, points, 0f, center.Y), ShelterAround(parts, center with { Y = 0 }, 0.3f), null,
                 held.Select(h => solid[h.Part].Id).Append(bar.Id).Order().ToList(), Array.Empty<int>()));

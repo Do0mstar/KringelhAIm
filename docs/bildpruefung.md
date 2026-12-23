@@ -63,9 +63,13 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
 | `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |
 | `--bauphysik=geruest:N`, `=wackel:N`, `=schraeg:N` | mit `--lichtung`: Versuch „Schlafplatz“ mit gespielter Maus bis Schritt N; Teile kommen aus dem Baukasten. geruest: 1 Baukasten, 2 Ast mit Leertaste eingegraben (Tiefe angezeigt), 3–4 zwei Äste stecken 30 cm, 5 First über den Gabeln, 6 gesenkt, 7 aufgelegt (danach 10 s Ruhe gemessen), 8–11 vier Äste angelehnt, 12 nach 30 s, 13 Stock unter dem First, 14 Sicht mit Q gedreht, 15 Ast herausgezogen, 16 nach dem Einsturz. wackel: dasselbe 10 cm tief, bis 12. schraeg: Leertaste ohne Teil (keine Pause), waagrecht (Hinweis), schräg eingraben, mit der Maus ausrichten, Tiefe nachstellen, mit dem Rad heraus. Ohne Fenster prüfen (siehe oben), für ein Bild bis 7 etwa `-Sekunden 115` |
-| `--bauphysik=ring:N`, `=stock:N`, `=stapel:N`, `=gewicht:N` | mit `--lichtung`: Versuch „Bauen mit Physik“ mit gespielter Maus bis Schritt N (Schritte stehen als `MESSUNG-BAU schritt` im Log). ring: 1 Anfang, 2–9 acht Steine, 10–13 vier Stöcke über den Ring gehoben, 14 anzünden. stock: 1 am Ende gepackt, 2 hängt (danach mit Umschalt+Rad gedreht), 3 langsam gezogen, 4 mitten im schnellen Zug (eingefroren), 5 ausgependelt. stapel: 1–2 Steine, 3 dritter Stein mit dem Mausrad über den Stapel gehoben (Höhe angezeigt), 4 abgelegt, 5 nach 30 s, 6 nach dem Durchrammen. gewicht: großer und kleiner Stein im Vergleich. Messwerte als `MESSUNG-BAU` im Log; mit `-Sekunden 40` bis `65` messen, damit der Ablauf durchläuft |
+| `--bauphysik=ring:N`, `=stock:N`, `=stapel:N`, `=gewicht:N` | mit `--lichtung`: Versuch „Bauen mit Physik“ mit gespielter Maus bis Schritt N (Schritte stehen als `MESSUNG-BAU schritt` im Log). ring: 1 Anfang, 2–9 acht Steine, 10–13 vier Stöcke über den Ring gehoben, 14 Feuerstelle erkannt. stock: 1 am Ende gepackt, 2 hängt (danach mit Umschalt+Rad gedreht), 3 langsam gezogen, 4 mitten im schnellen Zug (eingefroren), 5 ausgependelt. stapel: 1–2 Steine, 3 dritter Stein mit dem Mausrad über den Stapel gehoben (Höhe angezeigt), 4 abgelegt, 5 nach 30 s, 6 nach dem Durchrammen. gewicht: großer und kleiner Stein im Vergleich. Messwerte als `MESSUNG-BAU` im Log; mit `-Sekunden 40` bis `65` messen, damit der Ablauf durchläuft |
+| `--bauphysik=erkennen:N` | mit `--lichtung` (ADR 0026): 1 fast eine Feuerstelle, 2 alles liegt (Steinkreis, Bett unter Dach, Trockengestell), 3 erkannt, 4 „Fertig“, 5 wieder geöffnet, 6 wieder fertig; läuft auch ohne Fenster |
+| `--bauphysik=dorf:N`, `=dorf:feuer\|fisch\|bett` | mit `--lichtung`: wie `erkennen` bis 4, dann benutzen es die Förmlinge; mit Namen hält der Ablauf (und die Zeit) an, sobald das Feuer brennt, Fisch hängt oder jemand im Bett liegt; am besten `--uhr=16 --tempo=20` |
+| `--bauphysik=groesse:5` | mit `--lichtung`: alte und neue Größe der Förmlinge neben der Hütte, einer geduckt unterm Dach, einer in einer engen Lücke |
+| `--koerpergroesse=M` | Größe der Förmlinge in Metern (Standard 0,8), zum Vergleichen |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
-| `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
+| `--werkzeug=lager\|acker\|boot\|basteln\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | `--auswahl=tier\|foermling\|feld` | wählt beim Start die Spielfigur, den ersten anderen Förmling bzw. das Feld der Spielfigur, das Infofenster rechts zeigt es |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |
@@ -83,7 +87,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--sichtkegel=<art>` | nächstes Tier der Art wählen, ihm folgen und seinen Sichtkegel zeigen (Taste V für das gewählte Tier) |
 | **Messung** | |
 | `--messen=N` | N Sekunden messen, Ergebnis als Zeile `MESSUNG …`, dann beenden |
-| `--messbild=<png>` | dabei das letzte Bild speichern |
+| `--messbild=<png>` | dabei das letzte Bild speichern; ohne `--messen` mit `--bauphysik=…:N`: Bild, sobald der Ablauf anhält, dann Ende |
 | **Zuschauer** (siehe [zuschauer.md](zuschauer.md)) | |
 | `--zuschauer` | Zuschauer-Zugang starten (Taste F9) |
 | `--zuschauer-port=P` | anderer Port dafür |

@@ -23,7 +23,7 @@ public sealed class Foermling : Creature
     /// Körpergröße in Metern (Adrian, 23.12.2026: kleiner, damit sie mit schiefen Bauten und Lücken zurechtkommen; vorher
     /// 1,26). Einzige Stellgröße: Liegefläche eines Betts und Darstellung richten sich danach.
     /// </summary>
-    public const float BodyHeight = 0.8f;
+    public static float BodyHeight { get; set; } = 0.8f;
 
     public string Name { get; }
     public FormShape Shape { get; }

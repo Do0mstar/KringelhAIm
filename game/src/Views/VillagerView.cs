@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 
@@ -7,7 +9,9 @@ namespace Kringelheim.Game.Views;
 
 /// <summary>
 /// Zeigt die Förmlinge als einfache Formen (Kreis, Dreieck, Quadrat) mit Augen, dem, was sie tragen,
-/// und einer Gedankenblase. Über der Spielfigur schwebt ein Rhombus.
+/// und einer Gedankenblase. Über der Spielfigur schwebt ein Rhombus. Ihre Größe kommt aus <see cref="Foermling.BodyHeight"/>.
+/// In frei Gebautem (ADR 0026) legen sie sich ins Bett, stehen neben Feuer und Gestell und quetschen sich wie Knete durch
+/// Lücken (<see cref="Knete"/>).
 /// </summary>
 public partial class VillagerView : Node3D
 {
@@ -24,7 +28,12 @@ public partial class VillagerView : Node3D
         public Node3D Body = null!;
         public MeshInstance3D Load = null!;
         public Label3D Bubble = null!;
-        public float Yaw;
+        public float Yaw, Turn;
+        /// <summary>Verschiebung gegenüber der Feldlage, sanft nachgeführt (Bett, Platz am Feuer).</summary>
+        public Vector3 Shift;
+        /// <summary>Knete: aktuelle Stauchung und ihr Tempo (hoch, schmal), damit sie nachfedert; Druckrichtung.</summary>
+        public float Tall = 1f, TallSpeed, Narrow = 1f, NarrowSpeed;
+        public Vector3 Side = Vector3.Right;
     }
 
     private static readonly Color[] Colors =
@@ -37,6 +46,8 @@ public partial class VillagerView : Node3D
         _host = GetNode<SimulationHost>(HostPath);
         _creatures = GetNode<CreatureView>(CreaturesPath);
         Position = _creatures.Position;
+        // für Bildprüfungen: "-- --koerpergroesse=1.26" (Meter) vergleicht mit der alten Größe
+        if (Switches.Number("--koerpergroesse") is { } size) Foermling.BodyHeight = size;
     }
 
     public override void _Process(double delta)
@@ -47,22 +58,30 @@ public partial class VillagerView : Node3D
             if (!_figures.ContainsKey(f)) _figures[f] = Create(f);
 
         var gone = new List<Foermling>();
+        float dt = Mathf.Min((float)delta, 0.1f);
         foreach (var (f, fig) in _figures)
         {
             if (!f.Alive) { fig.Root.QueueFree(); gone.Add(f); continue; }
             var pos = _creatures.LocalPositionOf(f);
+            var (goal, lieAlong) = PlaceAt(w, f, pos);
+            float ease = 1f - Mathf.Exp(-6f * dt);
+            fig.Shift = fig.Shift.Lerp(goal - pos, ease);
+            pos += fig.Shift;
             fig.Root.Position = pos;
             if (f.PreviousField != f.Field)
             {
                 var d = _creatures.LocalPositionOf(f) - HexMetrics.Center(w.Terrain, f.PreviousField, w.Terrain.Layers[f.PreviousField]);
                 if (d.LengthSquared() > 0.0001f) fig.Yaw = Mathf.Atan2(-d.X, -d.Z);
             }
-            fig.Body.Rotation = new Vector3(0, Mathf.LerpAngle(fig.Body.Rotation.Y, fig.Yaw, 0.2f), 0);
+            if (lieAlong is { } bedYaw) fig.Yaw = bedYaw;
+            fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw, 0.2f);
             bool sleeping = f.Action == ActionKind.Sleep;
-            fig.Body.Scale = sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
+            // im Bett liegt er lang ausgestreckt, auf dem Boden kauert er sich zusammen
+            var pose = lieAlong != null ? new Vector3(0.9f, 0.5f, 1.25f) : sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
+            fig.Body.Basis = Squeezed(w, f, fig, pos, sleeping, dt) * new Basis(Vector3.Up, fig.Turn) * Basis.FromScale(pose);
             // kleines Hüpfen beim Gehen
             float mp = f.MoveProgressAt(_host.Sim.Alpha);
-            float hop = mp < 1f ? Mathf.Abs(Mathf.Sin(mp * Mathf.Pi * 2f)) * 0.04f : 0f;
+            float hop = mp < 1f ? Mathf.Abs(Mathf.Sin(mp * Mathf.Pi * 2f)) * Height * 0.1f : 0f;
             fig.Body.Position = new Vector3(0, hop, 0);
 
             fig.Load.Visible = f.Carried != null && f.CarriedAmount > 0.01f;
@@ -76,6 +95,81 @@ public partial class VillagerView : Node3D
         foreach (var f in gone) _figures.Remove(f);
     }
 
+    /// <summary>Körpergröße in Anzeige-Einheiten (1 = 3 m).</summary>
+    private static float Height => Foermling.BodyHeight / BuildingState.FieldMeters;
+
+    /// <summary>Wo er genau steht oder liegt: auf dem Bett, neben dem Gestell, um den Steinkreis herum statt darin.</summary>
+    private static (Vector3 Pos, float? BedYaw) PlaceAt(Sim.Core.World w, Foermling f, Vector3 pos)
+    {
+        if (w.Building.CraftAt(f.Field) is not { } site) return (pos, null);
+        if (f.AtSpot && f.Action == ActionKind.Sleep && w.Building.SpotById(f.UseSpot) is { Kind: SpotKind.Bed } bed)
+        {
+            float soft = bed.Site.Parts.Where(p => bed.Shape.Parts.Contains(p.Id)).Select(p => p.Top).DefaultIfEmpty(0f).Average();
+            var at = Observer.InWorld(w, bed.Site, bed.Shape.Center with { Y = soft * 0.8f });
+            return (at, Mathf.Atan2(-Mathf.Cos(bed.Shape.Angle), -Mathf.Sin(bed.Shape.Angle)));
+        }
+        foreach (var s in site.Spots)
+        {
+            if (s.Kind == SpotKind.Bed) continue;
+            // aus dem Steinkreis und unter der Stange heraus, an den Rand
+            var c = Observer.InWorld(w, site, s.Shape.Center with { Y = 0 });
+            float keep = ((s.Kind == SpotKind.Fireplace ? s.Shape.Size + 0.25f : 0.3f) + Foermling.BodyHeight * 0.5f) / BuildingState.FieldMeters;
+            var away = (pos - c) with { Y = 0 };
+            if (away.Length() < keep) pos += (away.Length() > 0.01f ? away.Normalized() : Vector3.Right) * (keep - away.Length());
+        }
+        return (pos, null);
+    }
+
+    /// <summary>Knete: Er duckt sich und wird schmal, wo es eng ist, und federt danach wackelnd zurück.</summary>
+    private static Basis Squeezed(Sim.Core.World w, Foermling? f, Figure fig, Vector3 pos, bool sleeping, float dt, CraftSite? probe = null)
+    {
+        var fit = Knete.Squeeze.None;
+        if (!sleeping && (f == null ? probe : w.Building.CraftAt(f.Field)) is { } site)
+        {
+            var at = (pos - Observer.InWorld(w, site, default)) * BuildingState.FieldMeters;
+            fit = Knete.Fit(site.Parts, new System.Numerics.Vector3(at.X, at.Y, at.Z), Foermling.BodyHeight, Foermling.BodyHeight * 0.42f);
+        }
+        if (fit.Narrow < 0.98f) fig.Side = new Vector3(fit.Side.X, 0, fit.Side.Z);
+        Spring(ref fig.Tall, ref fig.TallSpeed, fit.Tall, dt);
+        Spring(ref fig.Narrow, ref fig.NarrowSpeed, fit.Narrow, dt);
+        if (Mathf.Abs(fig.Tall - 1f) < 0.002f && Mathf.Abs(fig.Narrow - 1f) < 0.002f) return Basis.Identity;
+        var (up, across, along) = Knete.Shape(fig.Tall, fig.Narrow);
+        var turn = new Basis(fig.Side, Vector3.Up, fig.Side.Cross(Vector3.Up));
+        return turn * Basis.FromScale(new Vector3(across, up, along)) * turn.Transposed();
+    }
+
+    private static void Spring(ref float x, ref float v, float goal, float dt)
+    {
+        // in kleinen Schritten, sonst schaukelt es sich bei wenigen Bildern je Sekunde auf
+        for (int i = 0; i < 4; i++)
+        {
+            v += ((goal - x) * 160f - v * 9f) * dt / 4f;
+            x = Mathf.Clamp(x + v * dt / 4f, 0.35f, 1.3f);
+        }
+    }
+
+    /// <summary>Für Bildprüfungen: Figuren verschiedener Größe (m) mit Schild an festen Stellen in frei Gebautem.</summary>
+    public void SizeProbe(CraftSite site, IEnumerable<(Vector3 At, float Size, string Text)> figures)
+    {
+        var w = _host.Sim.World;
+        var model = w.Village.Members.First(m => !m.IsPlayer);
+        float normal = Foermling.BodyHeight;
+        foreach (var (at, size, text) in figures)
+        {
+            Foermling.BodyHeight = size;
+            var fig = Create(model);
+            fig.Root.Position = Observer.InWorld(w, site, new System.Numerics.Vector3(at.X, at.Y, at.Z));
+            var fit = Basis.Identity;
+            for (int i = 0; i < 200; i++) fit = Squeezed(w, null, fig, fig.Root.Position, false, 0.05f, site); // bis es nicht mehr federt
+            fig.Body.Basis = fit * new Basis(Vector3.Up, Mathf.Pi);
+            fig.Bubble.Text = text;
+            fig.Bubble.PixelSize = 0.0016f;
+            fig.Bubble.Position = new Vector3(0, Height * fit.Scale.Y + 0.06f, 0);
+            fig.Bubble.Visible = true;
+        }
+        Foermling.BodyHeight = normal;
+    }
+
     private Figure Create(Foermling f)
     {
         var fig = new Figure { Root = new Node3D { Name = f.Name } };
@@ -85,7 +179,7 @@ public partial class VillagerView : Node3D
 
         var color = Colors[f.Id % Colors.Length];
         var mat = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.8f };
-        const float h = 0.42f; // etwa 1,3 m
+        float h = Height, s1 = h / 0.42f; // Augen und Bündel wachsen mit
         Mesh body = f.Shape switch
         {
             FormShape.Circle => new SphereMesh { Radius = h * 0.42f, Height = h * 0.84f, RadialSegments = 12, Rings = 6 },
@@ -102,16 +196,16 @@ public partial class VillagerView : Node3D
         for (int s = -1; s <= 1; s += 2)
             fig.Body.AddChild(new MeshInstance3D
             {
-                Mesh = new BoxMesh { Size = new Vector3(0.035f, 0.05f, 0.02f) }, MaterialOverride = eyeMat,
-                Position = new Vector3(s * 0.045f, eyeY, eyeZ),
+                Mesh = new BoxMesh { Size = new Vector3(0.035f, 0.05f, 0.02f) * s1 }, MaterialOverride = eyeMat,
+                Position = new Vector3(s * 0.045f * s1, eyeY, eyeZ),
             });
 
         // Getragenes: ein Bündel auf dem Kopf
         fig.Load = new MeshInstance3D
         {
-            Mesh = new BoxMesh { Size = new Vector3(0.16f, 0.1f, 0.16f) },
+            Mesh = new BoxMesh { Size = new Vector3(0.16f, 0.1f, 0.16f) * s1 },
             MaterialOverride = new StandardMaterial3D { Roughness = 0.9f },
-            Position = new Vector3(0, h + 0.07f, 0), Visible = false,
+            Position = new Vector3(0, h + 0.07f * s1, 0), Visible = false,
         };
         fig.Body.AddChild(fig.Load);
 

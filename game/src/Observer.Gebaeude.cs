@@ -8,9 +8,9 @@ using Kringelheim.Sim.Bauen;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Bauablauf aus Spielersicht (plan-m1-lagerfeuer.md, M1 Schritt 3): Der Knopf eines Gebäudetyps zeigt seinen Grundriss
-/// an der Maus (grün passt, rot nicht), ein Klick legt den Bauraum an und öffnet den Baumodus. Dort steht links die Liste
-/// der Bauregeln mit Haken und Kreuz; „Fertig planen“ geht erst, wenn alle erfüllt sind, dann bauen die Förmlinge.
+/// Der eine Knopf „Bauen“ (Adrian, 23.12.2026: „dass wir nur noch einen Bauen-Button haben“): Er zeigt das Feld an der Maus
+/// (grün passt, rot nicht), ein Klick öffnet dort den Baumodus mit dem Baukasten. Was man baut, erkennt das Spiel (ADR 0026).
+/// Dazu die Liste der Bauregeln für Bauräume mit Formen (ADR 0025), die nur noch die Probeaufbauten anlegen.
 /// </summary>
 public partial class Observer
 {
@@ -47,38 +47,29 @@ public partial class Observer
         _rulesPanel.Position = new Vector2(12, 84); // in ProcessBuildingTool unter die Kopfleiste gesetzt
     }
 
-    /// <returns>true, wenn das Ereignis zum Werkzeug Gebäude gehörte.</returns>
+    /// <summary>Kann man auf diesem Feld frei bauen oder weiterbauen?</summary>
+    private bool CanBuildAt(int f) => _host.Sim.World.Building is var b && (b.CraftAt(f) != null || b.CanPlanForms(_host.Sim.World, f));
+
+    /// <returns>true, wenn das Ereignis zum Werkzeug Bauen gehörte.</returns>
     private bool HandleBuildingTool(InputEvent e)
     {
         var w = _host.Sim.World;
         switch (e)
         {
             case InputEventMouseMotion mm:
-                _hoverField = PickField(mm.Position, out _);
+            {
+                int over = PickField(mm.Position, out _);
+                if (over != _hoverField) FormInfo = "";
+                _hoverField = over;
                 return false;
+            }
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
             {
                 int f = PickField(mb.Position, out _);
-                // Versuch „Schlafplatz“ (Schritt 1, nur Darstellung): Gerüst aus Stöcken, Gabeln und Stangen
-                if (Tool.GebaeudeTyp == ToolState.SchlafplatzVersuch)
-                {
-                    if (f >= 0 && w.Building.CanPlanForms(w, f)) StartBauPhysik(f, BauArt.Schlafplatz);
-                    else if (f >= 0) FormInfo = "Hier geht kein Schlafplatz: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
-                    return true;
-                }
-                var type = BuildingTypeCatalog.Get(Tool.GebaeudeTyp);
-                if (f < 0 || type == null) return true;
-                if (!w.Building.CanPlanForms(w, f))
-                {
-                    FormInfo = $"Hier geht keine {type.Name}: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
-                    return true;
-                }
-                // Versuch „Bauen mit Physik“: die Feuerstelle legt man aus vorgegebenen Steinen und Stöcken
-                if (type.Id == Sim.Bauen.FireSystem.FireplaceId) { StartBauPhysik(f); return true; }
-                Tool.Waehle(Werkzeug.Formen);
-                EnterFormPlot(f, type);
-                // für eine Feuerstelle passen Feldsteine am besten
-                if (type.Ring != null) Tool.SetzeFormMaterial(type.Ring.Material);
+                if (f < 0) return true;
+                // steht hier schon etwas frei Gebautes, geht es damit weiter (ADR 0026)
+                if (CanBuildAt(f)) StartBauPhysik(f);
+                else FormInfo = "Hier geht das nicht: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
                 return true;
             }
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true }:
@@ -99,15 +90,15 @@ public partial class Observer
     {
         var w = _host.Sim.World;
         // Grundriss an der Maus
-        bool show = Tool.Werkzeug == Werkzeug.Gebaeude && _hoverField >= 0;
+        bool show = Tool.Werkzeug == Werkzeug.Basteln && _hoverField >= 0;
         _footprint.Visible = show;
         if (show)
         {
             var t = w.Terrain;
             _footprint.Position = HexMetrics.Center(t, _hoverField, t.Layers[_hoverField]) + _terrain.Position + new Vector3(0, 0.03f, 0);
-            _footprint.MaterialOverride = w.Building.CanPlanForms(w, _hoverField) ? OkMat : BadMat;
+            _footprint.MaterialOverride = CanBuildAt(_hoverField) ? OkMat : BadMat;
         }
-        if (Tool.Werkzeug != Werkzeug.Gebaeude) _hoverField = -1;
+        if (Tool.Werkzeug != Werkzeug.Basteln) _hoverField = -1;
 
         // Regelliste im Baumodus
         var plot = Tool.Werkzeug == Werkzeug.Formen ? Bauraum : null;

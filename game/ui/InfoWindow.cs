@@ -161,8 +161,11 @@ public partial class InfoWindow : PanelContainer
         else if (_observer.Tool.Werkzeug == Werkzeug.Boot && !Boat.IsShore(w, i))
             sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
         var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
-        if (fireSys?.FireAt(i) is { } fire)
-            sb.AppendLine("Feuerstelle: " + Observer.FireState(fire, fireSys));
+        // Frei Gebautes (ADR 0026): was hier erkannt ist und wie es darum steht
+        foreach (var spot in w.Building.CraftAt(i)?.Spots ?? System.Array.Empty<Spot>())
+            if (spot.Field == i) sb.AppendLine(Plaetze.Describe(spot, w));
+        if (fireSys?.FireAt(i) is { } fire && (fire.SpotId < 0 || fire.Warm))
+            sb.AppendLine("Feuer: " + Observer.FireState(fire, fireSys));
         var plaene = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plaene.Count > 0)
         {

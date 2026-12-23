@@ -1,4 +1,5 @@
 using System.Linq;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
@@ -15,9 +16,14 @@ public static class Thoughts
         if (f.Thirst > 0.75f) return "Durst!";
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
+        if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
+            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", _ => "Oh, da kann Fisch trocknen!" };
         return f.Action switch
         {
+            ActionKind.Sleep when BedOf(f, w) is { } bed => bed.Wet(w) > 0.1f ? "Es tropft!" : bed.Draft(w) > 0.4f ? "Es zieht … Zzz" : "Zzz …",
             ActionKind.Sleep => "Zzz",
+            ActionKind.Kindle => f.Carried != null ? "Holz fürs Feuer" : "Feuer machen!",
+            ActionKind.Dry => "Fisch trocknen",
             ActionKind.Flee => "Hilfe!",
             ActionKind.Alert => "Vorsicht!",
             ActionKind.Warm => "Feuer!",
@@ -46,6 +52,11 @@ public static class Thoughts
             ActionKind.Eat when f.TargetField >= 0 && v.Storage[f.TargetField] => $"isst aus dem Lager, weil {p} Hunger hat",
             ActionKind.Eat => $"isst Beeren vom Strauch, weil {p} Hunger hat",
             ActionKind.Drink => $"trinkt, weil {p} Durst hat",
+            ActionKind.Sleep when BedOf(f, w) is { } bed => $"schläft im Bett, weil {p} müde ist" + (bed.Wet(w) > 0.1f ? ", aber es tropft herein" : bed.Draft(w) > 0.4f ? ", aber es zieht" : " und es dort weich ist"),
+            ActionKind.Sleep when f.UseSpot >= 0 => $"geht zum Bett, weil {p} müde ist",
+            ActionKind.Kindle when f.Carried != null => $"bringt {f.Carried.Name}{carried} zur Feuerstelle",
+            ActionKind.Kindle => f.WarmBecauseCold ? $"macht Feuer, weil {p} friert" : "macht Feuer, weil es Abend wird",
+            ActionKind.Dry => f.Carried != null ? $"bringt {f.Carried.Name}{carried} zum Trockengestell, damit er sich hält" : "holt Fisch zum Trocknen",
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
             ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Fish when f.Boat != null => $"fischt mit dem Boot{carried}",
@@ -74,6 +85,9 @@ public static class Thoughts
             _ => "zieht in der Nähe des Dorfs umher",
         };
     }
+
+    /// <summary>Das Bett, in dem er gerade liegt, oder null.</summary>
+    private static Spot? BedOf(Foermling f, World w) => f is { Action: ActionKind.Sleep, AtSpot: true } ? w.Building.SpotById(f.UseSpot) : null;
 
     private static string BuildText(Kringelheim.Sim.Bauen.BuildPlan plan, Foermling f, World w, string carried)
     {
