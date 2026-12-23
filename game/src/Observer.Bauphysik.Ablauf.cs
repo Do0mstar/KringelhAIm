@@ -35,7 +35,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -55,6 +55,7 @@ public partial class Observer
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),
             "greifen" => GreifenScript(),
+            "maus" => MausScript(),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
             "biegen" => BiegenScript(parts.Length > 2 && parts[2] == "1"),
             _ => RingScript(),
@@ -144,18 +145,17 @@ public partial class Observer
         return hit.Count > 0 ? (Vector3)hit["position"] - PhysOrigin : c;
     }
 
-    /// <summary>Hebt oder senkt die Hand mit rechter Maustaste + Mausbewegung auf <paramref name="height"/> m.</summary>
+    /// <summary>Hebt oder senkt die Hand stufenlos auf <paramref name="height"/> m (nur für Abläufe).</summary>
     private IEnumerable<double> Lift(float height, float seconds = 0.5f)
     {
-        ScriptButton(MouseButton.Right, true);
+        // Ablauf: stufenlos statt in Rasten (das Heben mit der rechten Maustaste gibt es nicht mehr)
         int steps = Mathf.Max(1, (int)(seconds * 60));
         float perStep = (height - _handY) / steps;
         for (int s = 0; s < steps; s++)
         {
-            HandleBauPhysik(new InputEventMouseMotion { Relative = new Vector2(0, -perStep / Griff.LiftPerPixel), Position = _scriptMouse ?? default });
+            _handY = Mathf.Clamp(_handY + perStep, Griff.MinHand, Griff.MaxHand);
             yield return 1.0 / 60.0;
         }
-        ScriptButton(MouseButton.Right, false);
         yield return 0.1;
     }
 
@@ -173,13 +173,20 @@ public partial class Observer
     /// <summary>Führt die Hand waagrecht nach <paramref name="to"/> (x, z in Metern) in <paramref name="seconds"/>.</summary>
     private IEnumerable<double> Move(Vector3 to, float seconds, System.Action<float>? each = null)
     {
-        var from = _hand - PhysOrigin;
+        var from = Flat(_hand - PhysOrigin);
+        var last = from;
+        to = Flat(to);
         int steps = Mathf.Max(1, (int)(seconds * 60));
         for (int s = 1; s <= steps; s++)
         {
             float k = s / (float)steps;
             var d = from.Lerp(to, k);
-            _scriptMouse = ScreenOf(new Vector3(d.X - _handOffset.X, _handY, d.Z - _handOffset.Z));
+            // die Hand folgt dem Mausweg: den Zeiger so weit schieben, dass die Hand (samt dem noch nicht verarbeiteten Mausweg)
+            // dort ankommt; geschlossen gerechnet, damit sich nichts aufsummiert, wenn etwas anderes die Hand bewegt
+            var mouseNow = _scriptMouse ?? default;
+            var pending = Flat(MouseWay(mouseNow - _mouseLast));
+            _scriptMouse = mouseNow + PixelsFor(d - (Flat(_hand - PhysOrigin) + pending));
+            last = d;
             each?.Invoke(k);
             yield return 1.0 / 60.0;
         }

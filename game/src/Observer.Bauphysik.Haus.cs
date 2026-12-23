@@ -273,7 +273,7 @@ public partial class Observer
         var step = d.Move * (f - d.Done);
         d.Done = f;
         ShiftAll(p, step);
-        if (_held == p) { _handY += step.Y; _handOffset += Flat(step); _hand += step; }
+        if (_held == p) { _handY += step.Y; _hand += step; }
         if (f < 1f) return;
         _dig = null;
         p.Stuck = true;
@@ -538,31 +538,34 @@ public partial class Observer
     /// Steckender Stock in der Hand: Die Spitze bleibt im Loch, das obere Ende folgt der Maus (die Hand bewegt sich auf einer
     /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit dem Rad.
     /// </summary>
-    private void PivotStuck(Piece h, Vector3 grab, Vector2 mouse)
+    private void PivotStuck(Piece h, Vector3 grab, Vector3 way)
     {
         float l = Mathf.Max(0.1f, (grab - h.Hole).Length());
-        // Die Maus zieht auf einer waagrechten Ebene in der Höhe, in der man den Stock gefasst hat; dieser Punkt, auf die
-        // Kugel um das Loch gebracht, ist die Hand. Beim Fassen (oder Eingraben) springt so nichts.
-        var (o, d) = PhysRay(mouse);
+        // Die Maus schiebt einen Zielpunkt waagrecht in der Höhe, in der man den Stock gefasst hat (dieselbe Richtungsregel wie
+        // beim freien Teil: rechts ist rechts, hoch ist von der Kamera weg); auf die Kugel um das Loch gebracht ist er die
+        // Hand. Beim Fassen (oder Eingraben) beginnt er am Griff: nichts springt.
         if (_pivotFor != h)
         {
             _pivotFor = h;
             _pivotY = grab.Y;
-            var m0 = Mathf.Abs(d.Y) > 1e-4f ? o + d * ((_pivotY - o.Y) / d.Y) : grab;
-            _pivotOffset = Flat(grab - m0);
+            _pivotAim = grab;
         }
-        var m = (Mathf.Abs(d.Y) > 1e-4f ? o + d * ((_pivotY - o.Y) / d.Y) : grab) + _pivotOffset;
-        var dir = (m with { Y = _pivotY } - h.Hole).Normalized();
+        _pivotAim += way;
+        var dir = (_pivotAim with { Y = _pivotY } - h.Hole).Normalized();
         float max = Mathf.DegToRad(Gerüst.MaxPivot);
         if (Mathf.Acos(Mathf.Clamp(dir.Y, -1f, 1f)) > max && Flat(dir).Length() > 1e-4f)
+        {
             dir = (Flat(dir).Normalized() * Mathf.Sin(max) + Vector3.Up * Mathf.Cos(max)).Normalized();
+            // am Anschlag bleibt das Ziel am Rand stehen: zurück geht es sofort, nicht erst nach dem überzähligen Weg
+            if (dir.Y > 0.05f) _pivotAim = h.Hole + dir * ((_pivotY - h.Hole.Y) / dir.Y);
+        }
         _hand = h.Hole + dir * l;
         _handY = _hand.Y - PhysOrigin.Y;
     }
 
     private Piece? _pivotFor;       // für diesen steckenden Stock gilt die Zieh-Ebene
     private float _pivotY;
-    private Vector3 _pivotOffset;
+    private Vector3 _pivotAim;
 
     // ---------------- Sicht: Durchscheinendes ----------------
 
@@ -627,7 +630,7 @@ public partial class Observer
             else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Leertaste: mit Bast an den anderen Ast binden · Rad: heben/senken";
             else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Leertaste: eingraben";
             else if (h.IsStick) now = "An einen Ast halten: Leertaste bindet · unteres Ende über den Boden: Leertaste gräbt ein · Rad: heben/senken · Umschalt+Rad: drehen";
-            else now = "Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
+            else now = "Maus: waagrecht schieben · Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
         else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. Q/E dreht die Sicht, mittlere Maustaste ziehen auch frei." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "");
