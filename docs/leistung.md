@@ -198,3 +198,10 @@ Weil jedes neue Spiel mit derselben Welt beginnt (`StartWorld`), rechnet `tools/
 (`WorldSnapshot`). Einmal 235 s rechnen, danach lädt sie in 0,2 s (6 MB). Die exportierte Datei war unter Wine 14 s nach dem Start im Spiel, samt erstem Entpacken von .NET. Geladen und gerechnet laufen bitgleich weiter, auch nach der Ankunft
 (`WorldSnapshotTests`, vergleicht jedes Feld). Im Editor liegt keine Startwelt bei, dort wird weiter gerechnet
 (`--schnell` für 8 Tage). Das ist kein Spielstand: Die Datei gilt nur für den Programmstand, der sie geschrieben hat.
+
+## Runde am Feuer (Darstellung)
+
+Stand 23.12.2026, Cloud ohne Bild (`--headless`, dort höchstens 145 Bilder je Sekunde), `--lichtung --feuerstelle
+--treffpunkt --tag=2 --uhr=20 --nah`: vorher und nachher 145 FPS, langsamstes Prozent 144. Die Bildblasen wurden zuerst im
+laufenden Bild gerechnet, das drückte das langsamste Prozent auf 96 bis 109; sie entstehen jetzt im Hintergrund. Auf einer
+echten Grafikkarte ist die Runde noch nicht gemessen.

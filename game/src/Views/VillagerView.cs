@@ -175,8 +175,9 @@ public partial class VillagerView : Node3D
             var p = f.Picture!.Value;
             var about = p.About < 0 ? null : w.Village.Members.Find(m => m.Id == p.About);
             if (about == null && p.Sign == Sign.None) continue;
+            if (PictureBubble.Get(about, p.Sign, f.Gaze.Kind == GazeKind.Dream) is not { } texture) continue; // entsteht noch
             (fig.Shown, fig.ShownFor) = (p, MinPictureSeconds);
-            fig.Image.Texture = PictureBubble.Get(about, p.Sign, f.Gaze.Kind == GazeKind.Dream);
+            fig.Image.Texture = texture;
         }
     }
 

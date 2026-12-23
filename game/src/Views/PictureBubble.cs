@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Godot;
 using Kringelheim.Sim.Dorf;
 
@@ -7,7 +8,8 @@ namespace Kringelheim.Game.Views;
 
 /// <summary>
 /// Bilder der Bildblasen (Plan Beziehungen, 1.6): ein Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen. Träume
-/// stehen in einer Wolke, alles andere in einer Sprechblase. Gerechnet statt gemalt und je Bild nur einmal.
+/// stehen in einer Wolke, alles andere in einer Sprechblase. Gerechnet statt gemalt, je Bild nur einmal und im Hintergrund:
+/// Ein neues Bild braucht rund 10 ms, das wäre ein Ruckler.
 /// </summary>
 public static class PictureBubble
 {
@@ -15,20 +17,28 @@ public static class PictureBubble
     public const int Pixels = 96;
 
     private static readonly Dictionary<(FormShape?, Color, Sign, bool), ImageTexture> Cache = new();
+    private static readonly Dictionary<(FormShape?, Color, Sign, bool), Task<(int Width, byte[] Rgba)>> Open = new();
     private static readonly Color Ink = new("#2b2622"), Paper = new("#fffaf0");
 
-    public static ImageTexture Get(Foermling? about, Sign sign, bool dream)
+    /// <summary>Das Bild, oder null, solange es noch entsteht (ein paar Bilder später noch einmal fragen).</summary>
+    public static ImageTexture? Get(Foermling? about, Sign sign, bool dream)
     {
         var key = (about?.Shape, about != null ? VillagerView.ColorOf(about) : default, sign, dream);
-        if (!Cache.TryGetValue(key, out var texture)) Cache[key] = texture = Draw(key.Item1, key.Item2, sign, dream);
-        return texture;
+        if (Cache.TryGetValue(key, out var texture)) return texture;
+        if (!Open.TryGetValue(key, out var work)) Open[key] = work = Task.Run(() => Draw(key.Item1, key.Item2, sign, dream));
+        if (!work.IsCompleted) return null;
+        Open.Remove(key);
+        var (width, rgba) = work.Result;
+        var img = Image.CreateFromData(width, Pixels, false, Image.Format.Rgba8, rgba);
+        img.GenerateMipmaps();
+        return Cache[key] = ImageTexture.CreateFromImage(img);
     }
 
-    private static ImageTexture Draw(FormShape? face, Color color, Sign sign, bool dream)
+    private static (int, byte[]) Draw(FormShape? face, Color color, Sign sign, bool dream)
     {
         float width = face != null && sign != Sign.None ? 1.6f : 1.05f; // Höhe = 1
         int w = (int)(width * Pixels);
-        var img = Image.CreateEmpty(w, Pixels, true, Image.Format.Rgba8);
+        var rgba = new byte[w * Pixels * 4];
         const int n = 3; // Kantenglättung: n × n Proben je Pixel
         for (int py = 0; py < Pixels; py++)
             for (int px = 0; px < w; px++)
@@ -39,11 +49,14 @@ public static class PictureBubble
                     var c = At(new Vector2((px + (s % n + 0.5f) / n) / Pixels, (py + (s / n + 0.5f) / n) / Pixels), width, face, color, sign, dream);
                     (r, g, b, a) = (r + c.R * c.A, g + c.G * c.A, b + c.B * c.A, a + c.A);
                 }
-                if (a > 0f) img.SetPixel(px, py, new Color(r / a, g / a, b / a, a / (n * n)));
+                if (a <= 0f) continue;
+                int at = (py * w + px) * 4;
+                (rgba[at], rgba[at + 1], rgba[at + 2], rgba[at + 3]) = (Byte(r / a), Byte(g / a), Byte(b / a), Byte(a / (n * n)));
             }
-        img.GenerateMipmaps();
-        return ImageTexture.CreateFromImage(img);
+        return (w, rgba);
     }
+
+    private static byte Byte(float x) => (byte)Mathf.Clamp(x * 255f + 0.5f, 0f, 255f);
 
     /// <summary>Farbe an einer Stelle; y zeigt nach unten.</summary>
     private static Color At(Vector2 p, float width, FormShape? face, Color color, Sign sign, bool dream)
