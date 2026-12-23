@@ -195,6 +195,6 @@ ausgelastet). Das Ereignis-Log kostet etwa 6 %.
 
 Weil jedes neue Spiel mit derselben Welt beginnt (`StartWorld`), rechnet `tools/export-windows.sh` sie einmal vorab
 (Runner-Modus `startwelt`) und legt sie als `startwelt.bin` in die Datei; der Ladebildschirm lädt sie nur noch
-(`WorldSnapshot`). Zeiten: LADEZEITEN. Geladen und gerechnet laufen bitgleich weiter, auch nach der Ankunft
+(`WorldSnapshot`). Einmal 235 s rechnen, danach lädt sie in 0,2 s (6 MB). Die exportierte Datei war unter Wine 14 s nach dem Start im Spiel, samt erstem Entpacken von .NET. Geladen und gerechnet laufen bitgleich weiter, auch nach der Ankunft
 (`WorldSnapshotTests`, vergleicht jedes Feld). Im Editor liegt keine Startwelt bei, dort wird weiter gerechnet
 (`--schnell` für 8 Tage). Das ist kein Spielstand: Die Datei gilt nur für den Programmstand, der sie geschrieben hat.
