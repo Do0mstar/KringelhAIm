@@ -37,6 +37,7 @@ Die drei Ebenen greifen ineinander. Ein Wolfsangriff ist ein Weltereignis. Ein v
 - Große Bauwerke sind langfristige Ambitionen, kein Bestandteil des ersten spielbaren Meilensteins.
 - Die Welt ist kein reines Produktionsnetz. Tiere, Wetter und natürliche Ressourcen behalten ihr Eigenleben.
 - Spaß und nachvollziehbare Entscheidungen gehen vor zusätzlicher Simulationsdetailtiefe.
+- **Charmant versagen** (Adrian, 22.12.2026): „Wenn man es schon nicht hinkriegt, dann wenigstens charmant versagen.“ Ein Fehlschlag soll sichtbar, nachvollziehbar und möglichst komisch sein statt nur zu bestrafen. Beim Bauen dürfen Steine wegfliegen und Türme einstürzen; wer ruhig baut, muss trotzdem verlässlich ans Ziel kommen.
 
 ---
 
