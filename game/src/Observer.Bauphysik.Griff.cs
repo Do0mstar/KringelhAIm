@@ -30,7 +30,7 @@ public partial class Observer
         /// Zeiger mitläuft (1/sin Neigung); in flacher Sicht höchstens so viel mal so weit wie seitwärts.</summary>
         public static float DepthGainMax = 2.0f;
         /// <summary>Kreuz am Boden unter dem Griff: halbe Länge (m) der beiden Striche in die Mausrichtungen.</summary>
-        public static float CrossHalf = 0.22f;
+        public static float CrossHalf = 0.3f;
         /// <summary>Anteil des Gewichts, den die Hand am Packpunkt mitträgt (der Rest hängt an der Feder durch).</summary>
         public static float Support = 0.85f;
         /// <summary>Zusätzliche Mindestkraft (N), damit leichte Stöcke nicht schlaff wirken.</summary>
@@ -103,9 +103,9 @@ public partial class Observer
         };
         _bpView!.AddChild(_noteLabel);
         // dezentes Kreuz am Fuß des Lots: die beiden Richtungen, in die die Maus die Hand schiebt
-        var crossMesh = new CylinderMesh { TopRadius = 0.006f, BottomRadius = 0.006f, Height = 1f, RadialSegments = 4, Rings = 1 };
-        _crossX = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.55f));
-        _crossZ = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.55f));
+        var crossMesh = new CylinderMesh { TopRadius = 0.006f, BottomRadius = 0.006f, Height = 1f, RadialSegments = 4, Rings = 1 }; // dünn, halb durchsichtig: zeigt die Richtungen, ohne zu stören
+        _crossX = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.7f));
+        _crossZ = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.7f));
         _handMark = Add(new SphereMesh { Radius = 0.035f, Height = 0.07f, RadialSegments = 8, Rings = 4 }, new Color(1f, 0.72f, 0.25f));
     }
 

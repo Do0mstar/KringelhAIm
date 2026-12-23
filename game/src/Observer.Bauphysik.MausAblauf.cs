@@ -4,7 +4,7 @@ using Godot;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Technischer Ablauf "-- --bauphysik=maus": einen Stein halten, die Sicht auf 12°, 35° und 85° Neigung drehen und je
+/// Technischer Ablauf "-- --bauphysik=maus": einen Ast halten, die Sicht auf 12°, 35° und 85° Neigung drehen und je
 /// 10 Rasten heben (waagrechter Versatz der Hand soll 0 sein), dann den Zeiger 100 Bildpunkte nach rechts und 100 nach
 /// oben schieben (Weg der Hand und ob das Teil im Bild mit dem Zeiger mitläuft).
 /// </summary>
@@ -14,7 +14,7 @@ public partial class Observer
     {
         _scriptMouse = ScreenOf(Vector3.Zero);
         yield return 0.5;
-        foreach (var d in Take("stein")) yield return d;
+        foreach (var d in Take("ast")) yield return d;
         foreach (var d in Move(new Vector3(0, 0, 0), 0.8f)) yield return d;
         yield return 0.8;
         foreach (float target in new[] { 12f, 35f, 85f })
