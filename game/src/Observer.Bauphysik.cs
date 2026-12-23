@@ -136,7 +136,7 @@ public partial class Observer
         // Boden: Feld (Sechseck-Prisma), auf eigener Ebene ohne eigene Maske (steckende Stöcke lassen ihn per Maske aus)
         var floor = new StaticBody3D { PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0f }, CollisionLayer = FloorLayer, CollisionMask = 0 };
         // Gelände rundherum etwas tiefer: Weggeschleudertes rollt dort aus und verschwindet
-        _floorEdge = new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, 0f) }, Position = new Vector3(0, -0.05f, 0) };
+        _floorEdge = new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, 0f) }, Position = new Vector3(0, FloorLift, 0) };
         floor.AddChild(_floorEdge);
         _bp.AddChild(floor);
         _floor = floor; // je Feld der Baufläche ein Prisma (AddField)

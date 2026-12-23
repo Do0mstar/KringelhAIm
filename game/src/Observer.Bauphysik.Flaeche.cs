@@ -31,7 +31,9 @@ public partial class Observer
     private readonly Dictionary<int, Vector3> _fieldAt = new();          // Feldmitte im Physikraum relativ zum Startfeld (y = 0)
     private readonly Dictionary<int, CollisionShape3D> _fieldShapes = new();
     private StaticBody3D? _floor;
-    private CollisionShape3D? _floorEdge; // Gelände rundherum, knapp unter dem tiefsten Feld
+    private CollisionShape3D? _floorEdge; // Gelände rundherum, auf der Höhe des tiefsten Felds
+    /// <summary>Der Boden trägt 5 cm über dem Feld: So lag er bisher (über die Rand-Ebene), alle Höhen sind darauf eingestellt.</summary>
+    private const float FloorLift = 0.05f;
     private Node3D? _areaView;
     private MeshInstance3D? _areaHex;
     private Label3D? _areaLabel;
@@ -142,7 +144,7 @@ public partial class Observer
         _fieldAt[f] = at;
         var hex = HexCorners(Flaeche.Radius).Select(p => p + at).ToArray();
         // tief genug, dass die Stufe zum tieferen Nachbarfeld geschlossen ist
-        var prism = hex.Select(p => p with { Y = at.Y }).Concat(hex.Select(p => p with { Y = at.Y - 2.5f })).ToArray();
+        var prism = hex.Select(p => p with { Y = at.Y + FloorLift }).Concat(hex.Select(p => p with { Y = at.Y - 2.5f })).ToArray();
         var shape = new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = prism } };
         _floor!.AddChild(shape);
         _fieldShapes[f] = shape;
@@ -162,8 +164,9 @@ public partial class Observer
     /// <summary>Nach Feld dazu/weg: Rand des Geländes unter den tiefsten Grund, Wasseroberflächen.</summary>
     private void AreaChanged()
     {
-        // die Ebene geht durch den Ursprung, die Höhe kommt über die Lage (unter Jolt zählt der Abstand der Ebene verkehrt herum)
-        if (_floorEdge != null) _floorEdge.Position = new Vector3(0, MinFieldY - 0.05f, 0);
+        // die Ebene geht durch den Ursprung, die Höhe kommt über die Lage (unter Jolt zählt der Abstand der Ebene verkehrt
+        // herum: die alte Ebene auf -0,05 lag dort auf +0,05, und alles ist darauf eingestellt)
+        if (_floorEdge != null) _floorEdge.Position = new Vector3(0, MinFieldY + FloorLift, 0);
         RefreshWater();
     }
 

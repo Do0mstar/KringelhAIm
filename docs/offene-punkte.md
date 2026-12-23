@@ -460,3 +460,16 @@ Je Idee der kleinste sinnvolle Versuch.
   an Ort und schlafend; 36 Teile 2,6 ms je Physikschritt.
 - Offen: Das ganze Gerüst schläft immer wieder ein und wird wieder geweckt (rund 50-mal in 20 s), vermutlich durch die
   Bindungen; kostet nichts Sichtbares, aber Rechenzeit. Lehm und Stroh für Lücken kommen als eigener Schritt.
+
+## Bauen im flachen Wasser (claude/m1-wasserbau, 23.12.2026)
+- Wasserfelder bis `BuildingState.MaxWaterDepth` (1,2 m) gehören zur Baufläche, auch als Weg von Ufer zu Ufer (Brücke);
+  Nachbarfelder dürfen eine Schicht auseinanderliegen. Jedes Feld liegt auf seiner Höhe (`BuildingState.GroundOf`), die
+  Stufe ist fest. Eingraben, Lot, Landefleck, Regen, Hand (bis 5 m), Rand und Wegräumen rechnen mit dem Boden am Ort.
+- Wasser (Observer.Bauphysik.Wasser.cs): Oberfläche der Welt beim Bauen durchscheinender, Auftrieb an Stichproben je Stück,
+  Widerstand als Abklingen (auf und ab stärker). Holz und Blätter schwimmen, Steine sinken, Eingegrabene halten. Wind greift
+  nur über Wasser.
+- Unter Jolt zählt der Abstand einer WorldBoundary-Ebene verkehrt herum: Die Rand-Ebene auf -0,05 lag auf +0,05. Der
+  Boden trägt deshalb weiter 5 cm über dem Feld (`FloorLift`), die Ebene wird über die Lage gesetzt.
+- Offen: Zwei aneinander gebundene lose Äste (Steg-Balken) zeigen dauernd ~16 cm/s Tempo, ohne sich zu bewegen; der Bau
+  schläft dann nicht ein. Reihen setzen jetzt wirklich frei fallend (vorher schliefen neue Teile sofort in der Luft ein):
+  Im Ablauf `reihe` rutschen lehnende Stangen auf 45 cm, beim Belag passt einer nicht.
