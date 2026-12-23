@@ -150,6 +150,9 @@ Wirkung: eine ruhende, ungefähr waagrechte Platte in Arbeitshöhe, an die ein F
 Das Prinzip soll sich wiederholen: **Was auf dem Tisch liegt, bestimmt die Arbeit.** Lehm heißt Töpfern, ein Schlagstein
 später Werkzeuge, ein Mahlstein Mehl.
 
+- **Erste Waren:** Schalen und Töpfe, Amphoren noch nicht (Adrian, 23.12.2026).
+- **Wozu:** Wasser lagern und Milch der Tiere auffangen (Adrian). Ein Milchtier gibt es noch nicht, Vorschlag: Ziegen im
+  Gehege.
 - **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
   großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
 - **Erkennung:** Lehmplatz und Töpfertisch werden wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
@@ -157,7 +160,7 @@ später Werkzeuge, ein Mahlstein Mehl.
 
 Vorschläge, noch offen:
 
-- Wozu Schalen gut sind: Wasser holen, Suppe kochen, Korn vor Nässe schützen. Bessere Schalen fassen mehr und halten länger.
+- Weiterer Nutzen: Suppe kochen, Korn vor Nässe schützen. Bessere Gefäße fassen mehr und halten länger.
 - Ob Schalen vor dem Brennen trocknen müssen und zu feucht im Feuer springen.
 
 ## Ideen für später
