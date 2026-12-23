@@ -591,7 +591,7 @@ public partial class Observer
             var off = n == 0 ? Vector3.Zero : (side * Mathf.Cos(n * Mathf.Tau / 6f) + lift * Mathf.Sin(n * Mathf.Tau / 6f)) * Gerüst.SeeRadius;
             var from = target + off + toCam * 0.04f;
             var exclude = new Godot.Collections.Array<Rid>();
-            if (self != null) exclude.Add(self.Body.GetRid());
+            if (self != null) foreach (var b in BodiesOf(self)) exclude.Add(b.GetRid());
             for (int k = 0; k < 6; k++)
             {
                 var q = PhysicsRayQueryParameters3D.Create(from, from + toCam * 30f, PieceLayer);
@@ -599,10 +599,10 @@ public partial class Observer
                 var h = space.IntersectRay(q);
                 if (h.Count == 0) break;
                 var col = h["collider"].AsGodotObject();
-                var p = _pieces.FirstOrDefault(x => x.Body == col);
+                var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
                 if (p == null) break;
                 _seeThrough.Add(p);
-                exclude.Add(p.Body.GetRid());
+                foreach (var b in BodiesOf(p)) exclude.Add(b.GetRid());
             }
         }
     }

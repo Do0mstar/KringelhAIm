@@ -122,7 +122,8 @@ public partial class Observer
         var hit = Cast(o, o + d * 400f);
         if (hit.Count == 0) return null;
         var col = hit["collider"].AsGodotObject();
-        var p = _pieces.FirstOrDefault(x => x.Body == col);
+        // biegsamer Ast: jedes Glied gehört zum Ast (vorher nur das erste, darum ließ sich ein liegender Ast oben nicht greifen)
+        var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
         return p == null ? null : (p, (Vector3)hit["position"]);
     }
 
@@ -201,7 +202,7 @@ public partial class Observer
     private void Grab(Piece p, Vector3 point)
     {
         _held = p;
-        _grabLocal = BodyAt(p, p.Body.GlobalTransform.AffineInverse() * point).GlobalTransform.AffineInverse() * point;
+        _grabLocal = BodyNear(p, point).GlobalTransform.AffineInverse() * point;
         _handY = point.Y - PhysOrigin.Y + (p.Stuck ? 0f : Griff.StartLift); // einen steckenden Stock nicht gleich herausziehen
         _hand = point with { Y = PhysOrigin.Y + _handY };
         _handLast = _hand;
