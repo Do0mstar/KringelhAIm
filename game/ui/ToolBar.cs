@@ -200,9 +200,9 @@ public partial class ToolBar : PanelContainer
     }
 
     private string Hinweis() => _observer.BauHausAktiv
-        ? "Teil aus dem Baukasten ziehen · beim Halten: Rad hebt und senkt, Leertaste gräbt einen Ast ein · Umschalt+Rad dreht · auf den Baukasten: weg · Q/E: Sicht · Esc: zurück"
+        ? "Teil aus dem Baukasten ziehen · beim Halten: Rad hebt und senkt, Leertaste bindet an einen Ast oder gräbt ein · Umschalt+Rad dreht · auf den Baukasten: weg · Rechtsklick auf Bindung: lösen · Q/E: Sicht · Esc: zurück"
         : _observer.BauPhysikAktiv
-        ? "Teil aus dem Baukasten ziehen, loslassen · beim Halten: Rad hebt und senkt (auch rechte Maustaste + Maus hoch/runter) · Umschalt+Rad dreht · Strg+Rad kippt · auf den Baukasten: weg · Esc: zurück"
+        ? "Teil aus dem Baukasten ziehen, loslassen · beim Halten: Rad hebt und senkt (auch rechte Maustaste + Maus hoch/runter) · Umschalt+Rad dreht · Strg+Rad kippt · Leertaste bindet Stöcke · auf den Baukasten: weg · Esc: zurück"
         : _tool.Werkzeug switch
     {
         Werkzeug.Lager => "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet",

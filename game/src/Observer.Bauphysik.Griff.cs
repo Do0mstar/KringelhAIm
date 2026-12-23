@@ -159,6 +159,8 @@ public partial class Observer
                 return true;
             }
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rb:
+                // nichts gehalten: Rechtsklick auf eine Bindung löst sie
+                if (_held == null && rb.Pressed && _lashHover is { } lash) { Unbind(lash, false); return true; }
                 // rechte Maustaste beim Halten: Maus hoch/runter hebt und senkt die Hand
                 if (_held != null && !_autoLift)
                 {

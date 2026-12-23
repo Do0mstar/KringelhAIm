@@ -113,7 +113,16 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Binden mit Bast (23.12.2026): Berührt der gehaltene Ast oder Stock einen anderen (bis 10 cm), bindet die Leertaste beide
+dort zusammen (Vorschau „Leertaste: binden“ an der Stelle); ist er schon gebunden und unten eingrabbar, gräbt der zweite
+Druck ein. Die Bindung zieht die Stelle zusammen (Feder, Grenzkraft) und bremst gegenseitiges Drehen (Haftreibung bis
+80 Nm, bei steckenden Ästen nur um die eigene Achse: eine Winkelfeder kippte sonst steckende Gabeln). Entlang beider Hölzer
+rutscht sie ab 700 N, gehalten schon ab 60 N; losgelassen hält sie die neue Lage. Reißt bei Querzug über 1100 N oder
+gehalten über 15 cm Zug. Rechtsklick auf die Schnur löst sie. Werte in `Bast` (`Observer.Bauphysik.Binden.cs`), Ablauf
+`--bauphysik=binden:N`.
 Offen:
+- Binden: Winkel werden nicht fest gehalten, nur gebremst; ein großer Stoß (120 Ns) riss im Ablauf keine Bindung.
+  Gehalten lässt sich der First nur etwa 7 cm verschieben. Das gebundene Gerüst schläft selten ganz ein.
 - Die eingegrabenen Äste stehen über 2 m hoch, der First liegt auf 2,3 m. Vier steil angelehnte Äste stoßen ihn im
   Prüfablauf meist herunter oder drücken einen Ast 20° schief; flach eingegraben (10 cm) fällt alles.
 - Durchscheinend: Unter einem so hohen First verdeckt selten etwas den Stock (im Ablauf 0–1 Teile).

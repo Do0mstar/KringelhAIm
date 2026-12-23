@@ -126,6 +126,7 @@ public partial class Observer
         p.Length = len;
         p.Radius = segs[0].R;
         p.IsFork = fork;
+        p.Segs = segs;
         return p;
     }
 
@@ -198,7 +199,7 @@ public partial class Observer
     /// <summary>Boden unter einem Punkt (nur das Feld, nicht Brett oder Teile): Höhe, oder null.</summary>
     private float? GroundBelow(Vector3 at)
     {
-        var q = PhysicsRayQueryParameters3D.Create(at + Vector3.Up * 0.3f, at + Vector3.Down * 0.6f, FloorLayer);
+        var q = PhysicsRayQueryParameters3D.Create(at + Vector3.Up * 0.3f, at + Vector3.Down * 6f, FloorLayer);
         var hit = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
         if (hit.Count == 0) return null;
         var hp = (Vector3)hit["position"] - PhysOrigin;
@@ -583,17 +584,18 @@ public partial class Observer
     private string SchlafplatzText()
     {
         int stuck = _pieces.Count(p => p.Stuck);
-        string head = stuck > 0 ? $"{stuck} Äste stecken im Boden." : "Bau dir ein Gerüst aus Ästen.";
+        string head = stuck > 0 ? $"{stuck} Äste stecken im Boden" + (_lashings.Count > 0 ? $", {_lashings.Count} Bindungen." : ".") : "Bau dir ein Gerüst aus Ästen.";
         string now;
         if (_held is { } h)
         {
             if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
-            else if (h.IsStick && DigProblem(h, out _, out _, out _, out _) == null) now = "Leertaste: eingraben";
-            else if (h.IsStick) now = "Unteres Ende über den Boden halten, Leertaste gräbt es ein · Rad: heben/senken · Umschalt+Rad: drehen";
+            else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Leertaste: mit Bast an den anderen Ast binden · Rad: heben/senken";
+            else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Leertaste: eingraben";
+            else if (h.IsStick) now = "An einen Ast halten: Leertaste bindet · unteres Ende über den Boden: Leertaste gräbt ein · Rad: heben/senken · Umschalt+Rad: drehen";
             else now = "Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
-        else now = "Teil aus dem Baukasten aufs Feld ziehen. Q/E dreht die Sicht.";
+        else now = "Teil aus dem Baukasten aufs Feld ziehen. Q/E dreht die Sicht." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "");
         return head + "\n" + now;
     }
 

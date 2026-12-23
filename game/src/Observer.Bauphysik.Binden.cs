@@ -1,0 +1,454 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Godot;
+
+namespace Kringelheim.Game;
+
+/// <summary>
+/// Binden mit Bast (Adrian, 23.12.2026: „befestigen Stöcker an Stöcker mit Flachs, Pflanzenfasern … dass sie das so ein
+/// bisschen rumwickeln wie so ein Seil … erstmal so ein bisschen fixiert … dann aber weiterhin noch so ein bisschen
+/// verschieben“): Berührt der gehaltene Stock einen anderen (oder fast), bindet die Leertaste die beiden dort zusammen.
+/// Die Bindung ist eine weiche Feder mit Reibung: Losgelassen hält sie Lage und Winkel bis zu einer Grenzkraft und einem
+/// Grenzmoment; darüber rutscht sie (die neue Lage gilt dann). Hält man eines der Teile, ist sie viel weicher: man schiebt
+/// es am anderen entlang und ändert den Winkel. Reißt man sehr schnell, reißt der Bast. Die beiden gebundenen Teile stoßen
+/// weiter aneinander; die Feder zieht sie 3 mm ineinander, der Kontakt hält dagegen.
+/// </summary>
+public partial class Observer
+{
+    /// <summary>Stellgrößen des Bindens.</summary>
+    private static class Bast
+    {
+        /// <summary>Binden geht bis zu diesem Abstand der Oberflächen (m); die Teile werden dann sanft herangezogen.</summary>
+        public static float Reach = 0.1f;
+        /// <summary>So weit (m) zieht die Schnur die beiden ineinander; der Kontakt hält dagegen.</summary>
+        public static float Squeeze = 0.003f;
+        /// <summary>Eine zweite Bindung zwischen denselben Teilen braucht so viel Abstand (m) zur ersten.</summary>
+        public static float MinApart = 0.2f;
+        /// <summary>Eigenfrequenz (1/s) der Feder, die die Bindestelle zusammenhält, und Dämpfungsgrad.</summary>
+        public static float Frequency = 40f, Damping = 0.6f;
+        /// <summary>Mindestmasse (kg) für die Härte: auch leichte Stöcke halten.</summary>
+        public static float MinMass = 3f;
+        /// <summary>Reibung (N) gegen Rutschen entlang des Asts, losgelassen und wenn eines der Teile gehalten wird; mehr lässt die Bindung rutschen.</summary>
+        public static float Force = 700f, HeldForce = 60f;
+        /// <summary>Zieht etwas die beiden quer zum Ast länger als <see cref="RipHold"/> s mit mehr als dieser Kraft (N) auseinander, reißt der Bast.</summary>
+        public static float RipForce = 1100f, RipHold = 0.12f;
+        /// <summary>Gehalten gibt die Bindung quer ab dieser Kraft (N) nach; reißt erst, wenn man das Teil so weit (m) wegzieht.</summary>
+        public static float HeldCross = 40f, HeldRipStretch = 0.15f;
+        /// <summary>Haftreibung gegen Verdrehen: größtes Moment (Nm), losgelassen und gehalten.</summary>
+        public static float Torque = 80f, HeldTorque = 4f;
+        /// <summary>Rutscht die Bindung (losgelassen) in <see cref="BreakWindow"/> s weiter als das (m), reißt der Bast.</summary>
+        public static float BreakSlip = 0.5f, BreakWindow = 0.3f;
+        /// <summary>Wickel-Animation (s).</summary>
+        public static float WrapTime = 0.3f;
+        /// <summary>Faserschnur: Farbe, Dicke (m).</summary>
+        public static Color Color = new(0.86f, 0.78f, 0.55f);
+        public static float Cord = 0.009f;
+        /// <summary>Rechtsklick löst eine Bindung, wenn der Mauszeiger so nah (Bildpunkte) an ihr ist.</summary>
+        public static float PickPixels = 18f;
+    }
+
+    private sealed class Lashing
+    {
+        public Piece A = null!, B = null!;
+        public Vector3 La, Lb;        // Bindestelle auf A und auf B (lokal)
+        public float Ra, Rb;          // Halbmesser an der Stelle
+        public Vector3 Na, Nb;        // Richtung von A zu B an der Stelle (lokal in A und in B)
+        public double OverSince = -1;
+        public double PullFrom;      // seit dann wird Gap0 zugezogen
+        public bool WasHeld;
+        public Vector3? DigAt;        // während ein Teil sich eingräbt: die Stelle bleibt in der Welt, das Teil gleitet durch die Schnur
+        public Vector3 Gap0;          // Abstand beim Binden (Welt): wird über die Wickelzeit sanft zugezogen
+        public Basis Rel;             // Soll-Drehung von B gegenüber A
+        public Vector3 AxisA, AxisB;  // Richtung des Stücks an der Stelle (lokal)
+        public double Made;
+        public readonly Queue<(double T, float D)> Slips = new();
+        public Node3D View = null!;
+        public StandardMaterial3D Mat = null!;
+    }
+
+    private readonly List<Lashing> _lashings = new();
+    private Lashing? _lashHover;
+    private MeshInstance3D _spaceMark = null!;
+    private Label3D _spaceLabel = null!;
+
+    // ---------------- Leertaste: binden oder eingraben ----------------
+
+    /// <summary>Was die Leertaste mit dem gehaltenen Teil tun würde: binden (mit Stelle), eingraben, oder nichts (mit Grund).</summary>
+    private (string Action, Vector3 At, Piece? Other, Vector3 PointA, Vector3 PointB, Vector3 AxisA, Vector3 AxisB, string? Why) SpaceAction(Piece h)
+    {
+        if (!h.IsStick || h.Segs.Count == 0) return ("", default, null, default, default, default, default, "Steine werden nicht gebunden");
+        // schon gebunden und unten eingrabbar: jetzt eingraben (erst binden, beim zweiten Druck eingraben)
+        bool bound = _lashings.Any(l => l.A == h || l.B == h);
+        Vector3 lo0 = default, up0 = default;
+        float g0 = 0f;
+        string? digWhy = h.Stuck ? "steckt" : DigProblem(h, out lo0, out up0, out _, out g0);
+        if (bound && digWhy == null) return ("eingraben", lo0 - up0 * ((lo0.Y - g0) / up0.Y), null, default, default, default, default, null);
+        if (BindSpot(h) is { } b) return ("binden", (b.Pa + b.Pb) / 2f, b.Other, b.Pa, b.Pb, b.AxA, b.AxB, null);
+        string? why = DigProblem(h, out var lower, out var up, out _, out float ground);
+        if (why == null) return ("eingraben", lower - up * ((lower.Y - ground) / up.Y), null, default, default, default, default, null);
+        return ("", default, null, default, default, default, default, why);
+    }
+
+    private void SpacePressed(Piece h)
+    {
+        if (_dig != null) return;
+        var a = SpaceAction(h);
+        if (a.Action == "binden") Bind(h, a.Other!, a.PointA, a.PointB, a.AxisA, a.AxisB);
+        else if (a.Action == "eingraben") DigIn(h);
+        else Note(h, a.Why ?? "");
+    }
+
+    /// <summary>Nächste Stelle, an der der gehaltene Stock einen anderen berührt (bis <see cref="Bast.Reach"/>), am nächsten zur Hand.</summary>
+    private (Piece Other, Vector3 Pa, Vector3 Pb, Vector3 AxA, Vector3 AxB)? BindSpot(Piece h)
+    {
+        var ta = h.Body.GlobalTransform;
+        var hand = ta * _grabLocal;
+        (Piece, Vector3, Vector3, Vector3, Vector3)? best = null;
+        float bestScore = float.MaxValue;
+        foreach (var o in _pieces)
+        {
+            if (o == h || !o.IsStick || o.Segs.Count == 0) continue;
+            if (h.Body.GlobalPosition.DistanceTo(o.Body.GlobalPosition) > (h.Length + o.Length) / 2f + 1f) continue;
+            var tb = o.Body.GlobalTransform;
+            foreach (var (a0, a1, ra) in h.Segs)
+            foreach (var (b0, b1, rb) in o.Segs)
+            {
+                var (pa, pb) = ClosestOnSegments(ta * a0, ta * a1, tb * b0, tb * b1);
+                float gap = pa.DistanceTo(pb) - ra - rb;
+                if (gap > Bast.Reach) continue;
+                // schon gebunden in der Nähe? Dann nicht noch einmal (der zweite Druck gräbt ein)
+                if (_lashings.Any(l => (l.A == h && l.B == o || l.A == o && l.B == h)
+                    && (l.A.Body.GlobalTransform * l.La).DistanceTo(pa) < Bast.MinApart)) continue;
+                float score = pa.DistanceTo(hand) + gap * 3f;
+                if (score >= bestScore) continue;
+                bestScore = score;
+                best = (o, pa, pb, ta.Basis * (a1 - a0).Normalized(), tb.Basis * (b1 - b0).Normalized());
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Nächste Punkte zweier Strecken.</summary>
+    private static (Vector3, Vector3) ClosestOnSegments(Vector3 p1, Vector3 q1, Vector3 p2, Vector3 q2)
+    {
+        var d1 = q1 - p1; var d2 = q2 - p2; var r = p1 - p2;
+        float a = d1.Dot(d1), e = d2.Dot(d2), f = d2.Dot(r);
+        float s, t;
+        if (a < 1e-9f && e < 1e-9f) return (p1, p2);
+        if (a < 1e-9f) { s = 0; t = Mathf.Clamp(f / e, 0, 1); }
+        else
+        {
+            float c = d1.Dot(r);
+            if (e < 1e-9f) { t = 0; s = Mathf.Clamp(-c / a, 0, 1); }
+            else
+            {
+                float b = d1.Dot(d2), den = a * e - b * b;
+                s = den > 1e-9f ? Mathf.Clamp((b * f - c * e) / den, 0, 1) : 0;
+                t = (b * s + f) / e;
+                if (t < 0) { t = 0; s = Mathf.Clamp(-c / a, 0, 1); }
+                else if (t > 1) { t = 1; s = Mathf.Clamp((b - c) / a, 0, 1); }
+            }
+        }
+        return (p1 + d1 * s, p2 + d2 * t);
+    }
+
+    private void Bind(Piece a, Piece b, Vector3 pa, Vector3 pb, Vector3 axA, Vector3 axB)
+    {
+        var ta = a.Body.GlobalTransform;
+        var tb = b.Body.GlobalTransform;
+        // pa, pb liegen auf den Achsen; gebunden wird Oberfläche an Oberfläche (weiter weg wird sanft herangezogen)
+        var d = pb - pa;
+        var dir = d.Length() > 1e-4f ? d.Normalized() : axA.Cross(axB).Normalized();
+        if (dir.LengthSquared() < 0.5f) dir = Vector3.Up;
+        var la = ta.AffineInverse() * (pa + dir * a.Radius);
+        var lb = tb.AffineInverse() * (pb - dir * b.Radius);
+        var gap0 = (tb * lb) - (ta * la);
+        var l = new Lashing
+        {
+            A = a, B = b, La = la, Lb = lb, Rel = ta.Basis.Orthonormalized().Inverse() * tb.Basis.Orthonormalized(),
+            Ra = a.Radius, Rb = b.Radius, Na = ta.Basis.Inverse() * dir, Nb = tb.Basis.Inverse() * dir, AxisA = ta.Basis.Inverse() * axA, AxisB = tb.Basis.Inverse() * axB, Made = Now, PullFrom = Now, Gap0 = gap0,
+        };
+        a.Body.Sleeping = b.Body.Sleeping = false;
+        MakeLashView(l);
+        _lashings.Add(l);
+        _bpShown = "";
+    }
+
+    private void Unbind(Lashing l, bool snapped)
+    {
+        _lashings.Remove(l);
+        if (IsInstanceValid(l.A.Body)) l.A.Body.Sleeping = false;
+        if (IsInstanceValid(l.B.Body)) l.B.Body.Sleeping = false;
+        if (snapped && _bpView != null)
+        {
+            // kleiner Effekt: Fasern fliegen
+            var at = l.View.Position;
+            var fibers = new CpuParticles3D
+            {
+                OneShot = true, Emitting = true, Amount = 14, Lifetime = 0.7f, Explosiveness = 0.9f,
+                Mesh = new BoxMesh { Size = new Vector3(0.05f, 0.008f, 0.008f) }, Direction = Vector3.Up, Spread = 90f,
+                InitialVelocityMin = 0.6f, InitialVelocityMax = 1.4f, Gravity = new Vector3(0, -4f, 0), AngularVelocityMin = -360, AngularVelocityMax = 360,
+                Position = at, MaterialOverride = new StandardMaterial3D { AlbedoColor = Bast.Color },
+            };
+            _bpView.AddChild(fibers);
+            GetTree().CreateTimer(1.2).Timeout += fibers.QueueFree;
+            Note(l.A, "Bast gerissen");
+        }
+        l.View.QueueFree();
+        _bpShown = "";
+    }
+
+    private void UnbindPiece(Piece p)
+    {
+        foreach (var l in _lashings.Where(l => l.A == p || l.B == p).ToList()) Unbind(l, false);
+    }
+
+    // ---------------- Physik der Bindung ----------------
+
+    private void ProcessLashings(float dt)
+    {
+        foreach (var l in _lashings.ToList())
+        {
+            var A = l.A.Body; var B = l.B.Body;
+            if (A.Sleeping && B.Sleeping) continue;
+            if (_dig is { } dg && (dg.Piece == l.A || dg.Piece == l.B))
+            {
+                var ta0 = A.GlobalTransform; var tb0 = B.GlobalTransform;
+                l.DigAt ??= ((ta0 * l.La) + (tb0 * l.Lb)) / 2f;
+                if (dg.Piece == l.A) l.La = ta0.AffineInverse() * l.DigAt.Value;
+                else l.Lb = tb0.AffineInverse() * l.DigAt.Value;
+                l.Rel = ta0.Basis.Orthonormalized().Inverse() * tb0.Basis.Orthonormalized();
+                l.Gap0 = Vector3.Zero;
+                continue;
+            }
+            if (l.DigAt != null)
+            {
+                // fertig eingegraben: die Stelle wieder aufs Holz legen und sanft zuziehen
+                var ta1 = A.GlobalTransform; var tb1 = B.GlobalTransform;
+                l.La = OnWood(l.A, l.La, out l.Ra);
+                l.Lb = OnWood(l.B, l.Lb, out l.Rb);
+                l.Gap0 = (tb1 * l.Lb) - (ta1 * l.La);
+                l.PullFrom = Now;
+                l.DigAt = null;
+            }
+            bool held = l.A == _held || l.B == _held;
+            var ta = A.GlobalTransform; var tb = B.GlobalTransform;
+            var wa = ta * l.La; var wb = tb * l.Lb;
+
+            // Lage: Feder zieht die beiden Stellen zusammen, bis zur Grenzkraft; darüber rutscht die Stelle auf A mit
+            float ma = A.Freeze ? 1e6f : A.Mass, mb = B.Freeze ? 1e6f : B.Mass;
+            float m = Mathf.Max(Bast.MinMass, ma * mb / (ma + mb));
+            float w = Bast.Frequency;
+            float k = m * w * w;
+            // beim Binden lag die Stelle bis 10 cm weg: über die Wickelzeit sanft heranziehen
+            // losgelassen: was die Hand verzogen hat, sanft zuziehen statt zurückschnappen
+            if (l.WasHeld && !held)
+            {
+                // losgelassen: die Bindung hält die Teile dort, wo die Hand sie hingeschoben hat
+                l.Lb = tb.AffineInverse() * (wa + (wb - wa) * 0.5f);
+                l.La = ta.AffineInverse() * (wa + (wb - wa) * 0.5f);
+                l.Rel = ta.Basis.Orthonormalized().Inverse() * tb.Basis.Orthonormalized();
+                l.Gap0 = Vector3.Zero;
+                wa = ta * l.La; wb = tb * l.Lb;
+            }
+            l.WasHeld = held;
+            float pull = Mathf.Clamp((float)((Now - l.PullFrom) / (Bast.WrapTime * 2f)), 0f, 1f);
+            var err = wb - wa - l.Gap0 * (1f - pull);
+            // entlang des Asts A: Reibung bis zur Grenze, darüber rutscht die Stelle an A entlang (die neue Lage gilt)
+            var ax = (ta.Basis * l.AxisA).Normalized();
+            float along = err.Dot(ax);
+            float fric = held ? Bast.HeldForce : Bast.Force;
+            if (k * Mathf.Abs(along) > fric)
+            {
+                float shift = along - Mathf.Sign(along) * fric / k;
+                var newLa = ta.AffineInverse() * (wa + ax * shift);
+                // vom Ende gerutscht?
+                // auf das nächste Stück des Asts legen (er ist gebogen, hat Gabel und Abgänge): die Schnur folgt dem Holz
+                var seg = l.A.Segs.OrderBy(s => ClosestOnSegments(newLa, newLa, s.From, s.To).Item2.DistanceTo(newLa)).First();
+                var c = ClosestOnSegments(newLa, newLa, seg.From, seg.To).Item2;
+                if (c.DistanceTo(newLa) > seg.R + 0.05f) { Unbind(l, false); Note(l.B, "Bast abgerutscht"); continue; }
+                var radial = newLa - c;
+                l.La = c + (radial.LengthSquared() > 1e-8f ? radial.Normalized() : (l.Na)) * seg.R;
+                l.Ra = seg.R;
+                l.AxisA = (seg.To - seg.From).Normalized();
+                wa = ta * l.La;
+                err = wb - wa;
+                if (!held) l.Slips.Enqueue((Now, Mathf.Abs(shift)));
+            }
+            // ebenso entlang B: die Schnur rutscht an beiden Hölzern (ein First lässt sich an angelehnten Ästen entlang schieben)
+            var bx = (tb.Basis * l.AxisB).Normalized();
+            float alongB = err.Dot(bx);
+            if (k * Mathf.Abs(alongB) > fric)
+            {
+                float shiftB = alongB - Mathf.Sign(alongB) * fric / k;
+                var newLb = tb.AffineInverse() * (wb - bx * shiftB);
+                var segB = l.B.Segs.OrderBy(s => ClosestOnSegments(newLb, newLb, s.From, s.To).Item2.DistanceTo(newLb)).First();
+                var cB = ClosestOnSegments(newLb, newLb, segB.From, segB.To).Item2;
+                if (cB.DistanceTo(newLb) > segB.R + 0.05f) { Unbind(l, false); Note(l.A, "Bast abgerutscht"); continue; }
+                var radialB = newLb - cB;
+                l.Lb = cB + (radialB.LengthSquared() > 1e-8f ? radialB.Normalized() : -l.Nb) * segB.R;
+                l.Rb = segB.R;
+                l.AxisB = (segB.To - segB.From).Normalized();
+                wb = tb * l.Lb;
+                err = wb - wa;
+                if (!held) l.Slips.Enqueue((Now, Mathf.Abs(shiftB)));
+            }
+            while (l.Slips.Count > 0 && Now - l.Slips.Peek().T > Bast.BreakWindow) l.Slips.Dequeue();
+            if (l.Slips.Sum(s => s.D) > Bast.BreakSlip) { Unbind(l, true); continue; }
+            // quer zum Ast: zu viel Zug reißt den Bast
+            var perp = err - ax * err.Dot(ax);
+            if (held)
+            {
+                if (perp.Length() > Bast.HeldRipStretch) { Unbind(l, true); continue; }
+                l.OverSince = -1;
+            }
+            else if (k * perp.Length() > Bast.RipForce)
+            {
+                if (l.OverSince < 0) l.OverSince = Now;
+                else if (Now - l.OverSince > Bast.RipHold) { Unbind(l, true); continue; }
+            }
+            else l.OverSince = -1;
+            err += (ta.Basis * l.Na).Normalized() * Bast.Squeeze; // leicht ins Holz ziehen: der Kontakt drückt dagegen, nichts zittert
+            // Kraft an der Achse angreifen lassen, nicht an der Oberfläche: sonst dreht sie den dünnen Ast um sich selbst
+            var ca = wa - (ta.Basis * l.Na).Normalized() * l.Ra;
+            var cb = wb + (tb.Basis * l.Nb).Normalized() * l.Rb;
+            var va = A.LinearVelocity + A.AngularVelocity.Cross(ca - A.GlobalPosition);
+            var vb = B.LinearVelocity + B.AngularVelocity.Cross(cb - B.GlobalPosition);
+            var force = k * err - 2f * Bast.Damping * Mathf.Sqrt(k * m) * (va - vb);
+            float fcap = held ? Bast.HeldCross : Bast.RipForce * 1.2f;
+            if (force.Length() > fcap) force = force.Normalized() * fcap;
+            if (!A.Freeze) A.ApplyForce(force, ca - A.GlobalPosition);
+            if (!B.Freeze) B.ApplyForce(-force, cb - B.GlobalPosition);
+
+            // Winkel: Haftreibung gegen Verdrehen. Kein Federwinkel (der kippte steckende Äste um): Jeden Schritt wird die
+            // gegenseitige Drehung abgebremst, bis zu einem Grenzmoment; was darüber geht, dreht die Bindung (sie rutscht).
+            var invA = A.Freeze ? new Basis(Vector3.Zero, Vector3.Zero, Vector3.Zero) : A.GetInverseInertiaTensor();
+            var invB = B.Freeze ? new Basis(Vector3.Zero, Vector3.Zero, Vector3.Zero) : B.GetInverseInertiaTensor();
+            var rel = B.AngularVelocity - A.AngularVelocity;
+            // Steckende hält der Boden in ihrer Neigung (doppelt gehalten kippte es): dort bremst die Bindung nur das Drehen um
+            // die eigene Achse, das der Boden frei lässt
+            if (l.A.Stuck || l.B.Stuck)
+            {
+                var shaft = ((l.A.Stuck ? ta.Basis : tb.Basis) * Vector3.Right).Normalized();
+                rel = shaft * rel.Dot(shaft);
+            }
+            if (rel.LengthSquared() > 1e-8f)
+            {
+                var u = rel.Normalized();
+                float s = u.Dot(invA * u) + u.Dot(invB * u);
+                if (s > 1e-6f)
+                {
+                    float need = rel.Length() / s;                       // Drehstoß, der die gegenseitige Drehung ganz aufhebt
+                    float most = (held ? Bast.HeldTorque : Bast.Torque) * dt;
+                    var j = -u * Mathf.Min(need, most);
+                    if (!B.Freeze) B.AngularVelocity += invB * j;
+                    if (!A.Freeze) A.AngularVelocity -= invA * j;
+                }
+            }
+        }
+    }
+
+    /// <summary>Nächster Punkt auf der Oberfläche des Stocks (lokal) und der Halbmesser dort.</summary>
+    private static Vector3 OnWood(Piece p, Vector3 local, out float r)
+    {
+        var seg = p.Segs.OrderBy(s => ClosestOnSegments(local, local, s.From, s.To).Item2.DistanceTo(local)).First();
+        var c = ClosestOnSegments(local, local, seg.From, seg.To).Item2;
+        var radial = local - c;
+        r = seg.R;
+        if (radial.LengthSquared() < 1e-8f) radial = Vector3.Up;
+        return c + radial.Normalized() * seg.R;
+    }
+
+    // ---------------- Aussehen ----------------
+
+    private void MakeLashView(Lashing l)
+    {
+        var rng = new Random(_lashings.Count * 31 + 7);
+        var node = new Node3D();
+        l.Mat = new StandardMaterial3D { AlbedoColor = Bast.Color, Roughness = 1f };
+        // je Ast drei Windungen, leicht schief und versetzt, dazu zwei Kreuzwindungen
+        for (int s = 0; s < 2; s++)
+        {
+            float r = (s == 0 ? l.Ra : l.Rb) * 1.15f + Bast.Cord;
+            var side = new Node3D { Name = s == 0 ? "A" : "B" };
+            for (int n = 0; n < 3; n++)
+            {
+                side.AddChild(new MeshInstance3D
+                {
+                    Mesh = new TorusMesh { InnerRadius = r - Bast.Cord, OuterRadius = r + Bast.Cord, Rings = 10, RingSegments = 4 },
+                    MaterialOverride = l.Mat, Position = new Vector3(0, (n - 1) * 0.028f + Rnd(rng, -0.006f, 0.006f), 0),
+                    Rotation = new Vector3(Rnd(rng, -0.25f, 0.25f), 0, Rnd(rng, -0.25f, 0.25f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                });
+            }
+            node.AddChild(side);
+        }
+        _bpView!.AddChild(node);
+        l.View = node;
+    }
+
+    /// <summary>Bindungen an ihre Stellen setzen, Wickel-Animation, Hervorhebung beim Überfahren.</summary>
+    private void UpdateLashViews()
+    {
+        var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+        _lashHover = null;
+        float bestPx = Bast.PickPixels;
+        foreach (var l in _lashings)
+        {
+            var ta = l.A.Body.GlobalTransform; var tb = l.B.Body.GlobalTransform;
+            var wa = ta * l.La; var wb = tb * l.Lb;
+            var mid = (wa + wb) / 2f - PhysOrigin;
+            l.View.Position = mid;
+            float grow = Mathf.Clamp((float)((Now - l.Made) / Bast.WrapTime), 0f, 1f);
+            for (int s = 0; s < 2; s++)
+            {
+                var side = l.View.GetChild<Node3D>(s);
+                var ax = (s == 0 ? ta.Basis * l.AxisA : tb.Basis * l.AxisB).Normalized();
+                var x = Mathf.Abs(ax.Y) < 0.95f ? ax.Cross(Vector3.Up).Normalized() : ax.Cross(Vector3.Right).Normalized();
+                var z = x.Cross(ax);
+                // die Windungen sitzen um den jeweiligen Ast, der Knoten in der Mitte
+                var center = (s == 0 ? wa - (ta.Basis * l.Na).Normalized() * l.Ra : wb + (tb.Basis * l.Nb).Normalized() * l.Rb) - PhysOrigin - mid;
+                side.Transform = new Transform3D(new Basis(x, ax, z), center);
+                for (int n = 0; n < 3; n++)
+                {
+                    float g = Mathf.Clamp(grow * 3f - n - s * 0.5f, 0f, 1f); // Windung für Windung
+                    side.GetChild<Node3D>(n).Scale = Vector3.One * Mathf.Max(0.001f, g);
+                }
+            }
+            if (_held == null && _bpView != null)
+            {
+                var screen = _cam.UnprojectPosition(_bpWorld + mid / Meters);
+                float px = screen.DistanceTo(mouse);
+                if (px < bestPx) { bestPx = px; _lashHover = l; }
+            }
+        }
+        foreach (var l in _lashings) l.Mat.AlbedoColor = l == _lashHover ? new Color(1f, 0.6f, 0.15f) : Bast.Color;
+
+        // Vorschau der Leertaste: Markierung und Wort an der Stelle
+        if (_held is { } h && _dig == null && SpaceAction(h) is { Action.Length: > 0 } a)
+        {
+            _spaceMark.Visible = _spaceLabel.Visible = true;
+            _spaceMark.Position = a.At - PhysOrigin;
+            _spaceLabel.Position = a.At - PhysOrigin + new Vector3(0, 0.16f, 0);
+            _spaceLabel.Text = $"Leertaste: {a.Action}";
+        }
+        else _spaceMark.Visible = _spaceLabel.Visible = false;
+    }
+
+    private void CreateBindAnzeige()
+    {
+        _spaceMark = new MeshInstance3D
+        {
+            Mesh = new SphereMesh { Radius = 0.045f, Height = 0.09f, RadialSegments = 10, Rings = 5 },
+            MaterialOverride = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(1f, 0.85f, 0.35f, 0.85f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, NoDepthTest = true },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false,
+        };
+        _spaceLabel = new Label3D
+        {
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 56, OutlineSize = 18, PixelSize = 0.0035f,
+            Modulate = new Color(1f, 0.92f, 0.7f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
+        };
+        _bpView!.AddChild(_spaceMark);
+        _bpView.AddChild(_spaceLabel);
+    }
+}

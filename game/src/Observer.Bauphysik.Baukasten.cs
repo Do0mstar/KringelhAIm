@@ -267,6 +267,7 @@ public partial class Observer
     private void RemovePiece(Piece p)
     {
         if (_held == p) ReleasePiece();
+        UnbindPiece(p);
         Unstick(p, false);
         _pieces.Remove(p);
         _seeThrough.Remove(p);
@@ -283,7 +284,7 @@ public partial class Observer
     public override void _Input(InputEvent e)
     {
         if (_bp == null || e is not InputEventKey { Keycode: Key.Space } space) return;
-        if (space.Pressed && !space.Echo && _held != null) DigIn(_held);
+        if (space.Pressed && !space.Echo && _held != null) SpacePressed(_held);
         GetViewport().SetInputAsHandled();
     }
 

@@ -45,6 +45,7 @@ public partial class Observer
         public bool FloorPending;   // nach dem Herausziehen: Bodenberührung erst, wenn nichts mehr im Boden steckt
         public double StillSince = -1;
         public bool SeeThrough;
+        public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -156,6 +157,7 @@ public partial class Observer
         };
         _bpView.AddChild(_landing);
         CreateGriffAnzeige();
+        CreateBindAnzeige();
         _bpLit = false;
         _bpShown = "";
         _bpTitle.Text = haus ? "Schlafplatz: Gerüst bauen" : "Feuerstelle legen";
@@ -171,6 +173,8 @@ public partial class Observer
         _bpView = null;
         _bpFire = null;
         _pieces.Clear();
+        _lashings.Clear();
+        _lashHover = null;
         ClearKit();
         _held = _hovered = null;
         _bpField = -1;
@@ -319,6 +323,7 @@ public partial class Observer
         if (_held != null) DriveHeld(dt);
         StepDig();
         ProcessSockets(dt);
+        ProcessLashings(dt);
         SettleAll();
         UpdateSeeThrough();
 
@@ -414,6 +419,7 @@ public partial class Observer
         }
 
         UpdateGriffAnzeige();
+        UpdateLashViews();
 
 
         // Arbeitslicht nur, wenn es dunkel ist
@@ -457,7 +463,7 @@ public partial class Observer
         string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
             + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
             + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held != null ? "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen.") + KitNote();
+            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held is { } fh ? (SpaceAction(fh).Action == "binden" ? "\nLeertaste: mit Bast an den anderen Stock binden" : "") + "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen." + (_lashings.Count > 0 ? " Rechtsklick auf eine Bindung: lösen." : "")) + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;
