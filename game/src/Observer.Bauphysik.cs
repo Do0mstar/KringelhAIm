@@ -324,6 +324,7 @@ public partial class Observer
         StepDig();
         ProcessSockets(dt);
         ProcessLashings(dt);
+        MeasureZitter();
         SettleAll();
         UpdateSeeThrough();
 

@@ -46,7 +46,9 @@ public partial class Observer
         /// <summary>Mindestmasse (kg) und Mindest-Trägheit (kg·m²) für die Härte der Fassung: auch ein leichter Stock trägt Last.</summary>
         public static float HoldMass = 8f, TiltInertia = 5f;
         /// <summary>Dämpfungsgrad beider Federn.</summary>
-        public static float Damping = 0.5f; // mehr wird bei der harten Fassung instabil (explizite Kraft je Physikschritt)
+        public static float Damping = 1.0f; // implizit gelöst: auch kritisch gedämpft stabil
+        /// <summary>Durchläufe je Schritt, in denen Loch und Richtung gemeinsam gelöst werden.</summary>
+        public static int Iterations = 4;
         /// <summary>Größtes Moment (Nm), das der Boden hält: Grund + Faktor · Tiefe². Mehr drückt den Stock schief.</summary>
         public static float TorqueBase = 1.5f, TorquePerDepth2 = 4200f; // Äste stehen 2 m hoch: mehr Hebel als die alten Gabeln
         /// <summary>Herausreißen: Weicht der Eintrittspunkt weiter als Grund + Faktor · Tiefe aus dem Loch, ist der Stock heraus.</summary>
@@ -398,17 +400,9 @@ public partial class Observer
             float lateral = (err - up * axial).Length();
             float rip = Gerüst.RipBase + Gerüst.RipPerDepth * p.Depth;
             if (lateral > rip || -axial > rip + Gerüst.DepthStep) { Unstick(p, true); continue; }
-            // Federhärte nach einer Mindestmasse: Die Last der anderen Teile hängt nicht vom Gewicht des Stocks ab
-            float wl = Gerüst.HoldFrequency;
-            float kl = Mathf.Max(m, Gerüst.HoldMass) * wl * wl;
-            var vEntry = body.LinearVelocity + body.AngularVelocity.Cross(entry - com);
-            var force = kl * err - 2f * Gerüst.Damping * Mathf.Sqrt(kl * m) * vEntry;
-            body.ApplyForce(force, entry - com);
-
             // Richtung halten, bis zum Grenzmoment; darüber gibt der Boden nach (der Stock bleibt schief)
             float iEnd = m * p.Length * p.Length / 3f;
-            float wa = Gerüst.TiltFrequency;
-            float ka = Mathf.Max(iEnd, Gerüst.TiltInertia) * wa * wa;
+            float ka = Mathf.Max(iEnd, Gerüst.TiltInertia) * Gerüst.TiltFrequency * Gerüst.TiltFrequency;
             float cap = Gerüst.TorqueBase + Gerüst.TorquePerDepth2 * p.Depth * p.Depth;
             var e = up.Cross(p.Axis0);
             float sinA = e.Length();
@@ -422,12 +416,27 @@ public partial class Observer
                 sinA = e.Length();
                 ang = keep;
             }
-            var torque = sinA > 1e-5f ? e / sinA * (ka * ang) : Vector3.Zero;
+            var tiltErr = sinA > 1e-5f ? -e / sinA * ang : Vector3.Zero;
+            // Loch und Richtung als weiche Zwangsbedingungen mit implizitem Schritt, gemeinsam in wenigen Durchläufen gelöst:
+            // explizite Federkräfte schossen am dünnen Ast in jedem Schritt über (Flattern)
+            var sb = new Soft(body);
+            // Härte wie bisher (Mindestmasse und -trägheit: ein leichter Ast trägt so viel Last wie ein schwerer), umgerechnet
+            // auf die wirksame Masse am Loch und die Trägheit um den Schwerpunkt, mit der die Zwangsbedingung rechnet
+            var kHold = sb.KAt(entry);
+            float mEff = 3f / Mathf.Max(1e-6f, kHold.Column0.X + kHold.Column1.Y + kHold.Column2.Z);
+            float iEff = 2f / Mathf.Max(1e-6f, sb.InvI.Column0.X + sb.InvI.Column1.Y + sb.InvI.Column2.Z - up.Dot(sb.InvI * up));
+            float kl = Mathf.Max(m, Gerüst.HoldMass) * Gerüst.HoldFrequency * Gerüst.HoldFrequency;
+            var sHold = Softness.Of(Mathf.Sqrt(kl / mEff), Gerüst.Damping, dt);
+            var sTilt = Softness.Of(Mathf.Sqrt(ka / iEff), Gerüst.Damping, dt);
+            Vector3 accP = Vector3.Zero, accA = Vector3.Zero;
+            for (int it = 0; it < Gerüst.Iterations; it++)
+            {
+                SolvePoint(sb, null, entry, p.Hole, Vector3.Zero, sHold, ref accP, float.MaxValue);
+                SolveAngle(sb, null, tiltErr, up, sTilt, ref accA, cap * dt);
+            }
+            sb.Write();
             var w = body.AngularVelocity;
             var wPerp = w - up * w.Dot(up);
-            var damp = -2f * Gerüst.Damping * Mathf.Sqrt(ka * iEnd) * wPerp;
-            if (damp.Length() > cap) damp = damp.Normalized() * cap;
-            body.ApplyTorque(torque + damp);
             // um die eigene Achse bremst der Boden (Tempo kürzen ist stabil, ein Bremsmoment am dünnen Stock nicht)
             if (!held) body.AngularVelocity = wPerp + up * (w.Dot(up) * Gerüst.SpinKeep);
             // fast in Ruhe schluckt der Boden das leise Nachfedern; ein echter Stoß oder Sturz bleibt ungebremst
@@ -438,7 +447,7 @@ public partial class Observer
             }
 
             // ruht er, schläft er bis zum nächsten Stoß: kein Zittern
-            if (!held && body.LinearVelocity.Length() < 0.03f && body.AngularVelocity.Length() < 0.15f)
+            if (!held && !_noSleep && body.LinearVelocity.Length() < 0.03f && body.AngularVelocity.Length() < 0.15f)
             {
                 if (p.StillSince < 0) p.StillSince = Now;
                 else if (Now - p.StillSince > Gerüst.SleepAfter) { body.Sleeping = true; p.StillSince = -1; }
@@ -455,7 +464,7 @@ public partial class Observer
     /// </summary>
     private void SettleAll()
     {
-        if (_bpArt != BauArt.Schlafplatz || _held != null) { _allStillSince = -1; return; }
+        if (_bpArt != BauArt.Schlafplatz || _held != null || _noSleep) { _allStillSince = -1; return; }
         bool still = _pieces.All(p => p.Body.Sleeping || p.Body.Freeze || (p.Body.LinearVelocity.Length() < Gerüst.StillSpeed && p.Body.AngularVelocity.Length() < Gerüst.StillSpin));
         if (!still)
         {

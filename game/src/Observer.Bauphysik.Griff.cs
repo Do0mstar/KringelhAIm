@@ -22,7 +22,7 @@ public partial class Observer
         /// <summary>Wie stark die Masse die Frequenz senkt: f ~ (RefMass/m)^MassExponent.</summary>
         public static float MassExponent = 0.5f;
         /// <summary>Dämpfungsgrad der Feder (1 = kriecht ohne Nachschwingen, kleiner = schwingt nach).</summary>
-        public static float Damping = 0.55f;
+        public static float Damping = 0.85f; // implizit gelöst: Nachschwingen am Griff bleibt, Überschießen nicht
         /// <summary>Höchste Kraft der Hand (N), gleich für alle Teile: Schwere Steine haben weniger übrig und ziehen träger nach.</summary>
         public static float MaxForce = 1400f;
         /// <summary>Anteil des Gewichts, den die Hand am Packpunkt mitträgt (der Rest hängt an der Feder durch).</summary>
@@ -277,13 +277,14 @@ public partial class Observer
         _handVel = _handVel.Lerp(vNow, 1f - Mathf.Exp(-25f * dt));
         float m = body.Mass;
         float w = Griff.Frequency * Mathf.Pow(Griff.RefMass / m, Griff.MassExponent);
-        float k = m * w * w;
-        float c = 2f * Griff.Damping * m * w;
-        var vGrab = body.LinearVelocity + body.AngularVelocity.Cross(grab - body.GlobalPosition);
-        var force = k * (_hand - grab) - c * (vGrab - _handVel) + Vector3.Up * (Griff.Support * m * 9.8f);
         float fMax = Mathf.Max(Griff.MinMaxForce, Griff.MaxForce);
-        if (force.Length() > fMax) force = force.Normalized() * fMax;
-        body.ApplyForce(force, grab - body.GlobalPosition);
+        // Hand als weiche Zwangsbedingung mit implizitem Schritt (wirksame Masse am Packpunkt statt der ganzen Masse):
+        // das Teil schwingt am Griff nach, schießt aber nie in einem Schritt über
+        var sb = new Soft(body);
+        sb.Push(grab, Vector3.Up * (Griff.Support * m * 9.8f * dt)); // Tragen am Packpunkt: das Teil hängt darunter
+        var acc = Vector3.Zero;
+        SolvePoint(sb, null, grab, _hand, _handVel, Softness.Of(w, Griff.Damping, dt), ref acc, fMax * dt);
+        sb.Write();
         if (body.LinearVelocity.Length() > Griff.MaxSpeed) body.LinearVelocity = body.LinearVelocity.Normalized() * Griff.MaxSpeed;
         body.Sleeping = false;
     }

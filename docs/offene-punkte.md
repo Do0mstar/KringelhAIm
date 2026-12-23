@@ -113,6 +113,11 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Federn implizit (23.12.2026, Adrian: „es flattert wegen der physik sehr“): Boden (Loch und Richtung), Hand und Bindung
+sind weiche Zwangsbedingungen mit implizitem Schritt (Catto 2011, `Observer.Bauphysik.Feder.cs`) statt expliziter
+Federkräfte; Dämpfung Boden und Bindung 1,0, Hand 0,85. Messung `--bauphysik=flattern` (ohne Einschlafen, Weg des
+Astendes je Physikschritt). Die Anzeige interpoliert schon zwischen den Physikschritten.
+
 Binden mit Bast (23.12.2026): Berührt der gehaltene Ast oder Stock einen anderen (bis 10 cm), bindet die Leertaste beide
 dort zusammen (Vorschau „Leertaste: binden“ an der Stelle); ist er schon gebunden und unten eingrabbar, gräbt der zweite
 Druck ein. Die Bindung zieht die Stelle zusammen (Feder, Grenzkraft) und bremst gegenseitiges Drehen (Haftreibung bis

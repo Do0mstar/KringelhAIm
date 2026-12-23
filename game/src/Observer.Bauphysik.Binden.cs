@@ -22,11 +22,11 @@ public partial class Observer
         /// <summary>Binden geht bis zu diesem Abstand der Oberflächen (m); die Teile werden dann sanft herangezogen.</summary>
         public static float Reach = 0.1f;
         /// <summary>So weit (m) zieht die Schnur die beiden ineinander; der Kontakt hält dagegen.</summary>
-        public static float Squeeze = 0.003f;
+        public static float Squeeze = 0f; // gebundene Teile stoßen sich nicht (Kollisionsausnahme)
         /// <summary>Eine zweite Bindung zwischen denselben Teilen braucht so viel Abstand (m) zur ersten.</summary>
         public static float MinApart = 0.2f;
         /// <summary>Eigenfrequenz (1/s) der Feder, die die Bindestelle zusammenhält, und Dämpfungsgrad.</summary>
-        public static float Frequency = 40f, Damping = 0.6f;
+        public static float Frequency = 40f, Damping = 1.0f;
         /// <summary>Mindestmasse (kg) für die Härte: auch leichte Stöcke halten.</summary>
         public static float MinMass = 3f;
         /// <summary>Reibung (N) gegen Rutschen entlang des Asts, losgelassen und wenn eines der Teile gehalten wird; mehr lässt die Bindung rutschen.</summary>
@@ -170,6 +170,8 @@ public partial class Observer
             Ra = a.Radius, Rb = b.Radius, Na = ta.Basis.Inverse() * dir, Nb = tb.Basis.Inverse() * dir, AxisA = ta.Basis.Inverse() * axA, AxisB = tb.Basis.Inverse() * axB, Made = Now, PullFrom = Now, Gap0 = gap0,
         };
         a.Body.Sleeping = b.Body.Sleeping = false;
+        a.Body.AddCollisionExceptionWith(b.Body);
+        b.Body.AddCollisionExceptionWith(a.Body);
         MakeLashView(l);
         _lashings.Add(l);
         _bpShown = "";
@@ -178,6 +180,11 @@ public partial class Observer
     private void Unbind(Lashing l, bool snapped)
     {
         _lashings.Remove(l);
+        if (!_lashings.Any(o => o.A == l.A && o.B == l.B || o.A == l.B && o.B == l.A) && IsInstanceValid(l.A.Body) && IsInstanceValid(l.B.Body))
+        {
+            l.A.Body.RemoveCollisionExceptionWith(l.B.Body);
+            l.B.Body.RemoveCollisionExceptionWith(l.A.Body);
+        }
         if (IsInstanceValid(l.A.Body)) l.A.Body.Sleeping = false;
         if (IsInstanceValid(l.B.Body)) l.B.Body.Sleeping = false;
         if (snapped && _bpView != null)
@@ -315,11 +322,15 @@ public partial class Observer
             var cb = wb + (tb.Basis * l.Nb).Normalized() * l.Rb;
             var va = A.LinearVelocity + A.AngularVelocity.Cross(ca - A.GlobalPosition);
             var vb = B.LinearVelocity + B.AngularVelocity.Cross(cb - B.GlobalPosition);
-            var force = k * err - 2f * Bast.Damping * Mathf.Sqrt(k * m) * (va - vb);
+            // weiche Zwangsbedingung zwischen beiden Körpern, implizit (wie Boden und Hand)
             float fcap = held ? Bast.HeldCross : Bast.RipForce * 1.2f;
-            if (force.Length() > fcap) force = force.Normalized() * fcap;
-            if (!A.Freeze) A.ApplyForce(force, ca - A.GlobalPosition);
-            if (!B.Freeze) B.ApplyForce(-force, cb - B.GlobalPosition);
+            var sa = new Soft(A);
+            var sbb = new Soft(B);
+            var acc = Vector3.Zero;
+            var sLash = Softness.Of(Bast.Frequency, Bast.Damping, dt);
+            for (int it = 0; it < 2; it++) SolvePoint(sa, sbb, ca, cb, Vector3.Zero, sLash, ref acc, fcap * dt, -err);
+            sa.Write();
+            sbb.Write();
 
             // Winkel: Haftreibung gegen Verdrehen. Kein Federwinkel (der kippte steckende Äste um): Jeden Schritt wird die
             // gegenseitige Drehung abgebremst, bis zu einem Grenzmoment; was darüber geht, dreht die Bindung (sie rutscht).
