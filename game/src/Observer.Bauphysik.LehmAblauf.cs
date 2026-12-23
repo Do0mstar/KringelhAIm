@@ -65,7 +65,7 @@ public partial class Observer
         {
             var space = _cam.GetWorld3D().DirectSpaceState;
             int open = 0, all = 0;
-            for (float s = -0.5f; s <= 0.5f; s += 0.05f)
+            for (float s = -0.5f; s <= 0.28f; s += 0.05f)
                 for (float y = 0.1f; y <= 0.55f; y += 0.05f)
                 {
                     var p = PhysOrigin + At(s, y, WallD);
@@ -81,7 +81,7 @@ public partial class Observer
         // Wand streichen (Zeilen, von vorn)
         BeginStroke(false);
         for (float y = 0.08f; y <= 0.6f; y += 0.07f)
-            for (float s = -0.54f; s <= 0.68f; s += 0.07f)
+            for (float s = -0.54f; s <= 0.32f; s += 0.07f) // rechts bleibt ein Stück offen
             {
                 _scriptMouse = ScreenOf(At(s, y, WallD + 0.06f));
                 yield return 0.017;

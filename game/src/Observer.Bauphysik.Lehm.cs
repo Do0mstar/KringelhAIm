@@ -136,7 +136,7 @@ public partial class Observer
 
     private static StandardMaterial3D ClayMaterial() => new()
     {
-        VertexColorUseAsAlbedo = true, AlbedoColor = Colors.White, Roughness = 1f, Metallic = 0f,
+        VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, AlbedoColor = Colors.White, Roughness = 1f, Metallic = 0f,
     };
 
     /// <summary>Einfache feste Störung in [−1, 1] aus einem Punkt (kein Zufallsstrom, gleiche Stelle gleicher Wert).</summary>
@@ -145,6 +145,16 @@ public partial class Observer
         int h = (int)Mathf.Floor(v.X * 13.1f) * 73856093 ^ (int)Mathf.Floor(v.Y * 17.3f) * 19349663 ^ (int)Mathf.Floor(v.Z * 11.7f) * 83492791 ^ seed * 2654435;
         h = (h ^ (h >> 13)) * 1274126177;
         return ((h ^ (h >> 16)) & 0xffff) / 32767.5f - 1f;
+    }
+
+    /// <summary>Weiche Störung in [−1, 1] über ein Gitter mit Abstand 1 (bilinear, sanft verblendet).</summary>
+    private static float Smooth(float x, float z, int seed)
+    {
+        int x0 = Mathf.FloorToInt(x), z0 = Mathf.FloorToInt(z);
+        float fx = x - x0, fz = z - z0;
+        fx = fx * fx * (3f - 2f * fx); fz = fz * fz * (3f - 2f * fz);
+        float N(int a, int b) => Noise3(new Vector3(a + 0.5f, 0.5f, b + 0.5f) / 13.1f, seed);
+        return Mathf.Lerp(Mathf.Lerp(N(x0, z0), N(x0 + 1, z0), fx), Mathf.Lerp(N(x0, z0 + 1), N(x0 + 1, z0 + 1), fx), fz);
     }
 
     /// <summary>Halme auf die Oberfläche legen: dünne, helle Streifen (sichtbares Stroh).</summary>
@@ -167,7 +177,7 @@ public partial class Observer
 
     private static void StrawQuad(SurfaceTool st, Vector3 mid, Vector3 along, Vector3 up, float len, Color c)
     {
-        var side = along.Cross(up).Normalized() * 0.004f;
+        var side = along.Cross(up).Normalized() * 0.0025f;
         var a = mid - along * (len / 2f); var b = mid + along * (len / 2f);
         st.SetColor(c);
         st.AddVertex(a - side); st.AddVertex(b - side); st.AddVertex(b + side);
@@ -331,7 +341,11 @@ public partial class Observer
             if (n.LengthSquared() < 1e-4f) n = new Vector3(hitNormal.X, 0, hitNormal.Z);
             n = n.Normalized();
         }
-        var u = Mathf.Abs(n.Y) > 0.9f ? Vector3.Right : Vector3.Up.Cross(n).Normalized();
+        // das Raster liegt quer zum Blick: gerade Ränder sehen gerade aus, nicht wie ein Sägezahn
+        var view = new Vector3(-rayDir.X, 0, -rayDir.Z);
+        var u = Mathf.Abs(n.Y) > 0.9f
+            ? (view.LengthSquared() > 1e-4f ? Vector3.Up.Cross(view.Normalized()) * Mathf.Sign(n.Y) : Vector3.Right)
+            : Vector3.Up.Cross(n).Normalized();
         return new Basis(u, n, u.Cross(n)).Orthonormalized();
     }
 
@@ -600,7 +614,8 @@ public partial class Observer
         var c = p.Clay!;
         c.MeshDirty = false;
         float h = Lehm.Thick / 2f, s = Lehm.Cell / 2f;
-        float Top(int ci, int cj) => h + Lehm.Bump * Noise3(new Vector3(ci, 0, cj) * 0.077f, c.Seed);
+        // sanfte Wellen über einige Zellen statt Zacken je Ecke (flach von der Seite gesehen sonst ein Sägeblatt)
+        float Top(int ci, int cj) => h + Lehm.Bump * (0.8f * Smooth(ci / 3f, cj / 3f, c.Seed) + 0.2f * Smooth(ci / 1.3f, cj / 1.3f, c.Seed + 1));
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         var rng = new Random(c.Seed);
@@ -613,7 +628,7 @@ public partial class Observer
             var b = new Vector3(x + s, Top(k.X + 1, k.Y), z - s);
             var cc = new Vector3(x + s, Top(k.X + 1, k.Y + 1), z + s);
             var d = new Vector3(x - s, Top(k.X, k.Y + 1), z + s);
-            var col = Lehm.Color * (0.93f + 0.07f * Noise3(new Vector3(k.X, 1, k.Y), c.Seed));
+            var col = Lehm.Color * (0.95f + 0.05f * Smooth(k.X / 4f, k.Y / 4f, c.Seed + 2));
             col.A = 1f;
             st.SetColor(col);
             st.AddVertex(a); st.AddVertex(b); st.AddVertex(cc);
@@ -642,7 +657,7 @@ public partial class Observer
             var sw = new SurfaceTool();
             sw.Begin(Mesh.PrimitiveType.Triangles);
             foreach (var t in tops)
-                for (int n = 0; n < 2; n++)
+                for (int n = 0; n < (rng.NextDouble() < 0.6 ? 1 : 0); n++) // nicht zu viel: Lehm mit Stroh, kein Strohteppich
                 {
                     float ang = (float)rng.NextDouble() * Mathf.Tau;
                     var along = new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang));
