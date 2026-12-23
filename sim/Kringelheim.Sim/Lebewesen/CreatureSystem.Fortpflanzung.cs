@@ -42,6 +42,7 @@ public sealed partial class CreatureSystem
                 var young = Spawn(world, s, c.Field, 0f);
                 Inherit(c, young); // Junge kennen die Orte der Mutter
                 _born.Add(young);
+                if (c.Pen is { } pen) { Pen(world, young, pen); if (k == 0) world.Village.Record(world.Tick, "Nachwuchs im Gehege!"); }
             }
             c.PregnantDays = -1f;
             c.FatherlessCooldown = s.Gestation; // Erholung nach der Geburt

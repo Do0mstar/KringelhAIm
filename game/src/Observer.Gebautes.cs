@@ -25,7 +25,8 @@ public partial class Observer
         public List<Lashing> Lashings = new();
         public List<int> Fields = new();
         public CraftSite Site = null!;
-        public readonly List<MeshInstance3D> Fish = new();
+        /// <summary>Was die Simulation dazustellt: hängender Fisch, Tröge.</summary>
+        public readonly List<Node3D> Fish = new();
         public string Shown = "";
     }
 
@@ -94,8 +95,9 @@ public partial class Observer
         foreach (var s in _stands)
         {
             bool warm = s.Site.Spots.Any(x => x.Kind == SpotKind.Fireplace && w.Building.Fires.Any(f => f.SpotId == x.Id && f.Warm));
+            var pens = s.Site.Spots.Where(x => x.Kind == SpotKind.Pen).ToList();
             var fish = s.Site.Spots.Where(x => x.Kind == SpotKind.DryingRack).ToList();
-            string now = $"{s.Site.Version} {warm} {string.Join(" ", fish.Select(x => string.Join(",", x.Hanging.Select(h => $"{h.Amount:0}/{h.Progress * 4:0}"))))}";
+            string now = $"{s.Site.Version} {warm} {string.Join(",", pens.Select(x => $"{x.Id}:{Mathf.CeilToInt(x.Trough * 2f)}:{x.Herd.Count > 0}"))} {string.Join(" ", fish.Select(x => string.Join(",", x.Hanging.Select(h => $"{h.Amount:0}/{h.Progress * 4:0}"))))}";
             if (now == s.Shown) continue;
             s.Shown = now;
             foreach (var p in s.Pieces.Where(p => s.Site.Burnt.Contains(p.Id)))
@@ -106,7 +108,28 @@ public partial class Observer
             foreach (var f in s.Fish) f.QueueFree();
             s.Fish.Clear();
             foreach (var x in fish) HangFish(s, x);
+            foreach (var x in pens.Where(x => x.Herd.Count > 0)) AddTrough(s, x);
         }
+    }
+
+    /// <summary>Trog im Gehege: ausgehöhlter Stamm, darin so viel Grünzeug, wie noch da ist.</summary>
+    private static void AddTrough(Stand s, Spot pen)
+    {
+        // an den Rand, damit die Tiere Platz haben
+        var at = pen.Shape.Floor.MaxBy(p => System.Numerics.Vector2.DistanceSquared(p, new System.Numerics.Vector2(pen.Shape.Center.X, pen.Shape.Center.Z)));
+        var root = new Node3D { Position = new Vector3(at.X, 0, at.Y), Rotation = new Vector3(0, Mathf.Atan2(pen.Shape.Center.X - at.X, pen.Shape.Center.Z - at.Y), 0) };
+        void Box(Vector3 size, Vector3 pos, Color color) => root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = size }, Position = pos, MaterialOverride = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.9f } });
+        var wood = new Color(0.4f, 0.27f, 0.15f);
+        Box(new Vector3(0.6f, 0.05f, 0.26f), new Vector3(0, 0.05f, 0), wood);
+        foreach (int k in new[] { -1, 1 })
+        {
+            Box(new Vector3(0.6f, 0.16f, 0.04f), new Vector3(0, 0.1f, k * 0.12f), wood);
+            Box(new Vector3(0.04f, 0.16f, 0.26f), new Vector3(k * 0.3f, 0.1f, 0), wood);
+        }
+        float full = Mathf.Clamp(pen.Trough / 2f, 0f, 1f);
+        if (full > 0f) Box(new Vector3(0.54f, 0.1f * full + 0.02f, 0.2f), new Vector3(0, 0.08f + 0.05f * full, 0), new Color(0.35f, 0.55f, 0.2f));
+        s.View.AddChild(root);
+        s.Fish.Add(root);
     }
 
     private static Mesh? _fishMesh;

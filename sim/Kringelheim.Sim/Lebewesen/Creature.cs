@@ -4,7 +4,7 @@ namespace Kringelheim.Sim.Lebewesen;
 /// Handlungen, zwischen denen ein Lebewesen nach Nutzen wählt (ADR 0007).
 /// Sammeln, Tragen, Gehen (auf Befehl), Warten und Arbeiten (an Bauplänen) gibt es nur für Förmlinge.
 /// </summary>
-public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work, Fish, Alert, Warm, Kindle, Dry }
+public enum ActionKind { Wander, Eat, Drink, Sleep, Flee, Hunt, Mate, Gather, Haul, Walk, Idle, Work, Fish, Alert, Warm, Kindle, Dry, Catch, Tend }
 
 public enum DeathCause { None, Hunger, Thirst, Age, Cold, Eaten }
 
@@ -53,6 +53,11 @@ public class Creature
     /// <summary>Fortschritt des laufenden Schritts, fein zwischen zwei Ticks (alpha = Anteil bis zum nächsten Tick), für flüssige Darstellung.</summary>
     public float MoveProgressAt(double alpha) =>
         MoveProgress >= 1f || LastStepTicks <= 0 ? 1f : Math.Min(1f, MoveProgress + (float)alpha / LastStepTicks);
+
+    /// <summary>Gehege, in dem das Tier lebt, sonst null (ADR 0026).</summary>
+    public Bauen.Spot? Pen { get; internal set; }
+    /// <summary>Förmling, der das Tier gerade führt, sonst null.</summary>
+    public Dorf.Foermling? LedBy { get; internal set; }
 
     // Entscheidung
     public ActionKind Action { get; internal set; } = ActionKind.Wander;

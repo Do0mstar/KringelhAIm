@@ -31,6 +31,7 @@ public sealed partial class CreatureSystem
         var foodMap = eatsPlants ? FoodMap(world, s) : null;
         float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
         var eats = s.Diet.Prey;
+        bool villager = c is Dorf.Foermling;
         bool breeding = BreedingEnabled && Array.IndexOf(s.BreedingSeasons, world.Date.Season) >= 0; // ändert sich nicht während der Suche
         var water = eco.WaterDepth;
         var snow = eco.Snow;
@@ -115,7 +116,9 @@ public sealed partial class CreatureSystem
                 var os = o.Species;
                 bool same = ReferenceEquals(os, s);
                 if (same && knows) p.Crowding++;
-                bool isPrey = eats != null && Array.IndexOf(eats, os.Id) >= 0;
+                // hinter dem Zaun ist es weder Beute noch Partner (ADR 0026)
+                bool kept = o.Pen != null || o.LedBy != null;
+                bool isPrey = !kept && eats != null && Array.IndexOf(eats, os.Id) >= 0;
                 if (isPrey && knows) p.FoodSupply += os.PreyNutrition * renewal / life;
                 // gesehen oder gehört: Bewegte Tiere sind rundum und durch Deckung hörbar, rennende weiter als gehende.
                 // Wer unter dem Schnee lebt, ist dort unsichtbar und nur gedämpft zu hören (ADR 0022).
@@ -126,7 +129,8 @@ public sealed partial class CreatureSystem
                 if (p.Threat == null && os.Diet.Prey is { } prey && Array.IndexOf(prey, s.Id) >= 0)
                 { p.Threat = o; p.ThreatDistance = dist; }
                 if (isPrey && p.Prey == null) { p.Prey = o; p.PreyDistance = dist; }
-                if (p.Mate == null && same && o.Female != c.Female && o.IsAdult
+                if (villager && p.Livestock == null && os.Livestock && !kept) p.Livestock = o;
+                if (p.Mate == null && same && !kept && o.Female != c.Female && o.IsAdult
                     && !(o.Female ? o.IsPregnant : c.IsPregnant) && o.FatherlessCooldown <= 0 && breeding)
                 { p.Mate = o; p.MateDistance = dist; }
             }

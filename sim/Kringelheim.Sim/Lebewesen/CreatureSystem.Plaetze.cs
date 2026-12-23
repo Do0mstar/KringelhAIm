@@ -45,7 +45,8 @@ public sealed partial class CreatureSystem
         k.Usable = s.Shape.Problem == null;
         k.Sticks = FireSystem.SticksIn(s);
         k.Fuel = fires?.FireOfSpot(s.Id)?.Fuel ?? 0f;
-        k.Free = s.Capacity - s.HangingAmount;
+        k.Free = s.Kind == SpotKind.Pen ? s.Room : s.Capacity - s.HangingAmount;
+        if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough, k.SeenTick) = (s.Herd.Count, s.Trough, world.Tick);
         k.Taken = s.Kind == SpotKind.Bed && Sleeper(world, s, f) != null;
     }
 
@@ -111,6 +112,8 @@ public sealed partial class CreatureSystem
             ActionKind.Sleep => p.BedSpot,
             ActionKind.Kindle => p.KindleSpot,
             ActionKind.Dry => p.DrySpot,
+            ActionKind.Catch => p.CatchPen,
+            ActionKind.Tend => p.TendSpot,
             _ => -1,
         };
         if (spot != f.UseSpot || spot < 0) { LeaveBed(world, f); f.AtSpot = false; }

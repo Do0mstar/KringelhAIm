@@ -1,8 +1,8 @@
 {
-  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.fish = Fischart -> Vorliebe (im eigenen Feld oder vom Ufer aus), diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. sight = Sichtweite in Feldern bei Tag ohne Deckung, sightAngle = Breite des Sichtkegels in Grad (Beutetiere fast rundum, Jäger nach vorn), hearing = so weit hört die Art ein rennendes Tier (ein gehendes halb so weit), smell = Riechweite: so weit im Lee riecht die Art ein mittelgroßes Tier bei mäßigem Wind (Geruchsfeld, ADR 0021). Jedes Tier streut um ±10 %. memory = so viele Orte merkt sich die Art je Art des Ortes (Wasser, Futter, Jagd, Gefahr), je Tier gestreut. look = nur Darstellung.",
+  "_hinweis": "Tierarten. Alter, Reife, Tragzeit in Lebenstagen (1 Jahr = 40 Lebenstage, egal wie lang die Jahreszeiten sind), Bedürfnis-Raten (Hunger, Durst, Müdigkeit) pro Kalendertag. diet.plants = Pflanzenart -> Vorliebe, diet.fish = Fischart -> Vorliebe (im eigenen Feld oder vom Ufer aus), diet.prey = gejagte Tierarten. activity: Day, Night, Dusk, Always. stepTicks = Ticks je Feld im Gehen (Rennen halb so viele). start = Startbestand je 2000 Landfelder. underSnow = lebt im Winter unter der Schneedecke, geschützt vor Jägern. sight = Sichtweite in Feldern bei Tag ohne Deckung, sightAngle = Breite des Sichtkegels in Grad (Beutetiere fast rundum, Jäger nach vorn), hearing = so weit hört die Art ein rennendes Tier (ein gehendes halb so weit), smell = Riechweite: so weit im Lee riecht die Art ein mittelgroßes Tier bei mäßigem Wind (Geruchsfeld, ADR 0021). Jedes Tier streut um ±10 %. memory = so viele Orte merkt sich die Art je Art des Ortes (Wasser, Futter, Jagd, Gefahr), je Tier gestreut. livestock = lässt sich fangen und im Gehege halten. look = nur Darstellung.",
   "animals": [
     {
-      "id": "feldhase", "name": "Feldhase",
+      "id": "feldhase", "livestock": true, "name": "Feldhase",
       "diet": { "plants": { "wiesengras": 1.0, "wildblumen": 1.3, "wildgetreide": 1.0, "beerenstrauch": 0.5, "laubbaum": 0.35, "nadelbaum": 0.25 }, "eatRate": 1.0, "nutrition": 4.0 },
       "elevation": [0.0, 0.7], "activity": "Dusk", "stepTicks": 8, "sight": 5, "sightAngle": 350, "hearing": 6, "smell": 4, "memory": { "water": 4, "food": 4, "hunt": 0, "danger": 2 },
       "hungerRate": 0.7, "thirstRate": 0.3, "tirednessRate": 1.2, "coldTolerance": 0.0,
@@ -20,7 +20,7 @@
       "look": { "color": "#8b6a48", "size": 0.5, "shape": "Deer" }
     },
     {
-      "id": "wildschwein", "name": "Wildschwein",
+      "id": "wildschwein", "livestock": true, "name": "Wildschwein",
       "diet": { "plants": { "beerenstrauch": 1.3, "wiesengras": 0.8, "schilf": 0.6, "wildgetreide": 1.0, "laubbaum": 0.6 }, "eatRate": 0.8, "nutrition": 2.5 },
       "elevation": [0.0, 0.6], "activity": "Night", "stepTicks": 12, "sight": 5, "sightAngle": 300, "hearing": 5, "smell": 8, "memory": { "water": 4, "food": 4, "hunt": 0, "danger": 2 },
       "hungerRate": 0.5, "thirstRate": 0.35, "tirednessRate": 1.0, "coldTolerance": 0.0,
@@ -47,7 +47,7 @@
       "look": { "color": "#a5542a", "size": 0.15, "shape": "Squirrel" }
     },
     {
-      "id": "ente", "name": "Stockente",
+      "id": "ente", "livestock": true, "name": "Stockente",
       "diet": { "plants": { "schilf": 1.4, "wiesengras": 0.6, "wildblumen": 0.4 }, "fish": { "bachforelle": 0.4, "hecht": 0.2 }, "eatRate": 0.6, "nutrition": 3.5 },
       "elevation": [0.0, 0.5], "flies": true, "activity": "Day", "stepTicks": 8, "sight": 5, "sightAngle": 340, "hearing": 4, "smell": 2, "memory": { "water": 4, "food": 4, "hunt": 0, "danger": 2 },
       "hungerRate": 0.6, "thirstRate": 0.3, "tirednessRate": 1.0, "coldTolerance": 0.0,

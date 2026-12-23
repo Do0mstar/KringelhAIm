@@ -17,7 +17,7 @@ public static class Thoughts
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
         if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
-            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", _ => "Oh, da kann Fisch trocknen!" };
+            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", _ => "Oh, da kann Fisch trocknen!" };
         if (w.Tick < f.FunUntil && f.Action != ActionKind.Sleep && FunWords(f) is { } fun) return fun;
         return f.Action switch
         {
@@ -25,6 +25,8 @@ public static class Thoughts
             ActionKind.Sleep => "Zzz",
             ActionKind.Kindle => f.Carried != null ? "Holz fürs Feuer" : "Feuer machen!",
             ActionKind.Dry => "Fisch trocknen",
+            ActionKind.Catch => f.Leading != null ? "Komm mit!" : f.TargetCreature != null ? "Bleib stehen!" : "Wo sind Tiere?",
+            ActionKind.Tend => "Futterzeit!",
             ActionKind.Flee => "Hilfe!",
             ActionKind.Alert => "Vorsicht!",
             ActionKind.Warm => "Feuer!",
@@ -57,6 +59,9 @@ public static class Thoughts
             ActionKind.Sleep when f.UseSpot >= 0 => $"geht zum Bett, weil {p} müde ist",
             ActionKind.Kindle when f.Carried != null => $"bringt {f.Carried.Name}{carried} zur Feuerstelle",
             ActionKind.Kindle => f.WarmBecauseCold ? $"macht Feuer, weil {p} friert" : "macht Feuer, weil es Abend wird",
+            ActionKind.Catch when f.Leading is { } led => $"führt ein Tier ({led.Species.Name}) ins Gehege",
+            ActionKind.Catch => f.TargetCreature is { } wild ? $"will ein Tier fangen ({wild.Species.Name}), weil im Gehege Platz ist" : "sucht Tiere fürs Gehege",
+            ActionKind.Tend => "bringt den Tieren im Gehege Wasser und Futter",
             ActionKind.Dry => f.Carried != null ? $"bringt {f.Carried.Name}{carried} zum Trockengestell, damit er sich hält" : "holt Fisch zum Trocknen",
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
             ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
@@ -91,7 +96,8 @@ public static class Thoughts
     private static string? FunWords(Foermling f) => f.LastFun switch
     {
         FunKind.Bed => "Herrlich geschlafen!", FunKind.BadBed => "Was für eine Nacht …", FunKind.Fire => "Juhu, es brennt!",
-        FunKind.Rack => "Das wird lecker!", FunKind.Taste => "Mmh!", _ => null,
+        FunKind.Rack => "Das wird lecker!", FunKind.Taste => "Mmh!",
+        FunKind.Caught => "Hab dich!", FunKind.Penned => "Willkommen zu Hause!", FunKind.Tended => "Lasst es euch schmecken!", _ => null,
     };
 
     /// <summary>Wie groß die Freude ist, woher sie kommt und was sie bewirkt, fürs Infofenster; leer ohne Freude.</summary>

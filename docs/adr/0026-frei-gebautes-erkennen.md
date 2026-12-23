@@ -27,6 +27,13 @@ Bauen-Button haben“). Umgesetzt auf einem eigenen Branch, gültig mit Adrians 
   Chronik, Infofenster und Gedankenblasen sagen es in der Welt.
 - **Förmlinge benutzen nur, was sie gesehen haben** ([ADR 0020](0020-grundregeln-fuer-verhalten.md)): Wer vorbeikommt,
   merkt sich den Platz. Ist er weg, merkt man das erst dort.
+- **Zaun und Gehege** (Adrian, 23.12.2026: „wenn man ein Zaungehege gemacht hat, dann sollen die auch Nutztiere fangen und
+  da reinpacken“): Ein Zaun ist kein Bauteil, sondern alles, was 0,3 bis 0,7 m über dem Boden im Weg ist. Auf einem 10-cm-Raster
+  wird gesucht, was vom Rand aus nicht erreichbar ist; Lücken bis 45 cm gelten als zu, bis 1,2 m als „fast“ mit Hinweis auf
+  die Stelle. Ab 2,5 m², eine Hütte mit Dach zählt nicht. Förmlinge brauchen kein Tor, sie quetschen sich durch.
+  Wer ein Gehege mit Platz kennt und ein Nutztier sieht, fängt es, führt es hinein und füllt den Trog. Der Trog steht
+  vereinfacht für Wasser und Grünzeug und verbraucht keine Ware. Im Gehege entscheidet ein Tier nicht selbst.
+  Liegt die Mitte eines Felds im Zaun, kommt kein Tier von außen hinein (Flieger schon). Vorerst nur Arten, die es schon gibt.
 - **Benutzen macht Spaß** (Adrian, 23.12.2026: „sollen sie Spaß dran haben … dann soll sich das auch irgendwie auf die Werte
   auswirken“). Kein neuer Wert, sondern die vorhandene Freude (`Foermling.Joy`): Entdecken, Feuermachen, Fischaufhängen, ein
   gutes Bett und gutes Essen heben sie, ein nasses oder zugiges Bett senkt sie. Volle Freude heißt 50 % mehr Lust auf

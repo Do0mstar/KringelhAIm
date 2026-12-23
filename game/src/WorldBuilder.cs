@@ -147,6 +147,7 @@ public static class WorldBuilder
     private static Simulation BuildClearing()
     {
         var sim = Sim.Auswertung.Lichtung.Create(Seed, TicksPerSecond);
+        if (!Switches.Has("--ohne-tiere")) Sim.Auswertung.Lichtung.AddAnimals(sim, Seed);
         // "-- --feuerstelle": Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit --tag=N bauen die Förmlinge N Tage
         if (Switches.Has("--feuerstelle")) Sim.Auswertung.Lichtung.PlanFireplace(sim.World);
         AttachLog(sim);

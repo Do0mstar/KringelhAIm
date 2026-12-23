@@ -341,12 +341,16 @@ Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Fisch → 
 _Vermeiden_: Produktionskette, Wirtschaftskreislauf
 
 **Zaun**:
-Eine gezogene Linie auf Feldkanten (Zaun, Hecke, Palisade, Mauer), die den Schritt von Feld zu Feld sperrt; ein Tor darin öffnen nur Förmlinge.
+Frei Gebautes in Kniehöhe ohne Lücke über 45 cm: Pfosten, Stangen oder aufgeschichtete Steine. Kein eigenes Bauteil.
 _Vermeiden_: Wand (das ist das alte Bauteil), Barriere
 
 **Gehege**:
-Ein von Zäunen geschlossener Ring aus Feldern, automatisch erkannt; hält Vieh drin oder Wild draußen. Mit Gras heißt es Weide.
+Eine frei gebaute, geschlossen umzäunte Fläche, automatisch erkannt (`SpotKind.Pen`); hält Nutztiere drin und Wild draußen. Förmlinge quetschen sich durch den Zaun, ein Tor braucht es nicht.
 _Vermeiden_: Koppel, Pferch, Zone
+
+**Nutztier**:
+Ein Wildtier, das sich fangen und im Gehege halten lässt (`livestock` in tiere.json: Wildschwein, Stockente, Feldhase). Es lebt vom **Trog**, den die Förmlinge füllen, und vom Gras im Gehege.
+_Vermeiden_: Vieh, Haustier
 
 **Bauteil**:
 Das alte Bauelement (Wand, Decke, Boden) des freien Bauens nach ADR 0008/0010; ruht hinter einem Startschalter, abgelöst durch Block und Gebäude (ADR 0023).
