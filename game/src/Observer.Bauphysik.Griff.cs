@@ -138,7 +138,10 @@ public partial class Observer
                 // Beim Halten (Adrian 22.12.2026): Rad allein hebt und senkt die Hand, Umschalt+Rad dreht um die Senkrechte,
                 // Strg+Rad kippt um die Achse quer zur Blickrichtung (beides als sanfter Stoß). Windows meldet Umschalt+Rad je
                 // nach Maus als waagrechtes Rad, deshalb dreht das waagrechte Rad auch.
-                if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
+                if (wheel.CtrlPressed && _held.Stuck) LeanStuck(sign);
+                else if (wheel.ShiftPressed && _twistActive || _twistActive && wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
+                    _twistRef = _twistRef.Rotated(Vector3.Up, Mathf.DegToRad(Gerüst.TwistStep) * sign);
+                else if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
                 else if (wheel.ShiftPressed || wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
                     _held.Body.AngularVelocity += Vector3.Up * Griff.WheelSpin * sign;
                 else if (!WheelInsert(_held, sign))
@@ -197,6 +200,8 @@ public partial class Observer
         _handOffset.Y = 0;
         _lifting = false;
         _autoExtra = 0f;
+        _twistActive = false;
+        _plantLean = p.Stuck && p.Axis0.Y > 0.1f ? Flat(p.Axis0) / p.Axis0.Y : Vector3.Zero; // steckt er schräg, bleibt er so
         p.Body.Sleeping = false;
         p.Body.GravityScale = Griff.HeldGravity;
         p.Body.AngularDamp = Griff.HeldAngularDamp;
@@ -210,6 +215,8 @@ public partial class Observer
         p.Body.GravityScale = 1f;
         p.Body.AngularDamp = p.IsStick ? 1.5f : 1.2f;
         p.ReleasedAt = Now;
+        if (p.Stuck) p.Axis0 = -p.BuriedSign * p.Body.GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
+        _twistActive = false;
         _held = null;
         _lifting = false;
         CameraRig.WheelLocked = false;
@@ -236,6 +243,8 @@ public partial class Observer
         var body = h.Body;
         var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
         var grab = body.GlobalTransform * _grabLocal;
+        bool upright = UprightHold(h);
+        if (upright) grab = body.GlobalTransform * new Vector3(_grabLocal.X, 0, 0); // an der Achse: Drehen um die eigene Achse zieht nicht an der Hand
 
         if (!_lifting)
         {
@@ -243,6 +252,7 @@ public partial class Observer
             _hand = at with { Y = PhysOrigin.Y + _handY };
         }
         else _hand.Y = PhysOrigin.Y + _handY;
+        if (h.Stuck) GuideStuck(h, grab);
 
         if (_autoLift)
         {

@@ -29,6 +29,15 @@ public partial class Observer
         public static float MaxInsertTilt = 35f;
         /// <summary>… und seine Spitze höchstens so hoch über dem Boden ist (m).</summary>
         public static float TouchGap = 0.07f;
+        /// <summary>Umschalt+Rad an einem aufrecht gehaltenen Stock: so viel Grad dreht eine Raste ihn um die eigene Achse.</summary>
+        public static float TwistStep = 20f;
+        /// <summary>Drehung halten: so schnell (1/s) holt der Stock einen Winkelfehler um die eigene Achse auf, höchstens TwistMaxSpin rad/s.</summary>
+        public static float TwistRate = 8f, TwistMaxSpin = 4f;
+        /// <summary>Strg+Rad an einem steckenden Stock: so viel Grad Schräge je Raste, höchstens MaxLean.</summary>
+        public static float LeanStep = 5f, MaxLean = 35f;
+        /// <summary>Steckend gerade führen: Liegt die Maus näher als GuideNear (m) an der Stelle über dem Loch, führt die Hand
+        /// ganz dorthin; ab GuideFar folgt sie wieder der Maus (dann kann man ihn umdrücken oder herausreißen).</summary>
+        public static float GuideNear = 0.35f, GuideFar = 0.75f;
         /// <summary>Hilfe beim Aufrichten: Anteil, um den der Boden die Richtung beim Einstecken und je weiterer Raste zur Senkrechten zieht.</summary>
         public static float StraightenOnInsert = 0.5f, StraightenPerStep = 0.25f;
         /// <summary>Eigenfrequenz (1/s), mit der der Boden den Eintrittspunkt im Loch hält.</summary>
@@ -227,6 +236,7 @@ public partial class Observer
         // Spitze sitzt auf dem Boden: der Eintrittspunkt liegt so weit über der Spitze, wie sie schon eingedrungen ist
         p.Depth = Gerüst.DepthStep + Mathf.Max(0f, spot.Ground - spot.End.Y);
         p.Body.CollisionMask = PieceLayer; // der Teil im Boden stößt nicht mehr an den Boden
+        _plantLean = Vector3.Zero; // die Hand richtet ihn auf, solange man nichts anderes einstellt
         _handY = Mathf.Clamp(_handY - Gerüst.DepthStep, Griff.MinHand, Griff.MaxHand);
         UpdateHole(p);
         _heightShownUntil = Now + 1.5;
@@ -389,6 +399,56 @@ public partial class Observer
 
     private int _settleCount;
     private string _restless = "";
+
+    // ---------------- Aufrecht halten und gerade stecken ----------------
+
+    private bool _twistActive;     // aufrecht gehaltener Stock: Drehung um die eigene Achse wird gehalten
+    private Vector3 _twistRef;     // Soll-Richtung der lokalen z-Achse (waagrecht)
+    private Vector3 _plantLean;    // gewollte Schräge eines steckenden Stocks: waagrechter Versatz je Meter Höhe
+
+    /// <summary>Hält die Drehung eines aufrecht gehaltenen Stocks fest (Schlafplatz-Versuch).</summary>
+    /// <returns>true, solange der Stock aufrecht gehalten wird.</returns>
+    private bool UprightHold(Piece h)
+    {
+        var body = h.Body;
+        var ax = body.GlobalBasis.X.Normalized();
+        bool upright = _bpArt == BauArt.Schlafplatz && h.IsStick && h.Length >= 1f
+            && Mathf.RadToDeg(Mathf.Acos(Mathf.Abs(ax.Y))) < Gerüst.MaxInsertTilt;
+        var z = Flat(body.GlobalBasis.Z);
+        if (!upright || z.Length() < 0.2f) { _twistActive = false; return upright; }
+        z = z.Normalized();
+        if (!_twistActive) { _twistActive = true; _twistRef = z; }
+        var up = ax.Y >= 0 ? ax : -ax;
+        float err = z.SignedAngleTo(_twistRef, Vector3.Up);
+        var w = body.AngularVelocity;
+        float spin = Mathf.Clamp(err * Gerüst.TwistRate, -Gerüst.TwistMaxSpin, Gerüst.TwistMaxSpin);
+        body.AngularVelocity = w - up * w.Dot(up) + up * (spin * Mathf.Sign(up.Y));
+        return true;
+    }
+
+    /// <summary>
+    /// Steckender Stock in der Hand: Die Hand führt ihn gerade über das Loch (oder so schräg, wie mit Strg+Rad eingestellt),
+    /// solange die Maus in der Nähe bleibt. Zieht man weiter weg, folgt die Hand der Maus und drückt ihn um.
+    /// </summary>
+    private void GuideStuck(Piece h, Vector3 grab)
+    {
+        float along = (grab - h.Hole).Length();
+        var dir = (Vector3.Up + _plantLean).Normalized();
+        var straight = h.Hole + dir * along;
+        float dist = Flat(_hand - straight).Length();
+        float w = 1f - Mathf.SmoothStep(Gerüst.GuideNear, Gerüst.GuideFar, dist);
+        _hand = new Vector3(Mathf.Lerp(_hand.X, straight.X, w), _hand.Y, Mathf.Lerp(_hand.Z, straight.Z, w));
+    }
+
+    /// <summary>Strg+Rad an einem steckenden Stock: gezielt schräg stellen, in Blickrichtung oder zurück.</summary>
+    private void LeanStuck(float sign)
+    {
+        var fwd = Flat(-_cam.GlobalBasis.Z).Normalized();
+        var lean = _plantLean + fwd * (sign * Mathf.Tan(Mathf.DegToRad(Gerüst.LeanStep)));
+        float max = Mathf.Tan(Mathf.DegToRad(Gerüst.MaxLean));
+        _plantLean = lean.Length() > max ? lean.Normalized() * max : lean;
+        _heightShownUntil = Now + 1.5;
+    }
 
     // ---------------- Sicht: Durchscheinendes ----------------
 

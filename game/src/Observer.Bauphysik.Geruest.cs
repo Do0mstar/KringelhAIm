@@ -35,7 +35,7 @@ public partial class Observer
             if (a.Length() < 0.1f) break;
             float err = Mathf.RadToDeg(a.SignedAngleTo(dir, Vector3.Up));
             err = Mathf.Wrap(err, -90f, 90f);
-            if (Mathf.Abs(err) < 8f) { GD.Print($"MESSUNG-BAU {name} ausgerichtet nach {i} rasten (rest {err:0}°)"); yield break; }
+            if (Mathf.Abs(err) < 11f) { GD.Print($"MESSUNG-BAU {name} ausgerichtet nach {i} rasten (rest {err:0}°)"); yield break; }
             foreach (var d in Notches(1, err > 0, shift: true, pause: 0.3)) yield return d;
         }
         GD.Print($"MESSUNG-BAU {name} nicht ganz ausgerichtet");
@@ -46,6 +46,8 @@ public partial class Observer
         var tr = p.Body.GlobalTransform;
         return p.Points.Min(pt => (tr * pt).Y) - PhysOrigin.Y;
     }
+
+    private static float YawOf(Piece p) { var z = Flat(p.Body.GlobalBasis.Z); return Mathf.RadToDeg(Mathf.Atan2(z.X, z.Z)); }
 
     private float TiltOf(Piece p)
     {
@@ -63,15 +65,26 @@ public partial class Observer
         yield return 0.6;
         GD.Print($"MESSUNG-BAU gabel {nr} hängt: hand {_handY:0.00} m, gehalten {_held == fork}, neigung {TiltOf(fork):0}°, spitze {LowestY(fork):0.00} m, packpunkt lokal {_grabLocal.X:0.00}");
         bool shown = false;
+        float yaw0 = YawOf(fork);
         for (int i = 0; i < 40 && !(fork.Stuck && fork.Depth >= depth - 0.001f); i++)
         {
             foreach (var d in Notches(1, false, pause: fork.Stuck ? 0.35 : 0.3)) yield return d;
             if (shot && !shown && fork.Stuck && fork.Depth >= 0.15f) { shown = true; StepDone("gabel beim einstecken, tiefe angezeigt"); yield return 0.01; }
         }
         yield return 0.6;
-        // gerade stellen: die Hand senkrecht über das Loch
-        if (fork.Stuck) foreach (var d in Move(Flat(fork.Hole - PhysOrigin), 0.8f)) yield return d;
         yield return 0.8;
+        GD.Print($"MESSUNG-BAU gabel {nr} beim absenken verdreht um {Mathf.Abs(Mathf.Wrap(YawOf(fork) - yaw0, -180f, 180f)):0}°, neigung in der hand {TiltOf(fork):0}°");
+        if (nr == 1)
+        {
+            // steckend mit Umschalt+Rad drehen: drei Rasten hin, drei zurück
+            float a0 = YawOf(fork);
+            foreach (var d in Notches(3, true, shift: true, pause: 0.3)) yield return d;
+            yield return 0.8;
+            float a1 = YawOf(fork);
+            foreach (var d in Notches(3, false, shift: true, pause: 0.3)) yield return d;
+            yield return 0.8;
+            GD.Print($"MESSUNG-BAU steckende gabel mit umschalt+rad: 3 rasten {Mathf.Abs(Mathf.Wrap(a1 - a0, -180f, 180f)):0}°, zurück auf {Mathf.Abs(Mathf.Wrap(YawOf(fork) - a0, -180f, 180f)):0}° abweichung");
+        }
         foreach (var d in DropAndWait(fork, $"gabel {nr}")) yield return d;
         yield return 1.0;
         GD.Print($"MESSUNG-BAU gabel {nr} zinken quer zum first: {Mathf.Wrap(Mathf.RadToDeg(Flat(fork.Body.GlobalBasis * Vector3.Back).SignedAngleTo(Vector3.Right, Vector3.Up)), -90f, 90f):0}° daneben");
@@ -107,6 +120,31 @@ public partial class Observer
         foreach (var d in DropAndWait(pole, $"stange {nr}")) yield return d;
         var l = LocalOf(pole);
         GD.Print($"MESSUNG-BAU stange {nr}: mitte ({l.X:0.00} {l.Y:0.00} {l.Z:0.00}), neigung {90f - TiltOf(pole):0}° gegen den boden, unten {LowestY(pole):0.00} m");
+    }
+
+    /// <summary>"-- --bauphysik=schraeg:N": kurzen Stock 20 cm einstecken und mit Strg+Rad absichtlich schräg stellen.</summary>
+    private IEnumerable<double> SchraegScript()
+    {
+        var stick = _pieces.First(p => p.IsStick && !p.IsFork && p.Length < 2f);
+        foreach (var d in Press(stick, TopOf(stick, stick.Length * 0.4f))) yield return d;
+        foreach (var d in Seq(Wheel(1.4f), Move(new Vector3(0.3f, 0, 0.3f), 1.4f))) yield return d;
+        yield return 1.5;
+        for (int i = 0; i < 30 && !(stick.Stuck && stick.Depth >= 0.2f - 0.001f); i++) foreach (var d in Notches(1, false, pause: 0.3)) yield return d;
+        yield return 0.8;
+        GD.Print($"MESSUNG-BAU stock steckt {stick.Depth * 100:0} cm, neigung {TiltOf(stick):0}°");
+        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
+        yield return 0.3;
+        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
+        yield return 0.3;
+        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
+        yield return 1.2;
+        GD.Print($"MESSUNG-BAU strg+rad 3 rasten: neigung in der hand {TiltOf(stick):0}°");
+        StepDone("stock schräg gestellt");
+        yield return 0.01;
+        foreach (var d in DropAndWait(stick, "schräger stock")) yield return d;
+        yield return 3.0;
+        GD.Print($"MESSUNG-BAU schräger stock nach 3 s: neigung {TiltOf(stick):0}°, steckt {stick.Stuck}");
+        StepDone("losgelassen");
     }
 
     private IEnumerable<double> GeruestScript(bool deep)

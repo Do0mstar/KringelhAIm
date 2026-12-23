@@ -35,7 +35,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -46,6 +46,7 @@ public partial class Observer
             "gewicht" => WeightScript(),
             "geruest" => GeruestScript(true),
             "wackel" => GeruestScript(false),
+            "schraeg" => SchraegScript(),
             _ => RingScript(),
         }).GetEnumerator();
         _bpScriptAt = Now + 1.0;
