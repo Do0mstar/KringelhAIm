@@ -251,7 +251,7 @@ public partial class Observer
         basis = basis.Orthonormalized();
         // Hand so hoch, dass das untere Ende knapp über dem Boden hängt
         float below = p.Points.Max(pt => (basis * grabLocal).Y - (basis * pt).Y);
-        _handY = Mathf.Clamp(below + Kasten.SpawnClearance, Griff.MinHand, Griff.MaxHand);
+        _handY = Mathf.Clamp(below + Kasten.SpawnClearance, HandMin, Griff.MaxHand);
         var hand = MouseOnHandPlane(mouse);
         var origin = hand - basis * grabLocal;
         p.Body.Transform = new Transform3D(basis, origin - PhysOrigin);

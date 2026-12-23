@@ -204,7 +204,7 @@ public partial class Observer
         var hit = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
         if (hit.Count == 0) return null;
         var hp = (Vector3)hit["position"] - PhysOrigin;
-        if (!OnArea(hp, 0.02f) || hp.Y < -0.02f) return null; // nur die Baufläche
+        if (!OnArea(hp, 0.02f)) return null; // nur die Baufläche (auf jeder Höhe, auch unter Wasser)
         return hp.Y + PhysOrigin.Y;
     }
 
@@ -367,7 +367,9 @@ public partial class Observer
             if (p.FloorPending && !p.Stuck)
             {
                 float lowest = BodiesOf(p).Min(b => { var t = b.GlobalTransform; return p.Points.Min(pt => (t * pt).Y); }) - PhysOrigin.Y;
-                if (lowest > -0.005f) { p.FloorPending = false; foreach (var b in BodiesOf(p)) b.CollisionMask = FloorLayer | PieceLayer; }
+                // Boden unter dem Teil (Felder haben verschiedene Höhen: Wasserbau)
+                float ground = (GroundBelow(p.Body.GlobalPosition) is { } g ? g - PhysOrigin.Y : MinFieldY);
+                if (lowest > ground - 0.005f) { p.FloorPending = false; foreach (var b in BodiesOf(p)) b.CollisionMask = FloorLayer | PieceLayer; }
             }
             if (!p.Stuck || p.Body.Freeze) continue;
             var body = EndBody(p, p.BuriedSign); // das Glied im Boden (mit der Gabel nach unten das obere Ende der Kette)
@@ -491,11 +493,11 @@ public partial class Observer
     private void SettleAll()
     {
         if (_bpArt != BauArt.Schlafplatz || _held != null || _noSleep) { _allStillSince = -1; return; }
-        bool still = _pieces.All(p => Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed && Motion(p).W < Gerüst.StillSpin));
+        bool still = _pieces.All(IsStill);
         if (!still)
         {
             _allStillSince = -1;
-            var bad = _pieces.First(p => !(Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed && Motion(p).W < Gerüst.StillSpin)));
+            var bad = _pieces.First(p => !IsStill(p));
             _restless = $"{(bad.IsFork ? "gabel" : bad.IsStick ? $"stock {bad.Length:0.0}" : "stein")} steckt {bad.Stuck} v {bad.Body.LinearVelocity.Length():0.00} w {bad.Body.AngularVelocity.Length():0.00}";
             return;
         }
@@ -505,6 +507,9 @@ public partial class Observer
         foreach (var p in _pieces) SetSleeping(p, true);
         _settleCount++;
     }
+
+    /// <summary>Still genug zum Einschlafen? Steckende zeigen im Tempo die Korrektur des Lochs je Schritt (ein langer Pfahl mehr), darum gilt für sie die doppelte Grenze.</summary>
+    private bool IsStill(Piece p) => Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed * (p.Stuck ? 2f : 1f) && Motion(p).W < Gerüst.StillSpin);
 
     private int _settleCount;
     private string _restless = "";

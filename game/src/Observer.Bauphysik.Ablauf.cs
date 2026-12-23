@@ -21,21 +21,26 @@ public partial class Observer
     private int _bpScriptStep, _bpScriptStop = int.MaxValue;
     private bool _bpFreeze;
 
+    private string _bpScriptArg = "";
+
     private void SetupBauPhysikScript(string spec)
     {
         var parts = spec.Split(':');
         if (parts.Length > 1 && int.TryParse(parts[1], out int n)) _bpScriptStop = n;
+        _bpScriptArg = parts.Length > 2 ? parts[2] : "";
         var w = _host.Sim.World;
         if (w.Village.Player is not { } player) return;
         var start = w.Terrain.CoordOf(player.Field);
+        // Wasserbau: am Ufer anfangen
+        if (parts[0] == "wasser" && ShoreField(start) is var shore && shore >= 0) start = w.Terrain.CoordOf(shore);
         foreach (var (o, _) in HexCoord.SpiralOffsets(6))
         {
-            if (start.DistanceTo(start + o) < 2) continue;
+            if (start.DistanceTo(start + o) < 2 && parts[0] != "wasser") continue;
             var (col, row) = (start + o).ToOffset();
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" or "gabelzug" or "reihe" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" or "gabelzug" or "reihe" or "wasser" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -57,6 +62,7 @@ public partial class Observer
             "greifen" => GreifenScript(),
             "maus" => MausScript(),
             "reihe" => ReiheScript(),
+            "wasser" => WasserScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
             "biegen" => BiegenScript(parts.Length > 2 && parts[2] == "1"),
@@ -155,7 +161,7 @@ public partial class Observer
         float perStep = (height - _handY) / steps;
         for (int s = 0; s < steps; s++)
         {
-            _handY = Mathf.Clamp(_handY + perStep, Griff.MinHand, Griff.MaxHand);
+            _handY = Mathf.Clamp(_handY + perStep, HandMin, Griff.MaxHand);
             yield return 1.0 / 60.0;
         }
         yield return 0.1;

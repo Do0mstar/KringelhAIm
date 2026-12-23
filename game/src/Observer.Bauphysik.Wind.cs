@@ -183,7 +183,8 @@ public partial class Observer
                 var com = PhysicsServer3D.BodyGetDirectState(b.GetRid()).CenterOfMass; // Schwerpunkt, relativ zur Lage, Weltachsen
                 float phase = (b.GetInstanceId() % 97) * 0.13f;
                 float gust = 1f + Wind.Gust * (0.6f * Mathf.Sin(1.3f * time + phase) + 0.4f * Mathf.Sin(3.7f * time + 2f * phase));
-                var wind = _windDir * (baseV * gust * share);
+                // im Wasser greift der Wind nicht: nur der Teil über der Oberfläche zählt
+                var wind = _windDir * (baseV * gust * share * (1f - SubmergedShare(p, b)));
                 var (force, at) = WindForce(p, b, wind);
                 if (force.LengthSquared() < 1e-6f) continue;
                 // Liegt etwas Schweres auf dem Bündel (ein Stein), trägt das die Windlast: die Blätter sind eingeklemmt und

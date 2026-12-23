@@ -31,6 +31,7 @@ public partial class Observer
     private readonly Dictionary<int, Vector3> _fieldAt = new();          // Feldmitte im Physikraum relativ zum Startfeld (y = 0)
     private readonly Dictionary<int, CollisionShape3D> _fieldShapes = new();
     private StaticBody3D? _floor;
+    private CollisionShape3D? _floorEdge; // Gelände rundherum, knapp unter dem tiefsten Feld
     private Node3D? _areaView;
     private MeshInstance3D? _areaHex;
     private Label3D? _areaLabel;
@@ -59,7 +60,8 @@ public partial class Observer
         var t = _host.Sim.World.Terrain;
         float layer = t.Layers[_bpField];
         var d = (HexMetrics.Center(t, f, layer) - HexMetrics.Center(t, _bpField, layer)) * Meters;
-        return new Vector3(d.X, 0, d.Z);
+        // Grund auf seiner echten Höhe: eine Schicht ist 1 m (Wasserbau: vom Ufer hinaus in den Teich)
+        return new Vector3(d.X, (t.Layers[f] - layer) * HexMetrics.LayerStep * Meters, d.Z);
     }
 
     private IEnumerable<int> NeighborsOf(int f)
@@ -79,8 +81,9 @@ public partial class Observer
     {
         var w = _host.Sim.World;
         if (_bpFields.Count >= Flaeche.MaxFields) return $"Höchstens {Flaeche.MaxFields} Felder";
-        if (w.Terrain.Layers[f] != w.Terrain.Layers[_bpField]) return "Liegt höher oder tiefer";
-        if (!w.Building.CanPlanForms(w, f)) return "Hier kann man nicht bauen";
+        // höchstens eine Schicht Stufe zu jedem Nachbarfeld der Fläche: die Stufe ist fest und lückenlos
+        if (NeighborsOf(f).Any(n => _fieldAt.ContainsKey(n) && System.Math.Abs(w.Terrain.Layers[f] - w.Terrain.Layers[n]) > 1)) return "Liegt zu hoch oder zu tief";
+        if (!w.Building.CanPlanForms(w, f) && BuildWaterProblem(f) is { } why) return why;
         return null;
     }
 
@@ -138,10 +141,12 @@ public partial class Observer
         _bpFields.Add(f);
         _fieldAt[f] = at;
         var hex = HexCorners(Flaeche.Radius).Select(p => p + at).ToArray();
-        var prism = hex.Select(p => p with { Y = 0 }).Concat(hex.Select(p => p with { Y = -0.4f })).ToArray();
+        // tief genug, dass die Stufe zum tieferen Nachbarfeld geschlossen ist
+        var prism = hex.Select(p => p with { Y = at.Y }).Concat(hex.Select(p => p with { Y = at.Y - 2.5f })).ToArray();
         var shape = new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = prism } };
         _floor!.AddChild(shape);
         _fieldShapes[f] = shape;
+        AreaChanged();
         RebuildArea();
     }
 
@@ -150,7 +155,16 @@ public partial class Observer
         _bpFields.Remove(f);
         _fieldAt.Remove(f);
         if (_fieldShapes.Remove(f, out var shape)) shape.QueueFree();
+        AreaChanged();
         RebuildArea();
+    }
+
+    /// <summary>Nach Feld dazu/weg: Rand des Geländes unter den tiefsten Grund, Wasseroberflächen.</summary>
+    private void AreaChanged()
+    {
+        // die Ebene geht durch den Ursprung, die Höhe kommt über die Lage (unter Jolt zählt der Abstand der Ebene verkehrt herum)
+        if (_floorEdge != null) _floorEdge.Position = new Vector3(0, MinFieldY - 0.05f, 0);
+        RefreshWater();
     }
 
     private static ArrayMesh HexFan(float r, float y)
@@ -243,12 +257,14 @@ public partial class Observer
             var (o, d) = PhysRay(mouse);
             if (d.Y < -1e-4f)
             {
-                var hit = o + d * ((PhysOrigin.Y - o.Y) / d.Y) - PhysOrigin;
-                int inSet = _fieldAt.FirstOrDefault(kv => InHex(hit - kv.Value, 0f), new KeyValuePair<int, Vector3>(-1, default)).Key;
+                // jedes Feld auf seiner Höhe treffen (die Fläche darf Stufen haben)
+                Vector3 HitAt(float y) => o + d * ((PhysOrigin.Y + y - o.Y) / d.Y) - PhysOrigin;
+                int inSet = _fieldAt.FirstOrDefault(kv => InHex(HitAt(kv.Value.Y) - kv.Value, 0f), new KeyValuePair<int, Vector3>(-1, default)).Key;
                 if (inSet < 0)
                     foreach (var f in _bpFields.SelectMany(NeighborsOf).Distinct())
                     {
-                        if (_fieldAt.ContainsKey(f) || !InHex(hit - FieldOffset(f), 0f)) continue;
+                        var fo = FieldOffset(f);
+                        if (_fieldAt.ContainsKey(f) || !InHex(HitAt(fo.Y) - fo, 0f)) continue;
                         _areaHover = (f, true, AddProblem(f));
                         break;
                     }
