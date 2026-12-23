@@ -424,3 +424,11 @@ Je Idee der kleinste sinnvolle Versuch.
 - Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 2,0 statt 4,8), Zeiger und Teil laufen
   dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
   (5–6 Bindungen), mit neuer Steuerung 8–12.
+
+## Gabelzug (claude/m1-gabelzug, 23.12.2026)
+- Gehaltene Äste und Stöcke, die höchstens 50° steil liegen, zieht eine nahe, nach oben offene Gabel sanft in die Kerbe:
+  nur quer zur Achse, ab 30 cm Abstand weich ansteigend, höchstens 45 N je Gabel (3 % der Handkraft), nach langsamem
+  Loslassen noch 0,5 s. Stellwerte in `Gabelzug` (Observer.Bauphysik.Gabel.cs).
+- Messung (Ablauf `gabelzug`, zwei gleich hohe feste Gabeln, Balken 5/10/15/20 cm daneben abgesenkt): ohne Zug 1 von 4
+  nach 10 s in beiden Gabeln, mit Zug 2 von 4. Bei 10 und 20 cm bleibt ein Ende auf der Zinke hängen und der Balken
+  fällt. Ein senkrecht gehaltener Ast wird nie gezogen. Ob es sich gut anfühlt, entscheidet Adrian.

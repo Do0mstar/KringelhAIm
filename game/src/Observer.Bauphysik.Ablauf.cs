@@ -35,7 +35,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" or "gabelzug" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -56,6 +56,7 @@ public partial class Observer
             "beschweren" => BeschwerenScript(),
             "greifen" => GreifenScript(),
             "maus" => MausScript(),
+            "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
             "biegen" => BiegenScript(parts.Length > 2 && parts[2] == "1"),
             _ => RingScript(),

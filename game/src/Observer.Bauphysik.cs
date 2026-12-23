@@ -305,6 +305,7 @@ public partial class Observer
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
 
         if (_held != null) DriveHeld(dt);
+        ProcessForkPull(dt);
         StepDig();
         ProcessSockets(dt);
         ProcessLashings(dt);
