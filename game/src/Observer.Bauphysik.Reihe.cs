@@ -35,7 +35,7 @@ public partial class Observer
         /// <summary>Vorschau: so hoch (m) über der Lage.</summary>
         public static float Lift = 0.01f;
         /// <summary>Lose Teile sind so lange (s) stark gedämpft (1/s), bis sie liegen.</summary>
-        public static float SettleTime = 1.5f, SettleDamp = 10f;
+        public static float SettleTime = 1.5f, SettleDamp = 4f;
         /// <summary>Ohne Muster: so viel Luft (m) zwischen zwei Teilen.</summary>
         public static float Gap = 0.02f;
         /// <summary>Bindet ein neues Teil an den Balken des Musters, wenn er so nah (m) liegt.</summary>

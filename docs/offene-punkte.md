@@ -487,3 +487,6 @@ Je Idee der kleinste sinnvolle Versuch.
   Versucht: Motion() aus der Lage im letzten Schritt. Dann schläft alles ein, aber beim Wiederöffnen (Ablauf erkennen)
   fällt das Dach 89 cm und im Ablauf wasser rutscht der Belag ab: Bindungen und Fassungen überspringen schlafende Körper
   (`if (A.Sleeping && B.Sleeping) continue`) und halten danach nicht mehr. Erst das Wecken sauber machen, dann umstellen.
+- Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
+  Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
+  (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
