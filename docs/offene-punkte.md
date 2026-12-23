@@ -113,6 +113,13 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Beschweren (23.12.2026): Liegt ein Teil, das mindestens fünfmal so schwer ist (ein Stein), auf der Oberseite eines
+Blätterbündels, trägt es die Windlast des Bündels (die Blätter sind eingeklemmt und geben sie über die Reibung weiter).
+So wird das leichte Bündel nicht zwischen Stein und Stange herausgedrückt. Ablauf `--bauphysik=beschweren`: beschwert
+auf 30° und flach (Sparren 30 cm auseinander) bleibt es im Sturm liegen, unbeschwert fliegt es davon. Offen: Liegen die
+Sparren so weit auseinander, dass das Bündel nur knapp aufliegt (42 cm), drückt der Stein es zwischen ihnen durch; die
+Bündel biegen sich nicht. Die Steine im Baukasten wiegen 50 bis 80 kg, das ist für einen Tragestein viel.
+
 Windprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Windprobe“ neben „Regenprobe“. Fünf Stufen von Brise
 (3 m/s) bis Sturm (22 m/s), zusammen 16 s, mit Böen, quer durchs Bild von links nach rechts; feine Striche zeigen den Wind.
 Jedes Teil spürt Luftwiderstand nach seiner Fläche zum Wind, flach liegende Blätter dazu Auftrieb; lose Bündel fliegen ab

@@ -34,6 +34,8 @@ public partial class Observer
         public static int ShelterEvery = 6;
         /// <summary>Gilt als verschoben ab so viel Weg (m), als gekippt ab so viel Neigung (Grad).</summary>
         public static float Moved = 0.3f, Tilted = 10f;
+        /// <summary>Ein Teil auf einem Blätterbündel trägt dessen Windlast, wenn es mindestens so viel mal schwerer ist.</summary>
+        public static float CarrierRatio = 5f;
     }
 
     private Button _windBtn = null!;
@@ -184,6 +186,15 @@ public partial class Observer
                 var wind = _windDir * (baseV * gust * share);
                 var (force, at) = WindForce(p, b, wind);
                 if (force.LengthSquared() < 1e-6f) continue;
+                // Liegt etwas Schweres auf dem Bündel (ein Stein), trägt das die Windlast: die Blätter sind eingeklemmt und
+                // geben die Kraft über die Reibung an die Auflast weiter. Darum greift sie dort an, nicht am leichten Bündel
+                // (das würde sonst zwischen Stein und Stange herausgedrückt).
+                if (p.IsLeaves && CarrierOf(b) is { } carry)
+                {
+                    if (carry.Body.Sleeping) PhysicsServer3D.BodySetState(carry.Body.GetRid(), PhysicsServer3D.BodyState.Sleeping, false);
+                    carry.Body.ApplyForce(force, carry.At - carry.Body.GlobalPosition);
+                    continue;
+                }
                 if (force.Length() > 0.02f * b.Mass * 9.8f && b.Sleeping)
                     PhysicsServer3D.BodySetState(b.GetRid(), PhysicsServer3D.BodyState.Sleeping, false);
                 b.ApplyForce(force, at - b.GlobalPosition);
@@ -247,6 +258,26 @@ public partial class Observer
             var f = rel * (q * Wind.DragStone * size * size * 1.5f * rel.Length());
             return (f, tf.Origin);
         }
+    }
+
+    /// <summary>Ein schweres Teil, das auf dem Bündel liegt (berührt die Oberseite, viel schwerer), mit dem Berührpunkt.</summary>
+    private (RigidBody3D Body, Vector3 At)? CarrierOf(RigidBody3D leaf)
+    {
+        var st = PhysicsServer3D.BodyGetDirectState(leaf.GetRid());
+        if (st == null) return null;
+        (RigidBody3D, Vector3)? best = null;
+        float bestMass = leaf.Mass * Wind.CarrierRatio;
+        for (int i = 0; i < st.GetContactCount(); i++)
+        {
+            if (st.GetContactColliderObject(i) is not RigidBody3D other || other.Freeze) continue;
+            if (other.Mass < bestMass) continue;
+            // liegt es oben auf (Berührpunkt auf der Oberseite des Bündels, auch auf schrägem Dach)?
+            var at = st.GetContactColliderPosition(i);
+            if ((at - leaf.GlobalPosition).Dot(leaf.GlobalBasis.Y.Normalized()) < 0.005f) continue;
+            bestMass = other.Mass;
+            best = (other, at);
+        }
+        return best;
     }
 
     /// <summary>Steht etwas gegen den Wind vor dem Glied? Dann weht dort nur noch ein Teil.</summary>

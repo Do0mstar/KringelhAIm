@@ -35,7 +35,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -53,6 +53,7 @@ public partial class Observer
             "kamera" => KameraScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
+            "beschweren" => BeschwerenScript(),
             "biegen" => BiegenScript(parts.Length > 2 && parts[2] == "1"),
             _ => RingScript(),
         }).GetEnumerator();
