@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using Kringelheim.Sim.Bauen;
 using NVec = System.Numerics.Vector3;
@@ -39,16 +40,21 @@ public partial class Observer
     private readonly List<SpotMark> _marks = new();
     private double _spotsAt;
     private long _spotsKey;
+    /// <summary>Laufende Suche im Hintergrund und die Lage der Teile, für die sie gilt.</summary>
+    private Task<(List<SpotShape> Spots, List<SpotHint> Hints)>? _spotSearch;
+    private long _spotSearchKey;
     private double _finishAt = -1;
 
     private void StartSpots()
     {
         _spotsAt = 0;
         _spotsKey = 0;
+        _spotSearch = null;
     }
 
     private void StopSpots()
     {
+        _spotSearch = null; // ein spätes Ergebnis verfällt
         _marks.Clear(); // die Knoten verschwinden mit der Ansicht
         _spots = new();
         _spotHints = new();
@@ -72,10 +78,19 @@ public partial class Observer
 
     private bool AllStill() => _pieces.All(p => Asleep(p) || p.Body.Freeze || Motion(p) is var m && m.V < Gerüst.StillSpeed && m.W < Gerüst.StillSpin);
 
-    /// <summary>Ruht alles und hat sich etwas geändert, wird neu gesucht.</summary>
+    /// <summary>
+    /// Ruht alles und hat sich etwas geändert, wird neu gesucht. Bei vielen Teilen dauert das länger als ein Bild, deshalb
+    /// rechnet es im Hintergrund auf einer Kopie der Teile; aus der Welt liest es nur Höhen und Wassertiefen.
+    /// </summary>
     private void LookForSpots()
     {
-        if (Now < _spotsAt || _held != null || _dig != null) return;
+        if (_spotSearch is { IsCompleted: true } done)
+        {
+            _spotSearch = null;
+            if (done.IsFaulted) GD.PushError($"Plätze suchen: {done.Exception}");
+            else if (_spotSearchKey == _spotsKey) { (_spots, _spotHints) = done.Result; ShowSpots(); }
+        }
+        if (Now < _spotsAt || _held != null || _dig != null || _spotSearch != null) return;
         _spotsAt = Now + Erkennen.Every;
         if (!AllStill()) return;
         // auf 2 cm gerundete Lage aller Teile: leises Kriechen zählt nicht als Änderung
@@ -89,8 +104,9 @@ public partial class Observer
             }
         if (key == _spotsKey) return;
         _spotsKey = key;
-        (_spots, _spotHints) = BuildingState.FindSpots(_host.Sim.World, _bpField, _bpFields.ToList(), CraftParts(), CraftTies());
-        ShowSpots();
+        _spotSearchKey = key;
+        var (world, origin, fields, parts, ties) = (_host.Sim.World, _bpField, _bpFields.ToList(), CraftParts(), CraftTies());
+        _spotSearch = Task.Run(() => BuildingState.FindSpots(world, origin, fields, parts, ties));
     }
 
     // ---------------- Teile für die Simulation ----------------

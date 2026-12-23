@@ -444,6 +444,8 @@ Je Idee der kleinste sinnvolle Versuch.
 - **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027), eigenes Bett (ADR 0028).
 - Bettschmuck kostet noch nichts; die Spielfigur hat kein eigenes Bett.
 - Schwimmendes und fest Stehendes gelten beim Laufen gleich. Oben werden bisher nur Betten benutzt.
+- Plätze suchen dauert bei 36 Stöcken 60 bis 80 ms (Debug, Cloud), das meiste in `SpotFinder`. Im Baumodus läuft es im
+  Hintergrund, bei „Fertig“ (`CommitCraft`) weiter in einem Zug.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
