@@ -18,7 +18,6 @@ public partial class Observer
     private static readonly Vector3 PhysOrigin = new(0, -600f, 0);
     private const float Meters = 3f;          // Meter je Einheit der Anzeige
     private const float WorkRadius = 1.5f;    // Innenradius der Arbeitsfläche (m): das Feld
-    private const float PadTop = 0.06f;       // Vorratsbrett etwas über dem Boden, damit es nicht mit dem Gelände flimmert
 
     private sealed class Piece
     {
@@ -28,14 +27,15 @@ public partial class Observer
         public StandardMaterial3D Line = null!;
         public Vector3[] Points = Array.Empty<Vector3>();
         public bool IsStick;
-        public Transform3D Slot;
         public Transform3D Prev, Curr;
         public double OffSince = -1;
         public float LastSpeed;
         public double ReleasedAt = -1;
         // Stöcke (Schlafplatz-Versuch): Maße und Steckung im Boden
         public float Length, Radius;
-        public bool IsFork;
+        public bool IsFork;         // Ast: oben (+x) eine Gabel, nur das untere Ende (−x) lässt sich eingraben
+        public Vector3 Crotch;      // Kerbe der Gabel (lokal)
+        public Vector3 Com;         // Schwerpunkt (lokal), für Stöcke aus ihren Stücken
         public bool Stuck;          // steckt im Boden
         public float Depth;         // so tief (m)
         public Vector3 Hole;        // Loch im Physikraum
@@ -70,13 +70,13 @@ public partial class Observer
     private void CreateBauPhysik(CanvasLayer layer)
     {
         _bpPanel = MakePanel();
-        _bpPanel.CustomMinimumSize = new Vector2(380, 0);
+        _bpPanel.CustomMinimumSize = new Vector2(350, 0);
         _bpPanel.Visible = false;
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
         var title = _bpTitle = new Label { Text = "Feuerstelle legen" };
         title.AddThemeFontSizeOverride("font_size", 20);
-        _bpText = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(350, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _bpText = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(330, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
         _bpText.AddThemeFontSizeOverride("normal_font_size", 16);
         _bpLight = new Button { Text = "Anzünden", FocusMode = Control.FocusModeEnum.None, Visible = false };
         _bpLight.Pressed += () => { _bpLit = true; _bpShown = ""; };
@@ -86,15 +86,20 @@ public partial class Observer
         _bpBack.Pressed += StopBauPhysik;
         box.AddChild(title);
         box.AddChild(_bpText);
-        box.AddChild(_bpLight);
-        CreateGriffUi(box);
-        box.AddChild(_bpReset);
-        box.AddChild(_bpBack);
         _bpPanel.AddChild(box);
         layer.AddChild(_bpPanel);
+        CreateKitUi(box);
+        box.AddChild(_bpLight);
+        CreateGriffUi(box);
+        var buttons = new HBoxContainer();
+        buttons.AddThemeConstantOverride("separation", 8);
+        _bpReset.SizeFlagsHorizontal = _bpBack.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        buttons.AddChild(_bpReset);
+        buttons.AddChild(_bpBack);
+        box.AddChild(buttons);
     }
 
-    /// <summary>Startet den Versuch auf einem Feld: Kamera nah heran, Arbeitsfläche, Vorrat an Steinen und Stöcken.</summary>
+    /// <summary>Startet den Versuch auf einem Feld: Kamera nah heran, Arbeitsfläche, Baukasten links.</summary>
     private void StartBauPhysik(int field, BauArt art = BauArt.Feuerstelle)
     {
         StopBauPhysik();
@@ -107,8 +112,7 @@ public partial class Observer
         _selected = null;
         _follow = false;
         _rig.MinSize = 1.5f;
-        _rig.Position = _bpWorld;
-        _cam.Size = haus ? 2.0f : 2.4f;
+        _cam.Size = haus ? Kasten.ViewHaus : Kasten.ViewFeuer;
         Tool.Waehle(Werkzeug.Beobachten);
         Engine.PhysicsTicksPerSecond = 120;
 
@@ -117,54 +121,27 @@ public partial class Observer
         GetNode<Node3D>("../Presentation").AddChild(_bpView);
         AddChild(_bp);
 
-        // Vorrat links neben dem Feld (vom Bildschirm aus), quer zur Blickrichtung
-        var right = _cam.GlobalBasis.X with { Y = 0 };
-        right = right.Normalized();
-        var fwd = new Vector3(-right.Z, 0, right.X);
-        var padCenter = -right * (WorkRadius + (haus ? 1.85f : 1.35f));
-        var padBasis = new Basis(right, Vector3.Up, fwd).Orthonormalized(); // rechtshändig: X × Y = Z
-        var padSize = haus ? new Vector3(3.2f, 0.3f, 2.9f) : new Vector3(2.0f, 0.3f, 2.9f);
-        // Schlafplatz: mehr Teile, das Brett ist breiter; die Sicht rückt so, dass Brett und Feld rechts neben der Tafel liegen
-        if (haus) _rig.Position = _bpWorld - right * (2.1f / Meters);
-        // Bäume und Büsche über Brett und Feld ausblenden: Schnitt größer und tiefer (zurück beim Beenden)
-        if (haus && GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut)
+        // Baufläche groß und etwas rechts der Mitte: links liegt die Tafel mit dem Baukasten
+        var right = Flat(_cam.GlobalBasis.X).Normalized();
+        _rig.Position = _bpWorld - right * (Kasten.ViewShift * _cam.Size) + Vector3.Up * (haus ? Kasten.ViewLiftHaus / Meters : 0f);
+        // Bäume und Büsche über dem Feld ausblenden: Schnitt größer und tiefer (zurück beim Beenden)
+        if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut)
         {
             _cutWas = (cut.Radius, cut.Widen, cut.EyeLayers);
             (cut.Radius, cut.Widen, cut.EyeLayers) = (0.5f, 1.8f, 0f);
         }
 
-        // Böden: Feld (Sechseck-Prisma) und Vorratsbrett
-        // Boden auf eigener Ebene, ohne eigene Maske: steckende Stöcke lassen ihn per Maske aus
+        // Boden: Feld (Sechseck-Prisma), auf eigener Ebene ohne eigene Maske (steckende Stöcke lassen ihn per Maske aus)
         var floor = new StaticBody3D { PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0f }, CollisionLayer = FloorLayer, CollisionMask = 0 };
         var hex = HexCorners(WorkRadius);
         var prism = hex.Select(p => p with { Y = 0 }).Concat(hex.Select(p => p with { Y = -0.4f })).ToArray();
         floor.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = prism } });
-        floor.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = padSize }, Transform = new Transform3D(padBasis, padCenter + new Vector3(0, PadTop - padSize.Y / 2f, 0)) });
-        // Gelände rundherum etwas tiefer: Weggeschleudertes rollt dort aus
+        // Gelände rundherum etwas tiefer: Weggeschleudertes rollt dort aus und verschwindet
         floor.AddChild(new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, -0.05f) } });
         _bp.AddChild(floor);
 
-        DrawBauFlaeche(hex, padBasis, padCenter, padSize, haus ? WorkRadius + 4.1f : WorkRadius + 2.9f);
-
-        // Teile: 8 Steine, 6 Stöcke, auf dem Brett in zwei Reihen
-        var rng = new Random(7);
-        var stoneColors = new[] { "#77736a", "#6b675e", "#827c70", "#625c53" };
-        if (haus) LayOutSchlafplatz(padBasis, padCenter, rng, stoneColors);
-        else for (int i = 0; i < 14; i++)
-        {
-            bool stick = i >= 8;
-            int row = stick ? i - 8 : i % 4;
-            float x = stick ? 0.52f : i < 4 ? -0.65f : -0.15f;
-            float z = stick ? -1.15f + row * 0.46f : -1.05f + row * 0.7f;
-            var slotPos = padCenter + padBasis * new Vector3(x, PadTop + (stick ? 0.05f : 0.12f), z);
-            var slotBasis = padBasis; // Stöcke liegen quer über dem Brett, nebeneinander
-            var piece = stick ? MakeStick(rng) : MakeStone(rng, new Color(stoneColors[i % stoneColors.Length]));
-            piece.Slot = new Transform3D(slotBasis, slotPos);
-            _bp.AddChild(piece.Body);
-            _bpView.AddChild(piece.View);
-            _pieces.Add(piece);
-        }
-        ResetPieces();
+        DrawBauFlaeche(hex, WorkRadius + 1.2f);
+        BuildKit(art);
 
         // Landemarke: dunkler Fleck, wo das gehaltene Teil landen würde
         _landing = new MeshInstance3D
@@ -194,6 +171,7 @@ public partial class Observer
         _bpView = null;
         _bpFire = null;
         _pieces.Clear();
+        ClearKit();
         _held = _hovered = null;
         _bpField = -1;
         _bpPanel.Visible = false;
@@ -205,8 +183,8 @@ public partial class Observer
         _cutWas = null;
     }
 
-    /// <summary>Arbeitsfläche ohne Raster: ruhige helle Fläche mit dunklem Rand, Vorratsbrett, abgedunkelte Umgebung, Arbeitslicht.</summary>
-    private void DrawBauFlaeche(Vector3[] hex, Basis padBasis, Vector3 padCenter, Vector3 padSize, float clear)
+    /// <summary>Arbeitsfläche ohne Raster: ruhige helle Fläche mit dunklem Rand, abgedunkelte Umgebung, Arbeitslicht.</summary>
+    private void DrawBauFlaeche(Vector3[] hex, float clear)
     {
         var view = _bpView!;
         var area = new ImmediateMesh();
@@ -231,17 +209,11 @@ public partial class Observer
             MaterialOverride = Unshaded(new Color(0.72f, 0.6f, 0.45f)), Position = new Vector3(0, 0.012f, 0), Scale = new Vector3(1, 0.05f, 1),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        // Vorratsbrett
-        view.AddChild(new MeshInstance3D
-        {
-            Mesh = new BoxMesh { Size = padSize }, Transform = new Transform3D(padBasis, padCenter + new Vector3(0, PadTop - padSize.Y / 2f, 0)),
-            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.4f, 0.26f), Roughness = 1f },
-        });
         // Umgebung abdunkeln
         var dim = new ImmediateMesh();
         dim.SurfaceBegin(Mesh.PrimitiveType.Triangles);
         var outer = HexCorners(27f);
-        var inner = HexCorners(clear); // Feld und Vorratsbrett bleiben hell
+        var inner = HexCorners(clear); // Feld und Rand bleiben hell
         for (int n = 0; n < 6; n++)
         {
             int m = (n + 1) % 6;
@@ -277,11 +249,13 @@ public partial class Observer
         return Finish(body, mesh, mat, points, false);
     }
 
-    /// <summary>Brennholz: kurzer, leichter Stock (trocken), sechskantig: rollt ein Stück und bleibt liegen.</summary>
+    /// <summary>Stock: kurz und gerade, auch Brennholz (trocken, leicht), sechskantig: rollt ein Stück und bleibt liegen.</summary>
     private Piece MakeStick(Random rng)
     {
-        float len = 0.55f + 0.25f * (float)rng.NextDouble();
-        return MakeRod(len, 0.045f, len * 0.8f, Array.Empty<(Vector3, Vector3, float)>(), new Color(0.42f, 0.27f, 0.14f));
+        float len = 0.6f + 0.5f * (float)rng.NextDouble();
+        float shade = 0.9f + 0.2f * (float)rng.NextDouble();
+        var segs = new List<(Vector3, Vector3, float)> { (new Vector3(-len / 2, 0, 0), new Vector3(len / 2, 0, 0), 0.04f) };
+        return MakeRod(len, len * 0.8f, segs, new Color(0.42f * shade, 0.27f * shade, 0.14f * shade));
     }
 
     private Piece Finish(RigidBody3D body, Mesh mesh, StandardMaterial3D mat, Vector3[] points, bool stick, Mesh? outline = null)
@@ -297,27 +271,13 @@ public partial class Observer
         return piece;
     }
 
-    /// <summary>„Neu anfangen“: alle Teile zurück auf das Brett, das Feuer aus.</summary>
+    /// <summary>„Neu anfangen“: alle Teile weg, das Feuer aus.</summary>
     private void ResetPieces()
     {
-        foreach (var p in _pieces) PutBack(p);
+        foreach (var p in _pieces.ToList()) RemovePiece(p);
         _held = null;
         _bpLit = false;
         _bpShown = "";
-    }
-
-    private void PutBack(Piece p)
-    {
-        Unstick(p, false);
-        p.FloorPending = false;
-        p.Body.CollisionMask = FloorLayer | PieceLayer;
-        p.Body.Transform = p.Slot;
-        p.Body.LinearVelocity = Vector3.Zero;
-        p.Body.AngularVelocity = Vector3.Zero;
-        p.Body.GravityScale = 1f;
-        p.Body.Sleeping = false;
-        p.Prev = p.Curr = p.Slot;
-        p.OffSince = -1;
     }
 
     // ---------------- Maus ----------------
@@ -357,27 +317,37 @@ public partial class Observer
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
 
         if (_held != null) DriveHeld(dt);
+        StepDig();
         ProcessSockets(dt);
         SettleAll();
         UpdateSeeThrough();
 
-        // Was über den Rand fällt, kommt nach kurzer Zeit zurück aufs Brett
-        foreach (var p in _pieces)
+        // Was über den Rand fliegt, rollt aus und verschwindet dann; was ins Bodenlose fällt, sofort
+        foreach (var p in _pieces.ToList())
         {
-            if (p == _held) continue;
+            if (p == _held || p == _dig?.Piece) continue;
             var lp = p.Body.GlobalPosition - PhysOrigin;
-            // Weggeflogenes erst fliegen und ausrollen lassen, dann zurück; was ins Bodenlose fällt, sofort
-            if (lp.Y < -8f) { PutBack(p); continue; }
+            if (lp.Y < -8f) { RemovePiece(p); continue; }
             if (p.Stuck) continue;
-            bool off = lp.Y < -0.6f || new Vector2(lp.X, lp.Z).Length() > (_bpArt == BauArt.Schlafplatz ? 6.2f : 4.6f);
+            bool off = lp.Y < -0.6f || OffField(p);
             bool resting = p.Body.LinearVelocity.Length() < 0.1f;
             if (!off || !resting) { p.OffSince = -1; continue; }
             if (p.OffSince < 0) p.OffSince = Now;
-            else if (Now - p.OffSince > 1.0) PutBack(p);
+            else if (Now - p.OffSince > Kasten.OffTime) RemovePiece(p);
         }
         foreach (var p in _pieces) p.LastSpeed = p.Body.LinearVelocity.Length();
 
         if (Now >= _bpGoalAt) { _bpGoalAt = Now + 0.2; _bpGoal = EvaluateGoal(); }
+    }
+
+    /// <summary>Liegt das Teil ganz außerhalb der Baufläche (mit etwas Rand)? Ein langer Ast, der halb darüber ragt, bleibt.</summary>
+    private bool OffField(Piece p)
+    {
+        var lp = p.Body.GlobalPosition - PhysOrigin;
+        float limit = WorkRadius + Kasten.OffMargin;
+        if (new Vector2(lp.X, lp.Z).Length() <= limit) return false;
+        var tr = p.Body.GlobalTransform;
+        return p.Points.All(pt => { var w = tr * pt - PhysOrigin; return new Vector2(w.X, w.Z).Length() > limit; });
     }
 
     /// <summary>Ziel großzügig werten: Steine rings um die Mitte, Stöcke in der Mitte, alles still.</summary>
@@ -468,7 +438,7 @@ public partial class Observer
 
         if (_bpArt == BauArt.Schlafplatz)
         {
-            string hs = SchlafplatzText();
+            string hs = SchlafplatzText() + KitNote();
             if (hs != _bpShown)
             {
                 _bpShown = hs;
@@ -487,7 +457,7 @@ public partial class Observer
         string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
             + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
             + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : "\nLinke Maustaste halten: greifen · Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen");
+            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held != null ? "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen.") + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;

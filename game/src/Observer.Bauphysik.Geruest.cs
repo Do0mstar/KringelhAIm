@@ -6,9 +6,11 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Bildprüfung des Schlafplatz-Versuchs mit gespielter Maus (wie Observer.Bauphysik.Ablauf.cs):
-/// - "-- --bauphysik=geruest:N": zwei Astgabeln tief einstecken, First auflegen, vier Stangen schräg anlehnen, 30 s stehen
-///   lassen, mit einem Stock darunter arbeiten (durchscheinend), Sicht drehen, eine Gabel herausziehen (Einsturz).
-/// - "-- --bauphysik=wackel:N": dasselbe Gerüst mit flach gesteckten Gabeln (eine Raste), 30 s.
+/// - "-- --bauphysik=geruest:N": zwei Äste aus dem Baukasten mit der Leertaste eingraben (30 cm), einen Ast als First in die
+///   Gabeln legen, vier Äste schräg anlehnen, 30 s stehen lassen, mit einem Stock darunter arbeiten (durchscheinend), Sicht
+///   drehen, einen Ast herausziehen (Einsturz).
+/// - "-- --bauphysik=wackel:N": dasselbe Gerüst mit flach eingegrabenen Ästen (10 cm), 30 s.
+/// - "-- --bauphysik=schraeg:N": Ast schräg eingraben, mit der Maus ausrichten, Tiefe nachstellen, Leertaste ohne Teil.
 /// </summary>
 public partial class Observer
 {
@@ -55,25 +57,25 @@ public partial class Observer
         return Mathf.RadToDeg(Mathf.Acos(Mathf.Abs(ax.Y)));
     }
 
-    /// <summary>Astgabel nahe der Gabel packen, darüber hängen, ausrichten (Zinken quer zum First) und einstecken.</summary>
-    private IEnumerable<double> PlantFork(Piece fork, Vector3 at, float depth, int nr, bool shot)
+    /// <summary>Ast nahe der Gabel aus dem Baukasten ziehen (hängt mit der Gabel nach oben), ausrichten, eingraben, Tiefe nachstellen.</summary>
+    private IEnumerable<double> PlantFork(Vector3 at, float depth, int nr, bool shot)
     {
-        foreach (var d in Press(fork, TopOf(fork, fork.Length * 0.4f))) yield return d;
-        foreach (var d in Seq(Wheel(1.65f), Move(at, 1.4f))) yield return d;
+        foreach (var d in Take("ast", 0.4f)) yield return d;
+        var fork = _taken;
+        foreach (var d in Move(at, 1.4f)) yield return d;
         yield return 1.5;
-        foreach (var d in AlignYaw(fork, Vector3.Back, Vector3.Right, $"gabel {nr}")) yield return d;
+        foreach (var d in AlignYaw(fork, Vector3.Back, Vector3.Right, $"ast {nr}")) yield return d;
         yield return 0.6;
-        GD.Print($"MESSUNG-BAU gabel {nr} hängt: hand {_handY:0.00} m, gehalten {_held == fork}, neigung {TiltOf(fork):0}°, spitze {LowestY(fork):0.00} m, packpunkt lokal {_grabLocal.X:0.00}");
-        bool shown = false;
         float yaw0 = YawOf(fork);
-        for (int i = 0; i < 40 && !(fork.Stuck && fork.Depth >= depth - 0.001f); i++)
-        {
-            foreach (var d in Notches(1, false, pause: fork.Stuck ? 0.35 : 0.3)) yield return d;
-            if (shot && !shown && fork.Stuck && fork.Depth >= 0.15f) { shown = true; StepDone("gabel beim einstecken, tiefe angezeigt"); yield return 0.01; }
-        }
-        yield return 0.6;
+        GD.Print($"MESSUNG-BAU ast {nr} hängt: neigung {TiltOf(fork):0}°, unteres ende {LowestY(fork):0.00} m über dem boden");
+        PressSpace();
+        yield return Gerüst.DigTime + 0.4;
+        GD.Print($"MESSUNG-BAU ast {nr} mit leertaste: steckt {fork.Stuck} {fork.Depth * 100:0} cm, neigung {TiltOf(fork):0}°, verdreht {Mathf.Abs(Mathf.Wrap(YawOf(fork) - yaw0, -180f, 180f)):0}°");
+        if (shot) { StepDone("ast eingegraben, tiefe angezeigt"); yield return 0.01; }
+        for (int i = 0; i < 10 && fork.Stuck && Mathf.Abs(fork.Depth - depth) > 0.01f; i++)
+            foreach (var d in Notches(1, fork.Depth > depth, pause: 0.35)) yield return d;
         yield return 0.8;
-        GD.Print($"MESSUNG-BAU gabel {nr} beim absenken verdreht um {Mathf.Abs(Mathf.Wrap(YawOf(fork) - yaw0, -180f, 180f)):0}°, neigung in der hand {TiltOf(fork):0}°");
+        GD.Print($"MESSUNG-BAU ast {nr} mit dem rad nachgestellt: {fork.Depth * 100:0} cm, neigung {TiltOf(fork):0}°");
         if (nr == 1)
         {
             // steckend mit Umschalt+Rad drehen: drei Rasten hin, drei zurück
@@ -83,25 +85,27 @@ public partial class Observer
             float a1 = YawOf(fork);
             foreach (var d in Notches(3, false, shift: true, pause: 0.3)) yield return d;
             yield return 0.8;
-            GD.Print($"MESSUNG-BAU steckende gabel mit umschalt+rad: 3 rasten {Mathf.Abs(Mathf.Wrap(a1 - a0, -180f, 180f)):0}°, zurück auf {Mathf.Abs(Mathf.Wrap(YawOf(fork) - a0, -180f, 180f)):0}° abweichung");
+            GD.Print($"MESSUNG-BAU steckender ast mit umschalt+rad: 3 rasten {Mathf.Abs(Mathf.Wrap(a1 - a0, -180f, 180f)):0}°, zurück auf {Mathf.Abs(Mathf.Wrap(YawOf(fork) - a0, -180f, 180f)):0}° abweichung");
         }
-        foreach (var d in DropAndWait(fork, $"gabel {nr}")) yield return d;
+        foreach (var d in DropAndWait(fork, $"ast {nr}")) yield return d;
         yield return 1.0;
-        GD.Print($"MESSUNG-BAU gabel {nr} zinken quer zum first: {Mathf.Wrap(Mathf.RadToDeg(Flat(fork.Body.GlobalBasis * Vector3.Back).SignedAngleTo(Vector3.Right, Vector3.Up)), -90f, 90f):0}° daneben");
-        GD.Print($"MESSUNG-BAU gabel {nr}: steckt {fork.Stuck} {fork.Depth * 100:0} cm, neigung {TiltOf(fork):0}° gegen die senkrechte, schläft {fork.Body.Sleeping}");
+        GD.Print($"MESSUNG-BAU ast {nr} gabel quer zum first: {Mathf.Wrap(Mathf.RadToDeg(Flat(fork.Body.GlobalBasis * Vector3.Back).SignedAngleTo(Vector3.Right, Vector3.Up)), -90f, 90f):0}° daneben");
+        GD.Print($"MESSUNG-BAU ast {nr}: steckt {fork.Stuck} {fork.Depth * 100:0} cm, neigung {TiltOf(fork):0}° gegen die senkrechte, schläft {fork.Body.Sleeping}");
     }
 
     /// <summary>Lange Stange nahe einem Ende packen, über dem Fußpunkt absetzen und oben an den First lehnen.</summary>
-    private IEnumerable<double> LeanPole(Piece pole, Piece ridge, float x, float side, int nr)
+    private IEnumerable<double> LeanPole(Piece ridge, float x, float side, int nr)
     {
-        foreach (var d in Press(pole, TopOf(pole, pole.Length * 0.42f))) yield return d;
+        foreach (var d in Take("ast", 0.42f)) yield return d;
+        var pole = _taken;
+        _poles.Add(pole);
         var grab = pole.Body.GlobalTransform * _grabLocal;
         var tr = pole.Body.GlobalTransform;
         var e1 = tr * new Vector3(-pole.Length / 2, 0, 0);
         var e2 = tr * new Vector3(pole.Length / 2, 0, 0);
         float toBottom = Mathf.Max((grab - e1).Length(), (grab - e2).Length());
         var r0 = LocalOf(ridge);
-        var foot = new Vector3(r0.X + x, 0, r0.Z + side * 1.0f);
+        var foot = new Vector3(r0.X + x, 0, r0.Z + side * 1.3f); // der First liegt über 2 m hoch: Fuß weiter weg, flacher angelehnt
         foreach (var d in Seq(Wheel(2.6f), Move(foot, 1.6f))) yield return d;
         yield return 1.5;
         // Fuß aufsetzen (rechte Maustaste: absenken, ohne einzustecken)
@@ -122,53 +126,91 @@ public partial class Observer
         GD.Print($"MESSUNG-BAU stange {nr}: mitte ({l.X:0.00} {l.Y:0.00} {l.Z:0.00}), neigung {90f - TiltOf(pole):0}° gegen den boden, unten {LowestY(pole):0.00} m");
     }
 
-    /// <summary>"-- --bauphysik=schraeg:N": kurzen Stock 20 cm einstecken und mit Strg+Rad absichtlich schräg stellen.</summary>
+    private readonly List<Piece> _poles = new();
+
+    /// <summary>"-- --bauphysik=schraeg:N": Ast schräg eingraben, ausrichten, Tiefe nachstellen; Leertaste ohne Teil.</summary>
     private IEnumerable<double> SchraegScript()
     {
-        var stick = _pieces.First(p => p.IsStick && !p.IsFork && p.Length < 2f);
-        foreach (var d in Press(stick, TopOf(stick, stick.Length * 0.4f))) yield return d;
-        foreach (var d in Seq(Wheel(1.4f), Move(new Vector3(0.3f, 0, 0.3f), 1.4f))) yield return d;
-        yield return 1.5;
-        for (int i = 0; i < 30 && !(stick.Stuck && stick.Depth >= 0.2f - 0.001f); i++) foreach (var d in Notches(1, false, pause: 0.3)) yield return d;
-        yield return 0.8;
-        GD.Print($"MESSUNG-BAU stock steckt {stick.Depth * 100:0} cm, neigung {TiltOf(stick):0}°");
-        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
+        // 1: Leertaste ohne Teil in der Hand: keine Pause
+        bool paused0 = _host.Sim.Paused;
+        PressSpace();
         yield return 0.3;
-        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
-        yield return 0.3;
-        HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, CtrlPressed = true, Position = _scriptMouse ?? default });
-        yield return 1.2;
-        GD.Print($"MESSUNG-BAU strg+rad 3 rasten: neigung in der hand {TiltOf(stick):0}°");
-        StepDone("stock schräg gestellt");
+        GD.Print($"MESSUNG-BAU leertaste ohne teil: pause vorher {paused0}, nachher {_host.Sim.Paused}");
+        // waagrecht gehalten: zu flach
+        foreach (var d in Take("ast", 0f)) yield return d;
+        var ast = _taken;
+        foreach (var d in Seq(Move(new Vector3(0.2f, 0, 0.3f), 1.4f), Wheel(0.3f))) yield return d;
+        yield return 1.0;
+        PressSpace();
+        yield return 0.4;
+        GD.Print($"MESSUNG-BAU waagrecht und leertaste: steckt {ast.Stuck}, hinweis „{(_noteLabel.Visible ? _noteLabel.Text : "")}“, pause {_host.Sim.Paused}");
+        StepDone("waagrecht: hinweis am ast");
         yield return 0.01;
-        foreach (var d in DropAndWait(stick, "schräger stock")) yield return d;
-        yield return 3.0;
-        GD.Print($"MESSUNG-BAU schräger stock nach 3 s: neigung {TiltOf(stick):0}°, steckt {stick.Stuck}");
-        StepDone("losgelassen");
+        foreach (var d in DropAndWait(ast, "ast hingelegt")) yield return d;
+        // 2: nahe dem unteren Ende greifen und anheben: schräg, das andere Ende am Boden
+        var tr = ast.Body.GlobalTransform;
+        float endX = ast.Length * 0.4f; // nahe der Gabel greifen: das untere Ende ohne Gabel liegt am Boden
+        foreach (var d in Press(ast, TopOf(ast, endX))) yield return d;
+        foreach (var d in Lift(0.9f, 0.8f)) yield return d;
+        yield return 1.5;
+        GD.Print($"MESSUNG-BAU schräg gehalten: neigung {90f - TiltOf(ast):0}° gegen den boden, unteres ende {LowestY(ast):0.00} m");
+        PressSpace();
+        yield return Gerüst.DigTime + 0.5;
+        GD.Print($"MESSUNG-BAU schräg eingegraben: steckt {ast.Stuck} {ast.Depth * 100:0} cm, neigung {90f - TiltOf(ast):0}° gegen den boden, hinweis „{(_noteLabel.Visible ? _noteLabel.Text : "")}“");
+        StepDone("schräg eingegraben");
+        yield return 0.01;
+        // 3: mit der Maus ausrichten: das obere Ende folgt, die Spitze bleibt im Loch
+        var hole = ast.Hole - PhysOrigin;
+        foreach (var target in new[] { new Vector3(0.0f, 1.6f, 0.0f), new Vector3(0.8f, 1.3f, 0.4f), new Vector3(-0.6f, 1.4f, -0.2f) })
+        {
+            var aim = hole + target;
+            _scriptMouse = ScreenOf(aim);
+            yield return 1.2;
+            GD.Print($"MESSUNG-BAU ausrichten auf ({target.X:0.0} {target.Y:0.0} {target.Z:0.0}): steckt {ast.Stuck}, neigung {TiltOf(ast):0}° gegen die senkrechte, loch {(ast.Hole - PhysOrigin - hole).Length() * 100:0} cm verschoben");
+        }
+        StepDone("mit der maus ausgerichtet");
+        yield return 0.01;
+        float tiltHeld = TiltOf(ast);
+        foreach (var d in DropAndWait(ast, "ausgerichtet")) yield return d;
+        yield return 2.0;
+        GD.Print($"MESSUNG-BAU losgelassen: neigung {TiltOf(ast):0}° (gehalten {tiltHeld:0}°), steckt {ast.Stuck}");
+        // 4: wieder greifen, Tiefe nachstellen, mit dem Rad ganz heraus
+        foreach (var d in Press(ast, TopOf(ast, ast.Length * 0.2f))) yield return d;
+        yield return 0.5;
+        GD.Print($"MESSUNG-BAU wieder gegriffen: steckt {ast.Stuck}, neigung {TiltOf(ast):0}°");
+        foreach (var d in Notches(2, false, pause: 0.35)) yield return d;
+        yield return 0.5;
+        GD.Print($"MESSUNG-BAU zwei rasten runter: {ast.Depth * 100:0} cm");
+        int ups = 0;
+        for (; ups < 12 && ast.Stuck; ups++) foreach (var d in Notches(1, true, pause: 0.35)) yield return d;
+        GD.Print($"MESSUNG-BAU mit dem rad heraus nach {ups} rasten: steckt {ast.Stuck}");
+        foreach (var d in DropAndWait(ast, "herausgezogen")) yield return d;
+        StepDone("fertig");
     }
 
     private IEnumerable<double> GeruestScript(bool deep)
     {
-        var forks = _pieces.Where(p => p.IsFork).ToList();
-        var poles = _pieces.Where(p => p.IsStick && !p.IsFork && p.Length > 2f).ToList();
-        var shorts = _pieces.Where(p => p.IsStick && !p.IsFork && p.Length < 2f).ToList();
+        var forks = new List<Piece>();
+        _poles.Clear();
         float depth = deep ? 0.3f : 0.1f;
         _scriptMouse = ScreenOf(new Vector3(0, 0, 0));
-        StepDone("brett mit teilen");
+        StepDone("baukasten");
         yield return 0.5;
         // 2–4: zwei Gabeln einstecken (bei 2: Bild mitten im Einstecken)
-        foreach (var d in PlantFork(forks[0], new Vector3(-0.5f, 0, 0), depth, 1, true)) yield return d;
+        foreach (var d in PlantFork(new Vector3(-0.5f, 0, 0), depth, 1, true)) yield return d;
+        forks.Add(_taken);
         StepDone("gabel 1 steckt");
-        foreach (var d in PlantFork(forks[1], new Vector3(0.5f, 0, 0), depth, 2, false)) yield return d;
+        foreach (var d in PlantFork(new Vector3(0.5f, 0, 0), depth, 2, false)) yield return d;
+        forks.Add(_taken);
         StepDone("gabel 2 steckt");
         // 5: First mittig packen (hängt waagrecht), über die Gabeln heben, ausrichten, in die Kerben senken
-        var ridge = poles[0];
-        var crotches = forks.Take(2).Select(f => f.Body.GlobalTransform * new Vector3(f.Length / 2 - 0.04f, 0, 0) - PhysOrigin).ToList();
+        var crotches = forks.Select(f => f.Body.GlobalTransform * f.Crotch - PhysOrigin).ToList();
         float crotch = crotches.Max(c => c.Y);
         var mid = Flat((crotches[0] + crotches[1]) / 2f);
         var line = Flat(crotches[1] - crotches[0]).Normalized();
         GD.Print($"MESSUNG-BAU kerben bei ({crotches[0].X:0.00} {crotches[0].Y:0.00} {crotches[0].Z:0.00}) und ({crotches[1].X:0.00} {crotches[1].Y:0.00} {crotches[1].Z:0.00})");
-        foreach (var d in Press(ridge, TopOf(ridge))) yield return d;
+        foreach (var d in Take("ast", 0f)) yield return d;
+        var ridge = _taken;
         foreach (var d in Seq(Wheel(crotch + 0.45f), Move(mid, 1.5f))) yield return d;
         yield return 1.5;
         foreach (var d in AlignYaw(ridge, Vector3.Right, line, "first")) yield return d;
@@ -185,15 +227,19 @@ public partial class Observer
         var rl = LocalOf(ridge);
         GD.Print($"MESSUNG-BAU first: ({rl.X:0.00} {rl.Y:0.00} {rl.Z:0.00}), kerbe {crotch:0.00} m, neigung {90f - TiltOf(ridge):0}°");
         StepDone("first aufgelegt");
+        var r7 = LocalOf(ridge);
+        yield return 10.0;
+        GD.Print($"MESSUNG-BAU first nach 10 s ohne angelehnte äste: bewegt {(LocalOf(ridge) - r7).Length() * 100:0.0} cm, auf {LocalOf(ridge).Y:0.00} m");
         // 6–9: vier Stangen anlehnen, abwechselnd von beiden Seiten
         float[] xs = { -0.45f, -0.15f, 0.15f, 0.45f };
         for (int i = 0; i < 4; i++)
         {
-            foreach (var d in LeanPole(poles[1 + i], ridge, xs[i], i % 2 == 0 ? 1f : -1f, i + 1)) yield return d;
+            foreach (var d in LeanPole(ridge, xs[i], i % 2 == 0 ? 1f : -1f, i + 1)) yield return d;
             StepDone($"stange {i + 1} angelehnt");
         }
         // 10: 30 s stehen lassen und Bewegung messen
-        var parts = forks.Take(2).Concat(poles.Take(5)).ToList();
+        var poles = _poles;
+        var parts = forks.Append(ridge).Concat(poles).ToList();
         var before = parts.Select(LocalOf).ToList();
         yield return 20.0;
         var mid20 = parts.Select(LocalOf).ToList();
@@ -218,14 +264,16 @@ public partial class Observer
         var rc = Flat(LocalOf(ridge));
         var ra = Flat(ridge.Body.GlobalBasis.X).Normalized();
         if (ra.X > 0) ra = -ra;
-        foreach (var d in Seq(Press(shorts[0], TopOf(shorts[0])), Wheel(0.55f), Move(rc + ra * 1.9f, 1.6f))) yield return d;
+        foreach (var d in Take("stock")) yield return d;
+        var shortStick = _taken;
+        foreach (var d in Seq(Wheel(0.55f), Move(rc + ra * 1.9f, 1.6f))) yield return d;
         yield return 0.8;
         foreach (var d in Move(rc + ra * 0.1f, 1.8f)) yield return d;
         yield return 1.2;
         GD.Print($"MESSUNG-BAU durchscheinend: {_seeThrough.Count} teile");
         StepDone("stock unter dem first, davor durchscheinend");
         foreach (var d in Seq(Move(rc + ra * 1.9f, 1.8f), Move(rc + ra * 1.9f + new Vector3(0, 0, 0.6f), 0.6f), Lift(0.25f, 0.4f))) yield return d;
-        foreach (var d in DropAndWait(shorts[0], "kurzer stock")) yield return d;
+        foreach (var d in DropAndWait(shortStick, "kurzer stock")) yield return d;
         // 12: Sicht mit Q drehen
         Input.ParseInputEvent(new InputEventKey { Keycode = Key.Q, PhysicalKeycode = Key.Q, Pressed = true });
         yield return 0.05;
@@ -242,7 +290,7 @@ public partial class Observer
         foreach (var d in Move(hold + new Vector3(-0.9f, 0, 0.6f), 0.6f)) yield return d;
         foreach (var d in DropAndWait(forks[0], "gabel weg")) yield return d;
         yield return 3.0;
-        GD.Print($"MESSUNG-BAU nach dem einsturz: first auf {LocalOf(ridge).Y:0.00} m, stangen unten {string.Join(" ", poles.Skip(1).Take(4).Select(p => $"{LocalOf(p).Y:0.00}"))}");
+        GD.Print($"MESSUNG-BAU nach dem einsturz: first auf {LocalOf(ridge).Y:0.00} m, stangen unten {string.Join(" ", poles.Select(p => $"{LocalOf(p).Y:0.00}"))}");
         StepDone("nach dem einsturz");
     }
 }

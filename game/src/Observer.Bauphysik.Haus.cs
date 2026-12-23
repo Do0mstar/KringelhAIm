@@ -7,10 +7,10 @@ using Kringelheim.Game.Views;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Versuch „Schlafplatz“, Schritt 1 aus docs/plan-schlafplatz-und-haus.md: Stöcke einstecken, Stangen in Astgabeln auflegen,
-/// Stangen anlehnen. Frage: Bekommt man leicht ein stabiles Gerüst hin, und fällt ein schlechtes lustig um?
-/// Einstecken: Ein senkrecht gehaltener Stock, dessen Spitze den Boden berührt, dringt mit dem Mausrad je Raste ein Stück in
-/// den Boden. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
+/// Versuch „Schlafplatz“, Schritt 1 aus docs/plan-schlafplatz-und-haus.md: Äste eingraben, in Gabeln legen, anlehnen.
+/// Frage: Bekommt man leicht ein stabiles Gerüst hin, und fällt ein schlechtes lustig um?
+/// Eingraben (Adrian, 23.12.2026: „Stöckchen so über den Boden hält und dann Leertaste drückt“): Leertaste gräbt das untere
+/// Ende des gehaltenen Stocks ein Stück ein, so schräg, wie man ihn hält; das Mausrad stellt die Tiefe nach. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
 /// nur bis zu einer Grenze, die mit der Tiefe wächst. Mehr Last drückt ihn schief, kippt er zu weit, fällt er heraus.
 /// Nur Darstellung und Gefühl: Die Simulation kennt den Versuch nicht.
 /// </summary>
@@ -21,25 +21,24 @@ public partial class Observer
     /// <summary>Alle Stellgrößen des Gerüstbaus an einer Stelle.</summary>
     private static class Gerüst
     {
-        /// <summary>So tief dringt ein Stock je Mausrad-Raste ein (m).</summary>
+        /// <summary>Leertaste: so tief gräbt sie das untere Ende ein (m), in so vielen Sekunden.</summary>
+        public static float DigDepth = 0.2f, DigTime = 0.25f;
+        /// <summary>Leertaste geht, wenn das untere Ende höchstens so hoch über dem Boden ist (m) …</summary>
+        public static float DigReach = 0.4f;
+        /// <summary>… und es klar tiefer liegt als das obere: Neigung mindestens so viel Grad gegen die Waagrechte.</summary>
+        public static float DigMinSlope = 15f;
+        /// <summary>Mausrad an einem steckenden Stock: so viel tiefer oder höher je Raste (m).</summary>
         public static float DepthStep = 0.05f;
         /// <summary>Tiefste Steckung (m) und höchstens dieser Anteil der Stocklänge.</summary>
         public static float MaxDepth = 0.4f, MaxDepthShare = 0.3f;
-        /// <summary>Einstecken geht nur, wenn der Stock höchstens so schräg steht (Grad gegen die Senkrechte) …</summary>
+        /// <summary>Bis zu dieser Neigung (Grad gegen die Senkrechte) gilt ein Stock als aufrecht: seine Drehung um die eigene Achse wird gehalten.</summary>
         public static float MaxInsertTilt = 35f;
-        /// <summary>… und seine Spitze höchstens so hoch über dem Boden ist (m).</summary>
-        public static float TouchGap = 0.07f;
         /// <summary>Umschalt+Rad an einem aufrecht gehaltenen Stock: so viel Grad dreht eine Raste ihn um die eigene Achse.</summary>
         public static float TwistStep = 20f;
         /// <summary>Drehung halten: so schnell (1/s) holt der Stock einen Winkelfehler um die eigene Achse auf, höchstens TwistMaxSpin rad/s.</summary>
         public static float TwistRate = 8f, TwistMaxSpin = 4f;
-        /// <summary>Strg+Rad an einem steckenden Stock: so viel Grad Schräge je Raste, höchstens MaxLean.</summary>
-        public static float LeanStep = 5f, MaxLean = 35f;
-        /// <summary>Steckend gerade führen: Liegt die Maus näher als GuideNear (m) an der Stelle über dem Loch, führt die Hand
-        /// ganz dorthin; ab GuideFar folgt sie wieder der Maus (dann kann man ihn umdrücken oder herausreißen).</summary>
-        public static float GuideNear = 0.35f, GuideFar = 0.75f;
-        /// <summary>Hilfe beim Aufrichten: Anteil, um den der Boden die Richtung beim Einstecken und je weiterer Raste zur Senkrechten zieht.</summary>
-        public static float StraightenOnInsert = 0.5f, StraightenPerStep = 0.25f;
+        /// <summary>Steckend gehalten folgt das obere Ende der Maus, höchstens so schräg (Grad gegen die Senkrechte).</summary>
+        public static float MaxPivot = 75f; // = 90° − DigMinSlope: so schräg, wie man eingraben kann
         /// <summary>Eigenfrequenz (1/s), mit der der Boden den Eintrittspunkt im Loch hält.</summary>
         public static float HoldFrequency = 30f;
         /// <summary>Eigenfrequenz (1/s), mit der der Boden die Richtung hält (bezogen aufs Kippen um das Loch).</summary>
@@ -49,11 +48,11 @@ public partial class Observer
         /// <summary>Dämpfungsgrad beider Federn.</summary>
         public static float Damping = 0.5f; // mehr wird bei der harten Fassung instabil (explizite Kraft je Physikschritt)
         /// <summary>Größtes Moment (Nm), das der Boden hält: Grund + Faktor · Tiefe². Mehr drückt den Stock schief.</summary>
-        public static float TorqueBase = 1.5f, TorquePerDepth2 = 2600f;
+        public static float TorqueBase = 1.5f, TorquePerDepth2 = 4200f; // Äste stehen 2 m hoch: mehr Hebel als die alten Gabeln
         /// <summary>Herausreißen: Weicht der Eintrittspunkt weiter als Grund + Faktor · Tiefe aus dem Loch, ist der Stock heraus.</summary>
         public static float RipBase = 0.04f, RipPerDepth = 0.25f;
         /// <summary>Kippt ein steckender Stock weiter als das (Grad gegen die Senkrechte), fällt er heraus.</summary>
-        public static float FallTilt = 68f;
+        public static float FallTilt = 80f; // flacher als 90° − DigMinSlope: auch schräg Eingegrabenes bleibt stecken
         /// <summary>Drehung um die eigene Achse: so viel bleibt je Physikschritt übrig (der Boden bremst das Drehen).</summary>
         public static float SpinKeep = 0.8f;
         /// <summary>Unter diesem Tempo (m/s, rad/s) dämpft der Boden einen steckenden Stock stark: so viel bleibt je Physikschritt.</summary>
@@ -80,19 +79,18 @@ public partial class Observer
     // ---------------- Teile ----------------
 
     /// <summary>
-    /// Stock aus geraden Stücken (Schaft, bei der Astgabel zwei Zinken): Jedes Stück ist ein sechskantiges Prisma, im Mesh und
-    /// als eigene Kollisionsform. Der Schaft liegt entlang x von −len/2 bis +len/2.
+    /// Stock aus geraden Stücken (Schaft, beim Ast Gabel und Abgänge): Jedes Stück ist ein sechskantiges Prisma, im Mesh und
+    /// als eigene Kollisionsform, sodass andere Äste in Gabel und Abgängen liegen bleiben. Die Schaftenden liegen bei
+    /// x = ±len/2 auf der x-Achse.
     /// </summary>
-    private Piece MakeRod(float len, float r, float mass, (Vector3 From, Vector3 To, float R)[] extra, Color color, float linearDamp = 0.3f, float angularDamp = 1.5f)
+    private Piece MakeRod(float len, float mass, List<(Vector3 From, Vector3 To, float R)> segs, Color color, bool fork = false)
     {
         var body = new RigidBody3D
         {
             Mass = mass, ContinuousCd = true, ContactMonitor = true, MaxContactsReported = 4, CanSleep = true,
-            LinearDamp = linearDamp, AngularDamp = angularDamp,
+            LinearDamp = 0.3f, AngularDamp = 1.5f,
             PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0.02f },
         };
-        var segs = new List<(Vector3 From, Vector3 To, float R)> { (new Vector3(-len / 2, 0, 0), new Vector3(len / 2, 0, 0), r) };
-        segs.AddRange(extra);
         var mesh = new SurfaceTool();
         var line = new SurfaceTool();
         mesh.Begin(Mesh.PrimitiveType.Triangles);
@@ -107,7 +105,7 @@ public partial class Observer
             var z = x.Cross(y);
             var basis = new Basis(x, y, z);
             var mid = (a + b) / 2f;
-            mesh.AppendFrom(BauTeile.Stick(l, sr), 0, new Transform3D(basis, mid));
+            mesh.AppendFrom(BauTeile.Stick(l + sr * 0.6f, sr), 0, new Transform3D(basis, mid)); // etwas länger: keine Lücken an Knicken
             // Umriss: etwas dicker und länger, nach innen gekehrt
             line.AppendFrom(new CylinderMesh { TopRadius = sr * 1.25f, BottomRadius = sr * 1.4f, Height = l + 0.02f, RadialSegments = 6, Rings = 1 }, 0, new Transform3D(basis, mid));
             var pts = Enumerable.Range(0, 12).Select(n =>
@@ -120,55 +118,71 @@ public partial class Observer
         }
         var mat = new StandardMaterial3D { AlbedoColor = color, Roughness = 1f };
         var p = Finish(body, mesh.Commit(), mat, all.ToArray(), true, line.Commit());
+        // Schwerpunkt aus den Stücken (Volumen × Mitte): hier gefasst hängt der Stock waagrecht
+        float vol = 0f;
+        var sum = Vector3.Zero;
+        foreach (var (a, b, sr) in segs) { float v = sr * sr * (b - a).Length(); vol += v; sum += (a + b) / 2f * v; }
+        p.Com = sum / vol;
         p.Length = len;
-        p.Radius = r;
-        p.IsFork = extra.Length > 0;
+        p.Radius = segs[0].R;
+        p.IsFork = fork;
         return p;
     }
 
-    /// <summary>Stock mit Astgabel: Schaft etwa 1,45 m, oben zwei Zinken, in deren Kerbe eine Stange liegen bleibt.</summary>
-    private Piece MakeFork(Random rng)
-    {
-        float len = 1.4f + 0.1f * (float)rng.NextDouble();
-        const float r = 0.04f, prong = 0.28f, pr = 0.028f;
-        float spread = Mathf.DegToRad(34f + 6f * (float)rng.NextDouble());
-        var crotch = new Vector3(len / 2 - 0.04f, 0, 0);
-        var up = new Vector3(Mathf.Cos(spread), Mathf.Sin(spread), 0);
-        var down = new Vector3(Mathf.Cos(spread), -Mathf.Sin(spread), 0);
-        float mass = Mathf.Pi * r * r * len * 600f + 2f * Mathf.Pi * pr * pr * prong * 600f;
-        return MakeRod(len, r, mass, new[] { (crotch, crotch + up * prong, pr), (crotch, crotch + down * prong, pr) }, new Color(0.45f, 0.3f, 0.16f));
-    }
+    private static float Rnd(Random rng, float a, float b) => a + (b - a) * (float)rng.NextDouble();
 
-    /// <summary>Gerade Stange (Holz, frisch geschnitten: etwa 600 kg/m³).</summary>
-    private Piece MakePole(float len, float r, Random rng)
+    /// <summary>
+    /// Ast (Adrian: „einen Ast, der so unregelmäßig, so leicht V-förmig sich verhält … mit ein paar Abgängen“): 2–2,6 m,
+    /// leicht gebogen, oben (+x) eine V-Gabel, dazu 0–3 kurze Abgänge. Von hübsch und gerade bis krumm und sperrig.
+    /// </summary>
+    private Piece MakeBranch(Random rng)
     {
-        float shade = 0.9f + 0.2f * (float)rng.NextDouble();
-        return MakeRod(len, r, Mathf.Pi * r * r * len * 600f, Array.Empty<(Vector3, Vector3, float)>(), new Color(0.42f * shade, 0.27f * shade, 0.14f * shade));
-    }
-
-    /// <summary>Teile des Schlafplatzes auf dem Brett: 8 lange Stangen, 4 Astgabeln, 6 kurze Stöcke, 6 Steine.</summary>
-    private void LayOutSchlafplatz(Basis padBasis, Vector3 padCenter, Random rng, string[] stoneColors)
-    {
-        var right = padBasis.X;
-        var fwd = padBasis.Z;
-        var along = new Basis(fwd, Vector3.Up, -right); // Stab entlang der Brett-Tiefe, rechtshändig
-        void Put(Piece piece, Basis b, float x, float y, float z)
+        float q = (float)rng.NextDouble(); // 0 hübsch … 1 sperrig
+        float len = Rnd(rng, 2.0f, 2.6f);
+        float r = Rnd(rng, 0.036f, 0.048f);
+        // Schaft: Enden auf der x-Achse, dazwischen leicht gebogen (an den Enden flach, damit er gerade im Loch steckt)
+        const int n = 6;
+        float bend = 0.02f + 0.11f * q;
+        float phi = Rnd(rng, 0f, Mathf.Tau);
+        var dir = new Vector3(0, Mathf.Cos(phi), Mathf.Sin(phi));
+        var pts = new Vector3[n + 1];
+        for (int i = 0; i <= n; i++)
         {
-            piece.Slot = new Transform3D(b, padCenter + right * x + fwd * z + Vector3.Up * (PadTop + y));
-            _bp!.AddChild(piece.Body);
-            _bpView!.AddChild(piece.View);
-            _pieces.Add(piece);
+            float t = i / (float)n;
+            float s = Mathf.Sin(Mathf.Pi * t);
+            var jitter = i == 0 || i == n ? Vector3.Zero : new Vector3(0, Rnd(rng, -1f, 1f), Rnd(rng, -1f, 1f)) * (0.025f * q);
+            pts[i] = new Vector3(-len / 2 + len * t, 0, 0) + dir * (bend * s * s) + jitter;
         }
-        for (int i = 0; i < 8; i++) Put(MakePole(2.5f, 0.042f, rng), along, -1.45f + i * 0.13f, 0.05f, 0f);
-        // Gabeln flach hinlegen: Zinken waagrecht (lokal y entlang „rechts“)
-        var flat = new Basis(fwd, right, Vector3.Up);
-        for (int i = 0; i < 4; i++) Put(MakeFork(rng), flat, -0.32f + i * 0.36f, 0.05f, -0.55f);
-        for (int i = 0; i < 6; i++) Put(MakePole(1.2f, 0.035f, rng), new Basis(right, Vector3.Up, fwd), 0.1f, 0.04f, 0.5f + i * 0.14f);
-        for (int i = 0; i < 6; i++)
+        var segs = new List<(Vector3, Vector3, float)>();
+        for (int i = 0; i < n; i++) segs.Add((pts[i], pts[i + 1], r * (1f - 0.3f * i / n)));
+        // Gabel: zwei Zinken in der x-y-Ebene, ungleich lang und gespreizt
+        var crotch = pts[n];
+        float pr = r * 0.72f;
+        for (int k = 0; k < 2; k++)
         {
-            var stone = MakeStone(rng, new Color(stoneColors[i % stoneColors.Length]));
-            Put(stone, padBasis, 1.2f, 0.12f, -1.15f + i * 0.46f);
+            float spread = Mathf.DegToRad(Rnd(rng, 20f, 38f + 10f * q));
+            float l = Rnd(rng, 0.24f, 0.42f);
+            var d = new Vector3(Mathf.Cos(spread), (k == 0 ? 1 : -1) * Mathf.Sin(spread), Rnd(rng, -0.12f, 0.12f) * q).Normalized();
+            segs.Add((crotch, crotch + d * l, pr));
         }
+        // Abgänge: in der Schaftmitte, schräg nach oben (zur Gabel hin) in alle Richtungen
+        int stubs = Mathf.Clamp((int)Mathf.Round(q * 3f + Rnd(rng, -0.4f, 0.6f)), 0, 3);
+        for (int k = 0; k < stubs; k++)
+        {
+            float t = Rnd(rng, 0.35f, 0.7f);
+            float fi = t * n;
+            int i0 = Mathf.Min((int)fi, n - 1);
+            var at = pts[i0].Lerp(pts[i0 + 1], fi - i0);
+            float a = Rnd(rng, 0f, Mathf.Tau);
+            float tilt = Mathf.DegToRad(Rnd(rng, 30f, 60f));
+            var d = new Vector3(Mathf.Cos(tilt), Mathf.Sin(tilt) * Mathf.Cos(a), Mathf.Sin(tilt) * Mathf.Sin(a));
+            segs.Add((at, at + d * Rnd(rng, 0.12f, 0.28f), r * 0.55f));
+        }
+        float mass = segs.Sum(s => Mathf.Pi * s.Item3 * s.Item3 * (s.Item2 - s.Item1).Length()) * 600f;
+        float shade = 0.85f + 0.25f * (float)rng.NextDouble();
+        var p = MakeRod(len, mass, segs, new Color(0.45f * shade, 0.3f * shade, 0.16f * shade), fork: true);
+        p.Crotch = crotch;
+        return p;
     }
 
     // ---------------- Einstecken ----------------
@@ -192,55 +206,113 @@ public partial class Observer
         return hp.Y + PhysOrigin.Y;
     }
 
-    /// <summary>Kann der gehaltene Stock jetzt eingesteckt werden? Liefert das untere Ende und den Boden darunter.</summary>
-    private (Vector3 End, int Sign, float Ground)? InsertSpot(Piece p)
-    {
-        if (!p.IsStick || p.Length < 1f || p.Stuck) return null;
-        var ends = InsertEnds(p).ToList();
-        var tr = p.Body.GlobalTransform;
-        var a = tr * new Vector3(-p.Length / 2, 0, 0);
-        var b = tr * new Vector3(p.Length / 2, 0, 0);
-        var (lower, sign) = a.Y < b.Y ? (a, -1) : (b, 1);
-        if (!ends.Any(e => e.Sign == sign)) return null;
-        var up = (sign < 0 ? b - a : a - b).Normalized();
-        if (Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(up.Y, -1f, 1f))) > Gerüst.MaxInsertTilt) return null;
-        if (GroundBelow(lower) is not { } g) return null;
-        return lower.Y - g <= Gerüst.TouchGap ? (lower, sign, g) : null;
-    }
-
-    /// <summary>Mausrad am gehaltenen Stock: steckt er oder kann er stecken, geht er tiefer oder kommt heraus.</summary>
+    /// <summary>Mausrad an einem steckenden Stock: tiefer oder höher, ganz hoch ist er wieder frei.</summary>
     /// <returns>true, wenn das Rad dafür verbraucht wurde.</returns>
     private bool WheelInsert(Piece p, float sign)
     {
-        if (_bpArt != BauArt.Schlafplatz || !p.IsStick) return false;
-        if (p.Stuck)
-        {
-            float max = Mathf.Min(Gerüst.MaxDepth, Gerüst.MaxDepthShare * p.Length);
-            float before = p.Depth;
-            p.Depth = Mathf.Clamp(p.Depth - sign * Gerüst.DepthStep, 0f, max);
-            if (sign < 0) p.Axis0 = p.Axis0.Lerp(Vector3.Up, Gerüst.StraightenPerStep).Normalized(); // tiefer drücken richtet etwas auf
-            _handY = Mathf.Clamp(_handY + (before - p.Depth), Griff.MinHand, Griff.MaxHand);
-            if (p.Depth <= 0.001f) Unstick(p, false);
-            else UpdateHole(p);
-            _heightShownUntil = Now + 1.5;
-            return true;
-        }
-        if (sign > 0 || InsertSpot(p) is not { } spot) return false;
-        var tr = p.Body.GlobalTransform;
-        var other = tr * new Vector3(-spot.Sign * p.Length / 2, 0, 0);
-        p.Stuck = true;
-        p.BuriedSign = spot.Sign;
-        // sanfte Hilfe: Der Boden richtet den Stock beim Einstecken halb auf (die Hand hält ihn, bis man loslässt)
-        p.Axis0 = (other - spot.End).Normalized().Lerp(Vector3.Up, Gerüst.StraightenOnInsert).Normalized();
-        p.Hole = new Vector3(spot.End.X, spot.Ground, spot.End.Z);
-        // Spitze sitzt auf dem Boden: der Eintrittspunkt liegt so weit über der Spitze, wie sie schon eingedrungen ist
-        p.Depth = Gerüst.DepthStep + Mathf.Max(0f, spot.Ground - spot.End.Y);
-        p.Body.CollisionMask = PieceLayer; // der Teil im Boden stößt nicht mehr an den Boden
-        _plantLean = Vector3.Zero; // die Hand richtet ihn auf, solange man nichts anderes einstellt
-        _handY = Mathf.Clamp(_handY - Gerüst.DepthStep, Griff.MinHand, Griff.MaxHand);
-        UpdateHole(p);
+        if (_bpArt != BauArt.Schlafplatz || !p.IsStick || !p.Stuck) return false;
+        float max = Mathf.Min(Gerüst.MaxDepth, Gerüst.MaxDepthShare * p.Length);
+        p.Depth = Mathf.Clamp(p.Depth - sign * Gerüst.DepthStep, 0f, max);
+        if (p.Depth <= 0.001f) Unstick(p, false);
+        else UpdateHole(p);
         _heightShownUntil = Now + 1.5;
         return true;
+    }
+
+    private sealed class Dig { public Piece Piece = null!; public Vector3 Move; public double Start; public float Done; public Vector3 Hole, Up; public float Depth; public int Sign; }
+    private Dig? _dig;
+
+    /// <summary>
+    /// Leertaste: Das untere Ende des gehaltenen Stocks gräbt sich ein (kurze Bewegung entlang des Stocks, etwas Erde). Die
+    /// Neigung bleibt, wie man ihn hält. Geht es nicht, steht der Grund kurz am Teil.
+    /// </summary>
+    private void DigIn(Piece p)
+    {
+        if (_dig != null) return;
+        string? why = DigProblem(p, out var lower, out var up, out int sign, out float ground);
+        if (why != null) { Note(p, why); return; }
+        float gap = lower.Y - ground;
+        var entry = lower - up * (gap / up.Y);        // wo die Verlängerung des Stocks den Boden trifft
+        float depth = Mathf.Min(Gerüst.DigDepth, Gerüst.MaxDepthShare * p.Length);
+        var tip = entry - up * depth;
+        p.Body.CollisionMask = PieceLayer; // der Teil im Boden stößt nicht mehr an den Boden
+        _dig = new Dig { Piece = p, Move = tip - lower, Start = Now, Hole = entry, Up = up, Depth = depth, Sign = sign };
+    }
+
+    /// <summary>Warum sich der Stock nicht eingraben lässt, oder null. Liefert das untere Ende, die Richtung nach oben und den Boden.</summary>
+    private string? DigProblem(Piece p, out Vector3 lower, out Vector3 up, out int sign, out float ground)
+    {
+        lower = up = Vector3.Zero; sign = 0; ground = 0;
+        if (_bpArt != BauArt.Schlafplatz) return "Eingraben geht beim Schlafplatz";
+        if (!p.IsStick) return "Nur Stöcke und Äste lassen sich eingraben";
+        if (p.Stuck) return "Steckt schon: Rad stellt die Tiefe nach";
+        var tr = p.Body.GlobalTransform;
+        var a = tr * new Vector3(-p.Length / 2, 0, 0);
+        var b = tr * new Vector3(p.Length / 2, 0, 0);
+        (lower, sign) = a.Y < b.Y ? (a, -1) : (b, 1);
+        up = (sign < 0 ? b - a : a - b).Normalized();
+        if (Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(up.Y, -1f, 1f))) < Gerüst.DigMinSlope) return "Liegt zu flach: ein Ende tiefer halten";
+        if (p.IsFork && sign > 0) return "Die Gabel gehört nach oben";
+        if (GroundBelow(lower) is not { } g) return "Nur auf der Baufläche";
+        ground = g;
+        if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit dem Rad tiefer halten";
+        var q = PhysicsRayQueryParameters3D.Create(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer);
+        q.Exclude = new Godot.Collections.Array<Rid> { p.Body.GetRid() };
+        if (_cam.GetWorld3D().DirectSpaceState.IntersectRay(q).Count > 0) return "Da liegt etwas darunter";
+        return null;
+    }
+
+    /// <summary>Eingraben als kurze Bewegung; am Ende steckt der Stock.</summary>
+    private void StepDig()
+    {
+        if (_dig is not { } d) return;
+        var p = d.Piece;
+        if (!_pieces.Contains(p)) { _dig = null; return; }
+        float f = Mathf.Clamp((float)((Now - d.Start) / Gerüst.DigTime), 0f, 1f);
+        var step = d.Move * (f - d.Done);
+        d.Done = f;
+        p.Body.GlobalPosition += step;
+        p.Body.LinearVelocity = Vector3.Zero;
+        p.Body.AngularVelocity = Vector3.Zero;
+        if (_held == p) { _handY += step.Y; _handOffset += Flat(step); _hand += step; }
+        if (f < 1f) return;
+        _dig = null;
+        p.Stuck = true;
+        p.BuriedSign = d.Sign;
+        p.Axis0 = d.Up;
+        p.Hole = d.Hole;
+        p.Depth = d.Depth;
+        p.Curr = p.Body.GlobalTransform;
+        UpdateHole(p);
+        Crumbs(d.Hole);
+        _heightShownUntil = Now + 1.5;
+        _bpShown = "";
+    }
+
+    /// <summary>Etwas aufgeworfene Erde beim Eingraben.</summary>
+    private void Crumbs(Vector3 at)
+    {
+        if (_bpView == null) return;
+        var dust = new CpuParticles3D
+        {
+            OneShot = true, Emitting = true, Amount = 16, Lifetime = 0.6f, Explosiveness = 0.85f,
+            Mesh = new BoxMesh { Size = new Vector3(0.035f, 0.035f, 0.035f) },
+            Direction = Vector3.Up, Spread = 60f, InitialVelocityMin = 0.5f, InitialVelocityMax = 1.1f, Gravity = new Vector3(0, -6f, 0),
+            ScaleAmountMin = 0.6f, ScaleAmountMax = 1.3f, Position = at - PhysOrigin + new Vector3(0, 0.02f, 0),
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.3f, 0.19f) },
+        };
+        _bpView.AddChild(dust);
+        GetTree().CreateTimer(1.2).Timeout += dust.QueueFree;
+    }
+
+    private Piece? _notePiece;
+
+    /// <summary>Kurzer Hinweis am Teil (etwa warum Eingraben nicht geht).</summary>
+    private void Note(Piece p, string text)
+    {
+        _notePiece = p;
+        _noteLabel.Text = text;
+        _noteUntil = Now + 2.0;
     }
 
     /// <summary>Stock kommt aus dem Boden; mit <paramref name="pop"/> springt er dabei das steckende Stück heraus.</summary>
@@ -313,6 +385,7 @@ public partial class Observer
             var com = body.GlobalPosition;
             float m = body.Mass;
 
+            if (held) p.Axis0 = up; // gehalten bestimmt die Hand die Richtung, der Boden hält nur das Loch
             // Kippt er zu weit, fällt er heraus
             float tilt = Mathf.RadToDeg(Mathf.Acos(Mathf.Clamp(up.Y, -1f, 1f)));
             if (tilt > Gerüst.FallTilt) { Unstick(p, true); continue; }
@@ -404,7 +477,6 @@ public partial class Observer
 
     private bool _twistActive;     // aufrecht gehaltener Stock: Drehung um die eigene Achse wird gehalten
     private Vector3 _twistRef;     // Soll-Richtung der lokalen z-Achse (waagrecht)
-    private Vector3 _plantLean;    // gewollte Schräge eines steckenden Stocks: waagrechter Versatz je Meter Höhe
 
     /// <summary>Hält die Drehung eines aufrecht gehaltenen Stocks fest (Schlafplatz-Versuch).</summary>
     /// <returns>true, solange der Stock aufrecht gehalten wird.</returns>
@@ -427,28 +499,34 @@ public partial class Observer
     }
 
     /// <summary>
-    /// Steckender Stock in der Hand: Die Hand führt ihn gerade über das Loch (oder so schräg, wie mit Strg+Rad eingestellt),
-    /// solange die Maus in der Nähe bleibt. Zieht man weiter weg, folgt die Hand der Maus und drückt ihn um.
+    /// Steckender Stock in der Hand: Die Spitze bleibt im Loch, das obere Ende folgt der Maus (die Hand bewegt sich auf einer
+    /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit dem Rad.
     /// </summary>
-    private void GuideStuck(Piece h, Vector3 grab)
+    private void PivotStuck(Piece h, Vector3 grab, Vector2 mouse)
     {
-        float along = (grab - h.Hole).Length();
-        var dir = (Vector3.Up + _plantLean).Normalized();
-        var straight = h.Hole + dir * along;
-        float dist = Flat(_hand - straight).Length();
-        float w = 1f - Mathf.SmoothStep(Gerüst.GuideNear, Gerüst.GuideFar, dist);
-        _hand = new Vector3(Mathf.Lerp(_hand.X, straight.X, w), _hand.Y, Mathf.Lerp(_hand.Z, straight.Z, w));
+        float l = Mathf.Max(0.1f, (grab - h.Hole).Length());
+        // Die Maus zieht auf einer waagrechten Ebene in der Höhe, in der man den Stock gefasst hat; dieser Punkt, auf die
+        // Kugel um das Loch gebracht, ist die Hand. Beim Fassen (oder Eingraben) springt so nichts.
+        var (o, d) = PhysRay(mouse);
+        if (_pivotFor != h)
+        {
+            _pivotFor = h;
+            _pivotY = grab.Y;
+            var m0 = Mathf.Abs(d.Y) > 1e-4f ? o + d * ((_pivotY - o.Y) / d.Y) : grab;
+            _pivotOffset = Flat(grab - m0);
+        }
+        var m = (Mathf.Abs(d.Y) > 1e-4f ? o + d * ((_pivotY - o.Y) / d.Y) : grab) + _pivotOffset;
+        var dir = (m with { Y = _pivotY } - h.Hole).Normalized();
+        float max = Mathf.DegToRad(Gerüst.MaxPivot);
+        if (Mathf.Acos(Mathf.Clamp(dir.Y, -1f, 1f)) > max && Flat(dir).Length() > 1e-4f)
+            dir = (Flat(dir).Normalized() * Mathf.Sin(max) + Vector3.Up * Mathf.Cos(max)).Normalized();
+        _hand = h.Hole + dir * l;
+        _handY = _hand.Y - PhysOrigin.Y;
     }
 
-    /// <summary>Strg+Rad an einem steckenden Stock: gezielt schräg stellen, in Blickrichtung oder zurück.</summary>
-    private void LeanStuck(float sign)
-    {
-        var fwd = Flat(-_cam.GlobalBasis.Z).Normalized();
-        var lean = _plantLean + fwd * (sign * Mathf.Tan(Mathf.DegToRad(Gerüst.LeanStep)));
-        float max = Mathf.Tan(Mathf.DegToRad(Gerüst.MaxLean));
-        _plantLean = lean.Length() > max ? lean.Normalized() * max : lean;
-        _heightShownUntil = Now + 1.5;
-    }
+    private Piece? _pivotFor;       // für diesen steckenden Stock gilt die Zieh-Ebene
+    private float _pivotY;
+    private Vector3 _pivotOffset;
 
     // ---------------- Sicht: Durchscheinendes ----------------
 
@@ -505,16 +583,17 @@ public partial class Observer
     private string SchlafplatzText()
     {
         int stuck = _pieces.Count(p => p.Stuck);
-        string head = stuck > 0 ? $"{stuck} Stöcke stecken im Boden." : "Bau dir ein Gerüst aus Stöcken, Gabeln und Stangen.";
+        string head = stuck > 0 ? $"{stuck} Äste stecken im Boden." : "Bau dir ein Gerüst aus Ästen.";
         string now;
         if (_held is { } h)
         {
-            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm tief. Rad runter: tiefer · Rad hoch: herausziehen · loslassen: stehen lassen";
-            else if (InsertSpot(h) != null) now = "Spitze am Boden: Rad runter steckt den Stock ein";
-            else if (h.IsStick && h.Length >= 1f) now = "Stock senkrecht über den Boden halten und mit dem Rad absenken, dann steckt er · Umschalt+Rad: drehen";
+            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
+            else if (h.IsStick && DigProblem(h, out _, out _, out _, out _) == null) now = "Leertaste: eingraben";
+            else if (h.IsStick) now = "Unteres Ende über den Boden halten, Leertaste gräbt es ein · Rad: heben/senken · Umschalt+Rad: drehen";
             else now = "Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
+            now += "\nAuf den Baukasten ziehen: weglegen";
         }
-        else now = "Linke Maustaste halten: greifen. Q/E dreht die Sicht.";
+        else now = "Teil aus dem Baukasten aufs Feld ziehen. Q/E dreht die Sicht.";
         return head + "\n" + now;
     }
 

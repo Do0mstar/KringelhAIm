@@ -40,7 +40,7 @@ public partial class Observer
         /// <summary>Heben mit rechter Maustaste: Meter je Bildschirmpunkt Mausweg.</summary>
         public static float LiftPerPixel = 0.0035f;
         /// <summary>Höchste und tiefste Handhöhe (m über der Fläche).</summary>
-        public static float MinHand = 0.02f, MaxHand = 2.8f;
+        public static float MinHand = 0.02f, MaxHand = 3.6f; // hoch genug, um einen First über eingegrabene Äste zu heben
         /// <summary>Automatisch heben: so weit über dem, was unter der Hand liegt, hält die Hand das Teil (m).</summary>
         public static float AutoGap = 0.08f;
         /// <summary>Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
@@ -58,7 +58,8 @@ public partial class Observer
     private bool _autoLift;          // Umschalter „Heben: automatisch“
     private float _autoExtra;        // im automatischen Modus mit Umschalt+Rad zusätzlich eingestellte Höhe (m)
     private double _heightShownUntil; // Höhe neben dem Teil zeigen, solange sie sich ändert
-    private Label3D _heightLabel = null!;
+    private Label3D _heightLabel = null!, _noteLabel = null!;
+    private double _noteUntil;
     private Button _bpLiftMode = null!;
 
     private void CreateGriffUi(VBoxContainer box)
@@ -92,6 +93,12 @@ public partial class Observer
             Modulate = new Color(1f, 0.95f, 0.85f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
         };
         _bpView!.AddChild(_heightLabel);
+        _noteLabel = new Label3D
+        {
+            Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 64, OutlineSize = 22, PixelSize = 0.0035f,
+            Modulate = new Color(1f, 0.82f, 0.6f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
+        };
+        _bpView!.AddChild(_noteLabel);
         _handMark = Add(new SphereMesh { Radius = 0.035f, Height = 0.07f, RadialSegments = 8, Rings = 4 }, new Color(1f, 0.72f, 0.25f));
     }
 
@@ -138,8 +145,7 @@ public partial class Observer
                 // Beim Halten (Adrian 22.12.2026): Rad allein hebt und senkt die Hand, Umschalt+Rad dreht um die Senkrechte,
                 // Strg+Rad kippt um die Achse quer zur Blickrichtung (beides als sanfter Stoß). Windows meldet Umschalt+Rad je
                 // nach Maus als waagrechtes Rad, deshalb dreht das waagrechte Rad auch.
-                if (wheel.CtrlPressed && _held.Stuck) LeanStuck(sign);
-                else if (wheel.ShiftPressed && _twistActive || _twistActive && wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
+                if (wheel.ShiftPressed && _twistActive || _twistActive && wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
                     _twistRef = _twistRef.Rotated(Vector3.Up, Mathf.DegToRad(Gerüst.TwistStep) * sign);
                 else if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
                 else if (wheel.ShiftPressed || wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
@@ -201,7 +207,6 @@ public partial class Observer
         _lifting = false;
         _autoExtra = 0f;
         _twistActive = false;
-        _plantLean = p.Stuck && p.Axis0.Y > 0.1f ? Flat(p.Axis0) / p.Axis0.Y : Vector3.Zero; // steckt er schräg, bleibt er so
         p.Body.Sleeping = false;
         p.Body.GravityScale = Griff.HeldGravity;
         p.Body.AngularDamp = Griff.HeldAngularDamp;
@@ -217,6 +222,7 @@ public partial class Observer
         p.ReleasedAt = Now;
         if (p.Stuck) p.Axis0 = -p.BuriedSign * p.Body.GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
         _twistActive = false;
+        _pivotFor = null;
         _held = null;
         _lifting = false;
         CameraRig.WheelLocked = false;
@@ -252,9 +258,10 @@ public partial class Observer
             _hand = at with { Y = PhysOrigin.Y + _handY };
         }
         else _hand.Y = PhysOrigin.Y + _handY;
-        if (h.Stuck) GuideStuck(h, grab);
+        if (h.Stuck) PivotStuck(h, grab, mouse);
+        else _pivotFor = null;
 
-        if (_autoLift)
+        if (_autoLift && !h.Stuck)
         {
             // weich über das heben, was unter der Hand liegt: Teil in jetziger Drehung dort absetzen, Packpunkt darüber
             float rest = LandingY(h, _hand) + (grab.Y - body.GlobalPosition.Y);
@@ -282,6 +289,8 @@ public partial class Observer
     /// <summary>Seil vom Packpunkt zur Hand, Lot vom Teil zum Boden, Landefleck.</summary>
     private void UpdateGriffAnzeige()
     {
+        _noteLabel.Visible = Now < _noteUntil && _notePiece != null && _pieces.Contains(_notePiece);
+        if (_noteLabel.Visible) _noteLabel.Position = _notePiece!.Body.GlobalPosition - PhysOrigin + new Vector3(0, 0.45f, 0);
         if (_held is not { } h)
         {
             _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = false;

@@ -95,26 +95,30 @@ Offen:
 - Große Steine pendeln nach einem schnellen Zug bis zu 3 s; das kann wackelig wirken.
 - Im Ring-Ablauf landete der letzte Stein mehrmals zu weit innen (Ziel trotzdem erfüllt, größte Lücke 132°).
 
-**Versuch Schlafplatz, Schritt 1: Stecken, Auflegen, Anlehnen (22.12.2026, Branch `claude/m1-bauen-haus`):** Knopf
-„Schlafplatz“ neben „Feuerstelle“, gleicher Ablauf. Auf dem Brett liegen 8 lange Stangen (2,5 m), 4 Astgabeln (etwa
-1,45 m, Gabel aus zwei Zinken, je eigene Kollisionsform), 6 kurze Stöcke (1,2 m) und 6 Steine; Stöcke und Steine sind
-dieselben Teile wie bei der Feuerstelle (`MakeRod`, `MakeStone`). Einstecken: Einen Stock senkrecht halten (höchstens
-35° schräg), Spitze auf den Boden, Rad runter: je Raste 5 cm tiefer (höchstens 40 cm), Anzeige „steckt 20 cm“, Loch und
-aufgeworfene Erde. Rad hoch zieht ihn heraus. Der Boden hält den Stock wie eine weiche Fassung: Eintrittspunkt und
-Richtung federn zurück, aber nur bis zu einem Grenzmoment (1,5 Nm + 2600 Nm/m² · Tiefe², bei 30 cm also 236 Nm). Mehr
-Last drückt ihn schief, über 68° fällt er heraus, seitlich weit herausgezogen auch. Ruht nichts mehr merklich und hält
-niemand etwas, schläft der ganze Bau, bis ihn jemand anstößt (kein Zittern, kein Kriechen). Teile zwischen Kamera und
-gehaltenem oder überfahrenem Teil werden durchscheinend. Bäume und Büsche schneidet der Schnitt im Versuch bis zum Boden
-ab. Mausrad drehen: etwa 20° je Raste statt vorher 40–60°, damit man eine Stange über zwei Gabeln ausrichten kann. Werte
-in `Gerüst` in `game/src/Observer.Bauphysik.Haus.cs`. Nur Darstellung, `sim/` unverändert.
+**Versuch Schlafplatz, Schritt 1: Eingraben, Auflegen, Anlehnen (22./23.12.2026, Branch `claude/m1-bauen-haus`):** Knopf
+„Schlafplatz“ neben „Feuerstelle“. Statt eines Bretts mit allen Teilen gibt es links einen Baukasten (Adrian 23.12.2026):
+je Teilart ein Feld mit Bild des nächsten Teils (Ast, Stock, Stein; bei der Feuerstelle Stein, Stock). Herausziehen nimmt
+es in die Hand, wo man im Bild drückt, wird es gepackt (Mitte: hängt waagrecht, nahe einem Ende: hängt herab). Zurück
+auf die Tafel gezogen verschwindet es, was außerhalb der Baufläche zur Ruhe kommt, nach 1 s auch. Rad über dem Feld
+blättert. Unbegrenzt, höchstens 80 Teile gleichzeitig. Teilarten stehen als Daten in `TeilArten`
+(`game/src/Observer.Bauphysik.Baukasten.cs`); Blätter oder Schilf sind ein Eintrag mehr. Ast: 2–2,6 m, leicht gebogen,
+oben eine V-Gabel, 0–3 Abgänge, jeder aus festem Startwert anders (hübsch bis sperrig), Kollision aus einem Prisma je
+Stück. Eingraben: Leertaste gräbt das untere Ende des gehaltenen Asts oder Stocks 20 cm ein, wenn es höchstens 40 cm
+über dem Boden ist und mindestens 15° tiefer liegt als das obere; die Neigung bleibt. Sonst steht der Grund kurz am Teil
+(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Rad stellt die
+Tiefe nach (5 cm je Raste, ganz hoch: frei), Ziehen mit der Maus richtet das obere Ende aus (die Spitze bleibt im
+Loch, höchstens 75° schräg), Umschalt+Rad dreht um die eigene Achse. Der Boden hält bis zu einem Grenzmoment
+(1,5 Nm + 4200 Nm/m² · Tiefe²), mehr drückt den Ast schief, über 80° fällt er heraus. Ruht alles, schläft der Bau.
+Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung, `sim/` unverändert.
+Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
+eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
+30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
 Offen:
-- Die Gabeln verdrehen sich beim Absenken mit dem Rad um 20–40°; die Zinken stehen dann schräg zum First. Der First
-  hält trotzdem, wenn man ihn genau über beide Kerben legt (Ablauf: ausgerichtet auf die Kerben statt auf die Mitte).
-- Ein steckender Stock lässt sich mit Umschalt+Rad kaum noch drehen, weil die Hand ihn am Packpunkt festhält.
-- Beim Senken mit 10 cm je Raste ruckt der Stock; er steckt dann oft 5–15° schräg. Wer gerade will, führt die Hand vor
-  dem Loslassen über das Loch.
-- Flach gesteckt (10 cm) stehen die Gabeln allein, unter First und Stangen kippen sie; mit 5 cm fallen sie schon beim
-  Loslassen.
+- Die eingegrabenen Äste stehen über 2 m hoch, der First liegt auf 2,3 m. Vier steil angelehnte Äste stoßen ihn im
+  Prüfablauf meist herunter oder drücken einen Ast 20° schief; flach eingegraben (10 cm) fällt alles.
+- Durchscheinend: Unter einem so hohen First verdeckt selten etwas den Stock (im Ablauf 0–1 Teile).
+- Ein langer Ast wird zum Waagrecht-Tragen in der Mitte gefasst; ob man das im Bild des Baukastens findet, muss
+  Adrian sagen.
 - Förmlinge laufen weiter über die Baufläche und verdecken sie.
 
 **Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**

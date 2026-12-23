@@ -98,6 +98,32 @@ public partial class Observer
         yield return 0.3;
     }
 
+    private Piece _taken = null!;
+
+    /// <summary>
+    /// Zieht ein Teil aus dem Baukasten wie von Hand: Maus auf das Bild im Feld (<paramref name="along"/>: Stelle von −0,5 links
+    /// bis 0,5 rechts), drücken, herausziehen. Das Teil steht danach in <see cref="_taken"/>.
+    /// </summary>
+    private IEnumerable<double> Take(string kind, float along = 0f)
+    {
+        var slot = _kit.First(s => s.Art.Id == kind);
+        var pv = slot.View.GetParent<Control>().GetGlobalRect();
+        var press = pv.Position + new Vector2((along + 0.5f) * pv.Size.X, pv.Size.Y / 2f);
+        _scriptMouse = press;
+        yield return 0.15;
+        var to = press + new Vector2(Kasten.DragStart + 40f, 0);
+        _scriptMouse = to;
+        _taken = TakeFromKit(slot, press, to)!;
+        yield return 0.5;
+    }
+
+    /// <summary>Leertaste wie von der Tastatur (läuft durch die ganze Eingabe, auch Pause und Knöpfe).</summary>
+    private static void PressSpace()
+    {
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Space, Pressed = true });
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Space, Pressed = false });
+    }
+
     /// <summary>Oberseite des Teils über seinem Mittelpunkt (für einen Klick darauf).</summary>
     private Vector3 TopOf(Piece p, float along = 0f)
     {
@@ -157,6 +183,7 @@ public partial class Observer
         while (Now - t0 < 6.0)
         {
             yield return 1.0 / 60.0;
+            if (!_pieces.Contains(p)) { GD.Print($"MESSUNG-BAU {name}: verschwunden (über den Rand)"); yield break; }
             if (Now - t0 > 0.1 && p.Body.LinearVelocity.Length() < 0.02f && p.Body.AngularVelocity.Length() < 0.05f) break;
         }
         GD.Print($"MESSUNG-BAU ruhe {name}: {Now - t0:0.00} s");
@@ -167,9 +194,9 @@ public partial class Observer
 
     private IEnumerable<double> RingScript()
     {
-        var stones = _pieces.Where(p => !p.IsStick).ToList();
-        var sticks = _pieces.Where(p => p.IsStick).ToList();
-        _scriptMouse = ScreenOf(LocalOf(stones[0]));
+        var stones = new List<Piece>();
+        var sticks = new List<Piece>();
+        _scriptMouse = ScreenOf(new Vector3(0, 0, 1.4f));
         StepDone("anfang");
         yield return 0.5;
         // 2–9: acht Steine im Ring; tief über das leere Feld ziehen, vor dem Ablegen ruhig auspendeln lassen
@@ -177,7 +204,9 @@ public partial class Observer
         {
             float a = Mathf.Tau * i / 8f;
             var at = new Vector3(0.85f * Mathf.Cos(a), 0, 0.85f * Mathf.Sin(a));
-            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Lift(0.35f), Move(at, 1.2f))) yield return d;
+            foreach (var d in Take("stein")) yield return d;
+            stones.Add(_taken);
+            foreach (var d in Seq(Lift(0.35f), Move(at, 1.2f))) yield return d;
             yield return 0.8;
             foreach (var d in Seq(Lift(0.2f, 0.4f))) yield return d;
             yield return 0.6;
@@ -189,7 +218,9 @@ public partial class Observer
         {
             float a = Mathf.Tau * i / 4f;
             var at = new Vector3(0.08f * Mathf.Cos(a), 0, 0.08f * Mathf.Sin(a));
-            foreach (var d in Seq(Press(sticks[i], TopOf(sticks[i])), Lift(0.55f), Move(at, 1.2f))) yield return d;
+            foreach (var d in Take("stock")) yield return d;
+            sticks.Add(_taken);
+            foreach (var d in Seq(Lift(0.55f), Move(at, 1.2f))) yield return d;
             yield return 1.0;
             foreach (var d in Seq(Lift(0.18f + 0.05f * i, 0.5f))) yield return d;
             yield return 0.6;
@@ -217,10 +248,10 @@ public partial class Observer
 
     private IEnumerable<double> StickScript()
     {
-        var stick = _pieces.First(p => p.IsStick);
-        float len = stick.Points.Max(pt => pt.X) * 2f;
-        // 1: am Ende packen
-        foreach (var d in Press(stick, TopOf(stick, len * 0.45f))) yield return d;
+        // 1: am Ende packen (im Bild des Baukastens rechts gefasst)
+        foreach (var d in Take("stock", 0.45f)) yield return d;
+        var stick = _taken;
+        foreach (var d in Move(new Vector3(-0.6f, 0, 0.3f), 1.0f)) yield return d;
         StepDone("am ende gepackt");
         // 2: anheben, er hängt herunter
         foreach (var d in Lift(0.7f, 0.6f)) yield return d;
@@ -275,13 +306,15 @@ public partial class Observer
 
     private IEnumerable<double> StackScript()
     {
-        var stones = _pieces.Where(p => !p.IsStick).ToList();
+        var stones = new List<Piece>();
         var at = new Vector3(0.2f, 0, 0.3f);
         // 1–3: drei Steine aufeinander heben und ruhig ablegen
         for (int i = 0; i < 3; i++)
         {
             float top = 0.22f + 0.2f * i;
-            foreach (var d in Seq(Press(stones[i], TopOf(stones[i])), Wheel(top + 0.3f), Move(at, 1.4f))) yield return d;
+            foreach (var d in Take("stein")) yield return d;
+            stones.Add(_taken);
+            foreach (var d in Seq(Wheel(top + 0.3f), Move(at, 1.4f))) yield return d;
             yield return 1.0;
             if (i == 2) { StepDone("stein mit dem rad über den stapel gehoben, höhe angezeigt"); yield return 0.01; }
             foreach (var d in Wheel(top + 0.1f)) yield return d;
@@ -298,7 +331,9 @@ public partial class Observer
         GD.Print($"MESSUNG-BAU stapel nach 30 s: oberster Stein bewegt {(top1 - top0).Length() * 100f:0.0} cm, Höhe {top1.Y:0.00} m");
         StepDone("30 s gestanden");
         // 6: vierten Stein tief packen und schnell hineinrammen
-        foreach (var d in Seq(Press(stones[3], TopOf(stones[3])), Lift(0.8f), Move(at + new Vector3(0, 0, 1.6f), 1.0f))) yield return d;
+        foreach (var d in Take("stein")) yield return d;
+        stones.Add(_taken);
+        foreach (var d in Seq(Lift(0.8f), Move(at + new Vector3(0, 0, 1.4f), 1.0f))) yield return d;
         yield return 0.8;
         // Schwung holen und kurz vor dem Stapel loslassen: der Stein fliegt hinein
         bool thrown = false;
@@ -317,10 +352,11 @@ public partial class Observer
 
     private IEnumerable<double> WeightScript()
     {
-        var stones = _pieces.Where(p => !p.IsStick).OrderBy(p => p.Body.Mass).ToList();
-        foreach (var (p, name) in new[] { (stones.Last(), "groß"), (stones.First(), "klein") })
+        foreach (var name in new[] { "erster", "zweiter" })
         {
-            foreach (var d in Seq(Press(p, TopOf(p)), Lift(0.9f))) yield return d;
+            foreach (var d in Take("stein")) yield return d;
+            var p = _taken;
+            foreach (var d in Seq(Move(new Vector3(-1.0f, 0, 0), 0.8f), Lift(0.9f))) yield return d;
             yield return 1.2;
             float sag = (_hand - p.Body.GlobalTransform * _grabLocal).Length();
             float maxLag = 0;
@@ -335,7 +371,5 @@ public partial class Observer
             foreach (var d in DropAndWait(p, name)) yield return d;
             StepDone($"gewicht {name}");
         }
-        float stickMass = _pieces.First(p => p.IsStick).Body.Mass;
-        GD.Print($"MESSUNG-BAU stockmasse {stickMass:0.00} kg");
     }
 }

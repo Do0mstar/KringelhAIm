@@ -18,6 +18,13 @@ muss sichtbar bleiben. Nur Werte vergleichen, die direkt nacheinander gemessen s
 Grafikkarte (z. B. Godot selbst), halbiert sich die Bildrate leicht (am 14.12.2026: 157 statt 325 FPS bei gleichem Stand).
 Für den Stand vorher notfalls einen älteren Commit in einem `git worktree` mitmessen. Vergleichswerte: [leistung.md](leistung.md).
 
+**Funktionsprüfungen ohne Fenster** (23.12.2026, Adrian sitzt oft am PC): Abläufe mit gespielter Maus laufen auch mit
+`--headless` (Physik, Maus und Knöpfe gehen, nur kein Bild): Godot-Konsolen-Exe mit
+`--headless --path game res://scenes/Main.tscn -- --log=aus --messen=<s> --lichtung --bauphysik=<ablauf>:99` starten und
+die `MESSUNG-BAU`-Zeilen im Log lesen. Mehrere Fälle so prüfen, keine Fensterserie. Fenster nur am Ende für ein bis
+zwei Bilder und die Bildrate, in einem Lauf. Neue Bedienung: kurz prüfen, ein bis zwei Bilder, dann testet Adrian;
+die gründlichen Läufe erst danach. Vorher einmal `--headless --path game --import`, wenn der Ordner neu ist.
+
 **Vergleichsmessungen alter Stände** (vorher/nachher) nur in einem eigenen Worktree, nie in dem Ordner, in dem Adrian
 testet: Dort blieb am 22.12.2026 nach einer Messung die DLL des alten Stands liegen, und ein normales `dotnet build`
 hielt sie für aktuell. Am Ende jeder Arbeit im Testordner `dotnet build Kringelheim.sln --no-incremental` und den
@@ -55,7 +62,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--treffpunkt` | nur mit `--lichtung --feuerstelle`: Das Feuer wird im Vorlauf aus dem Lager versorgt (Teststand füllt notfalls Äste nach), damit es abends brennt und die Förmlinge sich daran treffen (M1 Schritt 6); dazu `--auswahl=foermling` |
 | `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
 | `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |
-| `--bauphysik=geruest:N`, `=wackel:N` | mit `--lichtung`: Versuch „Schlafplatz“ (Gerüst) mit gespielter Maus bis Schritt N. geruest: 1 Brett mit Teilen, 2 Gabel beim Einstecken (Tiefe angezeigt), 3–4 zwei Gabeln stecken 30 cm, 5 First über den Gabeln, 6 in die Kerben gesenkt, 7 aufgelegt, 8–11 vier Stangen angelehnt, 12 nach 30 s, 13 kurzer Stock unter dem First (davor durchscheinend), 14 Sicht mit Q gedreht, 15 eine Gabel herausgezogen, 16 nach dem Einsturz. wackel: dasselbe mit Gabeln nur 10 cm tief, bis 11 (30 s). Der Ablauf ist lang: bis Schritt 12 etwa `-Sekunden 200`, bis 16 etwa 255 |
+| `--bauphysik=geruest:N`, `=wackel:N`, `=schraeg:N` | mit `--lichtung`: Versuch „Schlafplatz“ mit gespielter Maus bis Schritt N; Teile kommen aus dem Baukasten. geruest: 1 Baukasten, 2 Ast mit Leertaste eingegraben (Tiefe angezeigt), 3–4 zwei Äste stecken 30 cm, 5 First über den Gabeln, 6 gesenkt, 7 aufgelegt (danach 10 s Ruhe gemessen), 8–11 vier Äste angelehnt, 12 nach 30 s, 13 Stock unter dem First, 14 Sicht mit Q gedreht, 15 Ast herausgezogen, 16 nach dem Einsturz. wackel: dasselbe 10 cm tief, bis 12. schraeg: Leertaste ohne Teil (keine Pause), waagrecht (Hinweis), schräg eingraben, mit der Maus ausrichten, Tiefe nachstellen, mit dem Rad heraus. Ohne Fenster prüfen (siehe oben), für ein Bild bis 7 etwa `-Sekunden 115` |
 | `--bauphysik=ring:N`, `=stock:N`, `=stapel:N`, `=gewicht:N` | mit `--lichtung`: Versuch „Bauen mit Physik“ mit gespielter Maus bis Schritt N (Schritte stehen als `MESSUNG-BAU schritt` im Log). ring: 1 Anfang, 2–9 acht Steine, 10–13 vier Stöcke über den Ring gehoben, 14 anzünden. stock: 1 am Ende gepackt, 2 hängt (danach mit Umschalt+Rad gedreht), 3 langsam gezogen, 4 mitten im schnellen Zug (eingefroren), 5 ausgependelt. stapel: 1–2 Steine, 3 dritter Stein mit dem Mausrad über den Stapel gehoben (Höhe angezeigt), 4 abgelegt, 5 nach 30 s, 6 nach dem Durchrammen. gewicht: großer und kleiner Stein im Vergleich. Messwerte als `MESSUNG-BAU` im Log; mit `-Sekunden 40` bis `65` messen, damit der Ablauf durchläuft |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
 | `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
