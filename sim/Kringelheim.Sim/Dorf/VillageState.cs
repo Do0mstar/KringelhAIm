@@ -6,6 +6,14 @@ namespace Kringelheim.Sim.Dorf;
 /// <summary>Ein Eintrag der Chronik: wann und was.</summary>
 public sealed record ChronicleEntry(long Tick, string Text);
 
+/// <summary>Ein verlassenes Lager. <see cref="Deep"/>: Zuletzt stand das Wasser zu hoch, um etwas herauszuholen.</summary>
+public sealed class LeftCamp
+{
+    public required int Field { get; init; }
+    public bool Deep { get; internal set; }
+    internal long SeenTick;
+}
+
 /// <summary>
 /// Das Heimatdorf: seine Förmlinge, die Spielfigur, Lager, bekanntes Gebiet und Chronik.
 /// Vor der Ankunft ist es leer; dann gilt die ganze Welt als bekannt (Beobachter).
@@ -32,6 +40,10 @@ public sealed class VillageState
     public bool[] Storage { get; }
     public List<int> StorageFields { get; } = new();
     public int StorageVersion { get; private set; }
+    /// <summary>Verlassene Lager (überflutet), in denen noch etwas liegt: Das ganze Dorf weiß davon und holt es nach.</summary>
+    public List<LeftCamp> LeftCamps { get; } = new();
+    /// <summary>Lager, das nur aus Not an seinem Platz ist: Kennen sie später eine Feuerstelle, zieht es dorthin. -1 = keins.</summary>
+    public int MakeshiftCamp { get; internal set; } = -1;
     /// <summary>Essbares im Lager (in Einheiten), zuletzt gezählt.</summary>
     public float StorageFood { get; internal set; }
 

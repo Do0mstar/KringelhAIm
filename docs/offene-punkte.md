@@ -502,3 +502,9 @@ Je Idee der kleinste sinnvolle Versuch.
   erst mit den Empfindungen (Schritt 2 und später). Außerhalb der Runde träumt noch niemand sichtbar.
 - Die Spielfigur setzt sich noch nicht selbst dazu.
 - Sitzt ein Bündel auf dem Kopf, bleibt es auch in der Runde dort.
+
+## Hochwasser am Startplatz (23.12.2026, ADR 0030)
+- Seed 1337, voller Vorlauf, 45 Tage nach der Ankunft: vorher Lager 16 Tage nass und ein Toter (verdurstet), jetzt trocken und
+  alle sechs leben. Mit erzwungenem altem Startplatz ziehen sie zweimal um und überleben, leiden im Sommer aber oft Durst.
+- Schnellstart (8 Tage Vorlauf): vorher verdurstete Vera an Tag 18, jetzt leben nach 48 Tagen alle.
+- Offen: Durstige Förmlinge fragen einander nicht nach Wasser.

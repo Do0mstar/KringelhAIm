@@ -272,6 +272,7 @@ _Vermeiden_: Ressource, Item, Inventar, Vorrat
 
 **Lager**:
 Ein Raum oder Feld, das der Architekt zum Ablegen von Stapeln bestimmt.
+Steht es unter Wasser, zieht das Dorf mit ihm um; ein Lager ohne Feuerstelle in der Nähe ist dann ein **Notlager** (ADR 0030).
 _Vermeiden_: Speicher, Depot, Lagerhaus
 
 **Sammelziel**:

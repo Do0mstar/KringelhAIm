@@ -43,11 +43,33 @@ public static class Arrival
         world.Terrain.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] < 0.05f && !world.Building.IsBlocked(world.Terrain, j);
 
     /// <summary>
-    /// Ein guter Ankunftsort: flach, mit Süßwasser und Beerensträuchern in der Nähe, nicht zu hoch,
-    /// und nicht dort, wo oft Hochwasser steht (<see cref="Oekosystem.EcologyState.FloodFrequency"/>).
+    /// Ein guter Ankunftsort: flach, mit Süßwasser und Beerensträuchern in der Nähe, nicht zu hoch, und nicht dort, wo
+    /// Hochwasser hinkommt: Eine Flussebene kann zwei Jahre trocken bleiben (<see cref="Oekosystem.EcologyState.FloodFrequency"/>
+    /// ist dann 0) und im dritten Frühling knietief unter Wasser stehen. Darum eine Stufe über Bächen und Teichen ringsum.
+    /// Das Wasser soll auch im Sommer da sein: Bäche und flache Tümpel trocknen aus, tiefe Teiche nicht.
     /// </summary>
     /// <summary>Felder, die öfter als an diesem Anteil der Tage überflutet sind, kommen für die Ankunft nicht in Frage.</summary>
     public const float OftenFlooded = 0.05f;
+    /// <summary>So weit reicht der Blick nach Bächen und Teichen, über denen der Platz liegen soll.</summary>
+    public const int ValleyRadius = 8;
+    /// <summary>Wasser ab dieser Tiefe (m) bleibt fast immer das ganze Jahr (gemessen über 60 Tage nach der Ankunft: 88 bis 100 %).</summary>
+    public const float LastingDepth = 0.5f;
+
+    /// <summary>Liegt das Feld wenigstens eine Schicht über allen Bachbetten und Teichen im Umkreis?</summary>
+    public static bool AboveValley(World world, int field)
+    {
+        var t = world.Terrain;
+        var origin = t.CoordOf(field);
+        foreach (var (offset, _) in HexCoord.SpiralOffsets(ValleyRadius))
+        {
+            var (col, row) = (origin + offset).ToOffset();
+            if (!t.InBounds(col, row)) continue;
+            int j = row * t.Width + col;
+            if (t.Layers[j] <= TerrainGrid.WaterLayer || t.Layers[j] < t.Layers[field]) continue; // Meer und tiefer Gelegenes stören nicht
+            if (t.RiverBed[j] || world.Ecology.WaterDepth[j] >= 0.05f) return false;
+        }
+        return true;
+    }
 
     public static int ChooseField(World world, CreatureSystem creatures, SimRandom rng)
     {
@@ -66,7 +88,7 @@ public static class Arrival
             int i = candidates[rng.Range(0, candidates.Count)];
             var origin = t.CoordOf(i);
             float score = 0;
-            bool water = false;
+            bool water = false, lasting = false;
             foreach (var (offset, dist) in HexCoord.SpiralOffsets(6))
             {
                 var (col, row) = (origin + offset).ToOffset();
@@ -76,8 +98,11 @@ public static class Arrival
                 if (dist <= 2 && t.Layers[j] > TerrainGrid.WaterLayer) score -= floods[j] * 20f; // oft überflutet
                 if (bushes != null && dist <= 5) score += bushes[j] * 2f;
                 if (!water && creatures.CanDrinkAt(world, j)) water = true;
+                if (t.Layers[j] > TerrainGrid.WaterLayer && world.Ecology.WaterDepth[j] >= LastingDepth) lasting = true;
             }
             if (water) score += 12f;
+            if (lasting) score += 12f;
+            if (AboveValley(world, i)) score += 25f;
             score += (float)rng.NextDouble() * 2f;
             if (score > bestScore) { bestScore = score; best = i; }
         }

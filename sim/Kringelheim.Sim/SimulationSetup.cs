@@ -61,6 +61,7 @@ public static class SimulationSetup
             .Add(new ScentSystem())
             .Add(creatures)
             .Add(village)
+            .Add(new CampSystem(creatures))
             .Add(new FarmSystem())
             .Add(new CraftSystem())
             .Add(stats)
