@@ -76,6 +76,18 @@ public class EigenesBettTests
     }
 
     [Fact]
+    public void Spielfigur_NimmtSichKeinBett()
+    {
+        var (sim, w, bero, bed) = WithBed();
+        var ada = w.Village.Player!;
+        CreatureSystem.Remember(w, ada, bed.Site);
+        bool slept = false;
+        Until(sim, 4, () => { bero.Tiredness = 0f; slept |= ada.AtSpot && ada.UseSpot == bed.Id && ada.Action == ActionKind.Sleep; return false; });
+        Assert.True(slept);
+        Assert.Equal((-1, -1), (bed.Owner, ada.OwnBed));
+    }
+
+    [Fact]
     public void AbgerissenesBett_VermisstEr_UndNimmtSpaeterEinNeues()
     {
         var (sim, w, bero, bed) = WithBed();
