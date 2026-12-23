@@ -61,7 +61,7 @@ public partial class Observer
         {
             foreach (var d in Take("ast", 0.4f)) yield return d;
             a = _taken;
-            if (a.Body.Mass < 6.2f || t == 11) break;
+            if (MassOf(a) < 6.2f || t == 11) break;
             RemovePiece(a);
             yield return 0.1;
         }
@@ -69,7 +69,7 @@ public partial class Observer
         for (int q = 0; q < 6; q++) { yield return 0.2; GD.Print($"MESSUNG-FLATTERN a hängt: neigung {TiltOf(a):0}°, w {a.Body.AngularVelocity.Length():0.00}, v {a.Body.LinearVelocity.Length():0.00}"); }
         PressSpace();
         yield return Gerüst.DigTime + 0.3;
-        GD.Print($"MESSUNG-FLATTERN ast a: masse {a.Body.Mass:0.0} kg, länge {a.Length:0.00} m, steckt {a.Stuck} {a.Depth * 100:0} cm");
+        GD.Print($"MESSUNG-FLATTERN ast a: masse {MassOf(a):0.0} kg, länge {a.Length:0.00} m, steckt {a.Stuck} {a.Depth * 100:0} cm");
         ScriptButton(MouseButton.Left, false);
         yield return 0.3;
         foreach (var d in Zittern(a, "a eingegraben")) yield return d;

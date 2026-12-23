@@ -113,6 +113,14 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Biegsame Äste (23.12.2026, Adrian: „mach die ast ruhig biegsam“): Ein Ast besteht aus 3 starren Gliedern
+(`Biegen.Parts`), verbunden durch Jolt-Gelenke (Punkt fest, Drehung als Feder mit Dämpfung; Steife `Biegen.Stiffness`
+wächst mit r⁴). Alle Glieder teilen den örtlichen Rahmen des Asts, so bleibt er für Greifen, Eingraben, Binden und
+Wegnehmen ein Teil; das Netz biegt sich über ein Skelett mit. Stöcke bleiben starr. Kosten mit 40 Ästen: Physik im Mittel
+4,8 ms statt 3,2 ms je Schritt, alle schlafen nach 20 s ein. Ablauf `--bauphysik=biegen` (`biegen:N:1` starr). Offen:
+Die Grenze von 30° je Stoß greift unter großer Last nicht ganz (bis 35° gemessen); ein quer in die Gabel gelegter,
+nicht gebundener Ast rutscht jetzt eher ab.
+
 Freie Kamera (23.12.2026, Adrian: „kannst du die kamera frei drehbar machen“): Mittlere Maustaste ziehen dreht stufenlos
 (seitlich) und neigt (hoch/runter, 12° bis 85°), Q/E weiter weich um 90°, Doppelklick mit der mittleren Taste stellt die
 gewohnte Sicht wieder her. Im Baumodus dreht sie um die Mitte der Baufläche; ein gehaltenes Teil bleibt beim Drehen stehen.

@@ -255,6 +255,7 @@ public partial class Observer
         p.Body.Transform = new Transform3D(basis, origin - PhysOrigin);
         p.Prev = p.Curr = new Transform3D(basis, origin);
         _bp!.AddChild(p.Body);
+        PlaceChain(p, p.Body.Transform, _bp);
         _bpView!.AddChild(p.View);
         _pieces.Add(p);
         Grab(p, hand);
@@ -272,7 +273,8 @@ public partial class Observer
         _pieces.Remove(p);
         _seeThrough.Remove(p);
         if (_hovered == p) _hovered = null;
-        p.Body.QueueFree();
+        foreach (var b in BodiesOf(p)) b.QueueFree();
+        if (p.Chain != null) foreach (var j in p.Chain.Pins) j.QueueFree();
         p.View.QueueFree();
         _bpShown = "";
     }

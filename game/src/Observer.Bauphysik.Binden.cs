@@ -102,24 +102,27 @@ public partial class Observer
     /// <summary>Nächste Stelle, an der der gehaltene Stock einen anderen berührt (bis <see cref="Bast.Reach"/>), am nächsten zur Hand.</summary>
     private (Piece Other, Vector3 Pa, Vector3 Pb, Vector3 AxA, Vector3 AxB)? BindSpot(Piece h)
     {
-        var ta = h.Body.GlobalTransform;
-        var hand = ta * _grabLocal;
+        var hand = At(h, _grabLocal);
         (Piece, Vector3, Vector3, Vector3, Vector3)? best = null;
         float bestScore = float.MaxValue;
         foreach (var o in _pieces)
         {
             if (o == h || !o.IsStick || o.Segs.Count == 0) continue;
             if (h.Body.GlobalPosition.DistanceTo(o.Body.GlobalPosition) > (h.Length + o.Length) / 2f + 1f) continue;
-            var tb = o.Body.GlobalTransform;
-            foreach (var (a0, a1, ra) in h.Segs)
-            foreach (var (b0, b1, rb) in o.Segs)
+            // biegsamer Ast: jedes Stück liegt dort, wo sein Glied liegt
+            for (int ia = 0; ia < h.Segs.Count; ia++)
+            for (int ib = 0; ib < o.Segs.Count; ib++)
             {
+                var (a0, a1, ra) = h.Segs[ia];
+                var (b0, b1, rb) = o.Segs[ib];
+                var ta = SegTf(h, ia);
+                var tb = SegTf(o, ib);
                 var (pa, pb) = ClosestOnSegments(ta * a0, ta * a1, tb * b0, tb * b1);
                 float gap = pa.DistanceTo(pb) - ra - rb;
                 if (gap > Bast.Reach) continue;
                 // schon gebunden in der Nähe? Dann nicht noch einmal (der zweite Druck gräbt ein)
                 if (_lashings.Any(l => (l.A == h && l.B == o || l.A == o && l.B == h)
-                    && (l.A.Body.GlobalTransform * l.La).DistanceTo(pa) < Bast.MinApart)) continue;
+                    && At(l.A, l.La).DistanceTo(pa) < Bast.MinApart)) continue;
                 float score = pa.DistanceTo(hand) + gap * 3f;
                 if (score >= bestScore) continue;
                 bestScore = score;
@@ -155,8 +158,8 @@ public partial class Observer
 
     private void Bind(Piece a, Piece b, Vector3 pa, Vector3 pb, Vector3 axA, Vector3 axB)
     {
-        var ta = a.Body.GlobalTransform;
-        var tb = b.Body.GlobalTransform;
+        var ta = BodyNear(a, pa).GlobalTransform;
+        var tb = BodyNear(b, pb).GlobalTransform;
         // pa, pb liegen auf den Achsen; gebunden wird Oberfläche an Oberfläche (weiter weg wird sanft herangezogen)
         var d = pb - pa;
         var dir = d.Length() > 1e-4f ? d.Normalized() : axA.Cross(axB).Normalized();
@@ -169,9 +172,9 @@ public partial class Observer
             A = a, B = b, La = la, Lb = lb, Rel = ta.Basis.Orthonormalized().Inverse() * tb.Basis.Orthonormalized(),
             Ra = a.Radius, Rb = b.Radius, Na = ta.Basis.Inverse() * dir, Nb = tb.Basis.Inverse() * dir, AxisA = ta.Basis.Inverse() * axA, AxisB = tb.Basis.Inverse() * axB, Made = Now, PullFrom = Now, Gap0 = gap0,
         };
-        a.Body.Sleeping = b.Body.Sleeping = false;
-        a.Body.AddCollisionExceptionWith(b.Body);
-        b.Body.AddCollisionExceptionWith(a.Body);
+        SetSleeping(a, false);
+        SetSleeping(b, false);
+        foreach (var x in BodiesOf(a)) foreach (var y in BodiesOf(b)) { x.AddCollisionExceptionWith(y); y.AddCollisionExceptionWith(x); }
         MakeLashView(l);
         _lashings.Add(l);
         _bpShown = "";
@@ -182,11 +185,9 @@ public partial class Observer
         _lashings.Remove(l);
         if (!_lashings.Any(o => o.A == l.A && o.B == l.B || o.A == l.B && o.B == l.A) && IsInstanceValid(l.A.Body) && IsInstanceValid(l.B.Body))
         {
-            l.A.Body.RemoveCollisionExceptionWith(l.B.Body);
-            l.B.Body.RemoveCollisionExceptionWith(l.A.Body);
+            foreach (var x in BodiesOf(l.A)) foreach (var y in BodiesOf(l.B)) { x.RemoveCollisionExceptionWith(y); y.RemoveCollisionExceptionWith(x); }
         }
-        if (IsInstanceValid(l.A.Body)) l.A.Body.Sleeping = false;
-        if (IsInstanceValid(l.B.Body)) l.B.Body.Sleeping = false;
+        foreach (var x in BodiesOf(l.A).Concat(BodiesOf(l.B))) if (IsInstanceValid(x)) x.Sleeping = false;
         if (snapped && _bpView != null)
         {
             // kleiner Effekt: Fasern fliegen
@@ -217,7 +218,7 @@ public partial class Observer
     {
         foreach (var l in _lashings.ToList())
         {
-            var A = l.A.Body; var B = l.B.Body;
+            var A = BodyAt(l.A, l.La); var B = BodyAt(l.B, l.Lb); // biegsamer Ast: das Glied an der Bindung
             if (A.Sleeping && B.Sleeping) continue;
             if (_dig is { } dg && (dg.Piece == l.A || dg.Piece == l.B))
             {
@@ -406,7 +407,7 @@ public partial class Observer
         float bestPx = Bast.PickPixels;
         foreach (var l in _lashings)
         {
-            var ta = l.A.Body.GlobalTransform; var tb = l.B.Body.GlobalTransform;
+            var ta = BodyAt(l.A, l.La).GlobalTransform; var tb = BodyAt(l.B, l.Lb).GlobalTransform;
             var wa = ta * l.La; var wb = tb * l.Lb;
             var mid = (wa + wb) / 2f - PhysOrigin;
             l.View.Position = mid;

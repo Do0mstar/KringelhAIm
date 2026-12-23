@@ -46,6 +46,7 @@ public partial class Observer
         public double StillSince = -1;
         public bool SeeThrough;
         public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
+        public Chain? Chain;        // biegsamer Ast: Glieder (sonst null, starr)
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -284,7 +285,7 @@ public partial class Observer
         var hit = Cast(o, o + d * 400f);
         if (hit.Count == 0) return null;
         var col = hit["collider"].AsGodotObject();
-        return _pieces.FirstOrDefault(p => p.Body == col);
+        return _pieces.FirstOrDefault(p => p.Body == col || p.Chain != null && p.Chain.Bodies.Contains(col));
     }
 
 
@@ -293,7 +294,7 @@ public partial class Observer
         if (_bp == null) return;
         float dt = (float)delta;
         var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
-        foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; }
+        foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; CaptureChain(p); }
 
         // Überfahren: Teil unter der Maus leuchtet
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
@@ -391,6 +392,7 @@ public partial class Observer
         {
             var tr = p.Prev.InterpolateWith(p.Curr, f);
             p.View.Transform = new Transform3D(tr.Basis, tr.Origin - PhysOrigin);
+            PoseChain(p, f);
             ApplySeeThrough(p);
             var c = p == _held ? new Color(1f, 0.6f, 0.15f) : p == _hovered ? new Color(1f, 0.9f, 0.3f) : new Color(0.1f, 0.08f, 0.06f);
             if (p.Line.AlbedoColor != c) p.Line.AlbedoColor = c;

@@ -185,6 +185,7 @@ public partial class Observer
         float shade = 0.85f + 0.25f * (float)rng.NextDouble();
         var p = MakeRod(len, mass, segs, new Color(0.45f * shade, 0.3f * shade, 0.16f * shade), fork: true);
         p.Crotch = crotch;
+        MakeChain(p, p.Body, segs, n, mass); // biegsam: wenige Glieder in einer Kette
         return p;
     }
 
@@ -274,9 +275,7 @@ public partial class Observer
         float f = Mathf.Clamp((float)((Now - d.Start) / Gerüst.DigTime), 0f, 1f);
         var step = d.Move * (f - d.Done);
         d.Done = f;
-        p.Body.GlobalPosition += step;
-        p.Body.LinearVelocity = Vector3.Zero;
-        p.Body.AngularVelocity = Vector3.Zero;
+        ShiftAll(p, step);
         if (_held == p) { _handY += step.Y; _handOffset += Flat(step); _hand += step; }
         if (f < 1f) return;
         _dig = null;
@@ -334,7 +333,7 @@ public partial class Observer
         p.FloorPending = true; // Bodenberührung erst wieder, wenn nichts mehr im Boden steckt
         p.HoleMark?.QueueFree();
         p.HoleMark = null;
-        p.Body.Sleeping = false;
+        SetSleeping(p, false);
     }
 
     /// <summary>Loch und etwas aufgeworfene Erde, je tiefer, desto mehr.</summary>
@@ -386,7 +385,7 @@ public partial class Observer
             var tip = tr * new Vector3(p.BuriedSign * p.Length / 2, 0, 0);
             var entry = tip + up * p.Depth;
             var com = body.GlobalPosition;
-            float m = body.Mass;
+            float m = MassOf(p);
 
             if (held) p.Axis0 = up; // gehalten bestimmt die Hand die Richtung, der Boden hält nur das Loch
             // Kippt er zu weit, fällt er heraus
@@ -429,31 +428,62 @@ public partial class Observer
             var sHold = Softness.Of(Mathf.Sqrt(kl / mEff), Gerüst.Damping, dt);
             var sTilt = Softness.Of(Mathf.Sqrt(ka / iEff), Gerüst.Damping, dt);
             Vector3 accP = Vector3.Zero, accA = Vector3.Zero;
+            // biegsamer Ast: der Boden hält die ganze Kette, nicht nur das untere Glied. Gelöst wird am unteren Glied, die
+            // Änderung bekommen alle Glieder wie ein starrer Körper (Drehung um das Loch); das Grenzmoment gilt für alle
+            float share = p.Chain != null ? Mathf.Clamp(ChainShare(p, sb, up), 0.05f, 1f) : 1f;
+            var (v0, w0) = (sb.V, sb.W);
             for (int it = 0; it < Gerüst.Iterations; it++)
             {
                 SolvePoint(sb, null, entry, p.Hole, Vector3.Zero, sHold, ref accP, float.MaxValue);
-                SolveAngle(sb, null, tiltErr, up, sTilt, ref accA, cap * dt);
+                SolveAngle(sb, null, tiltErr, up, sTilt, ref accA, cap * dt * share);
             }
             sb.Write();
+            if (p.Chain is { } chain)
+            {
+                var dW = sb.W - w0;
+                var dV = sb.V - v0;
+                for (int k = 1; k < chain.Bodies.Length; k++)
+                {
+                    var o = chain.Bodies[k];
+                    var oc = new Soft(o);
+                    o.AngularVelocity += dW;
+                    o.LinearVelocity += dV + dW.Cross(oc.Com - sb.Com);
+                }
+            }
             var w = body.AngularVelocity;
             var wPerp = w - up * w.Dot(up);
             // um die eigene Achse bremst der Boden (Tempo kürzen ist stabil, ein Bremsmoment am dünnen Stock nicht)
-            if (!held) body.AngularVelocity = wPerp + up * (w.Dot(up) * Gerüst.SpinKeep);
+            if (!held) foreach (var b in BodiesOf(p)) { var wb = b.AngularVelocity; b.AngularVelocity = wb - up * (wb.Dot(up) * (1f - Gerüst.SpinKeep)); }
             // fast in Ruhe schluckt der Boden das leise Nachfedern; ein echter Stoß oder Sturz bleibt ungebremst
             if (!held && body.LinearVelocity.Length() < Gerüst.QuietSpeed && body.AngularVelocity.Length() < Gerüst.QuietSpin)
             {
-                body.LinearVelocity *= Gerüst.QuietKeep;
-                body.AngularVelocity *= Gerüst.QuietKeep;
+                foreach (var b in BodiesOf(p)) { b.LinearVelocity *= Gerüst.QuietKeep; b.AngularVelocity *= Gerüst.QuietKeep; }
             }
 
             // ruht er, schläft er bis zum nächsten Stoß: kein Zittern
             if (!held && !_noSleep && body.LinearVelocity.Length() < 0.03f && body.AngularVelocity.Length() < 0.15f)
             {
                 if (p.StillSince < 0) p.StillSince = Now;
-                else if (Now - p.StillSince > Gerüst.SleepAfter) { body.Sleeping = true; p.StillSince = -1; }
+                else if (Now - p.StillSince > Gerüst.SleepAfter) { SetSleeping(p, true); p.StillSince = -1; }
             }
             else p.StillSince = -1;
         }
+    }
+
+    /// <summary>Anteil des unteren Glieds an der Trägheit der ganzen Kette quer zur Achse (um seinen Schwerpunkt).</summary>
+    private static float ChainShare(Piece p, Soft baseSoft, Vector3 up)
+    {
+        var u = up.Cross(Mathf.Abs(up.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
+        float Ib(Soft s) => 1f / Mathf.Max(1e-6f, u.Dot(s.InvI * u));
+        float own = Ib(baseSoft);
+        float all = own;
+        foreach (var b in p.Chain!.Bodies.Skip(1))
+        {
+            var s = new Soft(b);
+            var d = s.Com - baseSoft.Com;
+            all += Ib(s) + b.Mass * (d - u * d.Dot(u)).LengthSquared();
+        }
+        return own / all;
     }
 
     private double _allStillSince = -1;
@@ -465,18 +495,18 @@ public partial class Observer
     private void SettleAll()
     {
         if (_bpArt != BauArt.Schlafplatz || _held != null || _noSleep) { _allStillSince = -1; return; }
-        bool still = _pieces.All(p => p.Body.Sleeping || p.Body.Freeze || (p.Body.LinearVelocity.Length() < Gerüst.StillSpeed && p.Body.AngularVelocity.Length() < Gerüst.StillSpin));
+        bool still = _pieces.All(p => Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed && Motion(p).W < Gerüst.StillSpin));
         if (!still)
         {
             _allStillSince = -1;
-            var bad = _pieces.First(p => !(p.Body.Sleeping || p.Body.Freeze || (p.Body.LinearVelocity.Length() < Gerüst.StillSpeed && p.Body.AngularVelocity.Length() < Gerüst.StillSpin)));
+            var bad = _pieces.First(p => !(Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed && Motion(p).W < Gerüst.StillSpin)));
             _restless = $"{(bad.IsFork ? "gabel" : bad.IsStick ? $"stock {bad.Length:0.0}" : "stein")} steckt {bad.Stuck} v {bad.Body.LinearVelocity.Length():0.00} w {bad.Body.AngularVelocity.Length():0.00}";
             return;
         }
-        if (_pieces.All(p => p.Body.Sleeping)) return;
+        if (_pieces.All(Asleep)) return;
         if (_allStillSince < 0) { _allStillSince = Now; return; }
         if (Now - _allStillSince < Gerüst.AllSleepAfter) return;
-        foreach (var p in _pieces) p.Body.Sleeping = true;
+        foreach (var p in _pieces) SetSleeping(p, true);
         _settleCount++;
     }
 

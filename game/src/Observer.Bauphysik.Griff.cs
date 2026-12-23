@@ -201,7 +201,7 @@ public partial class Observer
     private void Grab(Piece p, Vector3 point)
     {
         _held = p;
-        _grabLocal = p.Body.GlobalTransform.AffineInverse() * point;
+        _grabLocal = BodyAt(p, p.Body.GlobalTransform.AffineInverse() * point).GlobalTransform.AffineInverse() * point;
         _handY = point.Y - PhysOrigin.Y + (p.Stuck ? 0f : Griff.StartLift); // einen steckenden Stock nicht gleich herausziehen
         _hand = point with { Y = PhysOrigin.Y + _handY };
         _handLast = _hand;
@@ -212,9 +212,7 @@ public partial class Observer
         _lifting = false;
         _autoExtra = 0f;
         _twistActive = false;
-        p.Body.Sleeping = false;
-        p.Body.GravityScale = Griff.HeldGravity;
-        p.Body.AngularDamp = Griff.HeldAngularDamp;
+        foreach (var b in BodiesOf(p)) { b.Sleeping = false; b.GravityScale = Griff.HeldGravity; b.AngularDamp = Griff.HeldAngularDamp; }
         CameraRig.WheelLocked = true;
     }
 
@@ -222,8 +220,7 @@ public partial class Observer
     {
         if (_held is not { } p) return;
         // Schwung bleibt erhalten: wer schwungvoll loslässt, wirft (Adrian: „lustig, wie die Steine wegfliegen“)
-        p.Body.GravityScale = 1f;
-        p.Body.AngularDamp = p.IsStick ? 1.5f : 1.2f;
+        foreach (var b in BodiesOf(p)) { b.GravityScale = 1f; b.AngularDamp = p.IsStick ? 1.5f : 1.2f; }
         p.ReleasedAt = Now;
         if (p.Stuck) p.Axis0 = -p.BuriedSign * p.Body.GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
         _twistActive = false;
@@ -241,7 +238,7 @@ public partial class Observer
         var q = new PhysicsShapeQueryParameters3D
         {
             Shape = cs.Shape, Transform = new Transform3D(h.Body.GlobalBasis.Orthonormalized(), at with { Y = PhysOrigin.Y + top }) * cs.Transform,
-            Motion = Vector3.Down * fall, Exclude = new Godot.Collections.Array<Rid> { h.Body.GetRid() },
+            Motion = Vector3.Down * fall, Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid())),
         };
         var r = _cam.GetWorld3D().DirectSpaceState.CastMotion(q);
         return r[0] >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * r[0];
@@ -251,7 +248,7 @@ public partial class Observer
     private void DriveHeld(float dt)
     {
         var h = _held!;
-        var body = h.Body;
+        var body = BodyAt(h, _grabLocal); // biegsamer Ast: die Hand fasst das Glied, an dem sie greift
         var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
         var grab = body.GlobalTransform * _grabLocal;
         bool upright = UprightHold(h);
@@ -285,7 +282,7 @@ public partial class Observer
         var vNow = (_hand - _handLast) / dt;
         _handLast = _hand;
         _handVel = _handVel.Lerp(vNow, 1f - Mathf.Exp(-25f * dt));
-        float m = body.Mass;
+        float m = MassOf(h);
         float w = Griff.Frequency * Mathf.Pow(Griff.RefMass / m, Griff.MassExponent);
         float fMax = Mathf.Max(Griff.MinMaxForce, Griff.MaxForce);
         // Hand als weiche Zwangsbedingung mit implizitem Schritt (wirksame Masse am Packpunkt statt der ganzen Masse):
@@ -310,7 +307,7 @@ public partial class Observer
             _heightLabel.Visible = ShowDepth();
             return;
         }
-        var grab = h.Body.GlobalTransform * _grabLocal - PhysOrigin;
+        var grab = At(h, _grabLocal) - PhysOrigin;
         var hand = _hand - PhysOrigin;
         var pos = h.Body.GlobalPosition;
         Span(_rope, grab, hand);
