@@ -117,6 +117,10 @@ Reihenfolge, jeweils mit Adrians Test:
 
 ## Ideen für später
 
+- **Steg oder Anglerplattform** (Adrian, 23.12.2026: „zum Fischefangen sollte man am besten so eine Art Steg- oder
+  Anglerplattform ins Wasser bauen können“): Eine waagerechte Fläche über dem Wasser, vom Ufer aus zu erreichen und breit
+  genug zum Stehen, wird als Angelplatz erkannt. Von dort fängt ein Förmling Fische ohne Boot, und je weiter draußen, desto mehr. Vorher zu
+  klären: Bauen auf Wasserfeldern (Pfähle im Grund) und Förmlinge, die auf Gebautem über Wasser gehen.
 - **Zaun und Tiere halten** (Adrian, 23.12.2026: „Vielleicht noch eine Art Zaun und Tiere halten“): Ein geschlossener Kreis
   aus Stöcken über ein oder mehrere Felder wird als Gehege erkannt. Tiere darin können nicht heraus, brauchen Futter und
   Wasser. Vorher zu klären: Frei Gebautes müsste dafür Wege versperren, bisher geht jeder hindurch.
