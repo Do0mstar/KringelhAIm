@@ -68,7 +68,7 @@ public sealed class Foermling : Creature
 
     /// <summary>Gedächtnis: Feld der zuletzt brennend gesehenen Feuerstelle, sonst -1 (M1 Schritt 6). Darf veraltet sein.</summary>
     public int KnownFire { get; internal set; } = -1;
-    /// <summary>Freude 0..1: wächst, solange er sich an einem brennenden Feuer wärmt, und klingt über Tage ab; macht Lust zu bauen.</summary>
+    /// <summary>Freude 0..1: wächst am brennenden Feuer und beim Benutzen von Plätzen (ADR 0026), klingt über Tage ab. Wer Freude hat, packt lieber an, arbeitet schneller und ermüdet langsamer.</summary>
     public float Joy { get; internal set; }
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
     public bool WarmBecauseCold { get; internal set; }
@@ -84,11 +84,18 @@ public sealed class Foermling : Creature
     public Bauen.SpotKind? NoticedSpot { get; internal set; }
     public long NoticedUntil { get; internal set; } = -1;
 
+    /// <summary>Was ihm zuletzt Spaß (oder Verdruss) gemacht hat und bis wann man es ihm ansieht (Tick).</summary>
+    public FunKind LastFun { get; internal set; }
+    public long FunUntil { get; internal set; } = -1;
+
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;
     internal int PathIndex;
 }
+
+/// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste }
 
 /// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
 public sealed class KnownSpot
@@ -106,6 +113,8 @@ public sealed class KnownSpot
     public float Fuel { get; internal set; }
     /// <summary>Trockengestell: freie Plätze für Fisch.</summary>
     public float Free { get; internal set; }
+    /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
+    public float Fun { get; internal set; }
     /// <summary>Bett: lag ein anderer darin?</summary>
     public bool Taken { get; internal set; }
 }

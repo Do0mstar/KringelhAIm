@@ -43,6 +43,62 @@ public class PlaetzeTests
     }
 
     [Fact]
+    public void Feuermachen_UndFischAufhaengen_MachenSpass_UndErGehtGernWiederHin()
+    {
+        var sim = Lichtung.Create(1);
+        var w = sim.World;
+        w.Stacks.Put(w.Village.StorageFields[0], GoodsCatalog.Get("fisch"), 6);
+        var rack = Build(w, Near(w), SpotFinderTests.Rack(1, 0, 0)).Spots[0];
+        Assert.True(RunUntil(sim, 24f, () => rack.HangingAmount > 0f));
+        Assert.Equal(FunKind.Rack, Bero(w).LastFun);
+        Assert.True(Bero(w).Joy > 0.1f);
+        Assert.True(Bero(w).KnownSpots.Single(k => k.SpotId == rack.Id).Fun > 0.3f);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GutesBett_MachtFreude_NassesVerdirbtSie(bool wet)
+    {
+        var sim = Lichtung.Create(1);
+        var w = sim.World;
+        var bed = Build(w, Near(w), SpotFinderTests.LeafBed(1, 0, 0)).Spots[0];
+        var f = Bero(w);
+        ToHour(sim, 21f);
+        f.Tiredness = 0.9f;
+        f.Hunger = f.Thirst = 0f;
+        Assert.True(RunUntil(sim, 6f, () => f.AtSpot && f.UseSpot == bed.Id && f.Action == ActionKind.Sleep));
+        f.Joy = 0.3f;
+        // erst im Schlaf fängt es an zu regnen
+        if (wet) sim.InsertBefore(sim.Creatures!, new Hook(() => Rain(w)));
+        RunUntil(sim, 1.5f, () => false);
+        if (wet) Assert.True(f.Joy < 0.29f, $"{f.Joy}"); else Assert.True(f.Joy > 0.3f, $"{f.Joy}");
+        // nach dem Aufstehen weiß er, wie es dort war
+        Assert.True(RunUntil(sim, 20f, () => f.LastFun == (wet ? FunKind.BadBed : FunKind.Bed)), $"{f.LastFun}");
+        Assert.Equal(!wet, f.KnownSpots.Single(k => k.SpotId == bed.Id).Fun > 0f);
+    }
+
+    [Fact]
+    public void Freude_LaesstSchnellerSammeln_UndLangsamerErmueden()
+    {
+        (float Tired, float Got) Run(float joy)
+        {
+            var sim = Lichtung.Create(1);
+            var w = sim.World;
+            var f = Bero(w);
+            ToHour(sim, 10f);
+            f.Tiredness = 0.1f;
+            float best = 0f;
+            for (int i = 0; i < w.Calendar.TicksPerDay / 6; i++) { f.Joy = joy; f.Thirst = f.Hunger = 0f; sim.Step(); best = MathF.Max(best, f.Tiredness); }
+            return (best, w.Stacks.All.Where(s => w.Village.Storage[s.Field] && s.Good.Id is "aeste" or "feldstein").Sum(s => s.Amount));
+        }
+        var (tired0, got0) = Run(0f);
+        var (tired1, got1) = Run(1f);
+        Assert.InRange((tired1 - 0.1f) / (tired0 - 0.1f), 0.7f, 0.8f);
+        Assert.True(got1 >= got0, $"{got0} → {got1}");
+    }
+
+    [Fact]
     public void StoeckeImRing_ReichenOhneLager()
     {
         var sim = Lichtung.Create(1);
@@ -110,8 +166,7 @@ public class PlaetzeTests
             var parts = SpotFinderTests.LeafBed(1, 0, 0);
             if (roof) for (int i = 0; i < 16; i++) parts.Add(CraftPart.Leaves(100 + i, new Vector3((i % 4 - 1.5f) * 0.35f, 1.1f, (i / 4 - 1.5f) * 0.25f)));
             Build(w, Near(w), parts);
-            void Rain() { w.Ecology.Weather.Kind = WeatherKind.Rain; w.Ecology.Weather.Precipitation = 1f; }
-            sim.InsertBefore(sim.Creatures!, new Hook(Rain));
+            sim.InsertBefore(sim.Creatures!, new Hook(() => Rain(w)));
             ToHour(sim, 21f);
             Bero(w).Tiredness = 0.95f;
             return RunUntil(sim, 6f, () => Bero(w).Action == ActionKind.Sleep && Bero(w).AtSpot);
@@ -119,6 +174,8 @@ public class PlaetzeTests
         Assert.True(Uses(true), "unter dem Dach ist es trocken");
         Assert.False(Uses(false), "im nassen Bett schläft niemand");
     }
+
+    private static void Rain(World w) { w.Ecology.Weather.Kind = WeatherKind.Rain; w.Ecology.Weather.Precipitation = 1f; }
 
     private sealed class Hook(Action a) : ISimSystem { public void Tick(World world) => a(); }
 

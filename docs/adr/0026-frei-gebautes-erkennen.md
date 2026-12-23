@@ -27,6 +27,11 @@ Bauen-Button haben“). Umgesetzt auf einem eigenen Branch, gültig mit Adrians 
   Chronik, Infofenster und Gedankenblasen sagen es in der Welt.
 - **Förmlinge benutzen nur, was sie gesehen haben** ([ADR 0020](0020-grundregeln-fuer-verhalten.md)): Wer vorbeikommt,
   merkt sich den Platz. Ist er weg, merkt man das erst dort.
+- **Benutzen macht Spaß** (Adrian, 23.12.2026: „sollen sie Spaß dran haben … dann soll sich das auch irgendwie auf die Werte
+  auswirken“). Kein neuer Wert, sondern die vorhandene Freude (`Foermling.Joy`): Entdecken, Feuermachen, Fischaufhängen, ein
+  gutes Bett und gutes Essen heben sie, ein nasses oder zugiges Bett senkt sie. Volle Freude heißt 50 % mehr Lust auf
+  Arbeit, 25 % schnelleres Arbeiten und Sammeln, 25 % langsameres Ermüden. Wie es an einem Platz war, merkt sich jeder
+  selbst (`KnownSpot.Fun`) und geht zu Gutem lieber und bis zu 4 Felder weiter.
 - **Körpergröße 0,8 m** statt 1,26 m (`Foermling.BodyHeight`, eine Zahl). Die Liegefläche richtet sich danach.
 - **Knete:** Unter niedrigen Stangen ducken sich Förmlinge breit, zwischen engen werden sie schmal und lang (Volumen
   bleibt) und federn zurück. Nur Darstellung; frei Gebautes versperrt keinen Weg.

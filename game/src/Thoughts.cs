@@ -18,6 +18,7 @@ public static class Thoughts
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
         if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
             return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", _ => "Oh, da kann Fisch trocknen!" };
+        if (w.Tick < f.FunUntil && f.Action != ActionKind.Sleep && FunWords(f) is { } fun) return fun;
         return f.Action switch
         {
             ActionKind.Sleep when BedOf(f, w) is { } bed => bed.Wet(w) > 0.1f ? "Es tropft!" : bed.Draft(w) > 0.4f ? "Es zieht … Zzz" : "Zzz …",
@@ -84,6 +85,23 @@ public static class Thoughts
             ActionKind.Warm => WarmText(f, w, p),
             _ => "zieht in der Nähe des Dorfs umher",
         };
+    }
+
+    /// <summary>Was ihm gerade Spaß gemacht hat, für die Gedankenblase.</summary>
+    private static string? FunWords(Foermling f) => f.LastFun switch
+    {
+        FunKind.Bed => "Herrlich geschlafen!", FunKind.BadBed => "Was für eine Nacht …", FunKind.Fire => "Juhu, es brennt!",
+        FunKind.Rack => "Das wird lecker!", FunKind.Taste => "Mmh!", _ => null,
+    };
+
+    /// <summary>Wie groß die Freude ist, woher sie kommt und was sie bewirkt, fürs Infofenster; leer ohne Freude.</summary>
+    public static string JoyText(Foermling f)
+    {
+        if (f.Joy <= 0.05f) return "";
+        string size = f.Joy > 0.66f ? "groß" : f.Joy > 0.33f ? "spürbar" : "ein wenig";
+        var liked = f.KnownSpots.Where(k => k.Fun > 0.3f).OrderByDescending(k => k.Fun).FirstOrDefault();
+        return $"Freude: {size} (packt lieber an, arbeitet {f.Joy * 25f:0} % schneller, ermüdet {f.Joy * 25f:0} % langsamer)"
+            + (liked != null ? $"\nIst gern hier: {Spot.NameOf(liked.Kind)}" : "");
     }
 
     /// <summary>Das Bett, in dem er gerade liegt, oder null.</summary>

@@ -114,7 +114,7 @@ public partial class Observer
             if (now != null)
             {
                 yield return 1.0; // die Figuren sind angekommen
-                GD.Print($"MESSUNG-BAU {now} um {w.Calendar.TimeOfDay(w.Tick) * 24f:0.0} Uhr: " + string.Join(" | ", w.Village.Members.Select(m => $"{m.Name} {Thoughts.Explain(m, w)}")));
+                GD.Print($"MESSUNG-BAU {now} um {w.Calendar.TimeOfDay(w.Tick) * 24f:0.0} Uhr: " + string.Join(" | ", w.Village.Members.Select(m => $"{m.Name} {Thoughts.Explain(m, w)}, Freude {m.Joy:0.00}, sagt {Thoughts.Bubble(m, w)}")));
                 if (now.Contains(_bpScriptUntil)) _bpScriptStop = _bpScriptStep + 1;
                 if (_bpScriptStep + 1 >= _bpScriptStop) _host.Sim.Paused = true;
                 StepDone(now);

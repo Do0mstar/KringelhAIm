@@ -31,6 +31,8 @@ public partial class VillagerView : Node3D
         public float Yaw, Turn;
         /// <summary>Verschiebung gegenüber der Feldlage, sanft nachgeführt (Bett, Platz am Feuer).</summary>
         public Vector3 Shift;
+        /// <summary>Wie stark er gerade vor Freude springt, 0..1.</summary>
+        public float Cheer;
         /// <summary>Knete: aktuelle Stauchung und ihr Tempo (hoch, schmal), damit sie nachfedert; Druckrichtung.</summary>
         public float Tall = 1f, TallSpeed, Narrow = 1f, NarrowSpeed;
         public Vector3 Side = Vector3.Right;
@@ -82,6 +84,18 @@ public partial class VillagerView : Node3D
             // kleines Hüpfen beim Gehen
             float mp = f.MoveProgressAt(_host.Sim.Alpha);
             float hop = mp < 1f ? Mathf.Abs(Mathf.Sin(mp * Mathf.Pi * 2f)) * Height * 0.1f : 0f;
+            // Spaß: Freudensprünge, am Feuer wiegt er sich
+            bool cheers = !sleeping && w.Tick < f.FunUntil && f.LastFun is not (FunKind.BadBed or FunKind.None);
+            fig.Cheer = Mathf.MoveToward(fig.Cheer, cheers ? 1f : 0f, dt * 2f);
+            if (fig.Cheer > 0f && mp >= 1f)
+            {
+                float beat = Time.GetTicksMsec() / 1000f * 2.2f + f.Id * 0.37f;
+                float up = Mathf.Abs(Mathf.Sin(beat * Mathf.Pi));
+                hop += up * Height * 0.45f * fig.Cheer;
+                fig.Tall += (up < 0.25f ? -0.6f : 0.25f) * dt * fig.Cheer * 4f; // beim Aufkommen platt, im Sprung lang
+            }
+            else if (f.Action == ActionKind.Warm && mp >= 1f && f.Joy > 0.2f)
+                fig.Body.Rotate(Vector3.Forward, 0.12f * f.Joy * Mathf.Sin(Time.GetTicksMsec() / 1000f * 3f + f.Id));
             fig.Body.Position = new Vector3(0, hop, 0);
 
             fig.Load.Visible = f.Carried != null && f.CarriedAmount > 0.01f;

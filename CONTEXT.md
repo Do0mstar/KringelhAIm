@@ -302,6 +302,10 @@ _Vermeiden_: Station, Arbeitsplatz, Gebäude, Spot
 Ein Platz aus dicht liegenden Blättern, so lang wie ein Förmling; ein Dach darüber hält es trocken, Wände halten den Wind ab.
 _Vermeiden_: Schlafplatz (alter Name des Versuchs), Lager (das ist der Vorrat)
 
+**Freude**:
+Wie viel Spaß ein Förmling zuletzt hatte: am Feuer, in einem guten Bett, beim Feuermachen und Fischaufhängen, bei gutem Essen. Wer Freude hat, packt lieber und schneller an und ermüdet langsamer; sie klingt über Tage ab. Wo es ihm gefallen hat, geht er lieber wieder hin.
+_Vermeiden_: Moral, Glück, Mood
+
 **Trockengestell**:
 Ein Platz aus einer etwa waagrechten Stange auf zwei Stützen, an der Fisch hängt, bis er trocken ist.
 _Vermeiden_: Räucherofen, Fischständer
@@ -317,8 +321,7 @@ Das Ergebnis ist **gegart** und sättigt mehr als die Rohware.
 _Vermeiden_: Kochrezept, Crafting
 
 **Treffpunkt**:
-Das brennende Feuer, an dem sich Förmlinge abends von selbst einfinden, um sich zu wärmen; dort wächst ihre **Freude**,
-die sie danach lieber beim Bauen helfen lässt. Sie gehen nur zu einem Feuer, das sie gesehen haben.
+Das brennende Feuer, an dem sich Förmlinge abends von selbst einfinden, um sich zu wärmen; dort wächst ihre **Freude**. Sie gehen nur zu einem Feuer, das sie gesehen haben.
 _Vermeiden_: Social Hub, Lagerplatz
 
 **Statik**:

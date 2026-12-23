@@ -35,6 +35,7 @@ public sealed partial class CreatureSystem
         if (k == null)
         {
             f.Spots.Add(k = new KnownSpot { SpotId = s.Id, Kind = s.Kind });
+            Enjoy(world, f, FunKind.Found, 0.1f);
             f.NoticedSpot = s.Kind;
             f.NoticedUntil = world.Tick + world.Calendar.TicksPerDay / 48; // eine halbe Stunde
             if (world.Log.On(LogTopic.Dorf)) world.Log.Write(world, LogTopic.Dorf, $"{Who(f)} entdeckt: {s.Name} auf Feld {s.Field}");
@@ -76,19 +77,21 @@ public sealed partial class CreatureSystem
         {
             if (!k.Usable) continue;
             int d = here.DistanceTo(t.CoordOf(k.Field));
+            // wo es ihm gefallen hat, dorthin geht er auch etwas weiter
+            int liked = d - (int)MathF.Round(LikedDetour * k.Fun);
             bool dry = rain <= RainStops || k.Cover >= 0.5f;
             switch (k.Kind)
             {
                 // im Regen lohnt sich ein Bett ohne Dach nicht
-                case SpotKind.Bed when d < bed && d <= BedRange && !k.Taken && rain * (1f - k.Cover) < 0.4f:
-                    (bed, p.BedSpot) = (d, k.SpotId);
+                case SpotKind.Bed when liked < bed && d <= BedRange && !k.Taken && rain * (1f - k.Cover) < 0.4f:
+                    (bed, p.BedSpot) = (liked, k.SpotId);
                     break;
-                case SpotKind.Fireplace when d < fire && dry && Fires != null && k.Fuel < RefuelBelow && (hasWood || k.Sticks > 0)
+                case SpotKind.Fireplace when liked < fire && dry && Fires != null && k.Fuel < RefuelBelow && (hasWood || k.Sticks > 0)
                         && (k.Fuel > 0.01f || !burning) && !Busy(world, f, ActionKind.Kindle, k.SpotId):
-                    (fire, p.KindleSpot, p.KindleFeeds) = (d, k.SpotId, k.Fuel > 0.01f);
+                    (fire, p.KindleSpot, p.KindleFeeds, p.KindleFun) = (liked, k.SpotId, k.Fuel > 0.01f, k.Fun);
                     break;
-                case SpotKind.DryingRack when d < rack && dry && k.Free >= 1f && hasFish && !Busy(world, f, ActionKind.Dry, k.SpotId):
-                    (rack, p.DrySpot) = (d, k.SpotId);
+                case SpotKind.DryingRack when liked < rack && dry && k.Free >= 1f && hasFish && !Busy(world, f, ActionKind.Dry, k.SpotId):
+                    (rack, p.DrySpot, p.DryFun) = (liked, k.SpotId, k.Fun);
                     break;
             }
         }
@@ -110,7 +113,7 @@ public sealed partial class CreatureSystem
             ActionKind.Dry => p.DrySpot,
             _ => -1,
         };
-        if (spot != f.UseSpot || spot < 0) f.AtSpot = false;
+        if (spot != f.UseSpot || spot < 0) { LeaveBed(world, f); f.AtSpot = false; }
         f.UseSpot = spot;
     }
 
@@ -155,6 +158,58 @@ public sealed partial class CreatureSystem
     private static float RestFactor(World world, Foermling f) =>
         f.UseSpot >= 0 && f.AtSpot && world.Building.SpotById(f.UseSpot) is { } bed ? MathF.Max(0.7f, bed.Rest(world)) : 1f;
 
+    // ---------- Spaß ----------
+
+    /// <summary>So viel Freude je Tag bringt Schlafen im besten Bett; in einem nassen, zugigen schwindet sie ebenso.</summary>
+    public float BedJoyPerDay { get; set; } = 2f;
+    /// <summary>Mit voller Freude sammelt und arbeitet er um diesen Anteil schneller …</summary>
+    public float JoyWorkSpeed { get; set; } = 0.25f;
+    /// <summary>… und ermüdet um diesen Anteil langsamer.</summary>
+    public float JoyTireless { get; set; } = 0.25f;
+    /// <summary>So viele Felder weiter geht er zu einem Platz, der ihm voll gefallen hat.</summary>
+    public float LikedDetour { get; set; } = 4f;
+
+    private float JoySpeed(Foermling f) => 1f + JoyWorkSpeed * f.Joy;
+
+    /// <summary>
+    /// Etwas macht ihm Spaß: Die Freude steigt, umso weniger, je größer sie schon ist, und man sieht es ihm eine Stunde lang
+    /// an. War es an einem Platz, merkt er sich, wie es dort war (<paramref name="how"/>, -1..1).
+    /// </summary>
+    private static void Enjoy(World world, Foermling f, FunKind kind, float joy, int spot = -1, float how = 0f)
+    {
+        f.Joy = Math.Clamp(f.Joy + (joy > 0f ? joy * (1f - f.Joy) : joy), 0f, 1f);
+        f.LastFun = kind;
+        f.FunUntil = world.Tick + world.Calendar.TicksPerDay / 24;
+        if (f.Spots.Find(k => k.SpotId == spot) is { } known) known.Fun += (how - known.Fun) * 0.5f;
+    }
+
+    /// <summary>Wie sich das Bett gerade anfühlt, -1..1 (0 = wie der nackte Boden).</summary>
+    private static float Comfort(World world, Spot bed) => Math.Clamp((bed.Rest(world) - 1f) / 0.45f, -1f, 1f);
+
+    private void EnjoyBed(World world, Foermling f, float dt)
+    {
+        if (!f.AtSpot || world.Building.SpotById(f.UseSpot) is not { Kind: SpotKind.Bed } bed) return;
+        float c = Comfort(world, bed);
+        f.Joy = Math.Clamp(f.Joy + BedJoyPerDay * c * dt * (c > 0f ? 1f - f.Joy : 1f), 0f, 1f);
+    }
+
+    /// <summary>Verlässt er ein Bett, weiß er, wie es war. Gut war es erst, wenn er ausgeruht ist; aus einem schlechten steht er auch müde auf.</summary>
+    private static void LeaveBed(World world, Foermling f)
+    {
+        if (!f.AtSpot || world.Building.SpotById(f.UseSpot) is not { Kind: SpotKind.Bed } bed) return;
+        float c = Comfort(world, bed);
+        if (c >= 0f && f.Tiredness > 0.3f) return;
+        // die Freude selbst hat sich schon im Schlaf geändert (EnjoyBed)
+        Enjoy(world, f, c >= 0f ? FunKind.Bed : FunKind.BadBed, 0f, bed.Id, c);
+        if (world.Log.On(LogTopic.Dorf)) world.Log.Write(world, LogTopic.Dorf, $"{Who(f)} hat im Bett {bed.Id} {(c >= 0.5f ? "herrlich" : c >= 0f ? "ganz gut" : "schlecht")} geschlafen, Freude {EventLog.Num(f.Joy)}");
+    }
+
+    /// <summary>Gegartes und Getrocknetes schmeckt.</summary>
+    private static void Taste(World world, Foermling f, Good good, float amount)
+    {
+        if (good.Cooked || good.Id == CraftSystem.DriedFish) Enjoy(world, f, FunKind.Taste, 0.05f * amount);
+    }
+
     // ---------- Feuer machen ----------
 
     private void Kindle(World world, Foermling f)
@@ -168,7 +223,11 @@ public sealed partial class CreatureSystem
         float used = Fires.Kindle(world, spot, wood ? f.CarriedAmount : 0f);
         if (wood) Use(f, used);
         See(world, f, spot, Fires);
-        if (Fires.FireOfSpot(spot.Id) is { Lit: true }) f.KnownFire = spot.Field;
+        if (Fires.FireOfSpot(spot.Id) is { Lit: true })
+        {
+            f.KnownFire = spot.Field;
+            Enjoy(world, f, FunKind.Fire, 0.15f, spot.Id, 1f);
+        }
         f.DecisionCooldown = 0;
     }
 
@@ -181,8 +240,10 @@ public sealed partial class CreatureSystem
         if (f.Carried != null && !fish) { Deliver(world, f); return; }
         if (!fish && !Fetch(world, f, CraftSystem.RawFish, MathF.Floor(known.Free))) return;
         if (ReachSpot(world, f) is not { } rack) return;
-        Use(f, CraftSystem.Hang(rack, f.CarriedAmount));
+        float hung = CraftSystem.Hang(rack, f.CarriedAmount);
+        Use(f, hung);
         See(world, f, rack, Fires);
+        if (hung > 0f) Enjoy(world, f, FunKind.Rack, 0.15f, rack.Id, 1f);
         f.DecisionCooldown = 0;
     }
 

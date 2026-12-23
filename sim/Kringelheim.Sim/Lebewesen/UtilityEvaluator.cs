@@ -220,20 +220,23 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// Feuer machen (ADR 0026): aus demselben Grund, aus dem man ans Feuer geht (Abend, Kälte), wenn eine gemerkte Feuerstelle
     /// kein Feuer hat oder bald ausgeht. Ein wenig lieber als bloß daneben zu sitzen, sonst geht es aus.
     /// </summary>
+    /// <summary>So viel lieber macht er wieder, was ihm zuletzt voll Spaß gemacht hat (ADR 0026).</summary>
+    public float FunAgain { get; set; } = 0.3f;
+
     private float KindleScore(Dorf.Foermling f, in Perception p)
     {
         if (p.KindleSpot < 0) return 0f;
         float cold = Math.Clamp((16f - Oekosystem.EcologyState.ToCelsius(p.Temperature)) / 16f, 0f, 1f);
         float want = WarmEveningWeight * p.Evening + WarmColdWeight * cold;
         if (want <= 0.05f) return 0f;
-        return want * (0.7f + 0.6f * f.Sociability) + (p.KindleFeeds ? Commitment + 0.05f : 0f);
+        return want * (0.7f + 0.6f * f.Sociability) * (1f + FunAgain * p.KindleFun) + (p.KindleFeeds ? Commitment + 0.05f : 0f);
     }
 
     private float DryScore(Dorf.Foermling f, in Perception p)
     {
         if (p.DrySpot < 0 || f.Hunger > 0.6f) return 0f;
         bool inHand = f.Carried?.Id == Bauen.CraftSystem.RawFish;
-        return (inHand ? 0.55f : DryWeight) * (0.6f + 0.8f * f.Diligence) * (0.5f + 0.5f * p.Wakefulness);
+        return (inHand ? 0.55f : DryWeight) * (0.6f + 0.8f * f.Diligence) * (0.5f + 0.5f * p.Wakefulness) * (1f + FunAgain * p.DryFun);
     }
 
     /// <summary>
