@@ -87,7 +87,14 @@ public static class WorldBuilder
             sim.Step();
             if (i % 500 == 0) Progress = (float)i / ticks;
         }
-        if (!ObserverOnly) SimulationSetup.Arrive(sim);
+        if (!ObserverOnly)
+        {
+            SimulationSetup.Arrive(sim);
+            // Wie auf der Lichtung: Das Dorf sammelt Äste und Feldsteine, sonst hat eine frei gebaute Feuerstelle nichts zu brennen
+            var w = sim.World;
+            w.Village.SetGatherGoal(w, "aeste", Sim.Auswertung.Lichtung.BranchTarget);
+            w.Village.SetGatherGoal(w, "feldstein", Sim.Auswertung.Lichtung.StoneTarget);
+        }
         if (DemoFarms && sim.World.Village.HasArrived)
         {
             // ein paar Äcker nah am Lager, dann zwei Tage arbeiten lassen
