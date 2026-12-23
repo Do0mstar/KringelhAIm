@@ -34,7 +34,7 @@ public partial class Observer
         public double ReleasedAt = -1;
         // Stöcke (Schlafplatz-Versuch): Maße und Steckung im Boden
         public float Length, Radius;
-        public bool IsFork;         // Ast: oben (+x) eine Gabel, nur das untere Ende (−x) lässt sich eingraben
+        public bool IsFork;         // Ast: an +x eine Gabel; eingraben lässt sich jedes Ende
         public Vector3 Crotch;      // Kerbe der Gabel (lokal)
         public Vector3 Com;         // Schwerpunkt (lokal), für Stöcke aus ihren Stücken
         public bool Stuck;          // steckt im Boden

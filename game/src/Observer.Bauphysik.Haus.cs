@@ -191,13 +191,11 @@ public partial class Observer
 
     // ---------------- Einstecken ----------------
 
-    /// <summary>Enden des Schafts in der Welt; bei der Astgabel nur das untere (die Gabel steckt man nicht in den Boden).</summary>
-    private static IEnumerable<(Vector3 Pos, int Sign)> InsertEnds(Piece p)
-    {
-        var tr = p.Body.GlobalTransform;
-        yield return (tr * new Vector3(-p.Length / 2, 0, 0), -1);
-        if (!p.IsFork) yield return (tr * new Vector3(p.Length / 2, 0, 0), 1);
-    }
+    /// <summary>Das Glied am Schaftende <paramref name="sign"/> (−1: unten am Schaft, +1: an der Gabel); starr: der Körper.</summary>
+    private static RigidBody3D EndBody(Piece p, int sign) => p.Chain is { } c ? (sign < 0 ? c.Bodies[0] : c.Bodies[^1]) : p.Body;
+
+    /// <summary>Schaftende in der Welt, im Rahmen seines Glieds.</summary>
+    private static Vector3 EndAt(Piece p, int sign) => EndBody(p, sign).GlobalTransform * new Vector3(sign * p.Length / 2, 0, 0);
 
     /// <summary>Boden unter einem Punkt (nur das Feld, nicht Brett oder Teile): Höhe, oder null.</summary>
     private float? GroundBelow(Vector3 at)
@@ -239,7 +237,7 @@ public partial class Observer
         var entry = lower - up * (gap / up.Y);        // wo die Verlängerung des Stocks den Boden trifft
         float depth = Mathf.Min(Gerüst.DigDepth, Gerüst.MaxDepthShare * p.Length);
         var tip = entry - up * depth;
-        p.Body.CollisionMask = PieceLayer; // der Teil im Boden stößt nicht mehr an den Boden
+        EndBody(p, sign).CollisionMask = PieceLayer; // das Glied im Boden stößt nicht mehr an den Boden
         _dig = new Dig { Piece = p, Move = tip - lower, Start = Now, Hole = entry, Up = up, Depth = depth, Sign = sign };
     }
 
@@ -250,18 +248,17 @@ public partial class Observer
         if (_bpArt != BauArt.Schlafplatz) return "Eingraben geht beim Schlafplatz";
         if (!p.IsStick) return p.IsLeaves ? "Blätter legt man nur ab" : "Nur Stöcke und Äste lassen sich eingraben";
         if (p.Stuck) return "Steckt schon: Rad stellt die Tiefe nach";
-        var tr = p.Body.GlobalTransform;
-        var a = tr * new Vector3(-p.Length / 2, 0, 0);
-        var b = tr * new Vector3(p.Length / 2, 0, 0);
+        // eingegraben wird das Ende, das unten ist, auch das mit der Gabel (Adrian, 23.12.2026: keine unnötige Sperre)
+        var a = EndAt(p, -1);
+        var b = EndAt(p, 1);
         (lower, sign) = a.Y < b.Y ? (a, -1) : (b, 1);
         up = (sign < 0 ? b - a : a - b).Normalized();
         if (Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(up.Y, -1f, 1f))) < Gerüst.DigMinSlope) return "Liegt zu flach: ein Ende tiefer halten";
-        if (p.IsFork && sign > 0) return "Die Gabel gehört nach oben";
         if (GroundBelow(lower) is not { } g) return "Nur auf der Baufläche";
         ground = g;
         if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit dem Rad tiefer halten";
         var q = PhysicsRayQueryParameters3D.Create(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer);
-        q.Exclude = new Godot.Collections.Array<Rid> { p.Body.GetRid() };
+        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(p).Select(x => x.GetRid()));
         if (_cam.GetWorld3D().DirectSpaceState.IntersectRay(q).Count > 0) return "Da liegt etwas darunter";
         return null;
     }
@@ -323,9 +320,8 @@ public partial class Observer
         if (!p.Stuck) return;
         if (pop && p.Depth > 0)
         {
-            var tr = p.Body.GlobalTransform;
-            var up = -p.BuriedSign * tr.Basis.X.Normalized();
-            p.Body.GlobalPosition += up * (p.Depth + 0.01f) + Vector3.Up * 0.01f;
+            var up = -p.BuriedSign * EndBody(p, p.BuriedSign).GlobalBasis.X.Normalized();
+            ShiftAll(p, up * (p.Depth + 0.01f) + Vector3.Up * 0.01f);
             p.Curr = p.Body.GlobalTransform;
         }
         p.Stuck = false;
@@ -370,12 +366,11 @@ public partial class Observer
         {
             if (p.FloorPending && !p.Stuck)
             {
-                var tr0 = p.Body.GlobalTransform;
-                float lowest = p.Points.Min(pt => (tr0 * pt).Y) - PhysOrigin.Y;
-                if (lowest > -0.005f) { p.FloorPending = false; p.Body.CollisionMask = FloorLayer | PieceLayer; }
+                float lowest = BodiesOf(p).Min(b => { var t = b.GlobalTransform; return p.Points.Min(pt => (t * pt).Y); }) - PhysOrigin.Y;
+                if (lowest > -0.005f) { p.FloorPending = false; foreach (var b in BodiesOf(p)) b.CollisionMask = FloorLayer | PieceLayer; }
             }
             if (!p.Stuck || p.Body.Freeze) continue;
-            var body = p.Body;
+            var body = EndBody(p, p.BuriedSign); // das Glied im Boden (mit der Gabel nach unten das obere Ende der Kette)
             bool held = p == _held;
             if (body.Sleeping && !held) continue;
 
@@ -430,7 +425,7 @@ public partial class Observer
             Vector3 accP = Vector3.Zero, accA = Vector3.Zero;
             // biegsamer Ast: der Boden hält die ganze Kette, nicht nur das untere Glied. Gelöst wird am unteren Glied, die
             // Änderung bekommen alle Glieder wie ein starrer Körper (Drehung um das Loch); das Grenzmoment gilt für alle
-            float share = p.Chain != null ? Mathf.Clamp(ChainShare(p, sb, up), 0.05f, 1f) : 1f;
+            float share = p.Chain != null ? Mathf.Clamp(ChainShare(p, body, sb, up), 0.05f, 1f) : 1f;
             var (v0, w0) = (sb.V, sb.W);
             for (int it = 0; it < Gerüst.Iterations; it++)
             {
@@ -442,9 +437,9 @@ public partial class Observer
             {
                 var dW = sb.W - w0;
                 var dV = sb.V - v0;
-                for (int k = 1; k < chain.Bodies.Length; k++)
+                foreach (var o in chain.Bodies)
                 {
-                    var o = chain.Bodies[k];
+                    if (o == body) continue;
                     var oc = new Soft(o);
                     o.AngularVelocity += dW;
                     o.LinearVelocity += dV + dW.Cross(oc.Com - sb.Com);
@@ -471,14 +466,15 @@ public partial class Observer
     }
 
     /// <summary>Anteil des unteren Glieds an der Trägheit der ganzen Kette quer zur Achse (um seinen Schwerpunkt).</summary>
-    private static float ChainShare(Piece p, Soft baseSoft, Vector3 up)
+    private static float ChainShare(Piece p, RigidBody3D baseBody, Soft baseSoft, Vector3 up)
     {
         var u = up.Cross(Mathf.Abs(up.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized();
         float Ib(Soft s) => 1f / Mathf.Max(1e-6f, u.Dot(s.InvI * u));
         float own = Ib(baseSoft);
         float all = own;
-        foreach (var b in p.Chain!.Bodies.Skip(1))
+        foreach (var b in p.Chain!.Bodies)
         {
+            if (b == baseBody) continue;
             var s = new Soft(b);
             var d = s.Com - baseSoft.Com;
             all += Ib(s) + b.Mass * (d - u * d.Dot(u)).LengthSquared();

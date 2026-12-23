@@ -54,5 +54,43 @@ public partial class Observer
         }
         GD.Print($"MESSUNG-GREIFEN ergebnis: {ok} von {tries} stellen greifbar, glieder {bodies.Count}");
         StepDone("greifen", true);
+
+        // (2) Gabel nach unten: am Schaftende fassen, die Gabel hängt unten; senken, Leertaste gräbt die Gabel ein
+        ResetPieces();
+        yield return 0.3;
+        foreach (var d in Take("ast", -0.42f)) yield return d;
+        var a = _taken;
+        foreach (var d in Move(new Vector3(0, 0, 0), 1.2f)) yield return d;
+        yield return 0.8;
+        foreach (var d in Wheel(_handY - 0.7f)) yield return d;
+        yield return 0.8;
+        var forkEnd = EndAt(a, 1); var baseEnd = EndAt(a, -1);
+        GD.Print($"MESSUNG-GREIFEN gabel unten vorher: gabel {(forkEnd.Y < baseEnd.Y ? "unten" : "oben")}, aktion {SpaceAction(a).Action}, grund {DigProblem(a, out _, out _, out _, out _) ?? "keiner"}");
+        PressSpace();
+        yield return Gerüst.DigTime + 0.3;
+        ScriptButton(MouseButton.Left, false);
+        var axis0 = (EndAt(a, -1) - EndAt(a, 1)).Normalized();
+        yield return 5.0;
+        var axis1 = (EndAt(a, -1) - EndAt(a, 1)).Normalized();
+        GD.Print($"MESSUNG-GREIFEN gabel unten eingegraben: steckt {a.Stuck}, ende {(a.BuriedSign > 0 ? "gabel" : "schaft")}, tiefe {a.Depth * 100:0} cm, neigung {Mathf.RadToDeg(Mathf.Acos(axis1.Y)):0}°, in 5 s gekippt {Mathf.RadToDeg(axis0.AngleTo(axis1)):0.0}°, schläft {Asleep(a)}");
+        StepDone("gabel unten eingegraben", true);
+        // zweiten Ast oben anbinden, dann die Bindung lösen; danach noch einen auflegen
+        var top = EndAt(a, -1) - PhysOrigin - axis1 * 0.25f;
+        foreach (var d in Take("ast", 0f)) yield return d;
+        var b = _taken;
+        foreach (var d in Seq(Wheel(top.Y + 0.4f), Move(Flat(top), 1.2f))) yield return d;
+        foreach (var d in Lift(top.Y + 0.06f, 0.8f)) yield return d;
+        yield return 0.5;
+        string act = SpaceAction(b).Action ?? "nichts";
+        PressSpace();
+        yield return Bast.WrapTime + 0.2;
+        ScriptButton(MouseButton.Left, false);
+        yield return 3.0;
+        int bound = _lashings.Count;
+        GD.Print($"MESSUNG-GREIFEN gabel unten gebunden: aktion {act}, bindungen {bound}, a steckt {a.Stuck}, b auf {LocalOf(b).Y:0.00} m");
+        foreach (var l in _lashings.ToList()) Unbind(l, false);
+        yield return 3.0;
+        GD.Print($"MESSUNG-GREIFEN gabel unten gelöst: bindungen {_lashings.Count}, a steckt {a.Stuck}, b auf {LocalOf(b).Y:0.00} m");
+        StepDone("binden und lösen");
     }
 }

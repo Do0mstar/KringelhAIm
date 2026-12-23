@@ -223,7 +223,7 @@ public partial class Observer
         // Schwung bleibt erhalten: wer schwungvoll loslässt, wirft (Adrian: „lustig, wie die Steine wegfliegen“)
         foreach (var b in BodiesOf(p)) { b.GravityScale = 1f; b.AngularDamp = p.IsLeaves ? Laub.AngularDamp : p.IsStick ? 1.5f : 1.2f; }
         p.ReleasedAt = Now;
-        if (p.Stuck) p.Axis0 = -p.BuriedSign * p.Body.GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
+        if (p.Stuck) p.Axis0 = -p.BuriedSign * EndBody(p, p.BuriedSign).GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
         _twistActive = false;
         _pivotFor = null;
         _held = null;
