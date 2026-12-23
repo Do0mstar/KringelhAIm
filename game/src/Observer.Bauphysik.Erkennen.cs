@@ -103,6 +103,7 @@ public partial class Observer
 
     private CraftPart ToCraftPart(Piece p)
     {
+        if (ClayPart(p) is { } clay) return clay; // Lehm (Observer.Bauphysik.Lehm.cs)
         if (p.IsStick)
         {
             var segs = new List<CraftSegment>();

@@ -66,6 +66,7 @@ public partial class Observer
             "maus" => MausScript(),
             "reihe" => ReiheScript(),
             "wasser" => WasserScript(),
+            "lehm" => LehmScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "gehege" => GehegeScript(),
             "erkennen" => ErkennenScript(),

@@ -51,6 +51,8 @@ public partial class Observer
         public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
         public Chain? Chain;        // biegsamer Ast: Glieder (sonst null, starr)
         public string Kind = "";   // Teilart aus dem Baukasten ("ast", "stock" …), für die Reihe
+        public bool IsLump;         // Lehmklumpen oder -brocken
+        public Clay? Clay;          // gestrichene Lehmfläche (Observer.Bauphysik.Lehm.cs)
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -171,6 +173,7 @@ public partial class Observer
     {
         if (_bp == null) return;
         ReleasePiece();
+        PutBrushAway();
         _dig = null;
         _finishAt = -1;
         Keep();
@@ -321,6 +324,8 @@ public partial class Observer
         Prof("fassungen");
         ProcessLashings(dt);
         Prof("bindungen");
+        ProcessClay(dt);
+        Prof("lehm");
         ProcessRain(dt);
         Prof("regen");
         ProcessWind(dt);
@@ -421,7 +426,7 @@ public partial class Observer
         UpdateSpotMarks();
         if (_finishAt >= 0 && FinishReady()) { StopBauPhysik(); return; }
 
-        string text = SchlafplatzText() + SpotText() + KitNote();
+        string text = LehmText(_brush) + SchlafplatzText() + SpotText() + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;

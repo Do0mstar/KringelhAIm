@@ -490,3 +490,12 @@ Je Idee der kleinste sinnvolle Versuch.
 - Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
   Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
   (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
+- Lehm (Observer.Bauphysik.Lehm.cs, Ablauf `lehm`), offen:
+  - Die Simulation kennt `CraftKind.Clay` und `CraftKind.ClayLayer` (mit Umriss), wertet sie aber noch nirgends aus:
+    WalkFinder, SpotFinder und Gehege übergehen sie (Förmlinge laufen noch nicht auf Lehmböden). `Knete` sieht einen
+    Lehmboden wie ein Dach (über `HeightAt`).
+  - Ein Boden liegt mit Kontakt auf seinen Teilen, eine Wand hängt an weichen Haftstellen (Punktfedern, je Teil bis zu 3).
+    Die Wand steift über die starre Fläche aus; eigene Winkelfedern zwischen den Teilen gibt es nicht.
+  - Beginnt ein Strich in einer Lücke, entsteht dort zuerst eine kleine Fläche auf dem Boden dahinter.
+  - Klecks beim Tropfen ist nur Bild. Kein Trocknen, keine Risse, kein Aufweichen, kein Verbrauch aus dem Lager.
+  - Das Aussehen (Lehmfarbe, Strohhalme, Unebenheit) ist nur kopflos geprüft, nicht im Bild.

@@ -2,8 +2,8 @@ using System.Numerics;
 
 namespace Kringelheim.Sim.Bauen;
 
-/// <summary>Teilarten des freien Bastelns.</summary>
-public enum CraftKind { Stone, Stick, Leaves }
+/// <summary>Teilarten des freien Bastelns. Clay: ein Lehmklumpen; ClayLayer: eine gestrichene Lehmfläche (Wand, Boden).</summary>
+public enum CraftKind { Stone, Stick, Leaves, Clay, ClayLayer }
 
 /// <summary>Ein gerades Stück Holz: von, bis, Halbmesser (m).</summary>
 public readonly record struct CraftSegment(Vector3 From, Vector3 To, float Radius);
@@ -11,11 +11,20 @@ public readonly record struct CraftSegment(Vector3 From, Vector3 To, float Radiu
 /// <summary>
 /// Ein Teil in seiner Ruhelage, wie der Spieler es hingelegt hat (ADR 0026). Maße in Metern, relativ zur Mitte des
 /// Startfelds, Y = 0 ist der Boden. Steine und Blätter sind ein gedrehter Kasten bzw. ein Oval aus zwei halben Achsen und
-/// halber Dicke; Stöcke und Äste bestehen aus geraden Stücken.
+/// halber Dicke; Stöcke und Äste bestehen aus geraden Stücken. Eine Lehmfläche ist ein gedrehter flacher Kasten um ihre
+/// Zellen; <see cref="Outline"/> ist ihr Umriss (Eckpunkte in der Mittelebene, der Reihe nach).
 /// </summary>
 public sealed record CraftPart(int Id, CraftKind Kind, Vector3 Center, Vector3 AxisX, Vector3 AxisZ, float HalfHeight,
-    IReadOnlyList<CraftSegment> Segments, bool Buried = false)
+    IReadOnlyList<CraftSegment> Segments, bool Buried = false, IReadOnlyList<Vector3>? Outline = null)
 {
+    /// <summary>Lehmklumpen: ein kleiner Kasten um die Kugel.</summary>
+    public static CraftPart Clay(int id, Vector3 center, float radius = 0.12f) =>
+        new(id, CraftKind.Clay, center, new Vector3(radius, 0, 0), new Vector3(0, 0, radius), radius, Array.Empty<CraftSegment>());
+
+    /// <summary>Lehmfläche: Mitte, halbe Ausdehnung entlang zweier Achsen in ihrer Ebene, halbe Dicke, Umriss.</summary>
+    public static CraftPart ClayLayer(int id, Vector3 center, Vector3 axisX, Vector3 axisZ, float halfThickness, IReadOnlyList<Vector3> outline) =>
+        new(id, CraftKind.ClayLayer, center, axisX, axisZ, halfThickness, Array.Empty<CraftSegment>(), false, outline);
+
     public static CraftPart Stone(int id, Vector3 center, float length = 0.4f, float width = 0.3f, float height = 0.18f) =>
         new(id, CraftKind.Stone, center, new Vector3(length / 2f, 0, 0), new Vector3(0, 0, width / 2f), height / 2f, Array.Empty<CraftSegment>());
 
