@@ -21,7 +21,7 @@ public partial class Observer
         {
             int f = FieldIndex(start + o);
             if (f < 0 || !w.Building.CanPlanForms(w, f)) continue;
-            if (NeighborsOf(f).Any(n => WaterDepthOf(n) is { } d && d <= Wasser.MaxDepth)) return f;
+            if (NeighborsOf(f).Any(n => WaterDepthOf(n) != null && _host.Sim.World.Building.CanCraftOn(_host.Sim.World, n))) return f;
         }
         return -1;
     }
@@ -138,5 +138,22 @@ public partial class Observer
         GD.Print($"MESSUNG-WASSER physik: {_pieces.Count} teile, {ms / n:0.00} ms je schritt, schlafen {_pieces.Count(Asleep)}/{_pieces.Count}, still {_pieces.Count(IsStill)}, beruhigt {_settleCount}x, unruhig zuletzt: {_restless}");
         foreach (var p in _pieces.Where(p => !IsStill(p))) GD.Print($"MESSUNG-WASSER unruhig: {p.Kind} steckt {p.Stuck} v {Motion(p).V * 100:0.0} cm/s w {Motion(p).W:0.00} eingetaucht {SubmergedShare(p, BodiesOf(p).First()) * 100:0} %");
         StepDone("10 s im wasser");
+        yield return 0.01;
+        // Fertig: an die Simulation, dann wieder öffnen, die Teile stehen wie vorher
+        int field = _bpField, count = _pieces.Count;
+        float lowest = _pieces.Min(p => At(p, p.Com).Y - PhysOrigin.Y);
+        FinishBauPhysik();
+        while (_bp != null) yield return 0.1;
+        var w = _host.Sim.World;
+        var site = w.Building.CraftAt(field);
+        GD.Print($"MESSUNG-WASSER fertig: bau {(site != null)}, teile {count} → {site?.Parts.Count ?? 0}, tiefstes teil {lowest:0.00} m, in der simulation {(site != null && site.Parts.Count > 0 ? site.Parts.Min(p => p.Center.Y) : float.NaN):0.00} m, felder {site?.Fields.Count ?? 0}, wieder im spiel {_stands.Count}");
+        StepDone("fertig");
+        yield return 1.0;
+        StartBauPhysik(field);
+        yield return 0.2;
+        var again = _pieces.ToDictionary(p => p, p => p.Body.GlobalPosition);
+        yield return 3.0;
+        GD.Print($"MESSUNG-WASSER wieder geöffnet: {_pieces.Count} teile, {_bpFields.Count} felder, wasser {_surfaceAt.Count}, größte bewegung {(again.Count > 0 ? again.Where(x => _pieces.Contains(x.Key)).Max(x => (x.Key.Body.GlobalPosition - x.Value).Length()) * 100 : 0):0.0} cm");
+        StepDone("wieder geöffnet");
     }
 }

@@ -48,7 +48,7 @@ public partial class Observer
     }
 
     /// <summary>Kann man auf diesem Feld frei bauen oder weiterbauen?</summary>
-    private bool CanBuildAt(int f) => _host.Sim.World.Building is var b && (b.CraftAt(f) != null || b.CanPlanForms(_host.Sim.World, f));
+    private bool CanBuildAt(int f) => _host.Sim.World.Building is var b && (b.CraftAt(f) != null || b.CanCraftOn(_host.Sim.World, f));
 
     /// <returns>true, wenn das Ereignis zum Werkzeug Bauen gehörte.</returns>
     private bool HandleBuildingTool(InputEvent e)

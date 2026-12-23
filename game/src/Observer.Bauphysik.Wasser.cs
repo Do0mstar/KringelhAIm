@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 using Kringelheim.Game.Views;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Oekosystem;
 using Kringelheim.Sim.Welt;
 
@@ -9,7 +10,7 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Bauen im flachen Wasser (Adrian, 23.12.2026: „zum Fischefangen sollte man am besten so eine Art Steg- oder
-/// Anglerplattform ins Wasser bauen können“): Wasserfelder bis <see cref="Wasser.MaxDepth"/> gehören zur Baufläche, ihr
+/// Anglerplattform ins Wasser bauen können“): Wasserfelder bis <see cref="BuildingState.MaxWaterDepth"/> gehören zur Baufläche, ihr
 /// Grund liegt auf seiner echten Höhe. Die Oberfläche ist die der Welt (Meer auf <see cref="EcologyState.SeaLevel"/>,
 /// Teiche und Bäche auf Grund + Wassertiefe), beim Bauen durchscheinender. Teile im Wasser bekommen Auftrieb und
 /// Widerstand: Äste, Stöcke und Blätter schwimmen, Steine gehen unter. Eingegrabene halten im Grund wie an Land und werden
@@ -20,8 +21,6 @@ public partial class Observer
     /// <summary>Alle Stellgrößen des Wassers an einer Stelle.</summary>
     private static class Wasser
     {
-        /// <summary>Tiefer (m) ist zum Bauen zu tief (Äste sind 2–2,6 m lang und stecken 20–40 cm).</summary>
-        public static float MaxDepth = 1.2f;
         /// <summary>Ab dieser Tiefe (m) zählt ein Landfeld als Wasser.</summary>
         public static float MinDepth = 0.05f;
         /// <summary>Dichte des Wassers (kg/m³).</summary>
@@ -55,24 +54,9 @@ public partial class Observer
         return d > Wasser.MinDepth ? d : null;
     }
 
-    /// <summary>Darf man auf diesem Feld bauen? Land wie bisher, dazu flaches Wasser (nur im Spiel, die Simulation weiß davon nichts).</summary>
-    private bool CanBuildOn(int f)
-    {
-        var w = _host.Sim.World;
-        if (f < 0 || f >= w.Terrain.FieldCount) return false;
-        if (w.Building.CanPlanForms(w, f)) return true;
-        return BuildWaterProblem(f) == null;
-    }
-
-    /// <summary>Warum auf diesem Wasserfeld nicht gebaut werden kann, oder null (auch für Land: „kein Wasser“).</summary>
-    private string? BuildWaterProblem(int f)
-    {
-        var w = _host.Sim.World;
-        if (WaterDepthOf(f) is not { } d) return "Hier kann man nicht bauen";
-        if (d > Wasser.MaxDepth) return "Zu tief zum Bauen";
-        if (!w.Village.IsKnown(f) || w.Village.BoatAt(f) != null || w.Building.IsBlocked(w.Terrain, f)) return "Hier kann man nicht bauen";
-        return null;
-    }
+    /// <summary>Warum auf diesem Feld nicht gebaut werden kann (die Grenzen kommen aus der Simulation: BuildingState.CanCraftOn).</summary>
+    private string WhyNotBuild(int f) =>
+        WaterDepthOf(f) is { } d && d > BuildingState.MaxWaterDepth ? "Zu tief zum Bauen" : "Hier kann man nicht bauen";
 
     /// <summary>Tiefster Grund der Fläche (m, relativ zum Startfeld).</summary>
     private float MinFieldY => _fieldAt.Count == 0 ? 0f : _fieldAt.Values.Min(c => c.Y);

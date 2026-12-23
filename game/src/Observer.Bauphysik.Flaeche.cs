@@ -60,8 +60,8 @@ public partial class Observer
         var t = _host.Sim.World.Terrain;
         float layer = t.Layers[_bpField];
         var d = (HexMetrics.Center(t, f, layer) - HexMetrics.Center(t, _bpField, layer)) * Meters;
-        // Grund auf seiner echten Höhe: eine Schicht ist 1 m (Wasserbau: vom Ufer hinaus in den Teich)
-        return new Vector3(d.X, (t.Layers[f] - layer) * HexMetrics.LayerStep * Meters, d.Z);
+        // Grund auf seiner echten Höhe (Wasserbau: vom Ufer hinaus in den Teich), wie die Simulation ihn zählt
+        return new Vector3(d.X, Sim.Bauen.BuildingState.GroundOf(_host.Sim.World, _bpField, f), d.Z);
     }
 
     private IEnumerable<int> NeighborsOf(int f)
@@ -82,8 +82,8 @@ public partial class Observer
         var w = _host.Sim.World;
         if (_bpFields.Count >= Flaeche.MaxFields) return $"Höchstens {Flaeche.MaxFields} Felder";
         // höchstens eine Schicht Stufe zu jedem Nachbarfeld der Fläche: die Stufe ist fest und lückenlos
-        if (NeighborsOf(f).Any(n => _fieldAt.ContainsKey(n) && System.Math.Abs(w.Terrain.Layers[f] - w.Terrain.Layers[n]) > 1)) return "Liegt zu hoch oder zu tief";
-        if (w.Building.CraftAt(f)?.Origin != _bpField && !w.Building.CanPlanForms(w, f) && BuildWaterProblem(f) is { } why) return why;
+        if (!Sim.Bauen.BuildingState.StepFits(w, _bpFields, f)) return "Liegt zu hoch oder zu tief";
+        if (w.Building.CraftAt(f)?.Origin != _bpField && !w.Building.CanCraftOn(w, f)) return WhyNotBuild(f);
         return null;
     }
 

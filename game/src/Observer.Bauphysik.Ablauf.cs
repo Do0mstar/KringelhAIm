@@ -42,7 +42,7 @@ public partial class Observer
             var (col, row) = (start + o).ToOffset();
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
-            if (!w.Building.CanPlanForms(w, f)) continue;
+            if (!w.Building.CanCraftOn(w, f)) continue;
             StartBauPhysik(f);
             break;
         }
