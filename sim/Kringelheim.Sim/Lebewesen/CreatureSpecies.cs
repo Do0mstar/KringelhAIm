@@ -61,6 +61,7 @@ public sealed record CreatureSpecies(
     bool Swims = false,
     bool Marks = false, // setzt Reviermarken am Boden (ADR 0022)
     bool Flies = false, // Fliegen (ADR 0022): über Wasser, Steilstufen, Häuser und Wände; landet auf Wasser nur, wenn es auch schwimmt
+    bool Livestock = false, // lässt sich fangen und im Gehege halten (ADR 0026)
     int Territory = 8,
     float ReserveDays = 5f,
     bool UnderSnow = false, // lebt im Winter in Gängen unter der Schneedecke und ist dort vor Jägern geschützt

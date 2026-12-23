@@ -149,7 +149,7 @@ public partial class Observer
         var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * 0.45f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
         view.AddChild(new MeshInstance3D
         {
-            Mesh = OvalBand(along, across, 0.05f), MaterialOverride = mat, Rotation = new Vector3(0, -s.Angle, 0),
+            Mesh = s.Kind == SpotKind.Pen ? FloorDots(s) : OvalBand(along, across, 0.05f), MaterialOverride = mat, Rotation = new Vector3(0, -s.Angle, 0),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
         float up = s.Kind == SpotKind.DryingRack ? s.Center.Y + 0.25f : 0.45f;
@@ -162,6 +162,26 @@ public partial class Observer
         view.AddChild(label);
         _bpView!.AddChild(view);
         return new SpotMark { Shape = s, View = view, Ring = mat, Label = label, Since = since, Up = up };
+    }
+
+    /// <summary>Gehege: die Fläche im Zaun als Punkte am Boden, denn ihre Form kann beliebig krumm sein.</summary>
+    private static ArrayMesh FloorDots(SpotShape s)
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        const int n = 10;
+        const float r = 0.09f;
+        foreach (var p in s.Floor)
+        {
+            var c = new Vector3(p.X - s.Center.X, 0, p.Y - s.Center.Z);
+            for (int i = 0; i < n; i++)
+            {
+                st.AddVertex(c);
+                st.AddVertex(c + new Vector3(Mathf.Cos(i * Mathf.Tau / n), 0, Mathf.Sin(i * Mathf.Tau / n)) * r);
+                st.AddVertex(c + new Vector3(Mathf.Cos((i + 1) * Mathf.Tau / n), 0, Mathf.Sin((i + 1) * Mathf.Tau / n)) * r);
+            }
+        }
+        return st.Commit();
     }
 
     /// <summary>Flaches ovales Band am Boden.</summary>

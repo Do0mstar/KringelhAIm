@@ -438,7 +438,9 @@ Je Idee der kleinste sinnvolle Versuch.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
-- Frei Gebautes versperrt keinen Weg (Zaun und Gehege: [Plan Freies Basteln](plan-freies-basteln.md)) und verdrängt kein Gras.
+- Frei Gebautes versperrt Förmlingen keinen Weg und verdrängt kein Gras. Tiere hält nur ein geschlossener Zaun auf.
+- Gehege: Nutztiere bringen noch nichts (Eier, Milch, Fleisch, Wolle?), und Schafe, Ziegen und Rinder gibt es nicht. Beides
+  entscheidet Adrian. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
 - Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
   haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
 

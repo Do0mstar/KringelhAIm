@@ -114,6 +114,8 @@ public partial class InfoWindow : PanelContainer
         sb.AppendLine($"{(c.Female ? "weiblich" : "männlich")}, {(c.Age >= w.Calendar.DaysPerYear ? $"{c.Age / w.Calendar.DaysPerYear:0.0} Jahre" : $"{c.Age:0} Tage")}{(c.IsAdult ? "" : ", Jungtier")}");
         if (!c.Alive) { sb.AppendLine(); sb.AppendLine($"ist {DeathNames.GetValueOrDefault(c.Cause, "gestorben")}"); return sb.ToString(); }
         sb.AppendLine();
+        if (c.Pen != null) sb.AppendLine("lebt im Gehege");
+        if (c.LedBy is { } by) sb.AppendLine($"wird von {by.Name} ins Gehege geführt");
         sb.AppendLine($"Handlung: {ActionNames[c.Action]}");
         AppendNeeds(sb, c.Hunger, c.Thirst, c.Tiredness, c.Health);
         if (c.IsPregnant) sb.AppendLine($"trächtig ({c.PregnantDays:0.0} von {c.Species.Gestation:0} Tagen)");

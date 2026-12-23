@@ -88,6 +88,14 @@ public sealed class Foermling : Creature
     public FunKind LastFun { get; internal set; }
     public long FunUntil { get; internal set; } = -1;
 
+    /// <summary>Das Tier, das er gerade zum Gehege führt, sonst null.</summary>
+    public Creature? Leading { get; internal set; }
+    /// <summary>Gedächtnis: wo er zuletzt ein Tier sah, das sich halten lässt, sonst -1. Darf veraltet sein.</summary>
+    internal int LivestockField = -1;
+    internal long LivestockTick;
+    /// <summary>Feld, an dem er gerade nach Tieren sucht, sonst -1.</summary>
+    internal int SearchField = -1;
+
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;
@@ -95,7 +103,7 @@ public sealed class Foermling : Creature
 }
 
 /// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
-public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste }
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended }
 
 /// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
 public sealed class KnownSpot
@@ -111,7 +119,14 @@ public sealed class KnownSpot
     public int Sticks { get; internal set; }
     /// <summary>Feuerstelle: Brennstoff im Feuer.</summary>
     public float Fuel { get; internal set; }
-    /// <summary>Trockengestell: freie Plätze für Fisch.</summary>
+    /// <summary>Gehege: so viele Tiere waren darin.</summary>
+    public int Animals { get; internal set; }
+    internal float Trough;
+    internal long SeenTick;
+    /// <summary>Gehege: Vorrat im Trog (Tage), wie er ihn jetzt vermutet: zuletzt gesehen, minus die Zeit seither.</summary>
+    public float TroughAt(Core.World w) => MathF.Max(0f, Trough - (w.Tick - SeenTick) / (float)w.Calendar.TicksPerDay);
+
+    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²).</summary>
     public float Free { get; internal set; }
     /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
     public float Fun { get; internal set; }

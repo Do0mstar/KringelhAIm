@@ -106,14 +106,15 @@ Alles hier ist ein Vorschlag, abgeleitet aus dem Stand auf `main`.
 | Lager als markiertes Feld | teils | vorerst behalten; später wirkt ein Dach darüber auf die Haltbarkeit |
 | Äcker durch Ziehen | teils | vorerst behalten; später Furchen von Hand (siehe unten) |
 | Boote auf Knopfdruck | teils | vorerst behalten; ein Boot könnte später selbst gebastelt werden |
-| Tiere | noch nicht | ein gebastelter Zaun hält sie (Adrian, 23.12.2026) |
+| Tiere | ja | ein gebastelter Zaun hält sie, Förmlinge fangen und füttern sie (Adrian, 23.12.2026) |
 
 ## Reihenfolge ab 23.12.2026
 
 Die Punkte 1 bis 7 hat Adrian am 23.12.2026 so vorgegeben, 8 ist ein Vorschlag. Jeder Punkt wird erst von ihm getestet.
 
 1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude. *(fertig)*
-2. Zaun und Tiere halten. *(läuft)*
+2. Zaun und Tiere halten. *(fertig, von Adrian am 23.12.2026 freigegeben)* Was die Tiere bringen, ist offen. Vorschlag: zuerst
+   Enteneier, die später gut in Schalen passen.
 3. Im flachen Wasser bauen: Steg, Anglerplattform, kleine Brücke. *(läuft)*
 4. Lehm mit Stroh schließt Lücken in Wänden und macht glatte Böden.
 5. Blätter kacheln sich beim Auflegen selbst zu einem Dach. Reisig und Stroh bekommen keine eigenen Teile, damit es nicht
@@ -150,6 +151,11 @@ Wirkung: eine ruhende, ungefähr waagrechte Platte in Arbeitshöhe, an die ein F
 Das Prinzip soll sich wiederholen: **Was auf dem Tisch liegt, bestimmt die Arbeit.** Lehm heißt Töpfern, ein Schlagstein
 später Werkzeuge, ein Mahlstein Mehl.
 
+- **Erste Waren:** Schalen und Töpfe, Amphoren noch nicht (Adrian, 23.12.2026).
+- **Wozu:** Wasser lagern und Milch der Tiere auffangen (Adrian). Ein Milchtier gibt es noch nicht, Vorschlag: Ziegen im
+  Gehege.
+- **Ohne Aufträge** (Adrian, 23.12.2026): Die Förmlinge sorgen selbst dafür, dass ein paar Schalen und Töpfe da sind, und
+  benutzen sie von sich aus. Der Spieler baut nur die Orte. Fehlt einer, zeigt ein Förmling oder sagt, woran es hakt.
 - **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
   großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
 - **Erkennung:** Lehmplatz und Töpfertisch werden wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
@@ -157,7 +163,7 @@ später Werkzeuge, ein Mahlstein Mehl.
 
 Vorschläge, noch offen:
 
-- Wozu Schalen gut sind: Wasser holen, Suppe kochen, Korn vor Nässe schützen. Bessere Schalen fassen mehr und halten länger.
+- Weiterer Nutzen: Suppe kochen, Korn vor Nässe schützen. Bessere Gefäße fassen mehr und halten länger.
 - Ob Schalen vor dem Brennen trocknen müssen und zu feucht im Feuer springen.
 
 ## Ideen für später
@@ -166,9 +172,8 @@ Vorschläge, noch offen:
   Anglerplattform ins Wasser bauen können“): Eine waagerechte Fläche über dem Wasser, vom Ufer aus zu erreichen und breit
   genug zum Stehen, wird als Angelplatz erkannt. Von dort fängt ein Förmling Fische ohne Boot, und je weiter draußen, desto mehr. Vorher zu
   klären: Bauen auf Wasserfeldern (Pfähle im Grund) und Förmlinge, die auf Gebautem über Wasser gehen.
-- **Zaun und Tiere halten** (Adrian, 23.12.2026: „Vielleicht noch eine Art Zaun und Tiere halten“): Ein geschlossener Kreis
-  aus Stöcken über ein oder mehrere Felder wird als Gehege erkannt. Tiere darin können nicht heraus, brauchen Futter und
-  Wasser. Vorher zu klären: Frei Gebautes müsste dafür Wege versperren, bisher geht jeder hindurch.
+- **Auf Gebautem laufen** (Adrian, 23.12.2026: „dass die Firmlinge auch auf den Strukturen laufen können, damit wir
+  mehrstöckige Häuser zum Beispiel bauen können oder halt eben Brücken“): nach Gehege und Wasserbau der nächste Schritt.
 - **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
   Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag:
   Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang halten das Wasser, und schiefe

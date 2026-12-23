@@ -104,6 +104,7 @@ public sealed partial class CreatureSystem
         }
         PerceiveFire(world, f, ref p);
         PerceiveSpots(world, f, ref p);
+        PerceivePens(world, f, ref p);
     }
 
     // ---------- Treffpunkt am Feuer (M1 Schritt 6) ----------
@@ -176,6 +177,8 @@ public sealed partial class CreatureSystem
             case ActionKind.Warm: WarmAtFire(world, f, dt); return true;
             case ActionKind.Kindle: Kindle(world, f); return true;
             case ActionKind.Dry: HangFish(world, f); return true;
+            case ActionKind.Catch: Catch(world, f, dt); return true;
+            case ActionKind.Tend: Tend(world, f, dt); return true;
             default: return false;
         }
     }

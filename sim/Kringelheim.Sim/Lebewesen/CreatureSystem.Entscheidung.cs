@@ -75,7 +75,11 @@ public sealed partial class CreatureSystem
         c.TargetCreature = null;
         c.TargetField = -1;
         c.Chasing = false;
-        if (villager != null) ChooseSpot(world, villager, best, p);
+        if (villager != null)
+        {
+            ChooseSpot(world, villager, best, p);
+            if (villager.Leading != null && best is ActionKind.Sleep or ActionKind.Flee) LetGo(world, villager, best == ActionKind.Flee ? "er flieht" : "er schläft ein");
+        }
         switch (best)
         {
             case ActionKind.Flee:
@@ -110,6 +114,7 @@ public sealed partial class CreatureSystem
                 c.Chasing = p.Prey == null && p.PreyMemoryField != null && !c.LastPrey.Smelled;
                 break;
             case ActionKind.Mate: c.TargetCreature = p.Mate; break;
+            case ActionKind.Catch when villager!.Leading == null: c.TargetCreature = p.Livestock; break;
             case ActionKind.Eat:
                 // Förmlinge essen lieber frisch vom Strauch nebenan und schonen so das Lager
                 bool bushNear = p.FoodField >= 0 && world.Terrain.CoordOf(p.FoodField).DistanceTo(world.Terrain.CoordOf(c.Field)) <= 3;

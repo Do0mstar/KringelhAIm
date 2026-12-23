@@ -57,9 +57,13 @@ public record struct Perception
     public int FireDistance;
     public int BedSpot;          // bestes gemerktes freies Bett, das sich gerade lohnt, -1 keins (ADR 0026)
     public int KindleSpot;       // gemerkte Feuerstelle, die Feuer oder Holz braucht und für die Holz da ist, -1 keine
-    public bool KindleFeeds;
+    public bool KindleFeeds;     // dort brennt es noch, aber nicht mehr lange
     /// <summary>Wie gern er an der Feuerstelle bzw. am Trockengestell ist (-1..1), aus Erfahrung.</summary>
-    public float KindleFun, DryFun;     // dort brennt es noch, aber nicht mehr lange
+    public float KindleFun, DryFun;
+    public Creature? Livestock;  // nächstes gesehenes Tier, das sich fangen lässt
+    public int CatchPen;         // gemerktes Gehege mit Platz, -1 keins
+    public int TendSpot;         // gemerktes Gehege, dessen Tiere versorgt werden wollen, -1 keins
+    public float TendNeed;       // 0..1: wie leer der Trog dort sein müsste
     public int DrySpot;          // gemerktes Trockengestell mit Platz, für das roher Fisch da ist, -1 keins
     public float Evening;        // 0..1: wie sehr es Abend ist (ab 17 Uhr, voll 18–22 Uhr, bis Mitternacht)
 }

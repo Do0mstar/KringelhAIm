@@ -67,6 +67,7 @@ public sealed partial class CreatureSystem : ISimSystem
             if (!c.Alive) continue;
             UpdateBody(world, c, dt);
             if (!c.Alive) continue;
+            if ((c.LedBy != null || c.Pen != null) && ActKept(world, c, dt)) continue;
 
             if (--c.DecisionCooldown <= 0)
             {
