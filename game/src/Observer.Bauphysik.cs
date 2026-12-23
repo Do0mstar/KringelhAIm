@@ -94,6 +94,7 @@ public partial class Observer
         CreateKitUi(box);
         box.AddChild(_bpLight);
         CreateGriffUi(box);
+        CreateWetterUi(box);
         var buttons = new HBoxContainer();
         buttons.AddThemeConstantOverride("separation", 8);
         _bpReset.SizeFlagsHorizontal = _bpBack.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
@@ -161,6 +162,7 @@ public partial class Observer
         CreateBindAnzeige();
         _bpLit = false;
         _bpShown = "";
+        _bpWeatherBox.Visible = haus;
         _bpTitle.Text = haus ? "Schlafplatz: Gerüst bauen" : "Feuerstelle legen";
         _bpPanel.Visible = true;
     }
@@ -176,6 +178,7 @@ public partial class Observer
         _pieces.Clear();
         _lashings.Clear();
         _lashHover = null;
+        StopRain();
         _bpFields.Clear();
         _fieldAt.Clear();
         _fieldShapes.Clear();
@@ -304,6 +307,7 @@ public partial class Observer
         StepDig();
         ProcessSockets(dt);
         ProcessLashings(dt);
+        ProcessRain(dt);
         MeasureZitter();
         SettleAll();
         UpdateSeeThrough();

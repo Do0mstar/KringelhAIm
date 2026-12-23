@@ -113,6 +113,12 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Regenprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Regenprobe“ in der Tafel des Schlafplatzes. Tropfen sind
+Strahlen von oben; wo einer den Boden erreicht, wird die Stelle dunkel, unter Blättern bleibt sie hell. Nach dem Regen
+trocknet der Boden in etwa 8 s. Kosten: etwa 0,25 ms je Physikschritt auf einem Feld. Ablauf `--bauphysik=wetter`. Offen:
+Tropfen fallen senkrecht, rinnen nicht ab und tropfen nicht durch; dünne Lücken zwischen Bündeln lassen Regen durch,
+auch wo echtes Laub überlappen würde. Keine Bewertung „trocken“.
+
 Blätter (23.12.2026, Plan Schlafplatz und Haus, Schritt 2, erster Teil): Neue Teilart im Baukasten des Schlafplatzes, ein
 weiches flaches Bündel von etwa 50 cm aus 28 bis 40 einzelnen Blättern, jedes Bündel anders gefärbt. Leicht (etwa 0,4 kg),
 hoher Luftwiderstand (fällt mit höchstens etwa 2,3 m/s), hohe Haftung ohne Abprall, kein Staub beim Landen. Stellwerte in
