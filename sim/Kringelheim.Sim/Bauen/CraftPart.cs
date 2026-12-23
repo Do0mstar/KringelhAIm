@@ -26,6 +26,10 @@ public sealed record CraftPart(int Id, CraftKind Kind, Vector3 Center, Vector3 A
     public static CraftPart Stick(int id, Vector3 from, Vector3 to, float radius = 0.04f, bool buried = false) =>
         new(id, CraftKind.Stick, (from + to) / 2f, (to - from) / 2f, Vector3.Zero, radius, new[] { new CraftSegment(from, to, radius) }, buried);
 
+    /// <summary>Dasselbe Teil, verschoben.</summary>
+    public CraftPart Moved(Vector3 by) =>
+        this with { Center = Center + by, Segments = Segments.Select(s => s with { From = s.From + by, To = s.To + by }).ToArray() };
+
     private Vector3 Up => Vector3.Normalize(Vector3.Cross(AxisZ, AxisX));
 
     /// <summary>Tiefster Punkt (m über dem Boden).</summary>

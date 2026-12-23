@@ -104,7 +104,8 @@ public sealed partial class BuildingState
         var site = _crafts.Find(c => c.Origin == origin);
         if (!fields.Contains(origin)) return null;
         foreach (int f in fields)
-            if (_craftAt.TryGetValue(f, out var there) ? there != site : !CanPlanForms(world, f)) return null;
+            if (_craftAt.TryGetValue(f, out var there) ? there != site : !CanCraftOn(world, f)) return null;
+        if (fields.Any(f => !StepFits(world, fields, f))) return null;
         var old = site?.Spots ?? Array.Empty<Spot>();
         if (parts.Count == 0)
         {
@@ -124,7 +125,7 @@ public sealed partial class BuildingState
 
         var left = old.ToList();
         var spots = new List<Spot>();
-        foreach (var shape in SpotFinder.Find(site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties))
+        foreach (var shape in FindSpots(world, origin, site.Fields, site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties).Spots)
         {
             int field = FieldOf(world.Terrain, origin, shape.Center);
             if (!site.Fields.Contains(field)) field = site.Fields.MinBy(f => Vector3.DistanceSquared(OffsetOf(world.Terrain, origin, f), shape.Center));
