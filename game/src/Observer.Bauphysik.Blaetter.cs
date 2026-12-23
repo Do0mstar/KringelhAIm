@@ -108,6 +108,8 @@ public partial class Observer
         body.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = pts } });
         var p = Finish(body, mesh, mat, pts, false, line.Commit());
         p.IsLeaves = true;
+        p.Length = len;          // für den Wind: Fläche aus Länge und Breite
+        p.Radius = wid / 2f;
         return p;
     }
 }

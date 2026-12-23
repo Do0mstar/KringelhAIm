@@ -113,6 +113,14 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Windprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Windprobe“ neben „Regenprobe“. Fünf Stufen von Brise
+(3 m/s) bis Sturm (22 m/s), zusammen 16 s, mit Böen, quer durchs Bild von links nach rechts; feine Striche zeigen den Wind.
+Jedes Teil spürt Luftwiderstand nach seiner Fläche zum Wind, flach liegende Blätter dazu Auftrieb; lose Bündel fliegen ab
+etwa „stürmisch“ davon. Hinter einem anderen Teil weht nur ein Drittel. Danach steht in der Tafel, wie viele Teile
+weggeweht, verschoben oder (eingegraben) gekippt sind. Kosten unter 0,1 ms je Physikschritt. Offen: Windschatten nur als
+ein Strahl je Glied, Wind dreht sich nicht, ein Stein auf einem Bündel hält es nur, wenn das Bündel sicher aufliegt;
+die Beiwerte sind geschätzt (Stellwerte in `Wind`).
+
 Regenprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Regenprobe“ in der Tafel des Schlafplatzes. Tropfen sind
 Strahlen von oben; wo einer den Boden erreicht, wird die Stelle dunkel, unter Blättern bleibt sie hell. Nach dem Regen
 trocknet der Boden in etwa 8 s. Kosten: etwa 0,25 ms je Physikschritt auf einem Feld. Ablauf `--bauphysik=wetter`. Offen:

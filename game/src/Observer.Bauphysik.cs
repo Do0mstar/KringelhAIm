@@ -179,6 +179,7 @@ public partial class Observer
         _lashings.Clear();
         _lashHover = null;
         StopRain();
+        StopWind();
         _bpFields.Clear();
         _fieldAt.Clear();
         _fieldShapes.Clear();
@@ -308,6 +309,7 @@ public partial class Observer
         ProcessSockets(dt);
         ProcessLashings(dt);
         ProcessRain(dt);
+        ProcessWind(dt);
         MeasureZitter();
         SettleAll();
         UpdateSeeThrough();

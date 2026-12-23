@@ -56,6 +56,7 @@ public partial class Observer
         _rainBtn.Toggled += SetRain;
         _bpWeatherBox.AddChild(_rainBtn);
         box.AddChild(_bpWeatherBox);
+        CreateWindUi(box);
     }
 
     private void SetRain(bool on)
