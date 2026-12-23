@@ -40,6 +40,9 @@ public class StegTests
         Assert.Equal((SpotKind.Jetty, fields[2]), (spot.Kind, spot.Field));
         Assert.Equal(0.5f, spot.Shape.Size);
         Assert.True(Vector3.Distance(spot.Shape.Center, end) < 0.6f);
+        // Blick hinaus aufs Wasser, in Richtung des Stegs
+        var look = new Vector3(MathF.Cos(spot.Shape.Angle), 0, MathF.Sin(spot.Shape.Angle));
+        Assert.True(Vector3.Dot(look, Vector3.Normalize(end)) > 0.9f, $"{look} statt {Vector3.Normalize(end)}");
     }
 
     [Fact]

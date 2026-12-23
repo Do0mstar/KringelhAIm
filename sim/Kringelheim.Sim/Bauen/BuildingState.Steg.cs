@@ -37,7 +37,9 @@ public sealed partial class BuildingState
             var tip = far.Where(p => p.D >= reach * reach).Select(p => p.At).ToList();
             var tipMid = tip.Aggregate(Vector3.Add) / tip.Count;
             var at = tip.MinBy(p => Vector3.DistanceSquared(p, tipMid));
-            var away = at - shore.MinBy(s => Vector3.DistanceSquared(s, at));
+            // Blick in Richtung des Stegs, also von seiner Mitte zum Ende; auf einer runden Plattform weg vom Ufer
+            var away = at - over.Select(i => map.Nodes[i].At).Aggregate(Vector3.Add) / over.Count;
+            if (away.Length() < 0.3f) away = at - shore.MinBy(s => Vector3.DistanceSquared(s, at));
             spots.Add(new SpotShape(SpotKind.Jetty, at, MathF.Atan2(away.Z, away.X), WaterAt(world, origin, at.X, at.Z), 0f,
                 new float[SpotFinder.Directions], null, Array.Empty<int>(), Array.Empty<int>()));
         }

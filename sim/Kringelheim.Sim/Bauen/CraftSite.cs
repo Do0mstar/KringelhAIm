@@ -25,6 +25,16 @@ public sealed class Spot
     public float Capacity => CapacityOf(Shape);
     public static float CapacityOf(SpotShape s) => s.Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(s.Size / 0.1f)) : 0f;
 
+    // ---------- Bett ----------
+
+    /// <summary>Bett: Nummer des Förmlings, dem es gehört (ADR 0028), sonst -1. Die einzige Stelle, an der das steht.</summary>
+    public int Owner { get; internal set; } = -1;
+    /// <summary>Der Besitzer, solange er lebt, sonst null.</summary>
+    public Foermling? OwnerIn(World w) => Owner < 0 ? null : w.Village.Members.Find(m => m.Id == Owner && m.Alive);
+    /// <summary>Bett: womit es der Besitzer geschmückt hat, in dieser Reihenfolge.</summary>
+    public IReadOnlyList<Decor> Decor => DecorList;
+    internal readonly List<Decor> DecorList = new();
+
     // ---------- Gehege ----------
 
     /// <summary>Gehege: die Tiere darin.</summary>

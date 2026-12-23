@@ -25,6 +25,11 @@ public static class Plaetze
         };
     }
 
+    private static string DecorName(Sim.Dorf.Decor d) => d switch
+    {
+        Sim.Dorf.Decor.Pillow => "Kissen", Sim.Dorf.Decor.Flowers => "Blumen", Sim.Dorf.Decor.Pennant => "Wimpel", _ => "bunten Steinen",
+    };
+
     private static string PenRoom(float area)
     {
         int big = (int)(area / 2.5f), small = (int)(area / Spot.MinRoom);
@@ -45,6 +50,7 @@ public static class Plaetze
         }
         if (s.Kind == SpotKind.Bed)
         {
+            if (s.OwnerIn(w) is { } owner) now.Add($"gehört {owner.Name}" + (s.Decor.Count == 0 ? "" : ", geschmückt mit " + string.Join(", ", s.Decor.Select(DecorName))));
             if (w.Village.Members.Find(m => m.Alive && m.AtSpot && m.UseSpot == s.Id) is { } f) now.Add($"{f.Name} schläft hier");
             if (s.Wet(w) > 0.1f) now.Add("gerade nass");
             else if (s.Draft(w) > 0.4f) now.Add("gerade zieht es");

@@ -179,6 +179,7 @@ public sealed partial class CreatureSystem
             case ActionKind.Dry: HangFish(world, f); return true;
             case ActionKind.Catch: Catch(world, f, dt); return true;
             case ActionKind.Tend: Tend(world, f, dt); return true;
+            case ActionKind.Adorn: Adorn(world, f, dt); return true;
             default: return false;
         }
     }

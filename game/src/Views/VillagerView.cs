@@ -45,6 +45,9 @@ public partial class VillagerView : Node3D
         new("#c97b5a"), new("#d6b25e"), new("#7a9e6b"), new("#6c8fb0"), new("#a77bb0"), new("#c9877f"), new("#8fb0a5"), new("#b59a6e"),
     };
 
+    /// <summary>Seine Farbe; auch sein Kissen und sein Wimpel haben sie.</summary>
+    public static Color ColorOf(Foermling f) => Colors[f.Id % Colors.Length];
+
     public override void _Ready()
     {
         _host = GetNode<SimulationHost>(HostPath);
@@ -87,7 +90,7 @@ public partial class VillagerView : Node3D
             float mp = f.MoveProgressAt(_host.Sim.Alpha);
             float hop = mp < 1f ? Mathf.Abs(Mathf.Sin(mp * Mathf.Pi * 2f)) * Height * 0.1f : 0f;
             // Spaß: Freudensprünge, am Feuer wiegt er sich
-            bool cheers = !sleeping && w.Tick < f.FunUntil && f.LastFun is not (FunKind.BadBed or FunKind.None);
+            bool cheers = !sleeping && w.Tick < f.FunUntil && f.LastFun is not (FunKind.BadBed or FunKind.LostBed or FunKind.None);
             fig.Cheer = Mathf.MoveToward(fig.Cheer, cheers ? 1f : 0f, dt * 2f);
             if (fig.Cheer > 0f && mp >= 1f)
             {
@@ -227,7 +230,7 @@ public partial class VillagerView : Node3D
         fig.Body = new Node3D();
         fig.Root.AddChild(fig.Body);
 
-        var color = Colors[f.Id % Colors.Length];
+        var color = ColorOf(f);
         var mat = new StandardMaterial3D { AlbedoColor = color, Roughness = 0.8f };
         float h = Height, s1 = h / 0.42f; // Augen und Bündel wachsen mit
         Mesh body = f.Shape switch

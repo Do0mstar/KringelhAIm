@@ -49,6 +49,10 @@ public sealed partial class CreatureSystem
         k.SeenTick = world.Tick;
         if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough) = (s.Herd.Count, s.Trough);
         k.Taken = s.Kind == SpotKind.Bed && Sleeper(world, s, f) != null;
+        // ob es jemandem gehört, sieht man am Schmuck oder daran, dass der Besitzer darin liegt
+        if (s.OwnerIn(world) is not { } owner || owner == f) k.Foreign = false;
+        else if (s.Decor.Count > 0 || Sleeper(world, s, f) == owner) k.Foreign = true;
+        k.Decor = s.Decor.Count;
     }
 
     /// <summary>Wer (außer <paramref name="not"/>) in diesem Bett liegt.</summary>
@@ -57,7 +61,7 @@ public sealed partial class CreatureSystem
 
     private void PerceiveSpots(World world, Foermling f, ref Perception p)
     {
-        p.BedSpot = p.KindleSpot = p.DrySpot = p.AngleSpot = -1;
+        p.BedSpot = p.KindleSpot = p.DrySpot = p.AngleSpot = p.AdornSpot = -1;
         if (world.Building.Crafts.Count == 0 && f.Spots.Count == 0) return;
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
@@ -65,7 +69,8 @@ public sealed partial class CreatureSystem
         foreach (var s in world.Building.Spots)
             if (here.DistanceTo(t.CoordOf(s.Field)) <= sight) See(world, f, s, Fires);
         // steht er daneben und da ist nichts mehr: vergessen
-        f.Spots.RemoveAll(k => here.DistanceTo(t.CoordOf(k.Field)) <= 1 && world.Building.SpotById(k.SpotId) == null);
+        for (int i = f.Spots.Count - 1; i >= 0; i--)
+            if (here.DistanceTo(t.CoordOf(f.Spots[i].Field)) <= 1 && world.Building.SpotById(f.Spots[i].SpotId) == null) Forget(world, f, f.Spots[i].SpotId);
 
         float rain = Spot.RainAt(world);
         float wood = world.Stacks.Total(world.Village.StorageFields, g => g.Id == FireSystem.FuelGood);
@@ -84,8 +89,13 @@ public sealed partial class CreatureSystem
             bool dry = rain <= RainStops || k.Cover >= 0.5f;
             switch (k.Kind)
             {
+                // sein eigenes Bett geht vor, auch wenn ein anderes näher ist (ADR 0028)
+                case SpotKind.Bed when k.SpotId == f.OwnBed && d <= OwnBedRange:
+                    if (dry && k.Decor < Math.Min(f.GoodNights, TasteOf(f).Count)) p.AdornSpot = k.SpotId;
+                    if (!k.Taken && rain * (1f - k.Cover) < 0.4f) (bed, p.BedSpot) = (int.MinValue, k.SpotId);
+                    break;
                 // im Regen lohnt sich ein Bett ohne Dach nicht
-                case SpotKind.Bed when liked < bed && d <= BedRange && !k.Taken && rain * (1f - k.Cover) < 0.4f:
+                case SpotKind.Bed when liked < bed && d <= BedRange && !k.Taken && !k.Foreign && rain * (1f - k.Cover) < 0.4f:
                     (bed, p.BedSpot) = (liked, k.SpotId);
                     break;
                 case SpotKind.Fireplace when liked < fire && dry && Fires != null && k.Fuel < RefuelBelow && (hasWood || k.Sticks > 0)
@@ -119,6 +129,7 @@ public sealed partial class CreatureSystem
             ActionKind.Kindle => p.KindleSpot,
             ActionKind.Dry => p.DrySpot,
             ActionKind.Gather => p.AngleSpot,
+            ActionKind.Adorn => p.AdornSpot,
             ActionKind.Catch => p.CatchPen,
             ActionKind.Tend => p.TendSpot,
             _ => -1,
@@ -142,7 +153,7 @@ public sealed partial class CreatureSystem
         }
         var s = world.Building.SpotById(f.UseSpot);
         if (s != null) { f.AtSpot = true; return s; }
-        f.Spots.Remove(known);
+        Forget(world, f, known.SpotId);
         f.UseSpot = -1;
         f.AtSpot = false;
         f.DecisionCooldown = 0;
@@ -166,7 +177,8 @@ public sealed partial class CreatureSystem
 
     /// <summary>Wie gut er hier schläft, verglichen mit dem nackten Boden.</summary>
     private static float RestFactor(World world, Foermling f) =>
-        f.UseSpot >= 0 && f.AtSpot && world.Building.SpotById(f.UseSpot) is { } bed ? MathF.Max(0.7f, bed.Rest(world)) : 1f;
+        f.UseSpot >= 0 && f.AtSpot && world.Building.SpotById(f.UseSpot) is { } bed
+            ? MathF.Max(0.7f, bed.Rest(world) + (bed.Owner == f.Id ? OwnBedRest * (1 + bed.Decor.Count) : 0f)) : 1f;
 
     // ---------- Spaß ----------
 
@@ -208,9 +220,15 @@ public sealed partial class CreatureSystem
     {
         if (!f.AtSpot || world.Building.SpotById(f.UseSpot) is not { Kind: SpotKind.Bed } bed) return;
         float c = Comfort(world, bed);
-        if (c >= 0f && f.Tiredness > 0.3f) return;
+        if (c >= 0f)
+        {
+            // ein Nickerchen danach ist keine neue gute Nacht
+            if (f.Tiredness > 0.3f || world.Tick - f.GoodSleepTick < world.Calendar.TicksPerDay / 2) return;
+            f.GoodSleepTick = world.Tick;
+        }
         // die Freude selbst hat sich schon im Schlaf geändert (EnjoyBed)
         Enjoy(world, f, c >= 0f ? FunKind.Bed : FunKind.BadBed, 0f, bed.Id, c);
+        JudgeBed(world, f, bed, c);
         if (world.Log.On(LogTopic.Dorf)) world.Log.Write(world, LogTopic.Dorf, $"{Who(f)} hat im Bett {bed.Id} {(c >= 0.5f ? "herrlich" : c >= 0f ? "ganz gut" : "schlecht")} geschlafen, Freude {EventLog.Num(f.Joy)}");
     }
 

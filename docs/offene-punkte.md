@@ -434,7 +434,8 @@ Je Idee der kleinste sinnvolle Versuch.
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
 ## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
-- **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027).
+- **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027), eigenes Bett (ADR 0028).
+- Bettschmuck kostet noch nichts; die Spielfigur schmückt ihr Bett nicht selbst.
 - Schwimmendes und fest Stehendes gelten beim Laufen gleich. Obere Stockwerke sind noch nicht erreichbar.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
