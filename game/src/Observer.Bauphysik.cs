@@ -134,14 +134,13 @@ public partial class Observer
 
         // Boden: Feld (Sechseck-Prisma), auf eigener Ebene ohne eigene Maske (steckende Stöcke lassen ihn per Maske aus)
         var floor = new StaticBody3D { PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0f }, CollisionLayer = FloorLayer, CollisionMask = 0 };
-        var hex = HexCorners(WorkRadius);
-        var prism = hex.Select(p => p with { Y = 0 }).Concat(hex.Select(p => p with { Y = -0.4f })).ToArray();
-        floor.AddChild(new CollisionShape3D { Shape = new ConvexPolygonShape3D { Points = prism } });
         // Gelände rundherum etwas tiefer: Weggeschleudertes rollt dort aus und verschwindet
         floor.AddChild(new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, -0.05f) } });
         _bp.AddChild(floor);
+        _floor = floor; // je Feld der Baufläche ein Prisma (AddField)
 
-        DrawBauFlaeche(hex, WorkRadius + 1.2f);
+        DrawBauFlaeche();
+        StartArea();
         BuildKit(art);
 
         // Landemarke: dunkler Fleck, wo das gehaltene Teil landen würde
@@ -175,6 +174,14 @@ public partial class Observer
         _pieces.Clear();
         _lashings.Clear();
         _lashHover = null;
+        _bpFields.Clear();
+        _fieldAt.Clear();
+        _fieldShapes.Clear();
+        _floor = null;
+        _areaView = null;
+        _areaHex = null;
+        _areaLabel = null;
+        _areaHover = null;
         ClearKit();
         _held = _hovered = null;
         _bpField = -1;
@@ -187,25 +194,10 @@ public partial class Observer
         _cutWas = null;
     }
 
-    /// <summary>Arbeitsfläche ohne Raster: ruhige helle Fläche mit dunklem Rand, abgedunkelte Umgebung, Arbeitslicht.</summary>
-    private void DrawBauFlaeche(Vector3[] hex, float clear)
+    /// <summary>Mitte der Feuerstelle und Arbeitslicht; Fläche, Rand und Abdunklung zeichnet <see cref="RebuildArea"/>.</summary>
+    private void DrawBauFlaeche()
     {
         var view = _bpView!;
-        var area = new ImmediateMesh();
-        area.SurfaceBegin(Mesh.PrimitiveType.Triangles);
-        for (int n = 0; n < 6; n++)
-        {
-            area.SurfaceAddVertex(new Vector3(0, 0.01f, 0));
-            area.SurfaceAddVertex(hex[(n + 1) % 6] with { Y = 0.01f });
-            area.SurfaceAddVertex(hex[n] with { Y = 0.01f });
-        }
-        area.SurfaceEnd();
-        view.AddChild(new MeshInstance3D { Mesh = area, MaterialOverride = Unshaded(new Color(0.86f, 0.8f, 0.66f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        var rim = new ImmediateMesh();
-        rim.SurfaceBegin(Mesh.PrimitiveType.Triangles);
-        for (int n = 0; n < 6; n++) Strip(rim, hex[n] with { Y = 0.015f }, hex[(n + 1) % 6] with { Y = 0.015f }, 0.025f);
-        rim.SurfaceEnd();
-        view.AddChild(new MeshInstance3D { Mesh = rim, MaterialOverride = Unshaded(new Color(0.3f, 0.24f, 0.18f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         // Mitte dezent markieren: hier kommt das Feuer hin
         if (_bpArt == BauArt.Feuerstelle) view.AddChild(new MeshInstance3D
         {
@@ -213,21 +205,6 @@ public partial class Observer
             MaterialOverride = Unshaded(new Color(0.72f, 0.6f, 0.45f)), Position = new Vector3(0, 0.012f, 0), Scale = new Vector3(1, 0.05f, 1),
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         });
-        // Umgebung abdunkeln
-        var dim = new ImmediateMesh();
-        dim.SurfaceBegin(Mesh.PrimitiveType.Triangles);
-        var outer = HexCorners(27f);
-        var inner = HexCorners(clear); // Feld und Rand bleiben hell
-        for (int n = 0; n < 6; n++)
-        {
-            int m = (n + 1) % 6;
-            var (i0, i1, o0, o1) = (inner[n] with { Y = 0.25f }, inner[m] with { Y = 0.25f }, outer[n] with { Y = 0.25f }, outer[m] with { Y = 0.25f });
-            dim.SurfaceAddVertex(i0); dim.SurfaceAddVertex(o1); dim.SurfaceAddVertex(o0);
-            dim.SurfaceAddVertex(i0); dim.SurfaceAddVertex(i1); dim.SurfaceAddVertex(o1);
-        }
-        dim.SurfaceEnd();
-        var dimMat = Unshaded(new Color(0.05f, 0.04f, 0.06f, 0.5f));
-        view.AddChild(new MeshInstance3D { Mesh = dim, MaterialOverride = dimMat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         view.AddChild(new OmniLight3D
         {
             Name = "Arbeitslicht", Position = new Vector3(0, 4f, 0), OmniRange = 8f, LightEnergy = 0f, OmniAttenuation = 0.9f,
@@ -350,10 +327,9 @@ public partial class Observer
     private bool OffField(Piece p)
     {
         var lp = p.Body.GlobalPosition - PhysOrigin;
-        float limit = WorkRadius + Kasten.OffMargin;
-        if (new Vector2(lp.X, lp.Z).Length() <= limit) return false;
+        if (OnArea(lp, Kasten.OffMargin)) return false;
         var tr = p.Body.GlobalTransform;
-        return p.Points.All(pt => { var w = tr * pt - PhysOrigin; return new Vector2(w.X, w.Z).Length() > limit; });
+        return p.Points.All(pt => !OnArea(tr * pt - PhysOrigin, Kasten.OffMargin));
     }
 
     /// <summary>Ziel großzügig werten: Steine rings um die Mitte, Stöcke in der Mitte, alles still.</summary>
@@ -366,7 +342,7 @@ public partial class Observer
         {
             var lp = p.Body.GlobalPosition - PhysOrigin;
             float r = new Vector2(lp.X, lp.Z).Length();
-            bool onField = r < WorkRadius + 0.1f && lp.Y > -0.3f;
+            bool onField = OnArea(lp, 0.1f) && lp.Y > -0.3f;
             if (!onField) continue;
             if (p == _held || p.Body.LinearVelocity.Length() > 0.05f || p.Body.AngularVelocity.Length() > 0.2f) still = false;
             if (!p.IsStick && r > 0.35f && r < 1.3f) angles.Add(Mathf.Atan2(lp.Z, lp.X));
@@ -421,6 +397,7 @@ public partial class Observer
 
         UpdateGriffAnzeige();
         UpdateLashViews();
+        UpdateAreaHover();
 
 
         // Arbeitslicht nur, wenn es dunkel ist
@@ -464,7 +441,7 @@ public partial class Observer
         string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
             + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
             + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held is { } fh ? (SpaceAction(fh).Action == "binden" ? "\nLeertaste: mit Bast an den anderen Stock binden" : "") + "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen." + (_lashings.Count > 0 ? " Rechtsklick auf eine Bindung: lösen." : "")) + KitNote();
+            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held is { } fh ? (SpaceAction(fh).Action == "binden" ? "\nLeertaste: mit Bast an den anderen Stock binden" : "") + "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu." + (_lashings.Count > 0 ? " Rechtsklick auf eine Bindung: lösen." : "")) + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;

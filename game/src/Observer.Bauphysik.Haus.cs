@@ -205,7 +205,7 @@ public partial class Observer
         var hit = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
         if (hit.Count == 0) return null;
         var hp = (Vector3)hit["position"] - PhysOrigin;
-        if (new Vector2(hp.X, hp.Z).Length() > WorkRadius + 0.02f || hp.Y < -0.02f) return null; // nur die Baufläche
+        if (!OnArea(hp, 0.02f) || hp.Y < -0.02f) return null; // nur die Baufläche
         return hp.Y + PhysOrigin.Y;
     }
 
@@ -604,7 +604,7 @@ public partial class Observer
             else now = "Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
-        else now = "Teil aus dem Baukasten aufs Feld ziehen. Q/E dreht die Sicht." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "");
+        else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. Q/E dreht die Sicht." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "");
         return head + "\n" + now;
     }
 

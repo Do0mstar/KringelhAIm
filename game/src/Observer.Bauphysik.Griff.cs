@@ -134,6 +134,7 @@ public partial class Observer
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
                 if (PieceHit(mb.Position) is { } hit) Grab(hit.Piece, hit.Point);
+                else AreaClick();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
                 ReleasePiece();
@@ -161,6 +162,8 @@ public partial class Observer
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rb:
                 // nichts gehalten: Rechtsklick auf eine Bindung löst sie
                 if (_held == null && rb.Pressed && _lashHover is { } lash) { Unbind(lash, false); return true; }
+                // nichts gehalten: Rechtsklick auf ein Feld der Baufläche nimmt es weg
+                if (_held == null && rb.Pressed && AreaRightClick()) return true;
                 // rechte Maustaste beim Halten: Maus hoch/runter hebt und senkt die Hand
                 if (_held != null && !_autoLift)
                 {

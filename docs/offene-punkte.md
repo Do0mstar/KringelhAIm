@@ -113,6 +113,12 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
+Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
+nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,
+Abdunklung, Baum-Ausschnitt und Sicht wachsen mit. Ablauf `--bauphysik=flaeche`. Offen: Baum-Ausschnitt ist ein Kreis um
+die Mitte, bei langen Formen schneidet er mehr weg als nötig.
+
 Federn implizit (23.12.2026, Adrian: „es flattert wegen der physik sehr“): Boden (Loch und Richtung), Hand und Bindung
 sind weiche Zwangsbedingungen mit implizitem Schritt (Catto 2011, `Observer.Bauphysik.Feder.cs`) statt expliziter
 Federkräfte; Dämpfung Boden und Bindung 1,0, Hand 0,85. Messung `--bauphysik=flattern` (ohne Einschlafen, Weg des

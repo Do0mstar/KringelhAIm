@@ -35,7 +35,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
             break;
         }
         if (_bp == null) return;
@@ -49,6 +49,7 @@ public partial class Observer
             "schraeg" => SchraegScript(),
             "binden" => BindenScript(),
             "flattern" => FlatterScript(),
+            "flaeche" => FlaecheScript(),
             _ => RingScript(),
         }).GetEnumerator();
         _bpScriptAt = Now + 1.0;
@@ -60,7 +61,7 @@ public partial class Observer
         if (_bpScriptStep >= _bpScriptStop)
         {
             if (_held != null) _heightShownUntil = double.MaxValue; // im angehaltenen Ablauf die Höhe fürs Bild stehen lassen
-            if (_bpFreeze && !_pieces[0].Body.Freeze)
+            if (_bpFreeze && _pieces.Count > 0 && !_pieces[0].Body.Freeze)
                 foreach (var p in _pieces) { p.Body.Freeze = true; p.Prev = p.Curr = p.Body.GlobalTransform; }
             return;
         }
