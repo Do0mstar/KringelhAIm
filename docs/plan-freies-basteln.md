@@ -17,7 +17,11 @@ erkennen und Förmlinge nutzen lassen“. Offen ist auch noch eine ADR, die die 
 - Alles muss im Spiel sinnvoll vorkommen. Handarbeit mit der Maus hat immer einen Zweck, nichts ist nur Zierde.
 - Wenn etwas misslingt, dann charmant ([Spielvision](spielvision.md)).
 
-Alles ab hier ist ein Vorschlag.
+**Stand 23.12.2026:** Feuerstelle, Bett und Trockengestell werden erkannt und benutzt, es gibt nur noch einen Knopf „Bauen“,
+und die Förmlinge sind kleiner: [ADR 0026](adr/0026-frei-gebautes-erkennen.md), Branch `claude/project-thread-d4bbat`, wartet
+auf Adrians Test. Offen bleiben Mahlstein, Lärm, Umwerfen durch Wind und echte Materialkosten.
+
+Alles ab hier war der Vorschlag dazu.
 
 ## Ablauf für den Spieler
 
@@ -81,7 +85,7 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 2. **Schlafplatz und Haus** als Versuch *(läuft, Stand im verlinkten Plan)*, danach werden Lagerfeuer, Schlafplatz und Haus zusammen echt (Reihenfolge von
    Adrian, 22.12.2026): [Plan Schlafplatz und Haus](plan-schlafplatz-und-haus.md).
 3. Mehrere Hexfelder wählen *(fertig)*, freies Basteln ohne vorher gewählten Platz: nur noch **ein** Bauen-Knopf
-   (Adrian, 23.12.2026). Dazu Lärm.
+   *(fertig, Adrian, 23.12.2026)*. Dazu Lärm.
 4. Der Trockenplatz. Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
 5. Größere und schwerere Teile, die mehrere Förmlinge gemeinsam bewegen.
 
@@ -104,15 +108,67 @@ Alles hier ist ein Vorschlag, abgeleitet aus dem Stand auf `main`.
 | Boote auf Knopfdruck | teils | vorerst behalten; ein Boot könnte später selbst gebastelt werden |
 | Tiere | noch nicht | ein gebastelter Zaun hält sie (Adrian, 23.12.2026) |
 
-Reihenfolge, jeweils mit Adrians Test:
+## Reihenfolge ab 23.12.2026
 
-1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude.
-2. Material wird echt: Der Baukasten zeigt, was im Lager liegt.
-3. Die beiden alten Bauwerkzeuge ausblenden, sobald 1 und 2 stehen.
-4. Zaun und Tiere halten.
+Die Punkte 1 bis 7 hat Adrian am 23.12.2026 so vorgegeben, 8 ist ein Vorschlag. Jeder Punkt wird erst von ihm getestet.
+
+1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude. *(fertig)*
+2. Zaun und Tiere halten. *(läuft)*
+3. Im flachen Wasser bauen: Steg, Anglerplattform, kleine Brücke. *(läuft)*
+4. Lehm mit Stroh schließt Lücken in Wänden und macht glatte Böden.
+5. Blätter kacheln sich beim Auflegen selbst zu einem Dach. Reisig und Stroh bekommen keine eigenen Teile, damit es nicht
+   zu viele werden.
+6. Förmlinge laufen auf Gebautem: Stege, Brücken, mehrstöckige Häuser.
+7. **Töpfern als erste Warenkette**, sobald das Bauen mit Wänden und Dächern fertig ist.
+8. Material wird echt: Der Baukasten zeigt, was im Lager liegt. Danach verschwinden die alten Bauwerkzeuge.
+
+### Töpfern
+
+Adrian, 23.12.2026: Der Spieler baut die Orte, die Förmlinge stellen die Schalen her. Noch nicht bauen, erst wenn Wände und
+Dächer fertig sind.
+
+| Schritt | Ort, den der Spieler bastelt | Was die Förmlinge dort tun |
+|---|---|---|
+| 1. Lehm holen | Lehmplatz am Ufer (siehe unten), ohne ihn gibt es keinen Lehm | Lehm stechen und wegtragen |
+| 2. Formen | Töpfertisch: irgendein Tisch mit einem Lehmklumpen obendrauf | Schalen formen |
+| 3. Brennen | die Feuerstelle aus dem Steinkreis | Schalen im Feuer brennen |
+
+**Lehmplatz** (Adrian, 23.12.2026: „können wir für den Anfang so nehmen“): eine kleine Grube mit nassem, rotbraunem Lehm.
+
+1. Stelle finden: An manchen Ufern schimmert der Boden rotbraun, dort gibt es Lehm.
+2. Rand abstützen: Drei oder vier Stöcke stecken am Wasser in einer Reihe und halten es aus der Grube.
+3. Trittfläche: Davor liegen ein paar Stöcke flach. Fehlt sie, geht es auch, aber die Förmlinge stecken ab und zu fest und
+   kommen verdreckt zurück.
+
+Das Spiel meldet „✓ Lehmplatz“, und die Grube wird mit der Zeit sichtbar tiefer. Der Angelsteg ragt ins Wasser hinaus, der
+Lehmplatz liegt am Ufer.
+
+**Töpfertisch** (Adrian, 23.12.2026): „Man baut sich irgendeine Art von Tisch, und wenn man dann oben 'nen Lehmklumpen
+draufpackt, dann ist es 'n Töpfertisch.“ Ob er aus Stein oder Holz ist, entscheidet der Spieler. Erkannt wird nur die
+Wirkung: eine ruhende, ungefähr waagrechte Platte in Arbeitshöhe, an die ein Förmling herankommt, und der Klumpen darauf.
+
+Das Prinzip soll sich wiederholen: **Was auf dem Tisch liegt, bestimmt die Arbeit.** Lehm heißt Töpfern, ein Schlagstein
+später Werkzeuge, ein Mahlstein Mehl.
+
+- **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
+  großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
+- **Erkennung:** Lehmplatz und Töpfertisch werden wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
+- **Namen, die man sofort versteht.** Eine „Stampfkuhle“ gibt es deshalb nicht.
+
+Vorschläge, noch offen:
+
+- Wozu Schalen gut sind: Wasser holen, Suppe kochen, Korn vor Nässe schützen. Bessere Schalen fassen mehr und halten länger.
+- Ob Schalen vor dem Brennen trocknen müssen und zu feucht im Feuer springen.
 
 ## Ideen für später
 
+- **Steg oder Anglerplattform** (Adrian, 23.12.2026: „zum Fischefangen sollte man am besten so eine Art Steg- oder
+  Anglerplattform ins Wasser bauen können“): Eine waagerechte Fläche über dem Wasser, vom Ufer aus zu erreichen und breit
+  genug zum Stehen, wird als Angelplatz erkannt. Von dort fängt ein Förmling Fische ohne Boot, und je weiter draußen, desto mehr. Vorher zu
+  klären: Bauen auf Wasserfeldern (Pfähle im Grund) und Förmlinge, die auf Gebautem über Wasser gehen.
+- **Zaun und Tiere halten** (Adrian, 23.12.2026: „Vielleicht noch eine Art Zaun und Tiere halten“): Ein geschlossener Kreis
+  aus Stöcken über ein oder mehrere Felder wird als Gehege erkannt. Tiere darin können nicht heraus, brauchen Futter und
+  Wasser. Vorher zu klären: Frei Gebautes müsste dafür Wege versperren, bisher geht jeder hindurch.
 - **Furchen ziehen wie im Zen-Garten** (Adrian, 22.12.2026): Auf dem Acker zieht der Spieler die Furchen selbst mit der
   Maus durch die Erde. Gemeint ist der echte Acker, kein Ziergarten: dieselbe Handbewegung, aber mit Nutzen. Vorschlag:
   Auch hier zählt die Wirkung. Gesät wird entlang der Furchen, Furchen quer zum Hang halten das Wasser, und schiefe

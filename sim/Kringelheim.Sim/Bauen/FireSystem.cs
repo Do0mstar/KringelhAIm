@@ -9,10 +9,12 @@ public sealed class Fire
     /// <summary>Unter dieser Stärke ist das Feuer aus und wärmt nicht mehr.</summary>
     public const float OutBelow = 0.02f;
 
-    /// <summary>Id des Bauraums, auf dem das Feuer brennt.</summary>
+    /// <summary>Id des Bauraums, auf dem das Feuer brennt; negativ: Platz mit der Id −PlotId (frei gebaute Feuerstelle, ADR 0026).</summary>
     public int PlotId { get; }
     /// <summary>Feld des Bauraums; dort steht die Wärmequelle.</summary>
-    public int Field { get; }
+    public int Field { get; internal set; }
+    /// <summary>Id der frei gebauten Feuerstelle, sonst -1.</summary>
+    public int SpotId => PlotId < 0 ? -PlotId : -1;
     /// <summary>Brennstoff in Ast-Einheiten, der schon im Feuer liegt.</summary>
     public float Fuel { get; internal set; }
     /// <summary>Stärke 0..1; solange das Feuer brennt oder glüht, ist sie die Wärmequelle am Feld.</summary>
@@ -66,6 +68,40 @@ public sealed class FireSystem : ISimSystem
 
     public Fire? FireOf(int plotId) => _fires.GetValueOrDefault(plotId);
 
+    /// <summary>Feuer einer frei gebauten Feuerstelle (ADR 0026), oder null.</summary>
+    public Fire? FireOfSpot(int spotId) => _fires.GetValueOrDefault(-spotId);
+
+    /// <summary>So viele Ast-Einheiten Brennstoff gibt ein in den Ring gelegter Stock.</summary>
+    public float FuelPerStick { get; set; } = 3f;
+
+    /// <summary>Gibt es die Feuerstelle (Bauraum oder Platz) noch?</summary>
+    private static bool Exists(World w, int id) => id < 0 ? SpotOf(w, id) != null : w.Building.FormPlotById(id) != null;
+    /// <summary>Darf dort Feuer brennen: Bauraum fertig gebaut, Platz erkannt und kein Laub zu nah?</summary>
+    private static bool Ready(World w, int id) => id < 0 ? SpotOf(w, id) is { Shape.Problem: null } : w.Building.FormPlotById(id) is { Complete: true };
+    private static Spot? SpotOf(World w, int id) => w.Building.SpotById(-id) is { Kind: SpotKind.Fireplace } s ? s : null;
+
+    /// <summary>Stöcke, die im Ring liegen und noch nicht verbrannt sind.</summary>
+    public static int SticksIn(Spot s) => s.Kind == SpotKind.Fireplace ? s.Shape.Inside.Count(id => !s.Site.Burnt.Contains(id)) : 0;
+
+    /// <summary>
+    /// Feuer machen an einer frei gebauten Feuerstelle: Die Stöcke im Ring brennen, dazu kommt mitgebrachtes Holz. Gibt
+    /// zurück, wie viel davon genommen wurde; ohne Stöcke und ohne Holz passiert nichts.
+    /// </summary>
+    public float Kindle(World world, Spot spot, float wood)
+    {
+        if (!Ready(world, -spot.Id)) return 0f;
+        if (!_fires.TryGetValue(-spot.Id, out var fire)) _fires[-spot.Id] = fire = new Fire(-spot.Id, spot.Field);
+        int sticks = SticksIn(spot);
+        if (sticks > 0)
+        {
+            foreach (int id in spot.Shape.Inside) spot.Site.BurntParts.Add(id);
+            spot.Site.Version++;
+            Feed(world, fire, MathF.Min(sticks * FuelPerStick, MaxFuel - fire.Fuel), $"{spot.Name} auf Feld {spot.Field} brennt.");
+            SyncHeat(world, fire);
+        }
+        return AddFuel(world, fire.PlotId, wood);
+    }
+
     public Fire? FireAt(int field) => _fires.Values.FirstOrDefault(f => f.Field == field);
 
     public void Tick(World world)
@@ -75,7 +111,7 @@ public sealed class FireSystem : ISimSystem
         // Bauraum entfernt: Das Feuer geht aus, unverbrannter Brennstoff bleibt als Stapel liegen
         foreach (var id in _fires.Keys.ToList())
         {
-            if (world.Building.FormPlotById(id) != null) continue;
+            if (Exists(world, id)) continue;
             var gone = _fires[id];
             RemoveHeat(world, gone);
             if (gone.Fuel > 0.01f) world.Stacks.Put(gone.Field, GoodsCatalog.Get(FuelGood), gone.Fuel);
@@ -99,9 +135,19 @@ public sealed class FireSystem : ISimSystem
             if (wood > 0f) Feed(world, fire, wood, $"{plot.Name} auf Feld {plot.Field} brennt.");
         }
 
+        // Frei gebaute Feuerstellen (ADR 0026): ohne Feuer, bis jemand es anzündet
+        foreach (var spot in world.Building.Spots)
+        {
+            if (spot.Kind != SpotKind.Fireplace) continue;
+            if (!_fires.TryGetValue(-spot.Id, out var fire)) _fires[-spot.Id] = fire = new Fire(-spot.Id, spot.Field);
+            if (fire.Field == spot.Field) continue;
+            RemoveHeat(world, fire);
+            fire.Field = spot.Field;
+        }
+
         foreach (var fire in _fires.Values)
         {
-            bool complete = world.Building.FormPlotById(fire.PlotId) is { Complete: true };
+            bool complete = Ready(world, fire.PlotId);
             bool wasWarm = fire.Warm;
             if (!complete)
                 fire.Intensity = 0f; // wieder in Planung: das Feuer ruht, der Brennstoff bleibt
@@ -135,10 +181,10 @@ public sealed class FireSystem : ISimSystem
     public float AddFuel(World world, int plotId, float amount)
     {
         if (amount <= 0f || !_fires.TryGetValue(plotId, out var fire)) return 0f;
-        if (world.Building.FormPlotById(plotId) is not { Complete: true }) return 0f;
+        if (!Ready(world, plotId)) return 0f;
         float take = MathF.Min(amount, MaxFuel - fire.Fuel);
         if (take <= 0.01f) return 0f;
-        Feed(world, fire, take, $"Feuerstelle auf Feld {fire.Field} wieder entfacht.");
+        Feed(world, fire, take, fire.SpotId < 0 ? $"Feuerstelle auf Feld {fire.Field} wieder entfacht." : $"Feuerstelle auf Feld {fire.Field} brennt.");
         SyncHeat(world, fire); // Wärmequelle sofort, nicht erst im nächsten Tick
         return take;
     }
@@ -152,7 +198,7 @@ public sealed class FireSystem : ISimSystem
     public float StartCooking(World world, int plotId, Recipe recipe, float amount)
     {
         if (amount <= 0f || !_fires.TryGetValue(plotId, out var fire)) return 0f;
-        if (world.Building.FormPlotById(plotId) is not { Complete: true }) return 0f;
+        if (!Ready(world, plotId)) return 0f;
         if (fire.Cooking is { Raw: > 0.001f } busy && busy.Recipe.Id != recipe.Id) return 0f;
         if (fire.Cooking is not { Raw: > 0.001f } || fire.Cooking.Recipe.Id != recipe.Id) fire.Cooking = new CookJob(recipe);
         float take = MathF.Min(amount, MaxCooking - fire.Cooking.Raw);

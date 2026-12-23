@@ -83,7 +83,7 @@ public partial class Observer
         if (_bpFields.Count >= Flaeche.MaxFields) return $"Höchstens {Flaeche.MaxFields} Felder";
         // höchstens eine Schicht Stufe zu jedem Nachbarfeld der Fläche: die Stufe ist fest und lückenlos
         if (NeighborsOf(f).Any(n => _fieldAt.ContainsKey(n) && System.Math.Abs(w.Terrain.Layers[f] - w.Terrain.Layers[n]) > 1)) return "Liegt zu hoch oder zu tief";
-        if (!w.Building.CanPlanForms(w, f) && BuildWaterProblem(f) is { } why) return why;
+        if (w.Building.CraftAt(f)?.Origin != _bpField && !w.Building.CanPlanForms(w, f) && BuildWaterProblem(f) is { } why) return why;
         return null;
     }
 
@@ -132,7 +132,7 @@ public partial class Observer
         };
         _bpView!.AddChild(_areaHex);
         _bpView.AddChild(_areaLabel);
-        AddField(_bpField);
+        foreach (int f in StandAt(_bpField)?.Fields ?? new List<int> { _bpField }) AddField(f);
     }
 
     private void AddField(int f)
@@ -241,7 +241,7 @@ public partial class Observer
         _rig.MaxSize = Mathf.Max(_rig.MaxSize, _cam.Size);
         var right = Flat(_cam.GlobalBasis.X).Normalized();
         _rig.Position = _bpWorld + mid / Meters - right * (Kasten.ViewShift * _cam.Size)
-            + Vector3.Up * (_bpArt == BauArt.Schlafplatz ? Kasten.ViewLiftHaus / Meters : 0f);
+            + Vector3.Up * (Kasten.ViewLift / Meters);
         _rig.PivotAt(_bpWorld + mid / Meters); // Sicht dreht um die Mitte der Baufläche (neben der Tafel), nicht um den Rig-Punkt
     }
 

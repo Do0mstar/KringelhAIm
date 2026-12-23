@@ -101,6 +101,7 @@ public partial class Observer : Node
             case "acker": Tool.Waehle(Werkzeug.Acker); break;
             case "boot": Tool.Waehle(Werkzeug.Boot); break;
             case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
+            case "basteln": Tool.Waehle(Werkzeug.Basteln); break;
             case "formen": Tool.Waehle(Werkzeug.Formen); break;
         }
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
@@ -164,7 +165,7 @@ public partial class Observer : Node
         if (HandleBauPhysik(e)) return;
         if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
         if (Tool.Werkzeug == Werkzeug.Formen && HandleForms(e)) return;
-        if (Tool.Werkzeug == Werkzeug.Gebaeude && HandleBuildingTool(e)) return;
+        if (Tool.Werkzeug == Werkzeug.Basteln && HandleBuildingTool(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
             if (Tool.Werkzeug == Werkzeug.Lager)
@@ -202,9 +203,8 @@ public partial class Observer : Node
             {
                 if (e.IsActionPressed("werkzeug_lager")) { Tool.Wechsle(Werkzeug.Lager); CancelDrag(); }
                 if (e.IsActionPressed("werkzeug_acker")) { Tool.Wechsle(Werkzeug.Acker); CancelDrag(); }
-                if (e.IsActionPressed("werkzeug_bauen")) { Tool.Wechsle(Werkzeug.Bauen); CancelDrag(); }
+                if (e.IsActionPressed("werkzeug_bauen")) { Tool.Wechsle(Werkzeug.Basteln); CancelDrag(); }
                 if (e.IsActionPressed("werkzeug_boot")) { Tool.Wechsle(Werkzeug.Boot); CancelDrag(); }
-                if (e.IsActionPressed("werkzeug_formen")) { Tool.Wechsle(Werkzeug.Formen); CancelDrag(); }
             }
             if (Tool.Werkzeug == Werkzeug.Bauen)
             {
@@ -227,7 +227,7 @@ public partial class Observer : Node
     /// <returns>false, wenn es nichts zurückzunehmen gab.</returns>
     public bool StepBack()
     {
-        if (BauPhysikAktiv) StopBauPhysik();
+        if (BauPhysikAktiv) FinishBauPhysik();
         else if (Dragging) CancelDrag();
         else if (Tool.Werkzeug != Werkzeug.Beobachten) Tool.Waehle(Werkzeug.Beobachten);
         else if (_selected != null || _field >= 0) AuswahlAufheben();
@@ -295,6 +295,7 @@ public partial class Observer : Node
         ProcessBuildingTool();
         ProcessFire();
         ProcessBauPhysik();
+        ProcessStands();
 
         if (_selected != null)
         {

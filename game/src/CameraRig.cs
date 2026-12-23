@@ -11,7 +11,7 @@ public partial class CameraRig : Node3D
 {
     [Export] public float PanSpeed { get; set; } = 25f;
     [Export] public float Pitch { get; set; } = -35.264f; // klassischer Isometrie-Winkel, auch die gewohnte Sicht
-    [Export] public float MinSize { get; set; } = 10f;
+    [Export] public float MinSize { get; set; } = 4f;
     [Export] public float MaxSize { get; set; } = 130f;
     /// <summary>Neigung nach unten (Grad): fast waagrecht bis fast senkrecht.</summary>
     [Export] public float MinTilt { get; set; } = 12f;

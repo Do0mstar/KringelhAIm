@@ -15,7 +15,7 @@
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,
-  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`, Sammelziel = `GatherGoal`, Bauraum = `FormPlot`, Block = `FormBlock`, Formraster = `FormGrid`, Gebäudetyp = `BuildingType`, Bauregel = `RuleResult` aus `BuildingType.Check`, Feuer = `Fire` im `FireSystem`, Rezept = `Recipe`.
+  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`, Sammelziel = `GatherGoal`, Bauraum = `FormPlot`, Block = `FormBlock`, Formraster = `FormGrid`, Gebäudetyp = `BuildingType`, Bauregel = `RuleResult` aus `BuildingType.Check`, Feuer = `Fire` im `FireSystem`, Rezept = `Recipe`, Platz = `Spot`, frei Gebautes = `CraftSite`.
 - Spiel starten, Startschalter, Bilder und Bildrate prüfen: `docs/bildpruefung.md` (Skript `tools/bildpruefung/pruefen.ps1`).
   Nach jeder Grafikänderung vorher und nachher messen (`--messen`) und die Bildrate im Bericht nennen.
   Neue Schalter in `game/src/Switches.cs` und in der Tabelle dort eintragen.

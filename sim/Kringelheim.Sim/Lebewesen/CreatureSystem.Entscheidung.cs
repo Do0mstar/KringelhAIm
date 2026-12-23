@@ -75,6 +75,7 @@ public sealed partial class CreatureSystem
         c.TargetCreature = null;
         c.TargetField = -1;
         c.Chasing = false;
+        if (villager != null) ChooseSpot(world, villager, best, p);
         switch (best)
         {
             case ActionKind.Flee:
@@ -152,8 +153,11 @@ public sealed partial class CreatureSystem
         {
             case ActionKind.Sleep:
                 if (s.Flies && OverWater(world, c)) { FlyToLand(world, c); break; } // über Wasser schläft kein Flieger
+                if (c is Dorf.Foermling sleeper && GoToBed(world, sleeper)) break; // erst zum Bett (ADR 0026)
+                if (c is Dorf.Foermling dreamer) EnjoyBed(world, dreamer, dt);
+                float rest = 3f * (c is Dorf.Foermling lying ? RestFactor(world, lying) : 1f);
                 // ausgeschlafen: einmal neu entscheiden; danach döst es (ADR 0022) und entscheidet im üblichen Takt
-                if (c.Tiredness > 0f && (c.Tiredness = Math.Max(0f, c.Tiredness - 3f * dt)) <= 0f) c.DecisionCooldown = 0;
+                if (c.Tiredness > 0f && (c.Tiredness = Math.Max(0f, c.Tiredness - rest * dt)) <= 0f) c.DecisionCooldown = 0;
                 break;
 
             case ActionKind.Drink:

@@ -204,7 +204,7 @@ public partial class Observer
         if (a == Vector3.Axis.X) j.SetFlagX(f, v); else if (a == Vector3.Axis.Y) j.SetFlagY(f, v); else j.SetFlagZ(f, v);
     }
 
-    private static void PlaceChain(Piece p, Transform3D local, Node parent)
+    private void PlaceChain(Piece p, Transform3D local, Node parent)
     {
         if (p.Chain is not { } c) return;
         for (int k = 1; k < c.Bodies.Length; k++)
@@ -258,7 +258,7 @@ public partial class Observer
     }
 
     /// <summary>Knochen je Bild: Lage jedes Glieds gegenüber dem ersten.</summary>
-    private static void PoseChain(Piece p, float f)
+    private void PoseChain(Piece p, float f)
     {
         if (p.Chain is not { Skel: { } skel } c) return;
         var inv = c.Prev[0].InterpolateWith(c.Curr[0], f).AffineInverse();

@@ -47,10 +47,12 @@ public static class SimulationSetup
         }
 
         var village = new VillageSystem();
+        var fires = new FireSystem();
+        creatures.Fires = fires;
         var sim = new Simulation(world, ticksPerSecond)
             .Add(new WeatherSystem(rng.Fork(20)))
             .Add(new WindSystem())
-            .Add(new FireSystem())
+            .Add(fires)
             .Add(temperature)
             .Add(new HydrologySystem())
             .Add(new ErosionSystem())
@@ -60,6 +62,7 @@ public static class SimulationSetup
             .Add(creatures)
             .Add(village)
             .Add(new FarmSystem())
+            .Add(new CraftSystem())
             .Add(stats)
             .Add(new Auswertung.LogSystem());
         // Zuwanderung abschaltbar: Langzeitläufe ohne sie zeigen, ob sich das Ökosystem selbst trägt.

@@ -16,8 +16,6 @@ namespace Kringelheim.Game;
 /// </summary>
 public partial class Observer
 {
-    private enum BauArt { Feuerstelle, Schlafplatz }
-
     /// <summary>Alle Stellgrößen des Gerüstbaus an einer Stelle.</summary>
     private static class Gerüst
     {
@@ -72,11 +70,6 @@ public partial class Observer
     }
 
     private const uint FloorLayer = 1, PieceLayer = 2;
-    private BauArt _bpArt = BauArt.Feuerstelle;
-    private Label _bpTitle = null!;
-
-    /// <summary>Läuft gerade der Schlafplatz-Versuch?</summary>
-    public bool BauHausAktiv => _bp != null && _bpArt == BauArt.Schlafplatz;
 
     // ---------------- Teile ----------------
 
@@ -212,7 +205,7 @@ public partial class Observer
     /// <returns>true, wenn das Rad dafür verbraucht wurde.</returns>
     private bool WheelInsert(Piece p, float sign)
     {
-        if (_bpArt != BauArt.Schlafplatz || !p.IsStick || !p.Stuck) return false;
+        if (!p.IsStick || !p.Stuck) return false;
         float max = Mathf.Min(Gerüst.MaxDepth, Gerüst.MaxDepthShare * p.Length);
         p.Depth = Mathf.Clamp(p.Depth - sign * Gerüst.DepthStep, 0f, max);
         if (p.Depth <= 0.001f) Unstick(p, false);
@@ -245,7 +238,6 @@ public partial class Observer
     private string? DigProblem(Piece p, out Vector3 lower, out Vector3 up, out int sign, out float ground)
     {
         lower = up = Vector3.Zero; sign = 0; ground = 0;
-        if (_bpArt != BauArt.Schlafplatz) return "Eingraben geht beim Schlafplatz";
         if (!p.IsStick) return p.IsLeaves ? "Blätter legt man nur ab" : "Nur Stöcke und Äste lassen sich eingraben";
         if (p.Stuck) return "Steckt schon: Rad stellt die Tiefe nach";
         // eingegraben wird das Ende, das unten ist, auch das mit der Gabel (Adrian, 23.12.2026: keine unnötige Sperre)
@@ -492,7 +484,7 @@ public partial class Observer
     /// </summary>
     private void SettleAll()
     {
-        if (_bpArt != BauArt.Schlafplatz || _held != null || _noSleep) { _allStillSince = -1; return; }
+        if (_held != null || _noSleep) { _allStillSince = -1; return; }
         bool still = _pieces.All(IsStill);
         if (!still)
         {
@@ -525,7 +517,7 @@ public partial class Observer
     {
         var body = h.Body;
         var ax = body.GlobalBasis.X.Normalized();
-        bool upright = _bpArt == BauArt.Schlafplatz && h.IsStick && h.Length >= 1f
+        bool upright = h.IsStick && h.Length >= 1f
             && Mathf.RadToDeg(Mathf.Acos(Mathf.Abs(ax.Y))) < Gerüst.MaxInsertTilt;
         var z = Flat(body.GlobalBasis.Z);
         if (!upright || z.Length() < 0.2f) { _twistActive = false; return upright; }
@@ -580,7 +572,6 @@ public partial class Observer
     private void UpdateSeeThrough()
     {
         _seeThrough.Clear();
-        if (_bpArt != BauArt.Schlafplatz) return;
         Vector3 target;
         Piece? self = _held ?? _hovered;
         if (_held != null) target = _held.Body.GlobalTransform * _grabLocal;
@@ -627,7 +618,7 @@ public partial class Observer
     private string SchlafplatzText()
     {
         int stuck = _pieces.Count(p => p.Stuck);
-        string head = stuck > 0 ? $"{stuck} Äste stecken im Boden" + (_lashings.Count > 0 ? $", {_lashings.Count} Bindungen." : ".") : "Bau dir ein Gerüst aus Ästen.";
+        string head = stuck > 0 ? $"{stuck} Äste stecken im Boden" + (_lashings.Count > 0 ? $", {_lashings.Count} Bindungen." : ".") : "Bau, was du magst.";
         string now;
         if (_held is { } h)
         {

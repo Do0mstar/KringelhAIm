@@ -185,7 +185,7 @@ public partial class Observer
                 CancelRow();
                 return true;
             case InputEventKey { Pressed: true, Keycode: Key.Escape }:
-                StopBauPhysik();
+                FinishBauPhysik();
                 return true;
         }
         return false;

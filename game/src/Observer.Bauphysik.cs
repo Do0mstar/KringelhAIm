@@ -7,20 +7,22 @@ using Kringelheim.Game.Views;
 namespace Kringelheim.Game;
 
 /// <summary>
-/// Versuch „Bauen mit Physik“ (Adrian, 22.12.2026): Für die Feuerstelle liegen Steine und Stöcke bereit; man greift sie mit
-/// der Maus, zieht sie herüber und lässt sie fallen, eine kleine Physik lässt sie liegen bleiben, rollen oder kippen.
-/// Nur Darstellung und Gefühl: Die Simulation kennt den Versuch nicht. Die Physik rechnet in Metern in einem eigenen Bereich
-/// weit unter der Welt (1 Einheit der Anzeige = 3 m) und läuft in Echtzeit, unabhängig von Spieltempo und Pause.
+/// Bauen mit Physik (Adrian, 22.12.2026): Teile aus dem Baukasten greift man mit der Maus, zieht sie herüber und lässt sie
+/// fallen, eine kleine Physik lässt sie liegen bleiben, rollen oder kippen. Was dabei entsteht, erkennt das Spiel (ADR 0026,
+/// Observer.Bauphysik.Erkennen.cs); „Fertig“ übergibt die Endlage an die Simulation (Observer.Gebautes.cs). Die Physik
+/// rechnet in Metern in einem eigenen Bereich weit unter der Welt (1 Einheit der Anzeige = 3 m) und läuft in Echtzeit,
+/// unabhängig von Spieltempo und Pause.
 /// </summary>
 public partial class Observer
 {
-    /// <summary>Lage des Physikraums: weit unter der sichtbaren Welt, in Metern.</summary>
-    private static readonly Vector3 PhysOrigin = new(0, -600f, 0);
+    /// <summary>Lage des Physikraums: weit unter der sichtbaren Welt, in Metern. Jeder Bau hat seinen eigenen Platz dort.</summary>
+    private Vector3 PhysOrigin = PhysRaum(0);
     private const float Meters = 3f;          // Meter je Einheit der Anzeige
     private const float WorkRadius = 1.5f;    // Innenradius der Arbeitsfläche (m): das Feld
 
     private sealed class Piece
     {
+        public int Id;              // fest, auch als Teil in der Simulation
         public RigidBody3D Body = null!;
         public Node3D View = null!;
         public StandardMaterial3D Mat = null!;
@@ -60,13 +62,10 @@ public partial class Observer
     private MeshInstance3D _landing = null!;
     private PanelContainer _bpPanel = null!;
     private RichTextLabel _bpText = null!;
-    private Button _bpLight = null!, _bpReset = null!, _bpBack = null!;
-    private bool _bpLit;
-    private (float, float, float)? _cutWas; // Schnitt vor dem Schlafplatz-Versuch
-    private FireView? _bpFire;
+    private Button _bpReset = null!, _bpBack = null!;
+    private int _pieceId;
+    private (float, float, float)? _cutWas; // Schnitt vor dem Baumodus
     private string _bpShown = "";
-    private double _bpGoalAt;
-    private (bool Ring, int Stones, float Gap, int Sticks, bool Still) _bpGoal;
 
     /// <summary>Läuft der Versuch gerade?</summary>
     public bool BauPhysikAktiv => _bp != null;
@@ -78,22 +77,19 @@ public partial class Observer
         _bpPanel.Visible = false;
         var box = new VBoxContainer();
         box.AddThemeConstantOverride("separation", 8);
-        var title = _bpTitle = new Label { Text = "Feuerstelle legen" };
+        var title = new Label { Text = "Bauen" };
         title.AddThemeFontSizeOverride("font_size", 20);
         _bpText = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(330, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
         _bpText.AddThemeFontSizeOverride("normal_font_size", 16);
-        _bpLight = new Button { Text = "Anzünden", FocusMode = Control.FocusModeEnum.None, Visible = false };
-        _bpLight.Pressed += () => { _bpLit = true; _bpShown = ""; };
-        _bpReset = new Button { Text = "Neu anfangen", FocusMode = Control.FocusModeEnum.None };
+        _bpReset = new Button { Text = "Alles wegräumen", FocusMode = Control.FocusModeEnum.None };
         _bpReset.Pressed += ResetPieces;
-        _bpBack = new Button { Text = "Zurück", FocusMode = Control.FocusModeEnum.None };
-        _bpBack.Pressed += StopBauPhysik;
+        _bpBack = new Button { Text = "Fertig", FocusMode = Control.FocusModeEnum.None, TooltipText = "Lässt alles so stehen; die Förmlinge dürfen es benutzen. Mit Bauen auf das Feld klicken baut weiter." };
+        _bpBack.Pressed += FinishBauPhysik;
         box.AddChild(title);
         box.AddChild(_bpText);
         _bpPanel.AddChild(box);
         layer.AddChild(_bpPanel);
         CreateKitUi(box);
-        box.AddChild(_bpLight);
         CreateGriffUi(box);
         CreateWetterUi(box);
         var buttons = new HBoxContainer();
@@ -104,12 +100,12 @@ public partial class Observer
         box.AddChild(buttons);
     }
 
-    /// <summary>Startet den Versuch auf einem Feld: Kamera nah heran, Arbeitsfläche, Baukasten links.</summary>
-    private void StartBauPhysik(int field, BauArt art = BauArt.Feuerstelle)
+    /// <summary>Baumodus auf einem Feld: Kamera nah heran, Arbeitsfläche, Baukasten links. Steht dort schon etwas, geht es damit weiter.</summary>
+    private void StartBauPhysik(int field)
     {
         StopBauPhysik();
-        _bpArt = art;
-        bool haus = art == BauArt.Schlafplatz;
+        var stand = StandAt(field);
+        if (stand != null) field = stand.Field;
         var w = _host.Sim.World;
         var t = w.Terrain;
         _bpField = field;
@@ -117,18 +113,19 @@ public partial class Observer
         _selected = null;
         _follow = false;
         _rig.MinSize = 1.5f;
-        _cam.Size = haus ? Kasten.ViewHaus : Kasten.ViewFeuer;
+        _cam.Size = Kasten.View;
         Tool.Waehle(Werkzeug.Beobachten);
         Engine.PhysicsTicksPerSecond = 120;
 
-        _bp = new Node3D { Name = "Bauphysik", Position = PhysOrigin, ProcessMode = ProcessModeEnum.Always };
+        PhysOrigin = stand?.Phys ?? PhysRaum(_physSlot++);
+        _bp = stand?.Bodies ?? new Node3D { Name = "Bauphysik", Position = PhysOrigin, ProcessMode = ProcessModeEnum.Always };
         _bpView = new Node3D { Name = "BauphysikAnsicht", Position = _bpWorld, Scale = Vector3.One / Meters };
         GetNode<Node3D>("../Presentation").AddChild(_bpView);
-        AddChild(_bp);
+        if (stand == null) AddChild(_bp);
 
         // Baufläche groß und etwas rechts der Mitte: links liegt die Tafel mit dem Baukasten
         var right = Flat(_cam.GlobalBasis.X).Normalized();
-        _rig.Position = _bpWorld - right * (Kasten.ViewShift * _cam.Size) + Vector3.Up * (haus ? Kasten.ViewLiftHaus / Meters : 0f);
+        _rig.Position = _bpWorld - right * (Kasten.ViewShift * _cam.Size) + Vector3.Up * (Kasten.ViewLift / Meters);
         // Bäume und Büsche über dem Feld ausblenden: Schnitt größer und tiefer (zurück beim Beenden)
         if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut)
         {
@@ -146,7 +143,7 @@ public partial class Observer
 
         DrawBauFlaeche();
         StartArea();
-        BuildKit(art);
+        BuildKit();
 
         // Landemarke: dunkler Fleck, wo das gehaltene Teil landen würde
         _landing = new MeshInstance3D
@@ -162,21 +159,24 @@ public partial class Observer
         _bpView.AddChild(_landing);
         CreateGriffAnzeige();
         CreateBindAnzeige();
-        _bpLit = false;
         _bpShown = "";
-        _bpWeatherBox.Visible = haus;
-        _bpTitle.Text = haus ? "Schlafplatz: Gerüst bauen" : "Feuerstelle legen";
+        _finishAt = -1;
+        StartSpots();
+        if (stand != null) Resume(stand);
         _bpPanel.Visible = true;
     }
 
+    /// <summary>Baumodus beenden: Was liegt und steht, bleibt in der Welt (<see cref="Keep"/>).</summary>
     private void StopBauPhysik()
     {
         if (_bp == null) return;
-        _bp.QueueFree();
+        ReleasePiece();
+        _dig = null;
+        _finishAt = -1;
+        Keep();
         _bpView?.QueueFree();
         _bp = null;
         _bpView = null;
-        _bpFire = null;
         _pieces.Clear();
         _lashings.Clear();
         _lashHover = null;
@@ -187,6 +187,7 @@ public partial class Observer
         StopWind();
         StopWater();
         _floorEdge = null;
+        StopSpots();
         _bpFields.Clear();
         _fieldAt.Clear();
         _fieldShapes.Clear();
@@ -208,17 +209,10 @@ public partial class Observer
         _cutWas = null;
     }
 
-    /// <summary>Mitte der Feuerstelle und Arbeitslicht; Fläche, Rand und Abdunklung zeichnet <see cref="RebuildArea"/>.</summary>
+    /// <summary>Arbeitslicht; Fläche, Rand und Abdunklung zeichnet <see cref="RebuildArea"/>.</summary>
     private void DrawBauFlaeche()
     {
         var view = _bpView!;
-        // Mitte dezent markieren: hier kommt das Feuer hin
-        if (_bpArt == BauArt.Feuerstelle) view.AddChild(new MeshInstance3D
-        {
-            Mesh = new TorusMesh { InnerRadius = 0.5f, OuterRadius = 0.53f, Rings = 24, RingSegments = 3 },
-            MaterialOverride = Unshaded(new Color(0.72f, 0.6f, 0.45f)), Position = new Vector3(0, 0.012f, 0), Scale = new Vector3(1, 0.05f, 1),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
         view.AddChild(new OmniLight3D
         {
             Name = "Arbeitslicht", Position = new Vector3(0, 4f, 0), OmniRange = 8f, LightEnergy = 0f, OmniAttenuation = 0.9f,
@@ -261,12 +255,12 @@ public partial class Observer
         var line = FormView.OutlineMaterial(new Color(0.1f, 0.08f, 0.06f));
         view.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = mat });
         view.AddChild(new MeshInstance3D { Mesh = outline ?? mesh, MaterialOverride = line, Scale = outline != null ? Vector3.One : new Vector3(1.07f, 1.1f, 1.07f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-        var piece = new Piece { Body = body, View = view, Mat = mat, Line = line, Points = points, IsStick = stick };
+        var piece = new Piece { Id = ++_pieceId, Body = body, View = view, Mat = mat, Line = line, Points = points, IsStick = stick };
         body.BodyEntered += _ => OnImpact(piece);
         return piece;
     }
 
-    /// <summary>„Neu anfangen“: alle Teile weg, das Feuer aus.</summary>
+    /// <summary>„Alles wegräumen“: alle Teile weg.</summary>
     private void ResetPieces()
     {
         CancelRow();
@@ -274,7 +268,6 @@ public partial class Observer
         _lastRow.Clear();
         foreach (var p in _pieces.ToList()) RemovePiece(p);
         _held = null;
-        _bpLit = false;
         _bpShown = "";
     }
 
@@ -342,7 +335,7 @@ public partial class Observer
         }
         foreach (var p in _pieces) p.LastSpeed = p.Body.LinearVelocity.Length();
 
-        if (Now >= _bpGoalAt) { _bpGoalAt = Now + 0.2; _bpGoal = EvaluateGoal(); }
+        LookForSpots();
     }
 
     /// <summary>Liegt das Teil ganz außerhalb der Baufläche (mit etwas Rand)? Ein langer Ast, der halb darüber ragt, bleibt.</summary>
@@ -352,36 +345,6 @@ public partial class Observer
         if (OnArea(lp, Kasten.OffMargin)) return false;
         var tr = p.Body.GlobalTransform;
         return p.Points.All(pt => !OnArea(tr * pt - PhysOrigin, Kasten.OffMargin));
-    }
-
-    /// <summary>Ziel großzügig werten: Steine rings um die Mitte, Stöcke in der Mitte, alles still.</summary>
-    private (bool Ring, int Stones, float Gap, int Sticks, bool Still) EvaluateGoal()
-    {
-        var angles = new List<float>();
-        int sticks = 0;
-        bool still = true;
-        foreach (var p in _pieces)
-        {
-            var lp = p.Body.GlobalPosition - PhysOrigin;
-            float r = new Vector2(lp.X, lp.Z).Length();
-            bool onField = OnArea(lp, 0.1f) && lp.Y > -0.3f;
-            if (!onField) continue;
-            if (p == _held || p.Body.LinearVelocity.Length() > 0.05f || p.Body.AngularVelocity.Length() > 0.2f) still = false;
-            if (!p.IsStick && r > 0.35f && r < 1.3f) angles.Add(Mathf.Atan2(lp.Z, lp.X));
-            if (p.IsStick && r < 0.45f) sticks++;
-        }
-        angles.Sort();
-        float gap = 360f;
-        if (angles.Count >= 2)
-        {
-            gap = 0f;
-            for (int i = 0; i < angles.Count; i++)
-            {
-                float a = angles[i], b = i + 1 < angles.Count ? angles[i + 1] : angles[0] + Mathf.Tau;
-                gap = Mathf.Max(gap, Mathf.RadToDeg(b - a));
-            }
-        }
-        return (angles.Count >= 5 && gap <= 140f, angles.Count, gap, sticks, still);
     }
 
     private void OnImpact(Piece p)
@@ -433,44 +396,14 @@ public partial class Observer
             lamp.LightEnergy = 1.2f * (1f - day);
         }
 
-        // Feuer als Belohnung: Flamme und Licht genau an der Mitte, oben auf den Stöcken (nur Schau)
-        if (_bpLit)
-        {
-            _bpFire ??= new FireView(_bpView);
-            float top = _pieces.Where(p => p.IsStick).Select(p => p.Body.GlobalPosition - PhysOrigin)
-                .Where(lp => new Vector2(lp.X, lp.Z).Length() < 0.5f).Select(lp => lp.Y).DefaultIfEmpty(0f).Max();
-            _bpFire.Show(new Vector3(0, top + 0.02f, 0) / 1f, true, 1f, (float)Now);
-            _bpFire.ScaleTo(1.3f); // im Meter-Maßstab: Flamme etwa so hoch wie die Steine breit
-        }
-        else _bpFire?.Hide();
+        UpdateSpotMarks();
+        if (_finishAt >= 0 && FinishReady()) { StopBauPhysik(); return; }
 
-        if (_bpArt == BauArt.Schlafplatz)
-        {
-            string hs = SchlafplatzText() + KitNote();
-            if (hs != _bpShown)
-            {
-                _bpShown = hs;
-                _bpText.Text = hs;
-                _bpLight.Visible = false;
-                _bpPanel.Size = _bpPanel.GetCombinedMinimumSize();
-            }
-            _bpPanel.Position = new Vector2(12, BelowTopBar());
-            return;
-        }
-
-        // Ziel-Anzeige links
-        var g = _bpGoal;
-        bool done = g.Ring && g.Sticks >= 3 && g.Still;
-        string Mark(bool ok) => ok ? "[color=#8ef09a]✓[/color]" : "[color=#ff8f80]✗[/color]";
-        string text = $"{Mark(g.Ring)}  Steine rings um die Mitte: {g.Stones} (mindestens 5" + (g.Stones >= 2 ? $", größte Lücke {g.Gap:0}°)" : ")")
-            + $"\n{Mark(g.Sticks >= 3)}  Stöcke in der Mitte: {g.Sticks} (mindestens 3)"
-            + $"\n{Mark(g.Still)}  Alles liegt still"
-            + (_bpLit ? "\n[color=#ffd27a]Das Feuer brennt.[/color] (nur Schau: die Förmlinge wissen davon noch nichts)" : done ? "\nFertig – jetzt anzünden!" : _held is { } fh ? (SpaceAction(fh).Action == "binden" ? "\nLeertaste: mit Bast an den anderen Stock binden" : "") + "\nRad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen · auf den Baukasten: weglegen" : "\nTeil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu." + (_lashings.Count > 0 ? " Rechtsklick auf eine Bindung: lösen." : "") + RowHint()) + KitNote();
+        string text = SchlafplatzText() + SpotText() + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;
             _bpText.Text = text;
-            _bpLight.Visible = done && !_bpLit;
             _bpPanel.Size = _bpPanel.GetCombinedMinimumSize();
         }
         _bpPanel.Position = new Vector2(12, BelowTopBar());

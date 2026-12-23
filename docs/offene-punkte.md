@@ -433,6 +433,15 @@ Je Idee der kleinste sinnvolle Versuch.
   dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
+## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
+- **Wartet auf Adrians Test:** Erkennen mit Schildern, ein Knopf „Bauen“, „Fertig“ lässt alles stehen, Förmlinge 0,8 m und Knete.
+- Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
+- Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
+- Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
+- Frei Gebautes versperrt keinen Weg (Zaun und Gehege: [Plan Freies Basteln](plan-freies-basteln.md)) und verdrängt kein Gras.
+- Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
+  haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
+
 ## Gabelzug (claude/m1-gabelzug, 23.12.2026)
 - Gehaltene Äste und Stöcke, die höchstens 50° steil liegen, zieht eine nahe, nach oben offene Gabel sanft in die Kerbe:
   nur quer zur Achse, ab 30 cm Abstand weich ansteigend, höchstens 45 N je Gabel (3 % der Handkraft), nach langsamem
