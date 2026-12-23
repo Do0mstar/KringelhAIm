@@ -102,9 +102,30 @@ public sealed partial class CreatureSystem
                 if (d < bestD) { bestD = d; p.StackFoodField = s; }
             }
         }
+        RecallLeftCamps(world, f, ref p);
         PerceiveFire(world, f, ref p);
         PerceiveSpots(world, f, ref p);
         PerceivePens(world, f, ref p);
+    }
+
+    /// <summary>Was im überfluteten Lager zurückblieb, weiß jeder: Er holt es nach, sobald das Wasser flach genug sein könnte.</summary>
+    private static void RecallLeftCamps(World world, Foermling f, ref Perception p)
+    {
+        if (p.StackFoodField >= 0 && p.LooseStackField >= 0) return;
+        var t = world.Terrain;
+        int best = int.MaxValue;
+        bool needsFood = p.StackFoodField < 0;
+        bool needsLoad = p.LooseStackField < 0;
+        foreach (var camp in world.Village.LeftCamps)
+        {
+            // zu tief: erst nach einem Tag wieder nachsehen
+            if (camp.Deep && world.Tick - camp.SeenTick < world.Calendar.TicksPerDay) continue;
+            int d = t.CoordOf(f.Field).DistanceTo(t.CoordOf(camp.Field));
+            if (d >= best) continue;
+            best = d;
+            if (needsLoad) p.LooseStackField = camp.Field;
+            if (needsFood && world.Stacks.On(camp.Field).Any(s => s.Good.IsFood && s.Amount >= 0.5f)) p.StackFoodField = camp.Field;
+        }
     }
 
     // ---------- Treffpunkt am Feuer (M1 Schritt 6) ----------

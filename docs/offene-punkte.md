@@ -494,3 +494,9 @@ Je Idee der kleinste sinnvolle Versuch.
 - Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
   Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
   (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
+
+## Hochwasser am Startplatz (23.12.2026, ADR 0030)
+- Seed 1337, voller Vorlauf, 45 Tage nach der Ankunft: vorher Lager 16 Tage nass und ein Toter (verdurstet), jetzt trocken und
+  alle sechs leben. Mit erzwungenem altem Startplatz ziehen sie zweimal um und überleben, leiden im Sommer aber oft Durst.
+- Schnellstart (8 Tage Vorlauf): vorher verdurstete Vera an Tag 18, jetzt leben nach 48 Tagen alle.
+- Offen: Durstige Förmlinge fragen einander nicht nach Wasser.
