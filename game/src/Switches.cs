@@ -18,7 +18,7 @@ public static class Switches
     private static readonly Dictionary<string, Kind> Known = new()
     {
         // Welt und Vorlauf
-        ["--schnell"] = Kind.Flag, ["--beobachter"] = Kind.Flag, ["--uhr"] = Kind.Number, ["--tag"] = Kind.Number,
+        ["--schnell"] = Kind.Flag, ["--vorlauf-rechnen"] = Kind.Flag, ["--beobachter"] = Kind.Flag, ["--uhr"] = Kind.Number, ["--tag"] = Kind.Number,
         ["--alles-sichtbar"] = Kind.Flag, ["--tempo"] = Kind.Number, ["--log"] = Kind.Text,
         // Probeaufbauten
         ["--aecker"] = Kind.Flag, ["--bauen"] = Kind.Flag, ["--bautage"] = Kind.Number, ["--boote"] = Kind.Flag,

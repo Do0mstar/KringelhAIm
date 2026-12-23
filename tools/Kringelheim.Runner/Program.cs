@@ -16,6 +16,7 @@ using Kringelheim.Sim.Bauen;
 //   fluchtbefund Flucht der Beutetiere: Gründe, Schritte, Müdigkeit, Deckung, Ducken, Wachsamkeit, Gefahrenorte, Marken
 //             (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   durst     Wasser in der Landschaft, Wissen und Verhalten durstiger Tiere, Lage beim Durst-Tod (--jahre 2 --seeds 1-3, ohne Zuwanderung)
+//   startwelt rechnet die Startwelt des Spiels (Seed 1337, zwei Jahre Vorlauf) und schreibt sie als Datei (--datei game/startwelt.bin)
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
 //             ohne Optionen, nach jeder größeren Änderung der Mechanik laufen lassen (siehe README dort)
 //   vergleich zwei Archiv-CSVs nebeneinander, absolute Zahlen und Raten je 1.000 Tiertage (--vorher <…-arten.csv> --nachher <…-arten.csv>)
@@ -41,9 +42,10 @@ string report = mode switch
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
+    "startwelt" => WriteStartWorld(opts),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, jaeger, jagdbefund, fluchtbefund, durst, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -51,6 +53,21 @@ if (opts.TryGetValue("ausgabe", out var path))
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     File.WriteAllText(path, report);
     Console.Error.WriteLine($"Bericht gespeichert: {path}");
+}
+
+static string WriteStartWorld(Dictionary<string, string> o)
+{
+    string path = o.GetValueOrDefault("datei", "game/startwelt.bin");
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    var sim = Kringelheim.Sim.StartWorld.Write(path);
+    double computed = watch.Elapsed.TotalSeconds;
+    // Gleich wieder laden: Eine unbrauchbare Datei soll hier auffallen und nicht erst beim Spieler
+    watch.Restart();
+    var loaded = Kringelheim.Sim.StartWorld.Create();
+    using (var file = File.OpenRead(path)) Kringelheim.Sim.Core.WorldSnapshot.Load(loaded, file);
+    if (loaded.World.Checksum() != sim.World.Checksum()) throw new InvalidOperationException("Geladene Startwelt weicht ab.");
+    return $"Startwelt {path}: Tick {sim.World.Tick}, {sim.World.Creatures.All.Count} Tiere, {new FileInfo(path).Length / 1e6:0.0} MB; " +
+           $"gerechnet in {computed:0} s, geladen in {watch.Elapsed.TotalSeconds:0.0} s, Prüfsumme {sim.World.Checksum():X16}";
 }
 
 static string Clearing(Dictionary<string, string> o)

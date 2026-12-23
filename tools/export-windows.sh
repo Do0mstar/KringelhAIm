@@ -23,7 +23,12 @@ if [ ! -f "$vorlagen/windows_release_x86_64.exe" ]; then
 fi
 # Godot sucht die Lösung unter dem Assembly-Namen; ohne sie fehlt in der Datei der ganze C#-Teil
 sln="$root/Kringelheim.Game.sln"
-if [ ! -f "$sln" ]; then cp "$root/Kringelheim.sln" "$sln"; trap 'rm -f "$sln"' EXIT; fi
+welt="$root/game/startwelt.bin"
+weg=("$welt")
+trap 'rm -f "${weg[@]}"' EXIT
+if [ ! -f "$sln" ]; then cp "$root/Kringelheim.sln" "$sln"; weg+=("$sln"); fi
+# Zwei Jahre Vorlauf einmal hier rechnen statt bei jedem Start beim Spieler (einige Minuten)
+dotnet run -c Release --project "$root/tools/Kringelheim.Runner" -- startwelt --datei "$welt"
 log="$ziel/export.log"
 "$godot" --headless --path "$root/game" --import >/dev/null 2>&1 || true
 "$godot" --headless --path "$root/game" --export-release "Windows Desktop" "$ziel/Kringelheim.exe" >"$log" 2>&1 || true

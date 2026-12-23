@@ -186,3 +186,15 @@ Stand 23.12.2026, 36 Teile, alles schläft: Vorher kamen die Schritte zwar pünk
 wenn sich Stelle, Blick oder ein Teil bewegt): eigener Code 0,17 ms im Mittel, 1,9 ms höchstens; Godots Wert 0,8 ms im
 Mittel, 2,2 ms höchstens; der Müllsammler lief dreimal (nur Stufe 0, 14 ms zusammen). Offen: Im Wasserbau-Stand braucht die
 Erkennung (`FindSpots`) einmal 82 ms in einem Schritt.
+
+## Laden (Vorlauf)
+
+Stand 23.12.2026, Cloud mit 4 Kernen, Release, Welt 192×128: Der Vorlauf rechnet 60.187 Ticks mit rund 3 ms je Tick, davon
+1,9 ms Tiere, die nacheinander rechnen, weil jedes auf die anderen reagiert. Mehr Kerne helfen deshalb kaum (rund 2 sind
+ausgelastet). Das Ereignis-Log kostet etwa 6 %.
+
+Weil jedes neue Spiel mit derselben Welt beginnt (`StartWorld`), rechnet `tools/export-windows.sh` sie einmal vorab
+(Runner-Modus `startwelt`) und legt sie als `startwelt.bin` in die Datei; der Ladebildschirm lädt sie nur noch
+(`WorldSnapshot`). Zeiten: LADEZEITEN. Geladen und gerechnet laufen bitgleich weiter, auch nach der Ankunft
+(`WorldSnapshotTests`, vergleicht jedes Feld). Im Editor liegt keine Startwelt bei, dort wird weiter gerechnet
+(`--schnell` für 8 Tage). Das ist kein Spielstand: Die Datei gilt nur für den Programmstand, der sie geschrieben hat.

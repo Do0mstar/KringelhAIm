@@ -13,6 +13,9 @@ messung.csv
 *.log
 *.log.err
 
+# Fertig gerechnete Startwelt; tools/export-windows.sh legt sie an und räumt sie wieder weg
+game/startwelt.bin
+
 # Export-Artefakte (Godot legt sie beim Exportieren ab) und eine Dublette der Lösung
 game/Export.zip
 game/rcedit-x64.exe
