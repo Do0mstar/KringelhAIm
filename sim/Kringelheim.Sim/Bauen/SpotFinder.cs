@@ -232,8 +232,8 @@ public static class SpotFinder
             if (span.L < MinBarSpan) continue;
             var center = (span.A + span.B) / 2f;
             float slope = MathF.Atan2(MathF.Abs(span.B.Y - span.A.Y), span.L) * 180f / MathF.PI;
-            // so tief liegt nur Brennholz auf den Steinen oder auf anderem Holz, das will kein Trockengestell werden
-            if (center.Y < MinBarHeight * 0.6f) continue;
+            // so tief, oder niedrig über einer Feuerstelle, liegt nur Brennholz: das will kein Trockengestell werden
+            if (center.Y < MinBarHeight * 0.6f || (center.Y < MinBarHeight && spots.Any(f => f.Kind == SpotKind.Fireplace && Flat(f.Center - center) < 0.6f))) continue;
             // eine Stange mit Laub darauf ist ein Dach
             if (parts.Any(p => p.Kind == CraftKind.Leaves && p.Center.Y > center.Y - 0.1f && bar.Distance(p.Center) < 0.3f)) continue;
             string? why = slope > MaxSlope ? "die Stange hängt zu schief" : MathF.Min(span.A.Y, span.B.Y) < MinBarHeight ? "die Stange hängt zu niedrig"
@@ -253,8 +253,8 @@ public static class SpotFinder
             var points = Enumerable.Range(0, 7).Select(k => Vector3.Lerp(span.A, span.B, (k + 0.5f) / 7f)).Select(p => new Vector2(p.X, p.Z)).ToList();
             if (why != null)
             {
-                // Brennholz auf den Steinen ist keine Stange, und Stangen unter einem Blätterdach tragen das Dach: dazu kein Hinweis
-                if (center.Y > 0.25f && CoverOver(parts, points, 0f, center.Y - 0.1f) < 0.1f) hints?.Add(new SpotHint(SpotKind.DryingRack, center, $"Fast ein Trockengestell: {why}"));
+                // Stangen unter einem Blätterdach tragen das Dach: dazu kein Hinweis
+                if (CoverOver(parts, points, 0f, center.Y - 0.1f) < 0.1f) hints?.Add(new SpotHint(SpotKind.DryingRack, center, $"Fast ein Trockengestell: {why}"));
                 continue;
             }
             spots.Add(new SpotShape(SpotKind.DryingRack, center, MathF.Atan2(span.B.Z - span.A.Z, span.B.X - span.A.X), open,
