@@ -18,8 +18,9 @@ public partial class Observer
     {
         /// <summary>Glieder je Ast (1 = starr).</summary>
         public static int Parts = 3;
-        /// <summary>Biegesteife an einem Stoß (N·m je rad) bei 4 cm Halbmesser; sie wächst mit r⁴.</summary>
-        public static float Stiffness = 60f;
+        /// <summary>Biegesteife an einem Stoß (N·m je rad) bei 4 cm Halbmesser; sie wächst mit r⁴. 60 war zu weich (Adrian,
+        /// 23.12.2026: „die Stöcker sind zu biegsam“); 180 biegt etwa ein Drittel so weit und federt noch sichtbar.</summary>
+        public static float Stiffness = 180f;
         /// <summary>Weiter (Grad) biegt sich ein Stoß nicht: der Ast knickt nicht ein.</summary>
         public static float MaxBend = 30f;
         public static float RefRadius = 0.04f;
