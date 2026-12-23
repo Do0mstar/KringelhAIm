@@ -240,7 +240,7 @@ public partial class TerrainView : Node3D
         }
         _waterMesh.ClearSurfaces();
         if (verts.Count == 0) return;
-        var arrays = new Godot.Collections.Array();
+        using var arrays = new Godot.Collections.Array(); // bis zum Ende festhalten, siehe SpaceQuery
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
         var normals = new Vector3[verts.Count];

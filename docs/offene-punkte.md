@@ -508,3 +508,12 @@ Je Idee der kleinste sinnvolle Versuch.
   alle sechs leben. Mit erzwungenem altem Startplatz ziehen sie zweimal um und überleben, leiden im Sommer aber oft Durst.
 - Schnellstart (8 Tage Vorlauf): vorher verdurstete Vera an Tag 18, jetzt leben nach 48 Tagen alle.
 - Offen: Durstige Förmlinge fragen einander nicht nach Wasser.
+
+## Absturz beim freien Bauen (24.12.2026)
+- Adrians Testrechner, `ERROR: Condition "!success" is true. at: _ref (core/variant/array.cpp:61)`, kurz nach „Erkannt: Bett“.
+  Ursache: Godot 4.4 hält Listen, Wörterbücher und Abfragen, die man einem Aufruf übergibt, unter Windows nicht fest (unter
+  Linux trat es nicht auf). Löst ein anderer Thread in dem Augenblick das Aufräumen von .NET aus, hier die Suche nach
+  Plätzen im Hintergrund, greift Godot auf Freigegebenes zu. Unter Wine nachgewiesen. Abhilfe: `SpaceQuery`, alle Strahlen
+  und Formabfragen gehen dort durch; Netze aus Listen mit `using` bis zum Ende festhalten.
+- Offen: Neu angelegte Materialien und Netze, die man direkt zuweist (`x.Mesh = new …`), haben dieselbe Lücke, aber nur
+  beim Anlegen und nicht je Bild. Godot-Version mit Korrektur abwarten oder prüfen.

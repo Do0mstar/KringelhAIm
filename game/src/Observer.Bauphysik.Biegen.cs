@@ -158,7 +158,7 @@ public partial class Observer
         foreach (var mi in p.View.GetChildren().OfType<MeshInstance3D>())
         {
             var src = mi.Mesh;
-            var arrays = src.SurfaceGetArrays(0);
+            using var arrays = src.SurfaceGetArrays(0); // bis zum Ende festhalten, siehe SpaceQuery
             var verts = arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array();
             var bones = new int[verts.Length * 4];
             var weights = new float[verts.Length * 4];

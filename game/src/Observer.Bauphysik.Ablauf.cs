@@ -164,8 +164,7 @@ public partial class Observer
         var b = p.Body.GlobalBasis;
         var c = LocalOf(p) + b.X * along;
         var (o, d) = (c + Vector3.Up * 3f + PhysOrigin, Vector3.Down);
-        var hit = Cast(o, o + d * 6f);
-        return hit.Count > 0 ? (Vector3)hit["position"] - PhysOrigin : c;
+        return Cast(o, o + d * 6f) is { } hit ? hit.Position - PhysOrigin : c;
     }
 
     /// <summary>Hebt oder senkt die Hand stufenlos auf <paramref name="height"/> m (nur für Abläufe).</summary>
