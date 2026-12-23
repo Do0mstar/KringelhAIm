@@ -10,8 +10,8 @@ Jeder Förmling hat zu jedem, den er kennt, eine eigene **Zuneigung** von -100 b
 hoch- oder runterzählt, sondern die Summe aus **Chemie** und **Erlebnissen**, und jedes Erlebnis behält seinen Grund.
 Es zählt nur, was er selbst erlebt, gesehen oder gehört hat.
 
-Gebaut wird in elf Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
-zuletzt Liebe und Eifersucht. Beginn ist nach den eigenen Schlafplätzen.
+Gebaut wird in dreizehn Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
+dann Liebe und Eifersucht, zuletzt Kinder. Beginn ist nach den eigenen Schlafplätzen.
 
 **Gelungen ist es,** wenn du abends ans Feuer schaust und ohne Anklicken erkennst, wer wen mag und wer nicht, und wenn du
 beim Anklicken den Grund findest.
@@ -30,7 +30,8 @@ beim Anklicken den Grund findest.
 | Wahrnehmung | Sehen rundum, 6 Felder weit | Nacht, Blickrichtung, Wände und Hören |
 
 Die letzte Zeile ist wichtig. Förmlinge sehen heute auch nach hinten, nachts und durch Wände, dafür hören sie nichts. Damit
-gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert das für Erlebnisse zwischen Förmlingen.
+gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert das für Erlebnisse zwischen Förmlingen: Sie
+bekommen nur mit, was sie sehen oder hören, und manchmal träumen sie vor sich hin.
 
 ## So funktioniert es unter der Haube
 
@@ -38,7 +39,8 @@ gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert da
 
 1. **Es passiert etwas,** etwa: Bero legt sich in Adas Bett. Die Simulation hält das einmal fest, mit Ort, Zeit und
    Beteiligten.
-2. **Wer bekommt es mit?** Beteiligte, sofern sie wach sind, und Zeugen, die es sehen oder hören.
+2. **Wer bekommt es mit?** Beteiligte, sofern sie wach sind, und Zeugen, die es sehen oder hören und nicht gerade
+   träumen.
 3. **Jeder bewertet es selbst.** Vorlieben und Persönlichkeit färben das Erlebnis.
 4. **Er merkt es sich** als Erlebnis mit Person, Grund, Stärke und Zeitpunkt.
 5. **Es verblasst** mit den Tagen und fällt dann weg.
@@ -107,6 +109,18 @@ Freude. So gibt es immer einen Grund, etwa „Ada schwärmt vom Regen, Bero hass
 **Vorlieben:** Jeder bekommt drei bis vier aus einer kurzen Liste, geliebt oder gehasst: Feuer, Fisch, Beeren, Tiere, Regen,
 Ruhe, Bauen, Wasser. Auf die Liste kommt nur, was es im Spiel wirklich gibt.
 
+### Träumen: Nicht jeder passt immer auf
+
+Adrian, 23.12.2026: Förmlinge sollen „nicht immer volle Wahrnehmung haben“ und „manchmal einfach nur vor sich hin träumen“.
+
+- **Aufmerksam:** Er bekommt mit, was er sieht oder hört.
+- **Verträumt:** Er schaut ins Leere und verpasst, was um ihn herum zwischen anderen passiert. Spricht ihn jemand an, wird
+  er berührt oder ist es laut, schreckt er auf.
+- **Wie oft:** Startwert etwa ein Viertel der freien Zeit, bei der Arbeit ein Zehntel. Ein Traum dauert 10 bis 30 Ticks, bei
+  x1 also 5 bis 15 Sekunden.
+- **Man sieht es ihm an.** Leerer Blick und kleine Traumblase. So ist klar, warum er etwas nicht gemerkt hat.
+- **Nie in Not.** Räuber, Hunger, Durst und Kälte bemerkt er wie bisher.
+
 ### Was du siehst
 
 - **In der Welt:** Blick, Abstand, Körperhaltung und Bildblase. Das reicht im Normalfall.
@@ -141,7 +155,9 @@ die Szenen selbst sieht man dann kaum.
 | 8. Streit und Versöhnung | Schubsen, Schmollen, Umarmen | 5 |
 | 9. Verliebt | Umwege, Geschenke, Stolpern | 6 |
 | 10. Eifersucht | die fallende Muschel, die Pfütze | 8, 9 |
-| 11. Abstimmen | ein Dorf mit Geschichten | alle |
+| 11. Doppelbett und Baby | ein Paar zieht zusammen, eine kleine Kugel kullert herum | 5, 9 |
+| 12. Aufwachsen | aus der Kugel wird ein Förmling mit eigener Form | 7, 11 |
+| 13. Abstimmen | ein Dorf mit Geschichten | alle |
 
 Die Schritte 1 und 2 sind unabhängig voneinander und können gleichzeitig laufen. Jeder sichtbare Schritt kommt einzeln
 zu Adrian zum Testen und erst nach dem OK auf `main`.
@@ -173,7 +189,9 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
   Text bleibt für Durst, Hunger und Gefahr.
 - [ ] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
-- [ ] 1.8 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
+- [ ] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
+  ist es nur zu sehen, die Wirkung kommt in 2.4.
+- [ ] 1.9 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
 
 **Fertig, wenn** fünf Förmlinge ohne Überlappung im Kreis sitzen und man jedem ansieht, wohin er schaut.
 **Adrian prüft:** Sieht das nach einer Runde aus? Versteht man die Blasen ohne Erklärung?
@@ -184,7 +202,8 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
 - [ ] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
 - [ ] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
-  ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Die übrige Wahrnehmung bleibt vorerst gleich.
+  ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Wer träumt, verpasst alles, was nicht laut ist oder ihn
+  selbst betrifft. Die übrige Wahrnehmung bleibt vorerst gleich.
 - [ ] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
   trifft, und verschiebt keinen anderen Zufall.
 - [ ] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
@@ -195,7 +214,7 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen mit Wort und stärksten Gründen ersetzen.
   F3 zeigt die Zahlen.
 - [ ] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
-  doppelt. Gleicher Seed ergibt gleiche Chemie.
+  doppelt. Gleicher Seed ergibt gleiche Chemie. Ein Träumender verpasst die Szene, ein Aufmerksamer daneben nicht.
 
 **Fertig, wenn** ein im Teststand ausgelöstes Ereignis bei Beteiligten und Zeugen richtig ankommt und im Infofenster steht.
 Das ist reine Technik und braucht nur beim Text im Infofenster Adrians Blick.
@@ -297,12 +316,15 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 ### Schritt 9: Verliebt
 
 - [ ] 9.1 Verliebtheit ist ein eigener Zustand für eine Person, kein höherer Zuneigungswert. Nur Erwachsene.
-- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das kann einseitig
-  sein.
+  Jeder hat eine feste Neigung: 90 % verlieben sich ins andere Geschlecht, 10 % ins eigene. Sie wird mit eigenem
+  Zufallsstrom gezogen. Freundschaft hängt nicht davon ab.
+- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das braucht Zeit
+  und passiert nie bei der ersten Begegnung. Es kann einseitig sein, auch weil die Neigung nicht passt.
 - [ ] 9.3 Umwege: Er läuft „zufällig“ dort vorbei, wo er die Person zuletzt gesehen hat, und schaut immer wieder hin.
 - [ ] 9.4 Er sucht etwas Hübsches, zuerst eine Muschel am Ufer oder eine Blume, und trägt es sichtbar bei sich.
 - [ ] 9.5 Stolpern, wenn der andere hinschaut. Rosa Schimmer, weiche Form.
-- [ ] 9.6 Antrag am Feuer: Der andere nimmt an oder gibt einen Korb, je nach eigener Zuneigung und eigenem Verliebtsein.
+- [ ] 9.6 Antrag am Feuer: Der andere nimmt an oder gibt einen Korb, je nach eigener Neigung,
+  Zuneigung und eigenem Verliebtsein.
 - [ ] 9.7 Paar: Sie sitzen und schlafen nebeneinander, begrüßen sich länger und teilen Essen.
 - [ ] 9.8 Korb: Er sackt zusammen, meidet die Person einige Tage, danach verblasst es.
 - [ ] 9.9 Verliebtheit ohne Echo vergeht nach etwa 20 Tagen. Paare trennen sich, wenn die Zuneigung lange unter null liegt.
@@ -314,7 +336,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 
 - [ ] 10.1 Auslöser: Er ist verliebt oder in einer Partnerschaft und **sieht** die Person mit einem anderen bei etwas Vertrautem:
   Geschenk, Umarmung, eng nebeneinander sitzen, zusammen schlafen.
-- [ ] 10.2 Er deutet nur, was er sieht, und darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
+- [ ] 10.2 Er deutet nur, was er sieht. Träumt er gerade, merkt er nichts. Er darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
 - [ ] 10.3 Wie stark es trifft, hängt an Verliebtheit und Mut. Es gibt keinen eigenen Eifersuchtswert.
 - [ ] 10.4 Darstellung: Er erstarrt, die Muschel fällt herunter und bleibt als Gegenstand liegen, er zerfließt langsam zur Pfütze.
 - [ ] 10.5 Danach je nach Persönlichkeit: Der Zaghafte zieht sich zurück, der Mutige spricht die Person an. Wer den
@@ -326,14 +348,55 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 **Fertig, wenn** dieselbe Szene mit und ohne Sichtkontakt im Test verschieden endet.
 **Adrian prüft:** Hast du verstanden, was passiert ist, ohne das Infofenster zu öffnen?
 
-### Schritt 11: Abstimmen und abrunden
+### Schritt 11: Doppelbett und Baby
 
-- [ ] 11.1 Lange Läufe mit 5, 12 und 30 Förmlingen: Verteilung, Streit je Tag, Paare, Einsame.
-- [ ] 11.2 Prüfen, ob Beziehungen das Überleben gefährden. Hunger und Durst im Dorf dürfen gegenüber vorher nicht steigen.
-- [ ] 11.3 Rechenzeit messen. Ziel: höchstens 0,02 ms je Tick bei 30 Förmlingen.
-- [ ] 11.4 Chronik: Freundschaft, Streit, Versöhnung, Paar und Trennung, je mit Grund.
-- [ ] 11.5 Übersicht „Wer mag wen“ in der Dorfleiste, in Worten und Gesichtern.
-- [ ] 11.6 Werte in `erlebnisse.json` festlegen, `docs/offene-punkte.md` aufräumen.
+- [ ] 11.1 Doppelbett: Zwei erkannte Betten, die dicht und gleich ausgerichtet nebeneinander liegen, gelten als
+  Doppelbett. Man muss nichts neu bauen, nur zusammenrücken.
+- [ ] 11.2 Einziehen: Nur ein Paar aus 9.7 zieht ein. Beide geben ihre alten Betten frei. Bei einer Trennung zieht
+  einer wieder aus.
+- [ ] 11.3 Ein Paar ohne Doppelbett wünscht sich eins. Die Blase zeigt es, bauen musst du es nicht.
+- [ ] 11.4 Kinderwunsch: Beide sind erwachsen, seit einigen Tagen ein Paar im Doppelbett, satt, gesund und nicht in
+  Gefahr. Das Lager reicht für einen Esser mehr. Fehlt etwas, nennt das Infofenster den Grund.
+- [ ] 11.5 Entstehen: Beide zwicken abends ein Stück Teig von sich ab und rollen es gemeinsam zu einer kleinen Kugel.
+  So kann jedes Paar ein Kind bekommen. Der Farbton mischt sich aus beiden.
+- [ ] 11.6 Das Baby ist eine Kugel mit Augen. Es kullert, quietscht, schläft viel und wird getragen. Dafür bekommt
+  jeder Förmling eine eigene Körpergröße, heute teilen sich alle eine.
+- [ ] 11.7 Versorgen: Die Eltern füttern es und bleiben abwechselnd in der Nähe. Freunde des Paares helfen. Hat es
+  Hunger, weint es laut, auch nachts, und weckt die Nachbarn (5.7).
+- [ ] 11.8 Bremse: ein Baby je Paar zur gleichen Zeit, danach eine Pause. Bei knappem Essen kommt keines.
+- [ ] 11.9 Tests: Ohne Doppelbett, ohne Liebe oder mit Hunger entsteht kein Kind. Jedes Kind kennt seine Eltern als
+  Nummern.
+
+**Fertig, wenn** ein sattes Paar im Doppelbett ein Baby bekommt und ein hungriges nicht.
+**Adrian prüft:** Ist die Kugel niedlich, und siehst du, zu wem sie gehört?
+
+### Schritt 12: Aufwachsen
+
+- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Jugendlicher, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
+  15, Jugend 30. Nach einem Spieljahr ist es erwachsen.
+- [ ] 12.2 Das Kind ist weiter eine Kugel, aber größer. Es läuft den Eltern nach, schaut zu, spielt mit anderen
+  Kindern und träumt viel öfter als Erwachsene.
+- [ ] 12.3 Form finden: Als Jugendlicher drückt sich nach und nach eine Form heraus. Meist ist es die eines
+  Elternteils, manchmal die der Person, die er am liebsten mag. Dazwischen sieht er schief und beulig aus.
+- [ ] 12.4 Persönlichkeit: Mut, Fleiß und Geselligkeit liegen zwischen den Eltern, mit etwas Zufall. Können wird nicht
+  vererbt, das lernt er beim Zuschauen (Schritt 7).
+- [ ] 12.5 Mithelfen: Kinder arbeiten nicht. Jugendliche tragen Kleines und bekommen ein eigenes Bett.
+- [ ] 12.6 Familie: Eltern, Kinder und Geschwister starten mit hoher Zuneigung und können sich trotzdem streiten. Sie
+  verlieben sich nie ineinander. Verlieben können sich nur Erwachsene.
+- [ ] 12.7 Das Infofenster zeigt Eltern und Kinder. Die Chronik nennt Geburt, gefundene Form und Erwachsenwerden.
+- [ ] 12.8 Tests: Lebensabschnitte, Vererbung, keine Liebe in der Familie oder vor dem Erwachsenwerden.
+
+**Fertig, wenn** aus einer Kugel ein Erwachsener mit eigener Form wird und man seine Eltern erkennt.
+**Adrian prüft:** Geht das Aufwachsen zu schnell oder zu langsam?
+
+### Schritt 13: Abstimmen und abrunden
+
+- [ ] 13.1 Lange Läufe mit 5, 12 und 30 Förmlingen: Verteilung, Streit je Tag, Paare, Einsame.
+- [ ] 13.2 Prüfen, ob Beziehungen das Überleben gefährden. Hunger und Durst im Dorf dürfen gegenüber vorher nicht steigen.
+- [ ] 13.3 Rechenzeit messen. Ziel: höchstens 0,02 ms je Tick bei 30 Förmlingen.
+- [ ] 13.4 Chronik: Freundschaft, Streit, Versöhnung, Paar und Trennung, je mit Grund.
+- [ ] 13.5 Übersicht „Wer mag wen“ in der Dorfleiste, in Worten und Gesichtern.
+- [ ] 13.6 Werte in `erlebnisse.json` festlegen, `docs/offene-punkte.md` aufräumen.
 
 ## Technik
 
@@ -347,18 +410,26 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - Alle Erlebnisse gelten auch für die Spielfigur als Gegenüber. Was sie selbst fühlt, zeigt das Spiel, es steuert sie aber
   nicht.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-Mit dem Vorschlag wird weitergearbeitet, wenn Adrian nichts anderes sagt. Alle lassen sich bis zum genannten Schritt ohne
-Mehrarbeit ändern.
+Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schritt ohne Mehrarbeit ändern.
+
+| Frage | Entschieden | Bis Schritt |
+|---|---|---|
+| Sollen Zahlen im normalen Infofenster stehen? | Nein, Worte und Gründe. Zahlen nur auf F3. | 2 |
+| Bekommen Förmlinge alles mit? | Nein, nur was sie sehen oder hören, und manchmal träumen sie. | 2 |
+| Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
+| Wer kann sich in wen verlieben? | 90 % ins andere Geschlecht, 10 % ins eigene. Nur Erwachsene, und nicht sofort. | 9 |
+| Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
+| Bekommen Paare Kinder? | Ja, wenn sie sich lieben, ein Doppelbett haben und satt sind. Das Baby ist eine Kugel, die Form kommt in der Jugend. | 11 |
+
+Noch offen, mit Vorschlag:
 
 | Frage | Vorschlag | Bis Schritt |
 |---|---|---|
-| Sollen Zahlen im normalen Infofenster stehen? | Nein, Worte und Gründe. Zahlen nur auf F3. | 2 |
-| Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
-| Wer kann sich in wen verlieben? | Alle Erwachsenen in alle, unabhängig vom Geschlecht. | 9 |
-| Kann sich jemand in deine Spielfigur verlieben? | Ja. Du entscheidest selbst über Ja oder Korb. | 9 |
-| Bekommen Paare Kinder? | Noch nicht. Das gehört zu den Generationen. | 9 |
+| Wie entsteht das Baby? | Beide rollen es gemeinsam aus einem Stück von sich. Das passt zu Teigwesen und geht bei jedem Paar. | 11 |
+| Wie lange dauert das Aufwachsen? | Ein Spieljahr, bei x1 etwa vier Stunden. Mit den heutigen Werten wären es 16 Spieljahre, also 64 Stunden. | 12 |
+| Kann ein Baby sterben? | Vorerst nicht. Bei Hunger weint es und wächst nicht weiter. | 11 |
 
 ## Risiken
 
@@ -366,13 +437,14 @@ Mehrarbeit ändern.
 - **Man versteht den Grund nicht.** Jede Szene muss im Infofenster in einem Satz erklärbar sein, sonst kommt sie nicht hinein.
 - **Alles wirkt beliebig.** Wenige, starke Erlebnisse sind besser als viele kleine. Neue Arten kommen nur dazu, wenn man sie sieht.
 - **Bessere Wahrnehmung kostet Zeit.** Sie wird nur bei einer Begegnung geprüft, nicht laufend.
+- **Das Dorf wächst zu schnell.** Kinder kommen nur bei vollem Lager. Die langen Läufe in Schritt 13 zählen auch Geburten.
 - **Zwei Threads am selben Bett.** Schritt 5 beginnt erst, wenn die eigenen Schlafplätze auf `main` sind.
 
 ## Bewusst später
 
 - **Hörensagen:** Förmlinge erzählen weiter, was sie gesehen haben, auch falsch. Das Thema im Gespräch ist dafür schon
   vorbereitet.
-- **Familie und Kinder,** Trauer um Verstorbene.
+- **Trauer** um Verstorbene und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
 - **Abwahl und Herausforderer:** Die Abwahl des Architekten liest später die Zuneigung aller zur Spielfigur. Sie braucht keinen
   zweiten Wert.
 - **Nachbardörfer:** eigene Beziehung zwischen Dörfern.
