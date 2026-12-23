@@ -31,10 +31,13 @@ public partial class Observer
         public static float MinMass = 3f;
         /// <summary>Reibung (N) gegen Rutschen entlang des Asts, losgelassen und wenn eines der Teile gehalten wird; mehr lässt die Bindung rutschen.</summary>
         public static float Force = 700f, HeldForce = 60f;
-        /// <summary>Zieht etwas die beiden quer zum Ast länger als <see cref="RipHold"/> s mit mehr als dieser Kraft (N) auseinander, reißt der Bast.</summary>
+        /// <summary>Zieht etwas die beiden quer zum Ast länger als <see cref="RipHold"/> s mit mehr als dieser Kraft (N) auseinander, reißt der Bast.
+        /// Liegt unter der größten Handkraft (<see cref="Griff.MaxForce"/>, 1400 N): mit einem anderen Teil kräftig dagegen drücken
+        /// reißt ihn, ein Stoß gegen den First (25 Ns) auch. 1500 N und mehr hielt selbst einen Stoß von 120 Ns aus.</summary>
         public static float RipForce = 1100f, RipHold = 0.12f;
-        /// <summary>Gehalten gibt die Bindung quer ab dieser Kraft (N) nach; reißt erst, wenn man das Teil so weit (m) wegzieht.</summary>
-        public static float HeldCross = 40f, HeldRipStretch = 0.15f;
+        /// <summary>Gehalten gibt die Bindung quer ab dieser Kraft (N) nach; reißt erst, wenn man das Teil so weit (m) wegzieht
+        /// (vorher 0,15 m).</summary>
+        public static float HeldCross = 40f, HeldRipStretch = 0.45f;
         /// <summary>Haftreibung gegen Verdrehen: größtes Moment (Nm), losgelassen und gehalten.</summary>
         public static float Torque = 80f, HeldTorque = 4f;
         /// <summary>Rutscht die Bindung (losgelassen) in <see cref="BreakWindow"/> s weiter als das (m), reißt der Bast.</summary>

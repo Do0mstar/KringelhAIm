@@ -113,6 +113,11 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Test 3 (23.12.2026, Adrians Rückmeldung): Biegsamer Ast lässt sich an jedem Glied greifen (vorher nur am ersten), auch mit
+der Gabel nach unten eingraben, Biegesteife 60 → 180, gehaltene Bindung reißt erst nach 45 cm statt 15 cm Zug. Abläufe
+`--bauphysik=greifen` und `--bauphysik=ziehen` (`ziehen:N:hoch` zieht nach oben). Offen: Nach oben gezogen reißt der Bast
+nur wenig später als vorher (85 → 105 cm Handweg), weil der eingegrabene Ast mitkommt, bis die Bindung schnell spannt.
+
 Beschweren (23.12.2026): Liegt ein Teil, das mindestens fünfmal so schwer ist (ein Stein), auf der Oberseite eines
 Blätterbündels, trägt es die Windlast des Bündels (die Blätter sind eingeklemmt und geben sie über die Reibung weiter).
 So wird das leichte Bündel nicht zwischen Stein und Stange herausgedrückt. Ablauf `--bauphysik=beschweren`: beschwert
