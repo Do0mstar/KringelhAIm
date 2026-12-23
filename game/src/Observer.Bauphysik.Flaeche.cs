@@ -50,9 +50,20 @@ public partial class Observer
     }).ToArray();
 
     /// <summary>Liegt der Punkt (Physikraum relativ zu PhysOrigin, Meter) auf einem Feld der Baufläche, mit Rand?</summary>
-    private bool OnArea(Vector3 local, float margin = 0f) => _fieldAt.Values.Any(c => InHex(local - c, margin));
+    // läuft jeden Schritt für jedes Teil: Schleifen statt LINQ, damit nichts für den Müllsammler anfällt
+    private bool OnArea(Vector3 local, float margin = 0f)
+    {
+        foreach (var c in _fieldAt.Values)
+            if (InHex(local - c, margin)) return true;
+        return false;
+    }
 
-    private bool InHex(Vector3 d, float margin) => EdgeNormals.All(n => d.X * n.X + d.Z * n.Z <= Flaeche.Radius + margin);
+    private bool InHex(Vector3 d, float margin)
+    {
+        foreach (var n in EdgeNormals)
+            if (d.X * n.X + d.Z * n.Z > Flaeche.Radius + margin) return false;
+        return true;
+    }
 
     private Vector3 FieldOffset(int f)
     {

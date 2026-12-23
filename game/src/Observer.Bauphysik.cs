@@ -297,27 +297,41 @@ public partial class Observer
     public override void _PhysicsProcess(double delta)
     {
         if (_bp == null) return;
+        ProfBegin();
         float dt = (float)delta;
         var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
         foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; CaptureChain(p); }
+        Prof("lage");
 
         // Überfahren: Teil unter der Maus leuchtet
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
+        Prof("maus");
 
         if (_held != null) DriveHeld(dt);
+        Prof("hand");
         ProcessRowQueue();
+        Prof("reihe");
         ProcessForkPull(dt);
+        Prof("gabelzug");
         StepDig();
         ProcessSockets(dt);
+        Prof("fassungen");
         ProcessLashings(dt);
+        Prof("bindungen");
         ProcessRain(dt);
+        Prof("regen");
         ProcessWind(dt);
+        Prof("wind");
         MeasureZitter();
         SettleAll();
+        Prof("einschlafen");
         UpdateSeeThrough();
+        Prof("durchsicht");
 
         // Was über den Rand fliegt, rollt aus und verschwindet dann; was ins Bodenlose fällt, sofort
-        foreach (var p in _pieces.ToList())
+        _edgeBuf.Clear();
+        _edgeBuf.AddRange(_pieces);
+        foreach (var p in _edgeBuf)
         {
             if (p == _held || p == _dig?.Piece) continue;
             var lp = p.Body.GlobalPosition - PhysOrigin;
@@ -330,17 +344,24 @@ public partial class Observer
             else if (Now - p.OffSince > Kasten.OffTime) RemovePiece(p);
         }
         foreach (var p in _pieces) p.LastSpeed = p.Body.LinearVelocity.Length();
+        Prof("rand");
 
         LookForSpots();
+        Prof("erkennen");
+        ProfEnd();
     }
 
     /// <summary>Liegt das Teil ganz außerhalb der Baufläche (mit etwas Rand)? Ein langer Ast, der halb darüber ragt, bleibt.</summary>
+    private readonly List<Piece> _edgeBuf = new();
+
     private bool OffField(Piece p)
     {
         var lp = p.Body.GlobalPosition - PhysOrigin;
         if (OnArea(lp, Kasten.OffMargin)) return false;
         var tr = p.Body.GlobalTransform;
-        return p.Points.All(pt => !OnArea(tr * pt - PhysOrigin, Kasten.OffMargin));
+        foreach (var pt in p.Points)
+            if (OnArea(tr * pt - PhysOrigin, Kasten.OffMargin)) return false;
+        return true;
     }
 
     private void OnImpact(Piece p)

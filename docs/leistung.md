@@ -172,3 +172,17 @@ bleiben gültig, absolute Werte sind nicht die des Spiels mit Modellen.
 Verworfen: nur Tiere im Kamerabild eintragen (Sichtpyramide plus Rand). In der `--nah`-Ansicht lagen 1768 von 2288 Tieren
 im Bild; kein messbarer Gewinn (1,70 → 1,68 ms), dafür Gefahr, dass Schatten von Tieren knapp außerhalb fehlen. Der Rest
 (1,7 ms) ist Lage (0,8 ms: Mitte von Feld und Vorfeld, Höhe, Bogen) und Drehung (0,5 ms) je Tier, das Hochladen 0,15 ms.
+
+## Freies Bauen (Physikschritt)
+
+Messen mit `--bauphysik=reihe:99 --messen=60`: Die Zeile `MESSUNG-REIHE abschnitte` nennt je Abschnitt des eigenen
+Physikschritts Mittel/95 %/Höchstwert, den Abstand der Schritte, die Läufe des Müllsammlers samt Pausen und den Speicher je
+Schritt (`Observer.Bauphysik.Leistung.cs`). Achtung: `Performance.Monitor.TimePhysicsProcess` ist **der längste Schritt
+der letzten vollen Sekunde**, kein Mittelwert. Eine einzelne Pause des Müllsammlers oder das Setzen kurz vorher bestimmt ihn.
+
+Stand 23.12.2026, 36 Teile, alles schläft: Vorher kamen die Schritte zwar pünktlich alle 8,3 ms, aber der eigene Code legte
+24 KB je Schritt an (Randprüfung mit LINQ 12,5 KB, Durchsicht mit 42 Strahlen 7 KB). Der Müllsammler lief in 10 s zehnmal
+(einmal Stufe 2) mit 38 ms Pausen und einzelnen Schritten bis 15–19 ms. Danach (Schleifen statt LINQ, Durchsicht nur neu,
+wenn sich Stelle, Blick oder ein Teil bewegt): eigener Code 0,17 ms im Mittel, 1,9 ms höchstens; Godots Wert 0,8 ms im
+Mittel, 2,2 ms höchstens; der Müllsammler lief dreimal (nur Stufe 0, 14 ms zusammen). Offen: Im Wasserbau-Stand braucht die
+Erkennung (`FindSpots`) einmal 82 ms in einem Schritt.
