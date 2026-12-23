@@ -153,6 +153,8 @@ später Werkzeuge, ein Mahlstein Mehl.
 - **Erste Waren:** Schalen und Töpfe, Amphoren noch nicht (Adrian, 23.12.2026).
 - **Wozu:** Wasser lagern und Milch der Tiere auffangen (Adrian). Ein Milchtier gibt es noch nicht, Vorschlag: Ziegen im
   Gehege.
+- **Ohne Aufträge** (Adrian, 23.12.2026): Die Förmlinge sorgen selbst dafür, dass ein paar Schalen und Töpfe da sind, und
+  benutzen sie von sich aus. Der Spieler baut nur die Orte. Fehlt einer, zeigt ein Förmling oder sagt, woran es hakt.
 - **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
   großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
 - **Erkennung:** Lehmplatz und Töpfertisch werden wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
