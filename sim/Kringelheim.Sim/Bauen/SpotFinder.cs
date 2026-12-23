@@ -1,0 +1,314 @@
+using System.Numerics;
+
+namespace Kringelheim.Sim.Bauen;
+
+/// <summary>Aufgabe eines Platzes: was ein Förmling dort tun kann.</summary>
+public enum SpotKind { Fireplace, Bed, DryingRack }
+
+/// <summary>Ein erkannter Platz, reine Geometrie (ADR 0026). Maße in Metern relativ zur Mitte des Startfelds.</summary>
+/// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange (Bogenmaß in der x-z-Ebene).</param>
+/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange.</param>
+/// <param name="Cover">0..1: wie viel davon überdacht ist.</param>
+/// <param name="Shelter">Windschutz ringsum in <see cref="SpotFinder.Directions"/> Richtungen, je 0..1 (1 = dicht).</param>
+/// <param name="Problem">Warum der Platz so nicht benutzt werden sollte, sonst null.</param>
+/// <param name="Parts">Teile, die ihn ausmachen.</param>
+/// <param name="Inside">Feuerstelle: Stöcke im Ring (Brennholz).</param>
+public sealed record SpotShape(SpotKind Kind, Vector3 Center, float Angle, float Size, float Cover, IReadOnlyList<float> Shelter,
+    string? Problem, IReadOnlyList<int> Parts, IReadOnlyList<int> Inside);
+
+/// <summary>Fast ein Platz: was noch fehlt.</summary>
+public sealed record SpotHint(SpotKind Kind, Vector3 Center, string Text);
+
+/// <summary>
+/// Erkennt in frei gelegten Teilen Plätze mit einer Aufgabe (ADR 0026): Steinkreis = Feuerstelle, Blätterlager = Bett,
+/// waagrechte Stange auf Stützen = Trockengestell. Großzügig: Schiefes und Krummes gilt, solange es funktioniert. Beliebig
+/// viele Plätze, auch auf einem Feld. Reine Funktion der Teile, ohne Zufall; die Reihenfolge der Teile ist egal.
+/// </summary>
+public static class SpotFinder
+{
+    // Feuerstelle
+    public const int MinStones = 5;
+    /// <summary>Größte Lücke zwischen zwei Steinen, von der Mitte gesehen (Grad).</summary>
+    public const float MaxGap = 115f;
+    public const float MinRing = 0.3f, MaxRing = 1.3f;
+    /// <summary>So weit (Anteil) darf der Abstand der Steine von der Mitte schwanken.</summary>
+    public const float RingSpread = 0.35f;
+    // Bett
+    /// <summary>So viel der Liegefläche muss mit Blättern bedeckt sein.</summary>
+    public const float MinSoft = 0.75f;
+    /// <summary>Höher (m) liegende Blätter sind Dach oder Wand, kein Bett.</summary>
+    public const float MaxBedHeight = 0.35f;
+    // Trockengestell
+    public const float MaxSlope = 20f, MinBarHeight = 0.4f, MaxBarHeight = 1.7f, MinBarSpan = 0.4f;
+    /// <summary>So viel Platz (m) braucht ein hängender Fisch unter der Stange.</summary>
+    public const float HangLength = 0.3f;
+    /// <summary>So nah (m) gilt als aufgelegt.</summary>
+    public const float Touch = 0.05f;
+
+    public const int Directions = 16;
+
+    public static List<SpotShape> Find(IReadOnlyList<CraftPart> parts, IReadOnlyList<(int A, int B)>? ties = null) => Search(parts, ties, null);
+
+    /// <summary>Plätze und dazu, was fast einer ist.</summary>
+    public static (List<SpotShape> Spots, List<SpotHint> Hints) FindWithHints(IReadOnlyList<CraftPart> parts, IReadOnlyList<(int A, int B)>? ties = null)
+    {
+        var hints = new List<SpotHint>();
+        return (Search(parts, ties, hints), hints);
+    }
+
+    private static List<SpotShape> Search(IReadOnlyList<CraftPart> parts, IReadOnlyList<(int A, int B)>? ties, List<SpotHint>? hints)
+    {
+        var sorted = parts.OrderBy(p => p.Id).ToList();
+        var spots = new List<SpotShape>();
+        Fireplaces(sorted, spots, hints);
+        Beds(sorted, spots, hints);
+        Racks(sorted, ties ?? Array.Empty<(int, int)>(), spots, hints);
+        return spots;
+    }
+
+    // ---------- Feuerstelle ----------
+
+    private readonly record struct Ring(Vector2 Center, float Radius, List<CraftPart> Stones, float Gap, float Score);
+
+    private static void Fireplaces(List<CraftPart> parts, List<SpotShape> spots, List<SpotHint>? hints)
+    {
+        // nur Steine, die am Boden liegen; aufgestapelte zählen nicht mit
+        var free = parts.Where(p => p.Kind == CraftKind.Stone && p.Bottom < 0.12f).ToList();
+        while (free.Count >= MinStones && BestRing(free, MinStones, MaxGap) is { } ring)
+        {
+            var c = new Vector3(ring.Center.X, 0, ring.Center.Y);
+            var inside = parts.Where(p => p.Kind == CraftKind.Stick && !p.Buried && p.Bottom < 0.35f && p.Top < 0.8f && Flat(p.Center - c) < ring.Radius).Select(p => p.Id).ToList();
+            // Laub über, in oder direkt am Feuer brennt mit ab
+            bool leaves = parts.Any(p => p.Kind == CraftKind.Leaves && p.Bottom < 1.3f && Flat(p.Center - c) < ring.Radius + 0.1f);
+            spots.Add(new SpotShape(SpotKind.Fireplace, c, 0f, ring.Radius, CoverOver(parts, new[] { ring.Center }, 0.15f, 1.0f), ShelterAround(parts, c, ring.Radius + 0.3f),
+                leaves ? "Laub zu nah am Feuer" : null, ring.Stones.Select(s => s.Id).ToList(), inside));
+            foreach (var s in ring.Stones) free.Remove(s);
+            // was mitten im Ring oder zwischen seinen Steinen liegt, gehört dazu und macht keinen zweiten auf
+            free.RemoveAll(s => Flat(s.Center - c) < ring.Radius * (1f + RingSpread));
+        }
+        if (hints == null || free.Count < 3 || BestRing(free, 3, 240f) is not { } almost) return;
+        int missing = MinStones - almost.Stones.Count;
+        hints.Add(new SpotHint(SpotKind.Fireplace, new Vector3(almost.Center.X, 0, almost.Center.Y),
+            missing > 0 ? $"Fast eine Feuerstelle: noch {(missing == 1 ? "ein Stein" : $"{missing} Steine")} im Kreis" : "Fast eine Feuerstelle: eine Lücke im Steinkreis ist zu groß"));
+    }
+
+    /// <summary>Bester Kreis: Mitten auf einem 10-cm-Raster; Steine in ähnlichem Abstand ringsum, die Mitte frei.</summary>
+    private static Ring? BestRing(List<CraftPart> stones, int minStones, float maxGap)
+    {
+        Ring? best = null;
+        // feste Rasterpunkte in der Welt, damit dieselben Steine immer dieselbe Mitte ergeben
+        int x0 = (int)MathF.Floor(stones.Min(s => s.Center.X) * 10f), x1 = (int)MathF.Ceiling(stones.Max(s => s.Center.X) * 10f);
+        int z0 = (int)MathF.Floor(stones.Min(s => s.Center.Z) * 10f), z1 = (int)MathF.Ceiling(stones.Max(s => s.Center.Z) * 10f);
+        var near = new List<(float R, float Angle, CraftPart Stone)>();
+        for (int ix = x0; ix <= x1; ix++)
+        for (int iz = z0; iz <= z1; iz++)
+        {
+            var c = new Vector2(ix / 10f, iz / 10f);
+            near.Clear();
+            float closest = float.MaxValue;
+            foreach (var s in stones)
+            {
+                var d = new Vector2(s.Center.X, s.Center.Z) - c;
+                float r = d.Length();
+                closest = MathF.Min(closest, r);
+                if (r >= MinRing && r <= MaxRing) near.Add((r, MathF.Atan2(d.Y, d.X), s));
+            }
+            if (closest < MinRing || near.Count < minStones) continue;
+            // der innerste Kreis zählt: Steine weiter außen gehören zu etwas anderem
+            float limit = closest * (1f + 2f * RingSpread);
+            var ring = near.Where(n => n.R <= limit).OrderBy(n => n.Angle).ToList();
+            if (ring.Count < minStones) continue;
+            float mean = ring.Average(n => n.R);
+            float spread = ring.Max(n => MathF.Abs(n.R - mean)) / mean;
+            if (spread > RingSpread) continue;
+            float gap = 0f;
+            for (int i = 0; i < ring.Count; i++)
+                gap = MathF.Max(gap, i + 1 < ring.Count ? ring[i + 1].Angle - ring[i].Angle : ring[0].Angle + 2f * MathF.PI - ring[i].Angle);
+            gap *= 180f / MathF.PI;
+            if (gap > maxGap) continue;
+            float score = spread + gap / 180f + 0.2f * mean;
+            if (best is { } b && score >= b.Score - 1e-5f) continue;
+            best = new Ring(c, mean, ring.Select(n => n.Stone).ToList(), gap, score);
+        }
+        return best;
+    }
+
+    // ---------- Bett ----------
+
+    private const int BedLong = 9, BedWide = 4, BedAngles = 12;
+
+    private static void Beds(List<CraftPart> parts, List<SpotShape> spots, List<SpotHint>? hints)
+    {
+        float length = Dorf.Foermling.BodyHeight * 1.05f, width = Dorf.Foermling.BodyHeight * 0.5f;
+        var low = parts.Where(p => p.Kind == CraftKind.Leaves && p.Top < MaxBedHeight && MathF.Abs(p.AxisX.Y) + MathF.Abs(p.AxisZ.Y) < 0.2f).ToList();
+        var stones = parts.Where(p => p.Kind == CraftKind.Stone && p.Bottom < 0.6f).ToList();
+        while (low.Count > 0)
+        {
+            (float Soft, Vector2 C, float Angle) best = (0f, default, 0f);
+            foreach (var a in low)
+            foreach (var b in low)
+            {
+                if (b.Id < a.Id || Flat(a.Center - b.Center) > length) continue;
+                var mid = (a.Center + b.Center) / 2f;
+                var c = new Vector2(mid.X, mid.Z);
+                for (int k = 0; k < BedAngles; k++)
+                {
+                    float angle = k * MathF.PI / BedAngles;
+                    int soft = 0;
+                    foreach (var q in BedPoints(c, angle, length, width))
+                        if (low.Any(l => l.HeightAt(q.X, q.Y) != null) && !stones.Any(s => s.HeightAt(q.X, q.Y) != null)) soft++;
+                    float share = soft / (float)(BedLong * BedWide);
+                    if (share > best.Soft + 1e-4f) best = (share, c, angle);
+                }
+            }
+            if (best.Soft < MinSoft)
+            {
+                if (hints != null && best.Soft > 0.2f)
+                {
+                    bool blocked = BedPoints(best.C, best.Angle, length, width).Any(q => stones.Any(s => s.HeightAt(q.X, q.Y) != null));
+                    hints.Add(new SpotHint(SpotKind.Bed, new Vector3(best.C.X, 0, best.C.Y),
+                        blocked ? "Fast ein Bett: ein Stein liegt im Weg" : "Fast ein Bett: noch mehr Blätter daneben, ohne Lücken"));
+                }
+                return;
+            }
+            var center = new Vector3(best.C.X, 0, best.C.Y);
+            var points = BedPoints(best.C, best.Angle, length, width).ToList();
+            var used = low.Where(l => points.Any(q => l.HeightAt(q.X, q.Y) != null)).ToList();
+            spots.Add(new SpotShape(SpotKind.Bed, center, best.Angle, length, CoverOver(parts, points, 0f, 0.4f), ShelterAround(parts, center, length / 2f),
+                null, used.Select(l => l.Id).ToList(), Array.Empty<int>()));
+            foreach (var l in used) low.Remove(l);
+        }
+    }
+
+    private static IEnumerable<Vector2> BedPoints(Vector2 c, float angle, float length, float width)
+    {
+        var u = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+        var v = new Vector2(-u.Y, u.X);
+        for (int i = 0; i < BedLong; i++)
+        for (int j = 0; j < BedWide; j++)
+            yield return c + u * (((i + 0.5f) / BedLong - 0.5f) * length) + v * (((j + 0.5f) / BedWide - 0.5f) * width);
+    }
+
+    // ---------- Trockengestell ----------
+
+    private static void Racks(List<CraftPart> parts, IReadOnlyList<(int A, int B)> ties, List<SpotShape> spots, List<SpotHint>? hints)
+    {
+        var solid = parts.Where(p => p.Kind != CraftKind.Leaves).ToList();
+        // was trägt sich ohne wen: Berührungen einmal für alle Paare
+        var touch = new Dictionary<(int, int), Vector3>();
+        for (int i = 0; i < solid.Count; i++)
+        for (int j = 0; j < solid.Count; j++)
+        {
+            if (i == j || solid[i].Kind != CraftKind.Stick) continue;
+            var (at, d) = Contact(solid[i], solid[j]);
+            bool tied = ties.Any(t => t.A == solid[i].Id && t.B == solid[j].Id || t.B == solid[i].Id && t.A == solid[j].Id);
+            if (d > (tied ? 0.15f : Touch)) continue;
+            touch[(i, j)] = at;
+        }
+        for (int i = 0; i < solid.Count; i++)
+        for (int j = i + 1; j < solid.Count; j++)
+            if (solid[i].Kind == CraftKind.Stone && solid[j].Kind == CraftKind.Stone && StonesTouch(solid[i], solid[j])) touch[(i, j)] = default;
+        bool Touching(int a, int b) => touch.ContainsKey((a, b)) || touch.ContainsKey((b, a));
+
+        for (int i = 0; i < solid.Count; i++)
+        {
+            var bar = solid[i];
+            if (bar.Kind != CraftKind.Stick || bar.Buried || bar.Bottom < 0.1f) continue;
+            // Stützen, die auch ohne die Stange auf dem Boden stehen
+            var grounded = new HashSet<int>();
+            var todo = new Queue<int>();
+            for (int k = 0; k < solid.Count; k++)
+                if (k != i && (solid[k].Buried || solid[k].Bottom < 0.06f) && grounded.Add(k)) todo.Enqueue(k);
+            while (todo.TryDequeue(out int g))
+                for (int k = 0; k < solid.Count; k++)
+                    if (k != i && Touching(g, k) && grounded.Add(k)) todo.Enqueue(k);
+            var held = Enumerable.Range(0, solid.Count).Where(k => grounded.Contains(k) && touch.ContainsKey((i, k))).Select(k => (Part: k, At: touch[(i, k)])).ToList();
+            if (held.Count < 2) continue;
+            // die beiden Auflagen, die am weitesten auseinander liegen
+            (Vector3 A, Vector3 B, float L) span = default;
+            foreach (var p in held)
+            foreach (var q in held)
+                if (p.Part < q.Part && Flat(q.At - p.At) > span.L) span = (p.At, q.At, Flat(q.At - p.At));
+            if (span.L < MinBarSpan) continue;
+            var center = (span.A + span.B) / 2f;
+            float slope = MathF.Atan2(MathF.Abs(span.B.Y - span.A.Y), span.L) * 180f / MathF.PI;
+            // eine Stange mit Laub darauf ist ein Dach
+            if (parts.Any(p => p.Kind == CraftKind.Leaves && p.Center.Y > center.Y - 0.1f && bar.Distance(p.Center) < 0.3f)) continue;
+            string? why = slope > MaxSlope ? "die Stange hängt zu schief" : MathF.Min(span.A.Y, span.B.Y) < MinBarHeight ? "die Stange hängt zu niedrig"
+                : center.Y > MaxBarHeight ? "die Stange hängt zu hoch" : null;
+            float open = 0f;
+            const int steps = 20;
+            for (int k = 0; k < steps && why == null; k++)
+            {
+                var at = Vector3.Lerp(span.A, span.B, (k + 0.5f) / steps);
+                at.Y = OnBar(bar, at).Y;
+                bool clear = true;
+                foreach (float down in new[] { 0.12f, 0.21f, HangLength })
+                    clear &= !parts.Any(p => p != bar && p.Distance(at with { Y = at.Y - down }) < 0.03f);
+                if (clear) open += span.L / steps;
+            }
+            if (why == null && open < 0.25f) why = "darunter ist kein Platz zum Aufhängen";
+            if (why != null)
+            {
+                hints?.Add(new SpotHint(SpotKind.DryingRack, center, $"Fast ein Trockengestell: {why}"));
+                continue;
+            }
+            var points = Enumerable.Range(0, 7).Select(k => Vector3.Lerp(span.A, span.B, (k + 0.5f) / 7f)).Select(p => new Vector2(p.X, p.Z)).ToList();
+            spots.Add(new SpotShape(SpotKind.DryingRack, center, MathF.Atan2(span.B.Z - span.A.Z, span.B.X - span.A.X), open,
+                CoverOver(parts, points, 0f, center.Y), ShelterAround(parts, center with { Y = 0 }, 0.3f), null,
+                held.Select(h => solid[h.Part].Id).Append(bar.Id).Order().ToList(), Array.Empty<int>()));
+        }
+    }
+
+    /// <summary>Punkt auf dem Holz, der (waagrecht) am nächsten unter oder über der gedachten Linie liegt: krumme Äste hängen durch.</summary>
+    private static Vector3 OnBar(CraftPart bar, Vector3 p) => bar.Segments.Select(s => CraftPart.Closest(s, p)).MinBy(q => Vector3.Distance(q, p));
+
+    private static (Vector3 At, float Distance) Contact(CraftPart stick, CraftPart other)
+    {
+        var best = (At: default(Vector3), Distance: float.MaxValue);
+        foreach (var s in stick.Segments)
+        {
+            int n = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(s.From, s.To) / 0.04f));
+            for (int k = 0; k <= n; k++)
+            {
+                var p = Vector3.Lerp(s.From, s.To, k / (float)n);
+                float d = other.Distance(p) - s.Radius;
+                if (d < best.Distance) best = (p, d);
+            }
+        }
+        return best;
+    }
+
+    private static bool StonesTouch(CraftPart a, CraftPart b) =>
+        Flat(a.Center - b.Center) < 0.4f && MathF.Max(a.Bottom, b.Bottom) - MathF.Min(a.Top, b.Top) < Touch;
+
+    // ---------- Wirkung der Umgebung ----------
+
+    /// <summary>Anteil der Punkte, über denen ab <paramref name="above"/> m Höhe Blätter oder Steine liegen.</summary>
+    private static float CoverOver(List<CraftPart> parts, IReadOnlyList<Vector2> points, float around, float above)
+    {
+        var all = around <= 0f ? points : points.SelectMany(p => new[]
+            { p, p + new Vector2(around, 0), p - new Vector2(around, 0), p + new Vector2(0, around), p - new Vector2(0, around) }).ToList();
+        return all.Count(q => parts.Any(p => p.HeightAt(q.X, q.Y) is { } h && h > above)) / (float)all.Count;
+    }
+
+    /// <summary>Windschutz je Richtung: Was zwischen <paramref name="from"/> und 2 m Abstand steht, hält den Wind ab.</summary>
+    private static float[] ShelterAround(List<CraftPart> parts, Vector3 center, float from)
+    {
+        var shelter = new float[Directions];
+        float[] heights = { 0.15f, 0.35f, 0.55f };
+        for (int k = 0; k < Directions; k++)
+        {
+            float a = k * 2f * MathF.PI / Directions;
+            var dir = new Vector3(MathF.Cos(a), 0, MathF.Sin(a));
+            int hit = 0;
+            foreach (float h in heights)
+                for (float r = from; r <= 2f; r += 0.06f)
+                    if (parts.Any(p => p.Distance(center + dir * r + new Vector3(0, h, 0)) < 0.04f)) { hit++; break; }
+            shelter[k] = hit / (float)heights.Length;
+        }
+        return shelter;
+    }
+
+    private static float Flat(Vector3 d) => MathF.Sqrt(d.X * d.X + d.Z * d.Z);
+}

@@ -55,5 +55,9 @@ public record struct Perception
     public float BoatFishScore;  // dessen Fisch, abgeschwächt mit dem Abstand
     public int FireField;        // nächstes gesehenes brennendes Feuer (Licht reicht weiter als die Sicht), -1 keins (M1 Schritt 6)
     public int FireDistance;
+    public int BedSpot;          // bestes gemerktes freies Bett, das sich gerade lohnt, -1 keins (ADR 0026)
+    public int KindleSpot;       // gemerkte Feuerstelle, die Feuer oder Holz braucht und für die Holz da ist, -1 keine
+    public bool KindleFeeds;     // dort brennt es noch, aber nicht mehr lange
+    public int DrySpot;          // gemerktes Trockengestell mit Platz, für das roher Fisch da ist, -1 keins
     public float Evening;        // 0..1: wie sehr es Abend ist (ab 17 Uhr, voll 18–22 Uhr, bis Mitternacht)
 }
