@@ -100,7 +100,8 @@ public static class WalkFinder
             for (int dz = -foot; dz <= foot; dz++)
                 foreach (float y in ys) AddHeight(decks, (x + dx, z + dz), y);
         // schmaler als MinWidth trägt nicht: nur Stellen, die zu einem ausgefüllten Quadrat dieser Breite gehören
-        int width = (int)MathF.Ceiling(MinWidth / Cell) + 1;
+        // (zwei Zellen mehr: der halbe Fuß auf jeder Seite; eine einzelne Stange zwischen zwei Zellen ist schon vier breit)
+        int width = (int)MathF.Ceiling(MinWidth / Cell) + 2;
         var wide = new HashSet<((int, int), float)>();
         foreach (var ((x, z), ys) in decks)
             foreach (float y in ys)
