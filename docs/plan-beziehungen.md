@@ -30,7 +30,8 @@ beim Anklicken den Grund findest.
 | Wahrnehmung | Sehen rundum, 6 Felder weit | Nacht, Blickrichtung, Wände und Hören |
 
 Die letzte Zeile ist wichtig. Förmlinge sehen heute auch nach hinten, nachts und durch Wände, dafür hören sie nichts. Damit
-gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert das für Erlebnisse zwischen Förmlingen.
+gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert das für Erlebnisse zwischen Förmlingen: Sie
+bekommen nur mit, was sie sehen oder hören, und manchmal träumen sie vor sich hin.
 
 ## So funktioniert es unter der Haube
 
@@ -38,7 +39,8 @@ gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert da
 
 1. **Es passiert etwas,** etwa: Bero legt sich in Adas Bett. Die Simulation hält das einmal fest, mit Ort, Zeit und
    Beteiligten.
-2. **Wer bekommt es mit?** Beteiligte, sofern sie wach sind, und Zeugen, die es sehen oder hören.
+2. **Wer bekommt es mit?** Beteiligte, sofern sie wach sind, und Zeugen, die es sehen oder hören und nicht gerade
+   träumen.
 3. **Jeder bewertet es selbst.** Vorlieben und Persönlichkeit färben das Erlebnis.
 4. **Er merkt es sich** als Erlebnis mit Person, Grund, Stärke und Zeitpunkt.
 5. **Es verblasst** mit den Tagen und fällt dann weg.
@@ -107,6 +109,18 @@ Freude. So gibt es immer einen Grund, etwa „Ada schwärmt vom Regen, Bero hass
 **Vorlieben:** Jeder bekommt drei bis vier aus einer kurzen Liste, geliebt oder gehasst: Feuer, Fisch, Beeren, Tiere, Regen,
 Ruhe, Bauen, Wasser. Auf die Liste kommt nur, was es im Spiel wirklich gibt.
 
+### Träumen: Nicht jeder passt immer auf
+
+Adrian, 23.12.2026: Förmlinge sollen „nicht immer volle Wahrnehmung haben“ und „manchmal einfach nur vor sich hin träumen“.
+
+- **Aufmerksam:** Er bekommt mit, was er sieht oder hört.
+- **Verträumt:** Er schaut ins Leere und verpasst, was um ihn herum zwischen anderen passiert. Spricht ihn jemand an, wird
+  er berührt oder ist es laut, schreckt er auf.
+- **Wie oft:** Startwert etwa ein Viertel der freien Zeit, bei der Arbeit ein Zehntel. Ein Traum dauert 10 bis 30 Ticks, bei
+  x1 also 5 bis 15 Sekunden.
+- **Man sieht es ihm an.** Leerer Blick und kleine Traumblase. So ist klar, warum er etwas nicht gemerkt hat.
+- **Nie in Not.** Räuber, Hunger, Durst und Kälte bemerkt er wie bisher.
+
 ### Was du siehst
 
 - **In der Welt:** Blick, Abstand, Körperhaltung und Bildblase. Das reicht im Normalfall.
@@ -173,7 +187,9 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
   Text bleibt für Durst, Hunger und Gefahr.
 - [ ] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
-- [ ] 1.8 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
+- [ ] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
+  ist es nur zu sehen, die Wirkung kommt in 2.4.
+- [ ] 1.9 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
 
 **Fertig, wenn** fünf Förmlinge ohne Überlappung im Kreis sitzen und man jedem ansieht, wohin er schaut.
 **Adrian prüft:** Sieht das nach einer Runde aus? Versteht man die Blasen ohne Erklärung?
@@ -184,7 +200,8 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
 - [ ] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
 - [ ] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
-  ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Die übrige Wahrnehmung bleibt vorerst gleich.
+  ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Wer träumt, verpasst alles, was nicht laut ist oder ihn
+  selbst betrifft. Die übrige Wahrnehmung bleibt vorerst gleich.
 - [ ] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
   trifft, und verschiebt keinen anderen Zufall.
 - [ ] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
@@ -195,7 +212,7 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen mit Wort und stärksten Gründen ersetzen.
   F3 zeigt die Zahlen.
 - [ ] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
-  doppelt. Gleicher Seed ergibt gleiche Chemie.
+  doppelt. Gleicher Seed ergibt gleiche Chemie. Ein Träumender verpasst die Szene, ein Aufmerksamer daneben nicht.
 
 **Fertig, wenn** ein im Teststand ausgelöstes Ereignis bei Beteiligten und Zeugen richtig ankommt und im Infofenster steht.
 Das ist reine Technik und braucht nur beim Text im Infofenster Adrians Blick.
@@ -297,12 +314,15 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 ### Schritt 9: Verliebt
 
 - [ ] 9.1 Verliebtheit ist ein eigener Zustand für eine Person, kein höherer Zuneigungswert. Nur Erwachsene.
-- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das kann einseitig
-  sein.
+  Jeder hat eine feste Neigung: 90 % verlieben sich ins andere Geschlecht, 10 % ins eigene. Sie wird mit eigenem
+  Zufallsstrom gezogen. Freundschaft hängt nicht davon ab.
+- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das braucht Zeit
+  und passiert nie bei der ersten Begegnung. Es kann einseitig sein, auch weil die Neigung nicht passt.
 - [ ] 9.3 Umwege: Er läuft „zufällig“ dort vorbei, wo er die Person zuletzt gesehen hat, und schaut immer wieder hin.
 - [ ] 9.4 Er sucht etwas Hübsches, zuerst eine Muschel am Ufer oder eine Blume, und trägt es sichtbar bei sich.
 - [ ] 9.5 Stolpern, wenn der andere hinschaut. Rosa Schimmer, weiche Form.
-- [ ] 9.6 Antrag am Feuer: Der andere nimmt an oder gibt einen Korb, je nach eigener Zuneigung und eigenem Verliebtsein.
+- [ ] 9.6 Antrag am Feuer: Der andere nimmt an oder gibt einen Korb, je nach eigener Neigung,
+  Zuneigung und eigenem Verliebtsein.
 - [ ] 9.7 Paar: Sie sitzen und schlafen nebeneinander, begrüßen sich länger und teilen Essen.
 - [ ] 9.8 Korb: Er sackt zusammen, meidet die Person einige Tage, danach verblasst es.
 - [ ] 9.9 Verliebtheit ohne Echo vergeht nach etwa 20 Tagen. Paare trennen sich, wenn die Zuneigung lange unter null liegt.
@@ -314,7 +334,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 
 - [ ] 10.1 Auslöser: Er ist verliebt oder in einer Partnerschaft und **sieht** die Person mit einem anderen bei etwas Vertrautem:
   Geschenk, Umarmung, eng nebeneinander sitzen, zusammen schlafen.
-- [ ] 10.2 Er deutet nur, was er sieht, und darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
+- [ ] 10.2 Er deutet nur, was er sieht. Träumt er gerade, merkt er nichts. Er darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
 - [ ] 10.3 Wie stark es trifft, hängt an Verliebtheit und Mut. Es gibt keinen eigenen Eifersuchtswert.
 - [ ] 10.4 Darstellung: Er erstarrt, die Muschel fällt herunter und bleibt als Gegenstand liegen, er zerfließt langsam zur Pfütze.
 - [ ] 10.5 Danach je nach Persönlichkeit: Der Zaghafte zieht sich zurück, der Mutige spricht die Person an. Wer den
@@ -347,17 +367,17 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - Alle Erlebnisse gelten auch für die Spielfigur als Gegenüber. Was sie selbst fühlt, zeigt das Spiel, es steuert sie aber
   nicht.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-Mit dem Vorschlag wird weitergearbeitet, wenn Adrian nichts anderes sagt. Alle lassen sich bis zum genannten Schritt ohne
-Mehrarbeit ändern.
+Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schritt ohne Mehrarbeit ändern.
 
-| Frage | Vorschlag | Bis Schritt |
+| Frage | Entschieden | Bis Schritt |
 |---|---|---|
 | Sollen Zahlen im normalen Infofenster stehen? | Nein, Worte und Gründe. Zahlen nur auf F3. | 2 |
+| Bekommen Förmlinge alles mit? | Nein, nur was sie sehen oder hören, und manchmal träumen sie. | 2 |
 | Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
-| Wer kann sich in wen verlieben? | Alle Erwachsenen in alle, unabhängig vom Geschlecht. | 9 |
-| Kann sich jemand in deine Spielfigur verlieben? | Ja. Du entscheidest selbst über Ja oder Korb. | 9 |
+| Wer kann sich in wen verlieben? | 90 % ins andere Geschlecht, 10 % ins eigene. Nur Erwachsene, und nicht sofort. | 9 |
+| Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
 | Bekommen Paare Kinder? | Noch nicht. Das gehört zu den Generationen. | 9 |
 
 ## Risiken
