@@ -24,6 +24,8 @@
   Adrians Test-OK. Fertig ist ein Thema erst auf `main`: Ein PR in einen anderen Branch zählt nicht als gemergt.
   Während ein Gameplay-Test aussteht, mit dem nächsten Schritt weitermachen. Ausnahme neue Bedienung (Werkzeug,
   Baumodus, Steuerung): Adrian testet sie zuerst, erst danach darauf aufbauen (Entscheidung 22.12.2026).
+  Neue Spielmechanik nur technisch prüfen (Build, Tests, startet, löst aus, kein Absturz) und dann Adrian hinstellen. Wie
+  sie sich spielt, beurteilt er; keine langen Probeläufe oder Fensterserien vorher (Adrian, 23.12.2026).
   Vor der Arbeit an einem Bereich nachsehen, ob ein anderer Thread dort einen ungemergten Branch hat (`git fetch`, `git branch -r --no-merged origin/main`).
 - Code-Aufgaben macht entweder die Cloud oder der PC; vor Beginn festlegen, wer.
 - Ereignis-Log: `World.Log` nach Thema (`LogTopic`), Dateien rollend in `%APPDATA%\Godot\app_userdata\Kringelheim\logs`,
