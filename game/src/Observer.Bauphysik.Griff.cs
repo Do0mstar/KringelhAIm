@@ -8,7 +8,8 @@ namespace Kringelheim.Game;
 /// irgendwo hinziehen“, „'ne Gravitation, dass man das nach oben ziehen muss“): Das Teil wird am Klickpunkt gepackt, eine
 /// gedämpfte Feder mit begrenzter Kraft zieht diesen Punkt zur Hand. Die Drehung ist frei, die Schwerkraft wirkt weiter:
 /// Ein am Ende gepackter Stock hängt herunter und richtet sich beim Ziehen nach Zugrichtung und Tempo aus, schwere Steine
-/// hängen tiefer und ziehen träger hinterher. Die Hand bleibt in ihrer Höhe; heben mit rechter Maustaste + Maus hoch/runter.
+/// hängen tiefer und ziehen träger hinterher. Die Maus schiebt die Hand waagrecht (rechts/links im Bild, hoch/runter weg von der Kamera und zu ihr hin), das Rad hebt
+/// und senkt sie.
 /// </summary>
 public partial class Observer
 {
@@ -25,6 +26,11 @@ public partial class Observer
         public static float Damping = 0.85f; // implizit gelöst: Nachschwingen am Griff bleibt, Überschießen nicht
         /// <summary>Höchste Kraft der Hand (N), gleich für alle Teile: Schwere Steine haben weniger übrig und ziehen träger nach.</summary>
         public static float MaxForce = 1400f;
+        /// <summary>Maus hoch/runter schiebt die Hand auf dem Boden von der Kamera weg/zu ihr hin, so weit, dass sie mit dem
+        /// Zeiger mitläuft (1/sin Neigung); in flacher Sicht höchstens so viel mal so weit wie seitwärts.</summary>
+        public static float DepthGainMax = 2.0f;
+        /// <summary>Kreuz am Boden unter dem Griff: halbe Länge (m) der beiden Striche in die Mausrichtungen.</summary>
+        public static float CrossHalf = 0.22f;
         /// <summary>Anteil des Gewichts, den die Hand am Packpunkt mitträgt (der Rest hängt an der Feder durch).</summary>
         public static float Support = 0.85f;
         /// <summary>Zusätzliche Mindestkraft (N), damit leichte Stöcke nicht schlaff wirken.</summary>
@@ -37,8 +43,6 @@ public partial class Observer
         public static float MaxSpeed = 9f;
         /// <summary>So weit über dem Packpunkt beginnt die Hand (m): das Teil hebt sich beim Packen ein wenig.</summary>
         public static float StartLift = 0.12f;
-        /// <summary>Heben mit rechter Maustaste: Meter je Bildschirmpunkt Mausweg.</summary>
-        public static float LiftPerPixel = 0.0035f;
         /// <summary>Höchste und tiefste Handhöhe (m über der Fläche).</summary>
         public static float MinHand = 0.02f, MaxHand = 3.6f; // hoch genug, um einen First über eingegrabene Äste zu heben
         /// <summary>Automatisch heben: so weit über dem, was unter der Hand liegt, hält die Hand das Teil (m).</summary>
@@ -51,10 +55,9 @@ public partial class Observer
 
     private Vector3 _grabLocal;      // Packpunkt im Teil (lokal)
     private float _handY;            // Handhöhe über PhysOrigin (m)
-    private Vector3 _handOffset;     // Versatz der Hand gegenüber dem Mausstrahl (nach dem Heben mit rechter Maustaste)
+    private Vector2 _mouseLast;      // Zeiger im letzten Physikschritt: die Hand folgt dem Mausweg, nicht dem Mausstrahl
     private Vector3 _hand;           // Hand im Physikraum
     private Vector3 _handVel, _handLast; // Tempo der Hand (gemittelt): gedämpft wird gegen die Hand, nicht gegen den Boden
-    private bool _lifting;           // rechte Maustaste gedrückt: Maus hoch/runter hebt die Hand
     private bool _autoLift;          // Umschalter „Heben: automatisch“
     private float _autoExtra;        // im automatischen Modus mit Umschalt+Rad zusätzlich eingestellte Höhe (m)
     private double _heightShownUntil; // Höhe neben dem Teil zeigen, solange sie sich ändert
@@ -69,7 +72,7 @@ public partial class Observer
         box.AddChild(_bpLiftMode);
     }
 
-    private MeshInstance3D _rope = null!, _plumb = null!, _handMark = null!;
+    private MeshInstance3D _rope = null!, _plumb = null!, _handMark = null!, _crossX = null!, _crossZ = null!;
 
     private void CreateGriffAnzeige()
     {
@@ -99,6 +102,10 @@ public partial class Observer
             Modulate = new Color(1f, 0.82f, 0.6f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
         };
         _bpView!.AddChild(_noteLabel);
+        // dezentes Kreuz am Fuß des Lots: die beiden Richtungen, in die die Maus die Hand schiebt
+        var crossMesh = new CylinderMesh { TopRadius = 0.006f, BottomRadius = 0.006f, Height = 1f, RadialSegments = 4, Rings = 1 };
+        _crossX = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.55f));
+        _crossZ = Add(crossMesh, new Color(0.1f, 0.06f, 0.03f, 0.55f));
         _handMark = Add(new SphereMesh { Radius = 0.035f, Height = 0.07f, RadialSegments = 8, Rings = 4 }, new Color(1f, 0.72f, 0.25f));
     }
 
@@ -165,16 +172,7 @@ public partial class Observer
                 if (_held == null && rb.Pressed && _lashHover is { } lash) { Unbind(lash, false); return true; }
                 // nichts gehalten: Rechtsklick auf ein Feld der Baufläche nimmt es weg
                 if (_held == null && rb.Pressed && AreaRightClick()) return true;
-                // rechte Maustaste beim Halten: Maus hoch/runter hebt und senkt die Hand
-                if (_held != null && !_autoLift)
-                {
-                    if (rb.Pressed) { _lifting = true; _heightShownUntil = double.MaxValue; }
-                    else EndLift(rb.Position);
-                }
-                return true; // die Spielfigur geht im Versuch nicht los
-            case InputEventMouseMotion mm when _lifting && _held != null:
-                _handY = Mathf.Clamp(_handY - mm.Relative.Y * Griff.LiftPerPixel, Griff.MinHand, Griff.MaxHand);
-                return true;
+                return true; // die Spielfigur geht im Versuch nicht los (beim Halten tut die rechte Maustaste nichts)
             case InputEventKey { Pressed: true, Keycode: Key.Escape }:
                 StopBauPhysik();
                 return true;
@@ -182,14 +180,32 @@ public partial class Observer
         return false;
     }
 
-    /// <summary>Heben vorbei: Die Hand bleibt, wo sie ist; die Maus bewegt sie ab hier wieder waagrecht.</summary>
-    private void EndLift(Vector2 screen)
+    /// <summary>
+    /// Mausweg (Bildpunkte) als Weg der Hand auf dem Boden (Adrian, 23.12.2026: „mit der Maus verschiebt man XY, Mausrad Z die
+    /// Höhe“): rechts/links waagrecht nach rechts/links im Bild, hoch/runter von der Kamera weg/zu ihr hin. Die Höhe der Hand
+    /// spielt keine Rolle; flache Sicht verstärkt die Tiefe höchstens um <see cref="Griff.DepthGainMax"/>.
+    /// </summary>
+    private Vector3 MouseWay(Vector2 pixels)
     {
-        if (!_lifting) return;
-        _lifting = false;
-        _heightShownUntil = Now + 1.0;
-        _handOffset = _hand - MouseOnHandPlane(screen) with { Y = 0 };
-        _handOffset.Y = 0;
+        var (right, away, perPixel, gain) = MouseAxes();
+        return right * (pixels.X * perPixel) + away * (-pixels.Y * perPixel * gain);
+    }
+
+    /// <summary>Umkehrung von <see cref="MouseWay"/> (für Abläufe): Bildpunkte für einen waagrechten Weg der Hand.</summary>
+    private Vector2 PixelsFor(Vector3 way)
+    {
+        var (right, away, perPixel, gain) = MouseAxes();
+        return new Vector2(way.Dot(right) / perPixel, -way.Dot(away) / (perPixel * gain));
+    }
+
+    private (Vector3 Right, Vector3 Away, float PerPixel, float Gain) MouseAxes()
+    {
+        var b = _cam.GlobalBasis;
+        var right = Flat(b.X).Normalized();
+        var away = Flat(-b.Z).Normalized();
+        float perPixel = _cam.Size * Meters / Mathf.Max(1f, GetViewport().GetVisibleRect().Size.Y);
+        float sinTilt = Mathf.Clamp(b.Z.Normalized().Y, 0.05f, 1f);
+        return (right, away, perPixel, Mathf.Min(1f / sinTilt, Griff.DepthGainMax));
     }
 
     private Vector3 MouseOnHandPlane(Vector2 screen)
@@ -207,10 +223,7 @@ public partial class Observer
         _hand = point with { Y = PhysOrigin.Y + _handY };
         _handLast = _hand;
         _handVel = Vector3.Zero;
-        _handOffset = Vector3.Zero;
-        _handOffset = _hand - MouseOnHandPlane(_scriptMouse ?? GetViewport().GetMousePosition());
-        _handOffset.Y = 0;
-        _lifting = false;
+        _mouseLast = _scriptMouse ?? GetViewport().GetMousePosition();
         _autoExtra = 0f;
         _twistActive = false;
         foreach (var b in BodiesOf(p)) { b.Sleeping = false; b.GravityScale = Griff.HeldGravity; b.AngularDamp = Griff.HeldAngularDamp; }
@@ -227,7 +240,6 @@ public partial class Observer
         _twistActive = false;
         _pivotFor = null;
         _held = null;
-        _lifting = false;
         CameraRig.WheelLocked = false;
     }
 
@@ -255,20 +267,12 @@ public partial class Observer
         bool upright = UprightHold(h);
         if (upright) grab = body.GlobalTransform * new Vector3(_grabLocal.X, 0, 0); // an der Achse: Drehen um die eigene Achse zieht nicht an der Hand
 
-        // dreht sich die Sicht, bleibt die Hand stehen: die Maus zeigt danach auf einen anderen Bodenpunkt, das Teil springt nicht
-        if (CameraRig.Turning && !_lifting)
-        {
-            _handOffset = _hand - MouseOnHandPlane(mouse);
-            _handOffset.Y = 0;
-            _pivotFor = null;
-        }
-        if (!_lifting)
-        {
-            var at = MouseOnHandPlane(mouse) + _handOffset;
-            _hand = at with { Y = PhysOrigin.Y + _handY };
-        }
-        else _hand.Y = PhysOrigin.Y + _handY;
-        if (h.Stuck) PivotStuck(h, grab, mouse);
+        // Die Maus schiebt die Hand waagrecht um ihren Weg seit dem letzten Schritt; die Höhe stellt nur das Rad. Ändert sich
+        // die Höhe, bleibt die Hand waagrecht stehen. Dreht sich die Sicht (mittlere Maustaste), schiebt der Zeiger nichts.
+        var way = CameraRig.Turning ? Vector3.Zero : MouseWay(mouse - _mouseLast);
+        _mouseLast = mouse;
+        if (!h.Stuck) _hand = (_hand + way) with { Y = PhysOrigin.Y + _handY };
+        if (h.Stuck) PivotStuck(h, grab, way);
         else _pivotFor = null;
 
         if (_autoLift && !h.Stuck)
@@ -304,7 +308,7 @@ public partial class Observer
         if (_noteLabel.Visible) _noteLabel.Position = _notePiece!.Body.GlobalPosition - PhysOrigin + new Vector3(0, 0.45f, 0);
         if (_held is not { } h)
         {
-            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = false;
+            _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = _crossX.Visible = _crossZ.Visible = false;
             _heightLabel.Visible = ShowDepth();
             return;
         }
@@ -314,23 +318,31 @@ public partial class Observer
         Span(_rope, grab, hand);
         _handMark.Position = hand;
         _handMark.Visible = true;
-        var below = Cast(pos, pos + Vector3.Down * 6f, h.Body.GetRid());
+        var gw = grab + PhysOrigin;
+        var q = PhysicsRayQueryParameters3D.Create(gw, gw + Vector3.Down * 6f);
+        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid()));
+        var below = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
         if (below.Count > 0)
         {
             var hp = (Vector3)below["position"] - PhysOrigin;
-            // Lot: wie hoch das Teil über dem hängt, was darunter liegt
-            Span(_plumb, pos - PhysOrigin, hp);
-            // Höhe in Metern neben dem Teil, solange sie sich ändert: Abstand der Unterkante zu dem, was darunter liegt
-            float bottom = h.Points.Min(pt => (h.Body.GlobalTransform * pt).Y) - PhysOrigin.Y;
-            _heightLabel.Visible = Now < _heightShownUntil;
+            // Lot vom Griff: wie hoch die Hand über dem hängt, was darunter liegt; am Fuß ein Kreuz in die Mausrichtungen
+            Span(_plumb, grab, hp);
+            var (right, away, _, _) = MouseAxes();
+            var foot = hp + new Vector3(0, 0.008f, 0);
+            Span(_crossX, foot - right * Griff.CrossHalf, foot + right * Griff.CrossHalf);
+            Span(_crossZ, foot - away * Griff.CrossHalf, foot + away * Griff.CrossHalf);
+            _crossX.Visible = _crossZ.Visible = !h.Stuck;
+            // Höhe in Metern neben dem Teil, beim Halten immer: Abstand der Unterkante zu dem, was darunter liegt
+            float bottom = BodiesOf(h).Min(b => { var t = b.GlobalTransform; return h.Points.Min(pt => (t * pt).Y); }) - PhysOrigin.Y;
+            _heightLabel.Visible = true;
             _heightLabel.Text = $"{Mathf.Max(0f, bottom - hp.Y):0.00} m";
-            _heightLabel.Position = pos - PhysOrigin + new Vector3(0, 0.25f, 0);
+            _heightLabel.Position = grab + new Vector3(0, 0.25f, 0);
             float size = h.IsStick ? 0.35f : h.Points.Max(pt => new Vector2(pt.X, pt.Z).Length()) * 1.6f;
             _landing.Position = hp + new Vector3(0, 0.006f, 0);
             _landing.Scale = new Vector3(size, 1, size);
             _landing.Visible = !h.Stuck;
         }
-        else _landing.Visible = _plumb.Visible = _heightLabel.Visible = false;
-        if (ShowDepth()) _plumb.Visible = _landing.Visible = false;
+        else _landing.Visible = _plumb.Visible = _heightLabel.Visible = _crossX.Visible = _crossZ.Visible = false;
+        if (ShowDepth()) _plumb.Visible = _landing.Visible = _crossX.Visible = _crossZ.Visible = false;
     }
 }

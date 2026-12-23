@@ -415,3 +415,12 @@ Je Idee der kleinste sinnvolle Versuch.
   letzte Begegnung je Gegenüber merken, gelegentlich nachahmen); Gegenprobe an einer Wasserstelle, Spieltheorie
   (Gefangenendilemma, Hirschjagd) als Vergleich.
 - **Kriegskunst als erlernbare Fähigkeit:** Können und Bereitschaft zur Eskalation getrennt führen.
+
+## Maussteuerung beim Halten (claude/m1-maus, 23.12.2026)
+- Die Hand folgt dem Mausweg statt dem Mausstrahl: rechts/links im Bild, hoch/runter weg von der Kamera/zu ihr hin
+  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 2,0). Das Rad ändert nur die Höhe; 10 Rasten verschieben
+  die Hand bei 12°/35°/85° um 0,0 cm (vorher 470/143/9 cm). Heben mit der rechten Maustaste entfernt.
+- Lot vom Griffpunkt zum Boden mit Höhenzahl immer beim Halten, am Fuß ein dezentes Kreuz in die beiden Mausrichtungen.
+- Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 2,0 statt 4,8), Zeiger und Teil laufen
+  dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
+  (5–6 Bindungen), mit neuer Steuerung 8–12.
