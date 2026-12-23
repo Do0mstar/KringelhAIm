@@ -113,6 +113,13 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Blätter (23.12.2026, Plan Schlafplatz und Haus, Schritt 2, erster Teil): Neue Teilart im Baukasten des Schlafplatzes, ein
+weiches flaches Bündel von etwa 50 cm aus 28 bis 40 einzelnen Blättern, jedes Bündel anders gefärbt. Leicht (etwa 0,4 kg),
+hoher Luftwiderstand (fällt mit höchstens etwa 2,3 m/s), hohe Haftung ohne Abprall, kein Staub beim Landen. Stellwerte in
+`Laub`. Ablauf `--bauphysik=blaetter`. Offen: Auf einer einzelnen runden Stange kippt ein Bündel seitlich herunter, erst
+auf zwei Sparren bleibt es liegen; das Bündel biegt sich nicht über eine Stange (es ist starr). Regen, Wind, Schilf und die
+Anzeigen „trocken“ und „zieht“ fehlen noch.
+
 Biegsame Äste (23.12.2026, Adrian: „mach die ast ruhig biegsam“): Ein Ast besteht aus 3 starren Gliedern
 (`Biegen.Parts`), verbunden durch Jolt-Gelenke (Punkt fest, Drehung als Feder mit Dämpfung; Steife `Biegen.Stiffness`
 wächst mit r⁴). Alle Glieder teilen den örtlichen Rahmen des Asts, so bleibt er für Greifen, Eingraben, Binden und

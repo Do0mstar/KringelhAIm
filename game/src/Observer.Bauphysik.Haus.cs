@@ -248,7 +248,7 @@ public partial class Observer
     {
         lower = up = Vector3.Zero; sign = 0; ground = 0;
         if (_bpArt != BauArt.Schlafplatz) return "Eingraben geht beim Schlafplatz";
-        if (!p.IsStick) return "Nur Stöcke und Äste lassen sich eingraben";
+        if (!p.IsStick) return p.IsLeaves ? "Blätter legt man nur ab" : "Nur Stöcke und Äste lassen sich eingraben";
         if (p.Stuck) return "Steckt schon: Rad stellt die Tiefe nach";
         var tr = p.Body.GlobalTransform;
         var a = tr * new Vector3(-p.Length / 2, 0, 0);

@@ -25,12 +25,13 @@ public partial class Observer
         new("stein", "Stein", (o, r) => o.MakeStone(r, new Color(StoneColors[r.Next(StoneColors.Length)]))),
         new("stock", "Stock", (o, r) => o.MakeStick(r)),
         new("ast", "Ast", (o, r) => o.MakeBranch(r)),
+        new("blaetter", "Blätter", (o, r) => o.MakeLeaves(r)),
     };
 
     /// <summary>Was im Baukasten liegt, je Versuch.</summary>
     private static string[] KitFor(BauArt art) => art switch
     {
-        BauArt.Schlafplatz => new[] { "ast", "stock", "stein" },
+        BauArt.Schlafplatz => new[] { "ast", "stock", "stein", "blaetter" },
         _ => new[] { "stein", "stock" },
     };
 
@@ -124,7 +125,7 @@ public partial class Observer
     {
         foreach (var s in _kit)
         {
-            s.Next.Body.Free();
+            foreach (var b in BodiesOf(s.Next)) b.Free();
             s.Next.View.Free();
             s.Box.QueueFree();
         }
@@ -135,7 +136,7 @@ public partial class Observer
     /// <summary>Baut das nächste Teil des Felds (fester Startwert je Art und Nummer) und zeigt es im Bild.</summary>
     private void PrepareNext(KitSlot slot)
     {
-        if (slot.Next != null) { slot.Next.Body.Free(); slot.Next.View.Free(); }
+        if (slot.Next != null) { foreach (var b in BodiesOf(slot.Next)) b.Free(); slot.Next.View.Free(); }
         int kind = Array.IndexOf(TeilArten, slot.Art);
         slot.Next = slot.Art.Make(this, new Random(1009 * (kind + 1) + 7919 * slot.Index));
         foreach (var c in slot.Holder.GetChildren()) c.QueueFree();

@@ -77,7 +77,7 @@ public partial class Observer
     /// <summary>Was die Leertaste mit dem gehaltenen Teil tun würde: binden (mit Stelle), eingraben, oder nichts (mit Grund).</summary>
     private (string Action, Vector3 At, Piece? Other, Vector3 PointA, Vector3 PointB, Vector3 AxisA, Vector3 AxisB, string? Why) SpaceAction(Piece h)
     {
-        if (!h.IsStick || h.Segs.Count == 0) return ("", default, null, default, default, default, default, "Steine werden nicht gebunden");
+        if (!h.IsStick || h.Segs.Count == 0) return ("", default, null, default, default, default, default, h.IsLeaves ? "Blätter werden nicht gebunden" : "Steine werden nicht gebunden");
         // schon gebunden und unten eingrabbar: jetzt eingraben (erst binden, beim zweiten Druck eingraben)
         bool bound = _lashings.Any(l => l.A == h || l.B == h);
         Vector3 lo0 = default, up0 = default;

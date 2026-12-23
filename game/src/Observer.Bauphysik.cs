@@ -27,6 +27,7 @@ public partial class Observer
         public StandardMaterial3D Line = null!;
         public Vector3[] Points = Array.Empty<Vector3>();
         public bool IsStick;
+        public bool IsLeaves;       // Blätterbündel: leicht, weich, hoher Luftwiderstand
         public Transform3D Prev, Curr;
         public double OffSince = -1;
         public float LastSpeed;
@@ -366,7 +367,7 @@ public partial class Observer
 
     private void OnImpact(Piece p)
     {
-        if (p.LastSpeed < 0.9f || _bpView == null) return;
+        if (p.LastSpeed < 0.9f || _bpView == null || p.IsLeaves) return; // Blätter landen weich, ohne Staub
         // kurzer Staub, wo das Teil aufschlägt
         var lp = p.Body.GlobalPosition - PhysOrigin;
         var dust = new CpuParticles3D
