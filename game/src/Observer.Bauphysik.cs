@@ -69,6 +69,7 @@ public partial class Observer
     private int _pieceId;
     private (float, float, float)? _cutWas; // Schnitt vor dem Baumodus
     private string _bpShown = "";
+    private int? _ticksBeforeBuild; // Physiktempo vor dem Baumodus; PhysikticksZurueck stellt es wieder her
 
     /// <summary>Läuft der Versuch gerade?</summary>
     public bool BauPhysikAktiv => _bp != null;
@@ -118,6 +119,7 @@ public partial class Observer
         _rig.MinSize = 1.5f;
         _cam.Size = Kasten.View;
         Tool.Waehle(Werkzeug.Beobachten);
+        _ticksBeforeBuild ??= Engine.PhysicsTicksPerSecond; // vorheriges Tempo merken, statt beim Verlassen fest 60 zu setzen
         Engine.PhysicsTicksPerSecond = 120;
 
         PhysOrigin = stand?.Phys ?? PhysRaum(_physSlot++);
@@ -172,6 +174,7 @@ public partial class Observer
     /// <summary>Baumodus beenden: Was liegt und steht, bleibt in der Welt (<see cref="Keep"/>).</summary>
     private void StopBauPhysik()
     {
+        PhysikticksZurueck(); // auch ohne laufendem Versuch: ein abgebrochener Start stellt das Tempo wieder her
         if (_bp == null) return;
         ReleasePiece();
         PutBrushAway();
@@ -208,9 +211,18 @@ public partial class Observer
         if (_cam.Size < _normalMinSize) _cam.Size = _normalMinSize;
         CameraRig.WheelLocked = false;
         _rig.PivotAt(null);
-        Engine.PhysicsTicksPerSecond = 60;
         if (_cutWas is { } was && GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut) (cut.Radius, cut.Widen, cut.EyeLayers) = was;
         _cutWas = null;
+    }
+
+    /// <summary>Stellt das Physiktempo wieder her, das vor dem Betreten des Baumodus galt.</summary>
+    private void PhysikticksZurueck()
+    {
+        if (_ticksBeforeBuild is int previous)
+        {
+            Engine.PhysicsTicksPerSecond = previous;
+            _ticksBeforeBuild = null;
+        }
     }
 
     /// <summary>Arbeitslicht; Fläche, Rand und Abdunklung zeichnet <see cref="RebuildArea"/>.</summary>
