@@ -184,12 +184,36 @@ public partial class CreatureView : Node3D
         var b = HexMetrics.Center(_t, c.Field, StandHeight(c.Field, floats));
         float k = c.MoveProgressAt(_host.Sim.Alpha); // fein zwischen zwei Ticks: bei rund 2 Ticks/s sonst ruckelig
         var p = a.Lerp(b, k);
+        if (c is Kringelheim.Sim.Dorf.Foermling { Boat: null } || c.LedBy != null)
+        {
+            var w = _host.Sim.World;
+            if (c.PreviousField != c.Field && k < 1f && w.Building.DeckBetween(c.PreviousField, c.Field) is { } way) return OnDeck(w, way, a, b, k);
+            if ((k >= 1f || c.PreviousField == c.Field) && !CanWade(c.Field) && w.Building.DeckOn(c.Field) is { } deck) return Observer.InWorld(w, deck.Site, deck.Points[0]);
+        }
         // kleiner Bogen beim Schichtwechsel, leichter Versatz je Tier, damit Gruppen nicht ineinander stehen
         p.Y = Mathf.Lerp(a.Y, b.Y, Mathf.SmoothStep(0, 1, k)) + Mathf.Sin(k * Mathf.Pi) * 0.08f;
         if (c.Pen is { } pen) return _penned.TryGetValue(c.Id, out var inPen) ? inPen.At : PenPoint(pen, c, 0);
         float ang = c.Id * 2.399f;
         p += new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.18f;
         return p;
+    }
+
+    private bool CanWade(int field) => _t.Layers[field] > TerrainGrid.WaterLayer && _host.Sim.World.Ecology.WaterDepth[field] <= 0.05f;
+
+    /// <summary>Stelle beim Anteil <paramref name="k"/> eines Wegs über Gebautes; an Land beginnt und endet er an der Feldmitte.</summary>
+    private static Vector3 OnDeck(Kringelheim.Sim.Core.World w, Kringelheim.Sim.Bauen.DeckStep way, Vector3 from, Vector3 to, float k)
+    {
+        var points = way.Points.Select(p => Observer.InWorld(w, way.Site, p)).ToList();
+        if (way.FromGround) points.Insert(0, from);
+        if (way.ToGround) points.Add(to);
+        float left = k * points.Zip(points.Skip(1), (x, y) => x.DistanceTo(y)).Sum();
+        for (int i = 0; i + 1 < points.Count; i++)
+        {
+            float d = points[i].DistanceTo(points[i + 1]);
+            if (left <= d) return points[i].Lerp(points[i + 1], d > 0f ? left / d : 0f);
+            left -= d;
+        }
+        return points[^1];
     }
 
     /// <summary>

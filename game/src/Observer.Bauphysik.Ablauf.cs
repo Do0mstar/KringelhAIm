@@ -38,7 +38,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f);
+            StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
             break;
         }
         if (_bp == null) return;
@@ -62,6 +62,7 @@ public partial class Observer
             "reihe" => ReiheScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "gehege" => GehegeScript(),
+            "steg" => StegScript(),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),

@@ -103,7 +103,7 @@ public sealed class Foermling : Creature
 }
 
 /// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
-public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended }
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended, Angled }
 
 /// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
 public sealed class KnownSpot
@@ -126,7 +126,7 @@ public sealed class KnownSpot
     /// <summary>Gehege: Vorrat im Trog (Tage), wie er ihn jetzt vermutet: zuletzt gesehen, minus die Zeit seither.</summary>
     public float TroughAt(Core.World w) => MathF.Max(0f, Trough - (w.Tick - SeenTick) / (float)w.Calendar.TicksPerDay);
 
-    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²).</summary>
+    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²); Angelsteg: Fisch in Reichweite der Angel.</summary>
     public float Free { get; internal set; }
     /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
     public float Fun { get; internal set; }

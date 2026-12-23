@@ -434,13 +434,14 @@ Je Idee der kleinste sinnvolle Versuch.
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
 ## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
-- **Wartet auf Adrians Test:** Erkennen mit Schildern, ein Knopf „Bauen“, „Fertig“ lässt alles stehen, Förmlinge 0,8 m und Knete.
+- **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027).
+- Schwimmendes und fest Stehendes gelten beim Laufen gleich. Obere Stockwerke sind noch nicht erreichbar.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
 - Frei Gebautes versperrt Förmlingen keinen Weg und verdrängt kein Gras. Tiere hält nur ein geschlossener Zaun auf.
 - Gehege: Nutztiere bringen noch nichts (Eier, Milch, Fleisch, Wolle?), und Schafe, Ziegen und Rinder gibt es nicht. Beides
-  entscheidet Adrian. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
+  entscheidet Adrian; Vorschlag: zuerst Enteneier. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
 - Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
   haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
 

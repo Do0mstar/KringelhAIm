@@ -45,8 +45,9 @@ public sealed partial class CreatureSystem
         k.Usable = s.Shape.Problem == null;
         k.Sticks = FireSystem.SticksIn(s);
         k.Fuel = fires?.FireOfSpot(s.Id)?.Fuel ?? 0f;
-        k.Free = s.Kind == SpotKind.Pen ? s.Room : s.Capacity - s.HangingAmount;
-        if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough, k.SeenTick) = (s.Herd.Count, s.Trough, world.Tick);
+        k.Free = s.Kind == SpotKind.Pen ? s.Room : s.Kind == SpotKind.Jetty ? FishAround(world, s.Field) : s.Capacity - s.HangingAmount;
+        k.SeenTick = world.Tick;
+        if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough) = (s.Herd.Count, s.Trough);
         k.Taken = s.Kind == SpotKind.Bed && Sleeper(world, s, f) != null;
     }
 
@@ -56,7 +57,7 @@ public sealed partial class CreatureSystem
 
     private void PerceiveSpots(World world, Foermling f, ref Perception p)
     {
-        p.BedSpot = p.KindleSpot = p.DrySpot = -1;
+        p.BedSpot = p.KindleSpot = p.DrySpot = p.AngleSpot = -1;
         if (world.Building.Crafts.Count == 0 && f.Spots.Count == 0) return;
         var t = world.Terrain;
         var here = t.CoordOf(f.Field);
@@ -71,7 +72,7 @@ public sealed partial class CreatureSystem
         float fish = world.Stacks.Total(world.Village.StorageFields, g => g.Id == CraftSystem.RawFish);
         bool hasWood = wood >= 1f || f.Carried?.Id == FireSystem.FuelGood && f.CarriedAmount >= 1f;
         bool hasFish = fish >= 1f || f.Carried?.Id == CraftSystem.RawFish && f.CarriedAmount >= 1f;
-        int bed = int.MaxValue, fire = int.MaxValue, rack = int.MaxValue;
+        int bed = int.MaxValue, fire = int.MaxValue, rack = int.MaxValue, jetty = int.MaxValue;
         // Brennt schon irgendwo eins, das er kennt, braucht es kein zweites; nur nachlegen
         bool burning = p.FireField >= 0 || f.KnownFire >= 0;
         foreach (var k in f.Spots)
@@ -94,6 +95,11 @@ public sealed partial class CreatureSystem
                 case SpotKind.DryingRack when liked < rack && dry && k.Free >= 1f && hasFish && !Busy(world, f, ActionKind.Dry, k.SpotId):
                     (rack, p.DrySpot, p.DryFun) = (liked, k.SpotId, k.Fun);
                     break;
+                // leer gefischt: nach zwei Tagen versucht er es wieder
+                case SpotKind.Jetty when liked < jetty && d <= GatherRange && (f.Carried == null || f.Carried.Id == CraftSystem.RawFish)
+                        && (k.Free > 0.05f || world.Tick - k.SeenTick > 2 * world.Calendar.TicksPerDay) && !Busy(world, f, ActionKind.Gather, k.SpotId):
+                    (jetty, p.AngleSpot, p.AngleField, p.AngleFun) = (liked, k.SpotId, k.Field, k.Fun);
+                    break;
             }
         }
     }
@@ -112,6 +118,7 @@ public sealed partial class CreatureSystem
             ActionKind.Sleep => p.BedSpot,
             ActionKind.Kindle => p.KindleSpot,
             ActionKind.Dry => p.DrySpot,
+            ActionKind.Gather => p.AngleSpot,
             ActionKind.Catch => p.CatchPen,
             ActionKind.Tend => p.TendSpot,
             _ => -1,
@@ -232,6 +239,50 @@ public sealed partial class CreatureSystem
             Enjoy(world, f, FunKind.Fire, 0.15f, spot.Id, 1f);
         }
         f.DecisionCooldown = 0;
+    }
+
+    // ---------- Angeln vom Steg ----------
+
+    /// <summary>Vom Steg aus kommt die Angel ins tiefe Wasser: so viel schneller als vom Ufer fängt er dort.</summary>
+    public float JettyFishing { get; set; } = 2f;
+
+    /// <summary>Fisch über der Fanggrenze, den die Angel von diesem Feld aus erreicht (Dichte, eigenes Feld und Nachbarn).</summary>
+    private static float FishAround(World world, int field)
+    {
+        var nb = world.Terrain.NeighborIndices;
+        float sum = 0f;
+        for (int k = -1; k < 6; k++)
+        {
+            int j = k < 0 ? field : nb[field * 6 + k];
+            if (j < 0) continue;
+            foreach (var pop in world.Ecology.Fish) sum += MathF.Max(0f, pop.Density[j] - pop.Species.CatchFloor);
+        }
+        return sum;
+    }
+
+    /// <returns>true, solange er hier angelt oder zum Steg unterwegs ist; false: wie sonst sammeln.</returns>
+    private bool AngleFromJetty(World world, Foermling f, float dt)
+    {
+        if (f.UseSpot < 0) return false;
+        var fish = GoodsCatalog.Get(CraftSystem.RawFish);
+        if (f.CarriedAmount >= fish.Carry - 0.01f) { Deliver(world, f); return true; }
+        if (ReachSpot(world, f) is not { } jetty) return f.UseSpot >= 0;
+        if (HarvestAt(world, f.Field, fishOnly: true) is not { } found)
+        {
+            See(world, f, jetty, Fires); // hier beißt nichts mehr
+            f.DecisionCooldown = 0;
+            return true;
+        }
+        float above = found.Density[found.Field] - found.Floor;
+        float take = Math.Min(Math.Min(above, FishRate * JettyFishing * dt), (fish.Carry - f.CarriedAmount) / found.Rule.PerDensity);
+        found.Density[found.Field] -= take;
+        f.Carried = fish;
+        f.CarriedAmount += take * found.Rule.PerDensity;
+        if (f.CarriedAmount < fish.Carry - 0.01f) return true;
+        Enjoy(world, f, FunKind.Angled, 0.2f, jetty.Id, 1f);
+        See(world, f, jetty, Fires);
+        if (world.Log.On(LogTopic.Dorf)) world.Log.Write(world, LogTopic.Dorf, $"{Who(f)} hat am Angelsteg {jetty.Id} {EventLog.Num(f.CarriedAmount)} Fische geangelt");
+        return true;
     }
 
     // ---------- Fisch trocknen ----------

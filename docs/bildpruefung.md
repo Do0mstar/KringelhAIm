@@ -68,6 +68,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--bauphysik=erkennen:N` | mit `--lichtung` (ADR 0026): 1 fast eine Feuerstelle, 2 alles liegt (Steinkreis, Bett unter Dach, Trockengestell), 3 erkannt, 4 „Fertig“, 5 wieder geöffnet, 6 wieder fertig; läuft auch ohne Fenster |
 | `--bauphysik=dorf:N`, `=dorf:feuer\|fisch\|bett` | mit `--lichtung`: wie `erkennen` bis 4, dann benutzen es die Förmlinge; mit Namen hält der Ablauf (und die Zeit) an, sobald das Feuer brennt, Fisch hängt oder jemand im Bett liegt; am besten `--uhr=16 --tempo=20` |
 | `--bauphysik=gehege:N` | mit `--lichtung` (ADR 0026): 1 Zaun mit Lücke (Hinweis), 2 geschlossen und erkannt, 3 „Fertig“, 4 ein Förmling führt ein Tier, 5 Tier im Gehege, 6 versorgt; am besten `--uhr=7 --tempo=20` |
+| `--bauphysik=steg:N` | mit `--lichtung` (ADR 0027): 1 Steg bis in die Teichmitte gebaut, 2 Spielfigur unterwegs darauf, 3 am Ende, 4 zurück an Land, 5 ein Förmling angelt; am besten mit `--uhr=8 --tempo=4` |
 | `--bauphysik=groesse:5` | mit `--lichtung`: alte und neue Größe der Förmlinge neben der Hütte, einer geduckt unterm Dach, einer in einer engen Lücke |
 | `--koerpergroesse=M` | Größe der Förmlinge in Metern (Standard 0,8), zum Vergleichen |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |

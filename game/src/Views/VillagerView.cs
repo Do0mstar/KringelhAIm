@@ -28,6 +28,8 @@ public partial class VillagerView : Node3D
         public Node3D Body = null!;
         public MeshInstance3D Load = null!;
         public Label3D Bubble = null!;
+        /// <summary>Angel, erst gebaut, wenn er das erste Mal am Steg angelt.</summary>
+        public Node3D? Rod;
         public float Yaw, Turn;
         /// <summary>Verschiebung gegenüber der Feldlage, sanft nachgeführt (Bett, Platz am Feuer).</summary>
         public Vector3 Shift;
@@ -79,7 +81,7 @@ public partial class VillagerView : Node3D
             fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw, 0.2f);
             bool sleeping = f.Action == ActionKind.Sleep;
             // im Bett liegt er lang ausgestreckt, auf dem Boden kauert er sich zusammen
-            var pose = lieAlong != null ? new Vector3(0.9f, 0.5f, 1.25f) : sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
+            var pose = lieAlong != null && sleeping ? new Vector3(0.9f, 0.5f, 1.25f) : sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
             fig.Body.Basis = Squeezed(w, f, fig, pos, sleeping, dt) * new Basis(Vector3.Up, fig.Turn) * Basis.FromScale(pose);
             // kleines Hüpfen beim Gehen
             float mp = f.MoveProgressAt(_host.Sim.Alpha);
@@ -97,6 +99,13 @@ public partial class VillagerView : Node3D
             else if (f.Action == ActionKind.Warm && mp >= 1f && f.Joy > 0.2f)
                 fig.Body.Rotate(Vector3.Forward, 0.12f * f.Joy * Mathf.Sin(Time.GetTicksMsec() / 1000f * 3f + f.Id));
             fig.Body.Position = new Vector3(0, hop, 0);
+            bool angles = AnglesAt(w, f) != null && mp >= 1f;
+            if (angles && fig.Rod == null) fig.Root.AddChild(fig.Rod = MakeRod());
+            if (fig.Rod != null)
+            {
+                fig.Rod.Visible = angles;
+                fig.Rod.Rotation = new Vector3(0.03f * Mathf.Sin(Time.GetTicksMsec() / 1000f * 1.7f + f.Id), fig.Turn, 0); // die Rute wippt
+            }
 
             fig.Load.Visible = f.Carried != null && f.CarriedAmount > 0.01f;
             if (fig.Load.Visible && fig.Load.MaterialOverride is StandardMaterial3D lm)
@@ -112,6 +121,31 @@ public partial class VillagerView : Node3D
     /// <summary>Körpergröße in Anzeige-Einheiten (1 = 3 m).</summary>
     private static float Height => Foermling.BodyHeight / BuildingState.FieldMeters;
 
+    /// <summary>Der Angelsteg, an dessen Ende er gerade angelt, sonst null.</summary>
+    private static Spot? AnglesAt(Sim.Core.World w, Foermling f) =>
+        f.AtSpot && f.Action == ActionKind.Gather && w.Building.SpotById(f.UseSpot) is { Kind: SpotKind.Jetty } jetty ? jetty : null;
+
+    /// <summary>Angel in der Hand: Rute schräg nach vorn, Schnur mit Schwimmer. Maße in Metern, Blick nach -Z.</summary>
+    private static Node3D MakeRod()
+    {
+        var rod = new Node3D { Name = "Angel", Scale = Vector3.One / BuildingState.FieldMeters, Visible = false };
+        void Line(Vector3 a, Vector3 b, float r, Color c)
+        {
+            var y = (b - a).Normalized();
+            var x = y.Cross(Vector3.Right).LengthSquared() > 0.01f ? y.Cross(Vector3.Right).Normalized() : y.Cross(Vector3.Back).Normalized();
+            rod.AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = r * 0.6f, BottomRadius = r, Height = a.DistanceTo(b), RadialSegments = 6, Rings = 0 },
+                Transform = new Transform3D(new Basis(x, y, x.Cross(y)), (a + b) / 2f), MaterialOverride = new StandardMaterial3D { AlbedoColor = c, Roughness = 0.9f },
+            });
+        }
+        var tip = new Vector3(0.12f, 0.95f, -0.95f);
+        Line(new Vector3(0.16f, 0.32f, -0.12f), tip, 0.016f, new Color(0.5f, 0.35f, 0.18f));
+        Line(tip, tip with { Y = -0.45f, Z = -1.0f }, 0.005f, new Color(0.92f, 0.92f, 0.88f));
+        rod.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.04f, Height = 0.08f, RadialSegments = 8, Rings = 4 }, Position = tip with { Y = -0.45f, Z = -1.0f }, MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.85f, 0.2f, 0.15f) } });
+        return rod;
+    }
+
     /// <summary>Wo er genau steht oder liegt: auf dem Bett, neben dem Gestell, um den Steinkreis herum statt darin.</summary>
     private static (Vector3 Pos, float? BedYaw) PlaceAt(Sim.Core.World w, Foermling f, Vector3 pos)
     {
@@ -122,9 +156,11 @@ public partial class VillagerView : Node3D
             var at = Observer.InWorld(w, bed.Site, bed.Shape.Center with { Y = soft * 0.8f });
             return (at, Mathf.Atan2(-Mathf.Cos(bed.Shape.Angle), -Mathf.Sin(bed.Shape.Angle)));
         }
+        if (AnglesAt(w, f) is { } jetty)
+            return (Observer.InWorld(w, jetty.Site, jetty.Shape.Center), Mathf.Atan2(-Mathf.Cos(jetty.Shape.Angle), -Mathf.Sin(jetty.Shape.Angle)));
         foreach (var s in site.Spots)
         {
-            if (s.Kind is SpotKind.Bed or SpotKind.Pen) continue;
+            if (s.Kind is SpotKind.Bed or SpotKind.Pen or SpotKind.Jetty) continue;
             // aus dem Steinkreis und unter der Stange heraus, an den Rand
             var c = Observer.InWorld(w, site, s.Shape.Center with { Y = 0 });
             float keep = ((s.Kind == SpotKind.Fireplace ? s.Shape.Size + 0.25f : 0.3f) + Foermling.BodyHeight * 0.5f) / BuildingState.FieldMeters;

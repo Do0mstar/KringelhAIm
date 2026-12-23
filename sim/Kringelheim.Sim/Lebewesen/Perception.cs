@@ -64,6 +64,9 @@ public record struct Perception
     public int CatchPen;         // gemerktes Gehege mit Platz, -1 keins
     public int TendSpot;         // gemerktes Gehege, dessen Tiere versorgt werden wollen, -1 keins
     public float TendNeed;       // 0..1: wie leer der Trog dort sein müsste
+    public int AngleSpot;        // gemerkter Angelsteg, an dem Fisch zu erwarten ist, -1 keiner
+    public int AngleField;
+    public float AngleFun;
     public int DrySpot;          // gemerktes Trockengestell mit Platz, für das roher Fisch da ist, -1 keins
     public float Evening;        // 0..1: wie sehr es Abend ist (ab 17 Uhr, voll 18–22 Uhr, bis Mitternacht)
 }

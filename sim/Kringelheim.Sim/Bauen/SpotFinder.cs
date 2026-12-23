@@ -3,11 +3,11 @@ using System.Numerics;
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Aufgabe eines Platzes: was ein Förmling dort tun kann.</summary>
-public enum SpotKind { Fireplace, Bed, DryingRack, Pen }
+public enum SpotKind { Fireplace, Bed, DryingRack, Pen, Jetty }
 
 /// <summary>Ein erkannter Platz, reine Geometrie (ADR 0026). Maße in Metern relativ zur Mitte des Startfelds.</summary>
-/// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange (Bogenmaß in der x-z-Ebene).</param>
-/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange; Gehege: Fläche in m².</param>
+/// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange; Angelsteg: hinaus aufs Wasser (Bogenmaß in der x-z-Ebene).</param>
+/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange; Gehege: Fläche in m²; Angelsteg: Wassertiefe.</param>
 /// <param name="Cover">0..1: wie viel davon überdacht ist.</param>
 /// <param name="Shelter">Windschutz ringsum in <see cref="SpotFinder.Directions"/> Richtungen, je 0..1 (1 = dicht).</param>
 /// <param name="Problem">Warum der Platz so nicht benutzt werden sollte, sonst null.</param>

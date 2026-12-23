@@ -227,11 +227,11 @@ public sealed partial class CreatureSystem
     /// <summary>So viel Fisch-Dichte fängt ein Förmling je Tag mit der Angel (ADR 0015); langsamer als Beeren pflücken.</summary>
     public float FishRate { get; set; } = 0.6f;
 
-    private Harvestable? HarvestAt(World world, int field)
+    private Harvestable? HarvestAt(World world, int field, bool fishOnly = false)
     {
         if (Villagers == null) return null;
         foreach (var pop in world.Ecology.Plants)
-            if (Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
+            if (!fishOnly && Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
                 return new Harvestable(pop.Density, field, pop.Species.GrazeFloor, rule, false);
         // Angeln: im eigenen Feld oder vom Ufer aus im Nachbarfeld, der beste Fang
         var nb = world.Terrain.NeighborIndices;
@@ -260,6 +260,7 @@ public sealed partial class CreatureSystem
     private void Gather(World world, Foermling f, float dt)
     {
         if (f.Carried != null && !IsHarvestGood(f.Carried)) { Haul(world, f); return; }
+        if (AngleFromJetty(world, f, dt)) return;
         var here = HarvestAt(world, f.Field);
         // nur ein Gut auf einmal tragen: wer schon Beeren trägt, angelt nicht nebenbei
         if (here is { } other && f.Carried != null && f.CarriedAmount > 0f && GoodsCatalog.Get(other.Rule.Good) != f.Carried) here = null;

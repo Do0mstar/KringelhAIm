@@ -17,7 +17,7 @@ public static class Thoughts
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
         if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
-            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", _ => "Oh, da kann Fisch trocknen!" };
+            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", SpotKind.Jetty => "Oh, ein Angelsteg!", _ => "Oh, da kann Fisch trocknen!" };
         if (w.Tick < f.FunUntil && f.Action != ActionKind.Sleep && FunWords(f) is { } fun) return fun;
         return f.Action switch
         {
@@ -31,6 +31,7 @@ public static class Thoughts
             ActionKind.Alert => "Vorsicht!",
             ActionKind.Warm => "Feuer!",
             ActionKind.Hunt => "Jagd!",
+            ActionKind.Gather when f.UseSpot >= 0 => f.AtSpot ? "Pst, es beißt gleich …" : "Angeln!",
             ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
             ActionKind.Fish => f.Boat != null ? null : "Fischen!",
             ActionKind.Haul when f.Carried != null => $"{f.Carried.Name} → Lager",
@@ -64,6 +65,7 @@ public static class Thoughts
             ActionKind.Tend => "bringt den Tieren im Gehege Wasser und Futter",
             ActionKind.Dry => f.Carried != null ? $"bringt {f.Carried.Name}{carried} zum Trockengestell, damit er sich hält" : "holt Fisch zum Trocknen",
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
+            ActionKind.Gather when f.UseSpot >= 0 => (f.AtSpot ? $"angelt am Steg{carried}" : "geht zum Angelsteg") + ", weil dort mehr beißt als am Ufer",
             ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Fish when f.Boat != null => $"fischt mit dem Boot{carried}",
             ActionKind.Fish => "geht zum Boot, um zu fischen",
@@ -97,7 +99,7 @@ public static class Thoughts
     {
         FunKind.Bed => "Herrlich geschlafen!", FunKind.BadBed => "Was für eine Nacht …", FunKind.Fire => "Juhu, es brennt!",
         FunKind.Rack => "Das wird lecker!", FunKind.Taste => "Mmh!",
-        FunKind.Caught => "Hab dich!", FunKind.Penned => "Willkommen zu Hause!", FunKind.Tended => "Lasst es euch schmecken!", _ => null,
+        FunKind.Caught => "Hab dich!", FunKind.Penned => "Willkommen zu Hause!", FunKind.Angled => "Was für ein Fang!", FunKind.Tended => "Lasst es euch schmecken!", _ => null,
     };
 
     /// <summary>Wie groß die Freude ist, woher sie kommt und was sie bewirkt, fürs Infofenster; leer ohne Freude.</summary>
