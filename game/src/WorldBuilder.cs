@@ -150,11 +150,44 @@ public static class WorldBuilder
         // "-- --feuerstelle": Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit --tag=N bauen die Förmlinge N Tage
         if (Switches.Has("--feuerstelle")) Sim.Auswertung.Lichtung.PlanFireplace(sim.World);
         AttachLog(sim);
+        // "-- --kochen" (mit --feuerstelle): 10 Fisch ins Lager; sobald das Feuer brennt, geht die Spielfigur hin und
+        // legt 5 davon zum Braten ans Feuer (M1 Schritt 5)
+        bool kochen = Switches.Has("--kochen") && Switches.Has("--feuerstelle");
+        if (kochen) sim.World.Stacks.Put(sim.World.Village.StorageFields[0], Sim.Dorf.GoodsCatalog.Get("fisch"), 10f);
+        var fires = sim.Systems.OfType<Sim.Bauen.FireSystem>().FirstOrDefault();
+        bool sent = false, cooking = false;
+        // "-- --treffpunkt" (mit --feuerstelle): Das Feuer wird im Vorlauf aus dem Lager versorgt (wie es die Spielfigur täte),
+        // damit es abends brennt (M1 Schritt 6)
+        bool treffpunkt = Switches.Has("--treffpunkt") && Switches.Has("--feuerstelle");
+        // "-- --glut" (mit --treffpunkt): in den letzten 5 Stunden des Vorlaufs nicht mehr nachlegen, damit das Feuer zur
+        // Startzeit nur noch glüht (Bildprüfung der Glut)
+        long stopFeeding = Switches.Has("--glut") ? (long)(5.0 / 24.0 * sim.World.Calendar.TicksPerDay) : 0;
         long ticks = (long)((ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
         for (long i = 0; i < ticks; i++)
         {
             sim.Step();
             if (i % 500 == 0) Progress = (float)i / ticks;
+            if (treffpunkt && fires != null && ticks - i > stopFeeding)
+                foreach (var burning in fires.Fires)
+                    if (burning.Fuel < 3f && sim.World.Building.FormPlotById(burning.PlotId) is { Complete: true })
+                    {
+                        var w = sim.World;
+                        var aeste = Sim.Dorf.GoodsCatalog.Get("aeste");
+                        float got = w.Stacks.Take(w.Village.StorageFields[0], aeste, 10f);
+                        if (got < 10f) { w.Stacks.Put(w.Village.StorageFields[0], aeste, 10f - got); got += w.Stacks.Take(w.Village.StorageFields[0], aeste, 10f - got); } // Teststand: notfalls nachfüllen
+                        fires.AddFuel(w, burning.PlotId, got);
+                    }
+            if (kochen && fires?.Fires.FirstOrDefault(x => x.Lit) is { } fire)
+            {
+                var w = sim.World;
+                if (!sent || (cooking && w.Village.Player is { MoveOrder: < 0, Field: int pf } && w.Terrain.CoordOf(pf).DistanceTo(w.Terrain.CoordOf(fire.Field)) > 1)) { Sim.Lebewesen.CreatureSystem.OrderMove(w, fire.Field); sent = true; } // bleibt am Feuer
+                else if (!cooking && w.Village.Player is { Field: int at } && w.Terrain.CoordOf(at).DistanceTo(w.Terrain.CoordOf(fire.Field)) <= 1)
+                {
+                    float got = w.Stacks.Take(w.Village.StorageFields[0], Sim.Dorf.GoodsCatalog.Get("fisch"), 5f);
+                    fires.StartCooking(w, fire.PlotId, Sim.Bauen.RecipeCatalog.Get("fisch_braten")!, got);
+                    cooking = true;
+                }
+            }
         }
         Progress = 1;
         return sim;

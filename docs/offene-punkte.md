@@ -31,20 +31,210 @@ Schalter `--formen`. Offen:
 - Ein Bauraum ist genau ein Feld; Formen über mehrere Felder und Hänge (Feld unter dem Bauraum ist schief) fehlen.
 - Statik nur als Schwerpunkt über der Auflage, ohne Festigkeit des Materials: Eine lange dünne Säule hält alles,
   was mittig darauf liegt.
-- Das Raster liegt mit abgeschalteter Tiefenprüfung über allem, auch über den Formen.
+- ~~Das Raster liegt mit abgeschalteter Tiefenprüfung über allem~~ (erledigt im Baumodus-Umbau 22.12.2026).
 
 **M1 Schritt 3, Gebäudetyp Feuerstelle (21.12.2026, Branch `claude/m1-feuerstelle`):** `gebaeudetypen.json` mit
 Bauregeln (Steinring aus mindestens 5 Feldsteinen um eine freie Mitte, Brennholz im Ring, 0,5 bis 3 m³, alles steht),
 Knopf „Feuerstelle“ in der Werkzeugleiste, Regelliste mit „Fertig planen“ im Baumodus, Förmlinge bauen Block für Block
 mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`. Offen:
-- Die Feuerstelle tut noch nichts: Treffpunkt, Feuer und Wärme kommen mit Schritt 4 ff.
-- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig), ebenso das Ausgrauen rund um den Bauraum.
+- Die Feuerstelle tut außer brennen und wärmen noch nichts: Treffpunkt kommt mit Schritt 6.
+- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig); das Ausgrauen rund um den Bauraum gibt es seit dem Baumodus-Umbau.
 - Bauräume haben keine eigene Dringlichkeit im Spiel (immer mittel) und lassen sich nicht über das Infofenster öffnen;
   wieder öffnen geht mit dem Werkzeug Formen (T) und Klick auf den Bauraum, jede Änderung hält den Bau an.
 - Der Ring wird geometrisch erkannt (Mitte frei, rund, keine Lücke über 135°); ungewöhnliche Ringe aus großen Blöcken
   gelten womöglich nicht.
 - Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
 - Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
+
+**Baumodus überarbeitet (22.12.2026, Branch `claude/m1-baumodus`, nach Adrians Test: „man sieht nicht wirklich was
+man macht bevor man es macht“):** Vorschau hängt schon vor dem Klick an der Maus (Materialfarbe, echte Größe, Umriss
+grün/gelb/rot, Grundfläche), Zielen per Strahl durch das Formraster (`FormPick`, der vorderste Treffer zählt, oben
+drauf, an der Seite daneben), orange markierter Block für Rechtsklick, Grund am Mauszeiger, Zucken bei abgelehntem
+Klick, Setz-/Entfernen-Animation, Strg+Z und Knopf Rückgängig (`FormPlot.Restore`), Umschalt+Mausrad für die Höhe,
+helle Baufläche mit dunklem Raster, abgedunkelte Umgebung, Kanten an allen Blöcken (gebaut dunkel, geplant blau),
+Arbeitslicht bei Nacht, Hilfe für die Feuerstelle (offene Ringzellen, freie Mitte), Bauregeln mit grünem Haken und
+rotem Kreuz, erfüllte Regel blitzt auf. Schalter `--bauablauf=N` spielt den Ablauf mit gespielten Mausereignissen.
+Offen:
+- Adrians Test steht aus; erst danach baut weiteres auf der Bedienung auf.
+- An einer Seitenfläche baut man in der Zelle daneben, die Form fällt dort aber wie bisher auf das, was darunter steht
+  (sie schwebt nicht neben dem getroffenen Block); die Vorschau zeigt das ehrlich.
+- Zylinder und Kugeln werden beim Zielen wie ihre Zellen behandelt (Kästchen), nicht wie ihre runde Form.
+- Rückgängig eines entfernten, schon gebauten Blocks setzt ihn wieder als geplant, das zurückgegebene Material bleibt
+  als Stapel liegen; Rückgängig gilt nur im offenen Bauraum und wird beim Verlassen geleert.
+- Die Umgebung wird nur am Boden abgedunkelt (Ring um das Feld); Bäume und Tiere bleiben hell.
+- `--bauablauf` schickt die Ereignisse direkt an das Werkzeug, nicht durch die Bedienfelder; die Knöpfe Rückgängig
+  und Fertig planen sind in echt geprüft, im Ablauf über dieselben Methoden.
+
+**Versuch „Bauen mit Physik“ (22.12.2026, Branch `claude/m1-bauen-physik`, Adrian: „das zweite Grid bockt nicht“, Teile
+greifen, ziehen, fallen lassen):** Der Knopf Feuerstelle startet nach dem Hex-Platzieren statt des Formrasters einen
+Versuch: helle Arbeitsfläche ohne Raster, Brett mit 8 Steinen und 6 Stöcken, Greifen mit der linken Maustaste
+(Teil unter der Maus leuchtet gelb, gehaltenes orange), Landefleck, Rad dreht, Umschalt+Rad kippt, Loslassen behält den
+Schwung (Werfen geht), Staub beim Aufprall, Zielanzeige links, „Anzünden“ setzt die vorhandene Flamme mit Licht auf die
+Stöcke, „Neu anfangen“, „Zurück“/Esc. Physik: Jolt (Projekteinstellung), eigener Bereich in Metern 600 m unter der
+Welt, 120 Physikschritte je Sekunde nur während des Versuchs, läuft in Echtzeit unabhängig von Tempo und Pause.
+Nur Schau, die Simulation weiß nichts davon:
+- Das Feuer im Versuch ist kein `Fire` im `FireSystem`, die gelegten Steine und Stöcke kosten kein Material aus dem
+  Lager, und nach „Zurück“ ist alles weg (keine Speicherung). Die Förmlinge bauen dort keine Feuerstelle.
+Offen:
+- Adrians Test steht aus: fühlt sich Greifen, Ziehen und Fallenlassen gut an? Erst danach mehr darauf bauen.
+- Förmlinge und ihre Beschriftungen laufen durch die Arbeitsfläche (die Simulation läuft weiter).
+- Ein Teil hinter einem anderen ist schwer zu greifen; im Ablauf greift das Skript dann direkt das gewünschte.
+- Stöcke sind ein Sechskant-Prisma (rollen kurz, bleiben liegen); Steine eine abgeschrägte Kiste mit flacher Unterseite.
+- Ob die eingebaute Godot-Physik schlechter stapelt, ist nicht verglichen: Jolt war von Anfang an an und stapelt sauber.
+- Das alte Werkzeug Formen (T) bleibt unverändert erreichbar.
+
+**Greifen mit Gewicht (22.12.2026, nach Adrians Test: „janky Physics“, „dass man das nach oben ziehen muss“):** Teile
+werden am Klickpunkt gepackt; eine gedämpfte Feder mit begrenzter Kraft zieht ihn zur Hand (oranges Seil, Kugel = Hand),
+die Drehung ist frei, die Schwerkraft wirkt weiter (die Hand trägt 85 %). Ein am Ende gepackter Stock hängt
+(gemessen 82–84°), langsam gezogen pendelt er hängend, schnell gezogen liegt er fast waagrecht in Zugrichtung (3–25°)
+und schwingt danach nach. Große Steine (81 kg) hängen tiefer (17 cm) und pendeln länger als kleine (50 kg, 12 cm).
+Die Hand bleibt in ihrer Höhe; heben: beim Halten Mausrad (10 cm je Raste, Höhe in Metern neben dem Teil, Lot), auch
+rechte Maustaste + Maus hoch/runter. Umschalt+Rad dreht, Strg+Rad kippt (Adrian 22.12.2026: „tauscht das bitte“). Knopf
+„Heben: von Hand / automatisch“ zum Vergleich, im automatischen Modus kommt die Radhöhe dazu. Alle Stellgrößen stehen in `Griff` in
+`game/src/Observer.Bauphysik.Griff.cs`. Steine: Reibung 0,7 statt 0,85, damit ein Stapel bei hartem Rammen fällt.
+Offen:
+- Ob Heben mit rechter Maustaste sich gut anfühlt, muss Adrian sagen; die Maus läuft dabei auf dem Bildschirm weiter
+  und die Hand bleibt danach stehen, bis man wieder zieht (Versatz).
+- Werfen in einen Stapel (3,5 m/s) stößt den obersten Stein nur an; Durchrammen mit gehaltenem Stein wirft ihn herunter.
+- Große Steine pendeln nach einem schnellen Zug bis zu 3 s; das kann wackelig wirken.
+- Im Ring-Ablauf landete der letzte Stein mehrmals zu weit innen (Ziel trotzdem erfüllt, größte Lücke 132°).
+
+**Versuch Schlafplatz, Schritt 1: Eingraben, Auflegen, Anlehnen (22./23.12.2026, Branch `claude/m1-bauen-haus`):** Knopf
+„Schlafplatz“ neben „Feuerstelle“. Statt eines Bretts mit allen Teilen gibt es links einen Baukasten (Adrian 23.12.2026):
+je Teilart ein Feld mit Bild des nächsten Teils (Ast, Stock, Stein; bei der Feuerstelle Stein, Stock). Herausziehen nimmt
+es in die Hand, wo man im Bild drückt, wird es gepackt (Mitte: hängt waagrecht, nahe einem Ende: hängt herab). Zurück
+auf die Tafel gezogen verschwindet es, was außerhalb der Baufläche zur Ruhe kommt, nach 1 s auch. Rad über dem Feld
+blättert. Unbegrenzt, höchstens 80 Teile gleichzeitig. Teilarten stehen als Daten in `TeilArten`
+(`game/src/Observer.Bauphysik.Baukasten.cs`); Blätter oder Schilf sind ein Eintrag mehr. Ast: 2–2,6 m, leicht gebogen,
+oben eine V-Gabel, 0–3 Abgänge, jeder aus festem Startwert anders (hübsch bis sperrig), Kollision aus einem Prisma je
+Stück. Eingraben: Leertaste gräbt das untere Ende des gehaltenen Asts oder Stocks 20 cm ein, wenn es höchstens 40 cm
+über dem Boden ist und mindestens 15° tiefer liegt als das obere; die Neigung bleibt. Sonst steht der Grund kurz am Teil
+(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Rad stellt die
+Tiefe nach (5 cm je Raste, ganz hoch: frei), Ziehen mit der Maus richtet das obere Ende aus (die Spitze bleibt im
+Loch, höchstens 75° schräg), Umschalt+Rad dreht um die eigene Achse. Der Boden hält bis zu einem Grenzmoment
+(1,5 Nm + 4200 Nm/m² · Tiefe²), mehr drückt den Ast schief, über 80° fällt er heraus. Ruht alles, schläft der Bau.
+Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung, `sim/` unverändert.
+Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
+eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
+30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Test 3 (23.12.2026, Adrians Rückmeldung): Biegsamer Ast lässt sich an jedem Glied greifen (vorher nur am ersten), auch mit
+der Gabel nach unten eingraben, Biegesteife 60 → 180, gehaltene Bindung reißt erst nach 45 cm statt 15 cm Zug. Abläufe
+`--bauphysik=greifen` und `--bauphysik=ziehen` (`ziehen:N:hoch` zieht nach oben). Offen: Nach oben gezogen reißt der Bast
+nur wenig später als vorher (85 → 105 cm Handweg), weil der eingegrabene Ast mitkommt, bis die Bindung schnell spannt.
+
+Beschweren (23.12.2026): Liegt ein Teil, das mindestens fünfmal so schwer ist (ein Stein), auf der Oberseite eines
+Blätterbündels, trägt es die Windlast des Bündels (die Blätter sind eingeklemmt und geben sie über die Reibung weiter).
+So wird das leichte Bündel nicht zwischen Stein und Stange herausgedrückt. Ablauf `--bauphysik=beschweren`: beschwert
+auf 30° und flach (Sparren 30 cm auseinander) bleibt es im Sturm liegen, unbeschwert fliegt es davon. Offen: Liegen die
+Sparren so weit auseinander, dass das Bündel nur knapp aufliegt (42 cm), drückt der Stein es zwischen ihnen durch; die
+Bündel biegen sich nicht. Die Steine im Baukasten wiegen 50 bis 80 kg, das ist für einen Tragestein viel.
+
+Windprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Windprobe“ neben „Regenprobe“. Fünf Stufen von Brise
+(3 m/s) bis Sturm (22 m/s), zusammen 16 s, mit Böen, quer durchs Bild von links nach rechts; feine Striche zeigen den Wind.
+Jedes Teil spürt Luftwiderstand nach seiner Fläche zum Wind, flach liegende Blätter dazu Auftrieb; lose Bündel fliegen ab
+etwa „stürmisch“ davon. Hinter einem anderen Teil weht nur ein Drittel. Danach steht in der Tafel, wie viele Teile
+weggeweht, verschoben oder (eingegraben) gekippt sind. Kosten unter 0,1 ms je Physikschritt. Offen: Windschatten nur als
+ein Strahl je Glied, Wind dreht sich nicht, ein Stein auf einem Bündel hält es nur, wenn das Bündel sicher aufliegt;
+die Beiwerte sind geschätzt (Stellwerte in `Wind`).
+
+Regenprobe (23.12.2026, Plan Schlafplatz und Haus, Schritt 2): Knopf „Regenprobe“ in der Tafel des Schlafplatzes. Tropfen sind
+Strahlen von oben; wo einer den Boden erreicht, wird die Stelle dunkel, unter Blättern bleibt sie hell. Nach dem Regen
+trocknet der Boden in etwa 8 s. Kosten: etwa 0,25 ms je Physikschritt auf einem Feld. Ablauf `--bauphysik=wetter`. Offen:
+Tropfen fallen senkrecht, rinnen nicht ab und tropfen nicht durch; dünne Lücken zwischen Bündeln lassen Regen durch,
+auch wo echtes Laub überlappen würde. Keine Bewertung „trocken“.
+
+Blätter (23.12.2026, Plan Schlafplatz und Haus, Schritt 2, erster Teil): Neue Teilart im Baukasten des Schlafplatzes, ein
+weiches flaches Bündel von etwa 50 cm aus 28 bis 40 einzelnen Blättern, jedes Bündel anders gefärbt. Leicht (etwa 0,4 kg),
+hoher Luftwiderstand (fällt mit höchstens etwa 2,3 m/s), hohe Haftung ohne Abprall, kein Staub beim Landen. Stellwerte in
+`Laub`. Ablauf `--bauphysik=blaetter`. Offen: Auf einer einzelnen runden Stange kippt ein Bündel seitlich herunter, erst
+auf zwei Sparren bleibt es liegen; das Bündel biegt sich nicht über eine Stange (es ist starr). Regen, Wind, Schilf und die
+Anzeigen „trocken“ und „zieht“ fehlen noch.
+
+Biegsame Äste (23.12.2026, Adrian: „mach die ast ruhig biegsam“): Ein Ast besteht aus 3 starren Gliedern
+(`Biegen.Parts`), verbunden durch Jolt-Gelenke (Punkt fest, Drehung als Feder mit Dämpfung; Steife `Biegen.Stiffness`
+wächst mit r⁴). Alle Glieder teilen den örtlichen Rahmen des Asts, so bleibt er für Greifen, Eingraben, Binden und
+Wegnehmen ein Teil; das Netz biegt sich über ein Skelett mit. Stöcke bleiben starr. Kosten mit 40 Ästen: Physik im Mittel
+4,8 ms statt 3,2 ms je Schritt, alle schlafen nach 20 s ein. Ablauf `--bauphysik=biegen` (`biegen:N:1` starr). Offen:
+Die Grenze von 30° je Stoß greift unter großer Last nicht ganz (bis 35° gemessen); ein quer in die Gabel gelegter,
+nicht gebundener Ast rutscht jetzt eher ab.
+
+Freie Kamera (23.12.2026, Adrian: „kannst du die kamera frei drehbar machen“): Mittlere Maustaste ziehen dreht stufenlos
+(seitlich) und neigt (hoch/runter, 12° bis 85°), Q/E weiter weich um 90°, Doppelklick mit der mittleren Taste stellt die
+gewohnte Sicht wieder her. Im Baumodus dreht sie um die Mitte der Baufläche; ein gehaltenes Teil bleibt beim Drehen stehen.
+Flach rückt die Kamera näher heran (weniger Gelände davor). Ablauf `--bauphysik=kamera`. Offen: Bei flacher Sicht können
+Hügel oder Büsche vor der Fläche den Bau verdecken.
+
+Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
+Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
+nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,
+Abdunklung, Baum-Ausschnitt und Sicht wachsen mit. Ablauf `--bauphysik=flaeche`. Offen: Baum-Ausschnitt ist ein Kreis um
+die Mitte, bei langen Formen schneidet er mehr weg als nötig.
+
+Federn implizit (23.12.2026, Adrian: „es flattert wegen der physik sehr“): Boden (Loch und Richtung), Hand und Bindung
+sind weiche Zwangsbedingungen mit implizitem Schritt (Catto 2011, `Observer.Bauphysik.Feder.cs`) statt expliziter
+Federkräfte; Dämpfung Boden und Bindung 1,0, Hand 0,85. Messung `--bauphysik=flattern` (ohne Einschlafen, Weg des
+Astendes je Physikschritt). Die Anzeige interpoliert schon zwischen den Physikschritten.
+
+Binden mit Bast (23.12.2026): Berührt der gehaltene Ast oder Stock einen anderen (bis 10 cm), bindet die Leertaste beide
+dort zusammen (Vorschau „Leertaste: binden“ an der Stelle); ist er schon gebunden und unten eingrabbar, gräbt der zweite
+Druck ein. Die Bindung zieht die Stelle zusammen (Feder, Grenzkraft) und bremst gegenseitiges Drehen (Haftreibung bis
+80 Nm, bei steckenden Ästen nur um die eigene Achse: eine Winkelfeder kippte sonst steckende Gabeln). Entlang beider Hölzer
+rutscht sie ab 700 N, gehalten schon ab 60 N; losgelassen hält sie die neue Lage. Reißt bei Querzug über 1100 N oder
+gehalten über 15 cm Zug. Rechtsklick auf die Schnur löst sie. Werte in `Bast` (`Observer.Bauphysik.Binden.cs`), Ablauf
+`--bauphysik=binden:N`.
+Offen:
+- Binden: Winkel werden nicht fest gehalten, nur gebremst; ein großer Stoß (120 Ns) riss im Ablauf keine Bindung.
+  Gehalten lässt sich der First nur etwa 7 cm verschieben. Das gebundene Gerüst schläft selten ganz ein.
+- Die eingegrabenen Äste stehen über 2 m hoch, der First liegt auf 2,3 m. Vier steil angelehnte Äste stoßen ihn im
+  Prüfablauf meist herunter oder drücken einen Ast 20° schief; flach eingegraben (10 cm) fällt alles.
+- Durchscheinend: Unter einem so hohen First verdeckt selten etwas den Stock (im Ablauf 0–1 Teile).
+- Ein langer Ast wird zum Waagrecht-Tragen in der Mitte gefasst; ob man das im Bild des Baukastens findet, muss
+  Adrian sagen.
+- Förmlinge laufen weiter über die Baufläche und verdecken sie.
+
+**Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**
+- Das Infofenster rechts verdeckt einen Teil der Chronik.
+- Die Kopfleiste zeigt „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“; Ursache ungeprüft (vielleicht die feste
+  Jahreszeit der Lichtung).
+
+**M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen):** `FireSystem` mit
+Brennstoff in Ast-Einheiten, Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld. Wird eine Feuerstelle fertig,
+wandert das eingebaute Brennholz ins Feuer (`FormBlock.Spent`, kommt beim Zurücknehmen nicht wieder); ein Ast brennt
+etwa 20 Minuten, danach glüht das Feuer 2 Stunden und geht aus (Chronik, Logthema `Feuer`). Feuer-Panel mit „5 Äste
+nachlegen“ aus dem Lager (Spielfigur muss auf dem Feld stehen), Lichtkreis je Feuer (Glut dunkler), Runner
+`feuerstelle` meldet Brenndauer und Erlöschen. Offen:
+- Die Werte sind Schätzungen ohne ADR: 20 Minuten je Ast, höchstens 30 Äste (10 Stunden), Glut 2 Stunden.
+- Förmlinge legen nicht von selbst nach; dass die Wärme sie anzieht und ihnen Freude macht (und sie danach
+  wahrscheinlicher bei Bauvorhaben helfen), kommt mit Schritt 6 (Adrian, 21.12.2026).
+- Das Licht ist nur der Lichtkreis im Bild; keine echte Ausstrahlung (z. B. Helligkeit nachts, Wege im Dunkeln).
+- Der Ast-Block im Ring bleibt nach dem Verbrennen sichtbar stehen; nachgelegte Äste sieht man nicht.
+- Wird die Feuerstelle wieder geplant, ruht das Feuer mit seinem Brennstoff; wird sie entfernt, bleibt der Rest als
+  Stapel liegen. Wieder fertig geplant flammt sie ohne Chronikeintrag auf.
+
+**M1 Schritt 5, Kochen (21.12.2026, Branch `claude/m1-kochen`):** `rezepte.json` (Fisch braten, Fladen backen), gegarte
+Güter `fisch_gegart` (sättigt 0,25 statt 0,15) und `fladen` (0,2 statt 0,12) mit `cooked`; `FireSystem.StartCooking`:
+bis zu 10 Einheiten roh ans Feuer, 1:1 gegart nur bei Flamme (6 bzw. 4 Minuten je Einheit), Gegartes liegt als
+Stapel am Feuer, Förmlinge tragen es ins Lager und essen Gegartes zuerst. Feuer-Panel mit Knopf je Rezept (5 aus dem
+Lager); die Spielfigur darf für Nachlegen und Kochen jetzt auch neben dem Feuer stehen. Schalter `--kochen`. Offen:
+- Nur die Spielfigur kocht; Förmlinge kochen nicht von selbst (mit Schritt 6 oder später).
+- Ein Rezept zur Zeit je Feuer; kein Verderben, rohes und gegartes Essen halten gleich lange.
+- Kochen kostet keinen zusätzlichen Brennstoff, nur die Zeit, die das Feuer dafür brennen muss.
+- Am Feuer sieht man nicht, was gart; nur Panel, Infofenster und Chronik.
+
+**M1 Schritt 6, Treffpunkt (22.12.2026, Branch `claude/m1-treffpunkt`):** Förmlinge sehen ein brennendes Feuer bis
+6 Felder weit (sein Licht) und merken sich, wo es brannte (`Foermling.KnownFire`, darf veraltet sein: wer hinkommt und
+es aus findet, vergisst es). Abends (ab 17 Uhr, voll 18–22 Uhr) und bei Kälte gehen sie hin (`ActionKind.Warm`),
+gesellige lieber; abends legen sie sich nicht gleich schlafen, Sitzen am Feuer ist auch Ausruhen. Am brennenden Feuer
+wächst die Freude (`Foermling.Joy`, voll nach gut 2 Stunden, halbiert sich in einem Tag ohne Feuer); Freude macht Bauen
+bis zu 50 % attraktiver (Adrian, 21.12.2026). Infofenster: „wärmt sich am Feuer, weil es Abend ist, und freut sich
+darüber“, Zeile „Freude“. Schalter `--treffpunkt`, `--auswahl=foermling`. Offen:
+- Essen am Feuer ergibt sich nur, wenn dort Gegartes liegt (Stapel am Feuer); kein eigenes „gemeinsam essen“.
+- Förmlinge legen nicht nach; brennt das Feuer abends nicht, gibt es keinen Treffpunkt.
+- Kein Platz am Feuer: alle stehen auf dem Feld oder daneben, sie sitzen nicht sichtbar im Kreis.
+- Flamme und Licht (22.12.2026): Low-Poly-Flammenzungen flackern, Glut als dunkelroter Kern, warmes `OmniLight3D` ohne
+  Schatten; Feuer-Panel sitzt unter der Kopfleiste. Schalter `--glut` für Bilder der Glut.
+- Freude wirkt nur auf das Bauen, noch nicht auf Beziehungen (nächster Schritt: Interaktionen, Spielvision Kap. 9).
+- Werte geschätzt: Lichtweite 6, Freude 10 je Tag, Abklingen 0,5 je Tag, Bau-Boost 0,5, Abendlust 0,7.
 
 ## Welt: Küste und Gebirge (06.12.2026, ADR 0012)
 
@@ -233,3 +423,20 @@ Je Idee der kleinste sinnvolle Versuch.
   letzte Begegnung je Gegenüber merken, gelegentlich nachahmen); Gegenprobe an einer Wasserstelle, Spieltheorie
   (Gefangenendilemma, Hirschjagd) als Vergleich.
 - **Kriegskunst als erlernbare Fähigkeit:** Können und Bereitschaft zur Eskalation getrennt führen.
+
+## Maussteuerung beim Halten (claude/m1-maus, 23.12.2026)
+- Die Hand folgt dem Mausweg statt dem Mausstrahl: rechts/links im Bild, hoch/runter weg von der Kamera/zu ihr hin
+  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 2,0). Das Rad ändert nur die Höhe; 10 Rasten verschieben
+  die Hand bei 12°/35°/85° um 0,0 cm (vorher 470/143/9 cm). Heben mit der rechten Maustaste entfernt.
+- Lot vom Griffpunkt zum Boden mit Höhenzahl immer beim Halten, am Fuß ein dezentes Kreuz in die beiden Mausrichtungen.
+- Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 2,0 statt 4,8), Zeiger und Teil laufen
+  dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
+  (5–6 Bindungen), mit neuer Steuerung 8–12.
+
+## Gabelzug (claude/m1-gabelzug, 23.12.2026)
+- Gehaltene Äste und Stöcke, die höchstens 50° steil liegen, zieht eine nahe, nach oben offene Gabel sanft in die Kerbe:
+  nur quer zur Achse, ab 30 cm Abstand weich ansteigend, höchstens 45 N je Gabel (3 % der Handkraft), nach langsamem
+  Loslassen noch 0,5 s. Stellwerte in `Gabelzug` (Observer.Bauphysik.Gabel.cs).
+- Messung (Ablauf `gabelzug`, zwei gleich hohe feste Gabeln, Balken 5/10/15/20 cm daneben abgesenkt): ohne Zug 1 von 4
+  nach 10 s in beiden Gabeln, mit Zug 2 von 4. Bei 10 und 20 cm bleibt ein Ende auf der Zinke hängen und der Balken
+  fällt. Ein senkrecht gehaltener Ast wird nie gezogen. Ob es sich gut anfühlt, entscheidet Adrian.

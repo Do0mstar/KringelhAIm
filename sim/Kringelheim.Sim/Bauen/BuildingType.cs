@@ -83,9 +83,9 @@ public static class BuildingTypeCatalog
 
     private static IReadOnlyList<BuildingType>? _default;
 
-    public static IReadOnlyList<BuildingType> Default => _default ??=
+    public static IReadOnlyList<BuildingType> Default => LazyInitializer.EnsureInitialized(ref _default, () => // threadsicher: Tests laufen parallel
         JsonSerializer.Deserialize<TypeFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("gebaeudetypen.json"), GoodsCatalog.Options)?.Types
-        ?? throw new InvalidDataException("Keine Gebäudetypen gefunden.");
+        ?? throw new InvalidDataException("Keine Gebäudetypen gefunden."))!;
 
     public static BuildingType? Get(string id) => Default.FirstOrDefault(t => t.Id == id);
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Godot;
@@ -16,7 +17,9 @@ public partial class Observer
     private MeshInstance3D _footprint = null!;
     private int _hoverField = -1;
     private PanelContainer _rulesPanel = null!;
-    private Label _rulesTitle = null!, _rulesText = null!;
+    private Label _rulesTitle = null!;
+    private RichTextLabel _rulesText = null!;
+    private readonly Dictionary<string, (bool Ok, double FlashUntil)> _ruleFlash = new();
     private Button _finish = null!;
     private string _rulesShown = "";
 
@@ -32,8 +35,8 @@ public partial class Observer
         box.AddThemeConstantOverride("separation", 8);
         _rulesTitle = new Label();
         _rulesTitle.AddThemeFontSizeOverride("font_size", 20);
-        _rulesText = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(350, 0) };
-        _rulesText.AddThemeFontSizeOverride("font_size", 16);
+        _rulesText = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(350, 0), MouseFilter = Control.MouseFilterEnum.Ignore };
+        _rulesText.AddThemeFontSizeOverride("normal_font_size", 16);
         _finish = new Button { Text = "Fertig planen", FocusMode = Control.FocusModeEnum.None };
         _finish.Pressed += FinishPlanning;
         box.AddChild(_rulesTitle);
@@ -41,7 +44,7 @@ public partial class Observer
         box.AddChild(_finish);
         _rulesPanel.AddChild(box);
         layer.AddChild(_rulesPanel);
-        _rulesPanel.Position = new Vector2(12, 84);
+        _rulesPanel.Position = new Vector2(12, 84); // in ProcessBuildingTool unter die Kopfleiste gesetzt
     }
 
     /// <returns>true, wenn das Ereignis zum Werkzeug Gebäude gehörte.</returns>
@@ -56,6 +59,13 @@ public partial class Observer
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
             {
                 int f = PickField(mb.Position, out _);
+                // Versuch „Schlafplatz“ (Schritt 1, nur Darstellung): Gerüst aus Stöcken, Gabeln und Stangen
+                if (Tool.GebaeudeTyp == ToolState.SchlafplatzVersuch)
+                {
+                    if (f >= 0 && w.Building.CanPlanForms(w, f)) StartBauPhysik(f, BauArt.Schlafplatz);
+                    else if (f >= 0) FormInfo = "Hier geht kein Schlafplatz: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
+                    return true;
+                }
                 var type = BuildingTypeCatalog.Get(Tool.GebaeudeTyp);
                 if (f < 0 || type == null) return true;
                 if (!w.Building.CanPlanForms(w, f))
@@ -63,6 +73,8 @@ public partial class Observer
                     FormInfo = $"Hier geht keine {type.Name}: Nebel, Wasser, Lager, Acker, Boot, Haus oder schon ein Bauraum";
                     return true;
                 }
+                // Versuch „Bauen mit Physik“: die Feuerstelle legt man aus vorgegebenen Steinen und Stöcken
+                if (type.Id == Sim.Bauen.FireSystem.FireplaceId) { StartBauPhysik(f); return true; }
                 Tool.Waehle(Werkzeug.Formen);
                 EnterFormPlot(f, type);
                 // für eine Feuerstelle passen Feldsteine am besten
@@ -100,9 +112,22 @@ public partial class Observer
         // Regelliste im Baumodus
         var plot = Tool.Werkzeug == Werkzeug.Formen ? Bauraum : null;
         _rulesPanel.Visible = plot != null;
+        _rulesPanel.Position = new Vector2(12, BelowTopBar());
         if (plot == null) return;
         var sb = new StringBuilder();
-        foreach (var r in plot.Rules()) sb.AppendLine($"{(r.Ok ? "✔" : "✘")}  {r.Text}");
+        // Haken grün, Kreuz rot; eine Regel, die gerade erfüllt wurde, blitzt kurz auf
+        double now = Time.GetTicksMsec() / 1000.0;
+        foreach (var r in plot.Rules())
+        {
+            string id = $"{plot.Id}:{r.Text.Split('(')[0]}";
+            double flash = 0;
+            if (_ruleFlash.TryGetValue(id, out var was)) flash = !was.Ok && r.Ok ? now + 0.9 : was.FlashUntil;
+            _ruleFlash[id] = (r.Ok, flash);
+            string mark = r.Ok ? "[color=#8ef09a]✓[/color]" : "[color=#ff8f80]✗[/color]";
+            string line = $"{mark}  {r.Text}";
+            bool blink = now < flash && (int)(now * 6) % 2 == 0;
+            sb.AppendLine(now < flash ? $"[bgcolor=#{(blink ? "4f8a2f" : "35602a")}]{line}[/bgcolor]" : line);
+        }
         int built = plot.Shapes.Count(s => s.Built);
         sb.Append(plot.Complete ? $"Fertig gebaut: {plot.Name} steht."
             : plot.Planned ? $"Wird gebaut: {built} von {plot.Shapes.Count} Blöcken"

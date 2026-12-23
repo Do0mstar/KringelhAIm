@@ -18,6 +18,18 @@ muss sichtbar bleiben. Nur Werte vergleichen, die direkt nacheinander gemessen s
 Grafikkarte (z. B. Godot selbst), halbiert sich die Bildrate leicht (am 14.12.2026: 157 statt 325 FPS bei gleichem Stand).
 Für den Stand vorher notfalls einen älteren Commit in einem `git worktree` mitmessen. Vergleichswerte: [leistung.md](leistung.md).
 
+**Funktionsprüfungen ohne Fenster** (23.12.2026, Adrian sitzt oft am PC): Abläufe mit gespielter Maus laufen auch mit
+`--headless` (Physik, Maus und Knöpfe gehen, nur kein Bild): Godot-Konsolen-Exe mit
+`--headless --path game res://scenes/Main.tscn -- --log=aus --messen=<s> --lichtung --bauphysik=<ablauf>:99` starten und
+die `MESSUNG-BAU`-Zeilen im Log lesen. Mehrere Fälle so prüfen, keine Fensterserie. Fenster nur am Ende für ein bis
+zwei Bilder und die Bildrate, in einem Lauf. Neue Bedienung: kurz prüfen, ein bis zwei Bilder, dann testet Adrian;
+die gründlichen Läufe erst danach. Vorher einmal `--headless --path game --import`, wenn der Ordner neu ist.
+
+**Vergleichsmessungen alter Stände** (vorher/nachher) nur in einem eigenen Worktree, nie in dem Ordner, in dem Adrian
+testet: Dort blieb am 22.12.2026 nach einer Messung die DLL des alten Stands liegen, und ein normales `dotnet build`
+hielt sie für aktuell. Am Ende jeder Arbeit im Testordner `dotnet build Kringelheim.sln --no-incremental` und den
+Spielerweg einmal ohne Prüfschalter gehen (nur `--lichtung` o. ä., Knöpfe wie ein Spieler).
+
 ## Startschalter
 
 Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 Jahre Vorlauf) anhängen. Die Liste steht in
@@ -45,10 +57,16 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--tierschau` | jede Tierart als Grundform und als Modell |
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
 | `--formen` | Baumodus (ADR 0025) mit einer Feuerstelle in Planung neben der Spielfigur: Steinring, Regelliste und eine laufende Vorschau (Zylinder aus Ästen als Brennholz); am besten mit `--lichtung` |
-| `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran |
+| `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |
+| `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
+| `--treffpunkt` | nur mit `--lichtung --feuerstelle`: Das Feuer wird im Vorlauf aus dem Lager versorgt (Teststand füllt notfalls Äste nach), damit es abends brennt und die Förmlinge sich daran treffen (M1 Schritt 6); dazu `--auswahl=foermling` |
+| `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
+| `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |
+| `--bauphysik=geruest:N`, `=wackel:N`, `=schraeg:N` | mit `--lichtung`: Versuch „Schlafplatz“ mit gespielter Maus bis Schritt N; Teile kommen aus dem Baukasten. geruest: 1 Baukasten, 2 Ast mit Leertaste eingegraben (Tiefe angezeigt), 3–4 zwei Äste stecken 30 cm, 5 First über den Gabeln, 6 gesenkt, 7 aufgelegt (danach 10 s Ruhe gemessen), 8–11 vier Äste angelehnt, 12 nach 30 s, 13 Stock unter dem First, 14 Sicht mit Q gedreht, 15 Ast herausgezogen, 16 nach dem Einsturz. wackel: dasselbe 10 cm tief, bis 12. schraeg: Leertaste ohne Teil (keine Pause), waagrecht (Hinweis), schräg eingraben, mit der Maus ausrichten, Tiefe nachstellen, mit dem Rad heraus. Ohne Fenster prüfen (siehe oben), für ein Bild bis 7 etwa `-Sekunden 115` |
+| `--bauphysik=ring:N`, `=stock:N`, `=stapel:N`, `=gewicht:N` | mit `--lichtung`: Versuch „Bauen mit Physik“ mit gespielter Maus bis Schritt N (Schritte stehen als `MESSUNG-BAU schritt` im Log). ring: 1 Anfang, 2–9 acht Steine, 10–13 vier Stöcke über den Ring gehoben, 14 anzünden. stock: 1 am Ende gepackt, 2 hängt (danach mit Umschalt+Rad gedreht), 3 langsam gezogen, 4 mitten im schnellen Zug (eingefroren), 5 ausgependelt. stapel: 1–2 Steine, 3 dritter Stein mit dem Mausrad über den Stapel gehoben (Höhe angezeigt), 4 abgelegt, 5 nach 30 s, 6 nach dem Durchrammen. gewicht: großer und kleiner Stein im Vergleich. Messwerte als `MESSUNG-BAU` im Log; mit `-Sekunden 40` bis `65` messen, damit der Ablauf durchläuft |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
 | `--werkzeug=lager\|acker\|boot\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
-| `--auswahl=tier\|feld` | wählt beim Start die Spielfigur bzw. ihr Feld, das Infofenster rechts zeigt es |
+| `--auswahl=tier\|foermling\|feld` | wählt beim Start die Spielfigur, den ersten anderen Förmling bzw. das Feld der Spielfigur, das Infofenster rechts zeigt es |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |
 | `--zoom=S` | Bildhöhe S in Feldbreiten, hat Vorrang vor `--nah` |

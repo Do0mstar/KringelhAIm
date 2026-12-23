@@ -1,9 +1,11 @@
 {
-  "_hinweis": "Güter, die als Stapel in der Welt liegen (ADR 0009). nutrition = Hungerabbau je Einheit (0 = nicht essbar), carry = so viele Einheiten trägt ein Förmling auf einmal. look = nur Darstellung. source = wo Förmlinge das Gut für ein Sammelziel in der Natur sammeln (wie in materialien.json; tree mit kleinem densityPerUnit = Äste auflesen, ohne Bäume zu fällen; field = ebenes, trockenes Feld oder am Bach).",
+  "_hinweis": "Güter, die als Stapel in der Welt liegen (ADR 0009). nutrition = Hungerabbau je Einheit (0 = nicht essbar), cooked = am Feuer zubereitet (rezepte.json; Förmlinge essen es zuerst), carry = so viele Einheiten trägt ein Förmling auf einmal. look = nur Darstellung. source = wo Förmlinge das Gut für ein Sammelziel in der Natur sammeln (wie in materialien.json; tree mit kleinem densityPerUnit = Äste auflesen, ohne Bäume zu fällen; field = ebenes, trockenes Feld oder am Bach).",
   "goods": [
     { "id": "beeren", "name": "Beeren", "nutrition": 0.1, "carry": 10, "look": { "color": "#8a3b4a" } },
     { "id": "korn", "name": "Korn", "nutrition": 0.12, "carry": 10, "look": { "color": "#d2b456" } },
     { "id": "fisch", "name": "Fisch", "nutrition": 0.15, "carry": 8, "look": { "color": "#9aa8b0" } },
+    { "id": "fisch_gegart", "name": "Gebratener Fisch", "nutrition": 0.25, "carry": 8, "cooked": true, "look": { "color": "#c08a4a" } },
+    { "id": "fladen", "name": "Fladen", "nutrition": 0.2, "carry": 10, "cooked": true, "look": { "color": "#e0c27a" } },
     { "id": "holz", "name": "Holz", "carry": 4, "look": { "color": "#7a5a3a" } },
     { "id": "stein", "name": "Stein", "carry": 3, "look": { "color": "#8c8a84" } },
     { "id": "lehm", "name": "Lehm", "carry": 3, "look": { "color": "#a9805a" } },

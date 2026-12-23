@@ -58,8 +58,10 @@ public partial class Observer : Node
         CreateCone();
         CreatePlaces();
         CreateScent();
-        CreateForms();
+        CreateForms(layer);
         CreateBuildingTool(layer);
+        CreateFireTool(layer);
+        CreateBauPhysik(layer);
 
         // Chronik unten rechts (Taste K)
         _chronicle = MakePanel();
@@ -103,12 +105,21 @@ public partial class Observer : Node
         }
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
         if (Switches.Has("--formen")) SetupFormDemo();
+        // "-- --bauablauf=N": spielt den Bauablauf mit gespielten Mausereignissen bis Schritt N (Observer.Bauablauf.cs)
+        // "-- --bauphysik=ring:N", "=stapel:N", "=geruest:N" …: Bau-Versuch mit gespielter Maus (Observer.Bauphysik.Ablauf.cs, .Geruest.cs)
+        if (Switches.Text("--bauphysik") is { Length: > 0 } bauphysik) SetupBauPhysikScript(bauphysik);
+        if (Switches.Text("--bauablauf") is { Length: > 0 } ablauf && int.TryParse(ablauf, out int schritte)) SetupBuildScript(schritte);
+        // für Bildprüfungen: "-- --feuerstelle" wählt das Feld der Feuerstelle (Feuerzustand im Infofenster und Feuer-Panel)
+        if (Switches.Has("--feuerstelle"))
+            _field = _host.Sim.World.Building.FormPlots.FirstOrDefault(p => p.Type?.Id == FireSystem.FireplaceId)?.Field ?? -1;
 
-        // für Bildprüfungen: "-- --auswahl=tier" oder "--auswahl=feld" wählt gleich für das Infofenster vor
+        // für Bildprüfungen: "-- --auswahl=tier", "--auswahl=foermling" (der erste, der nicht die Spielfigur ist) oder
+        // "--auswahl=feld" wählt gleich für das Infofenster vor
         switch (Switches.Text("--auswahl"))
         {
             case "tier": if (_host.Sim.World.Village.Player is { Alive: true } p) _selected = p; break;
             case "feld": if (_host.Sim.World.Village.Player is { } wahl) _field = wahl.Field; break;
+            case "foermling": if (_host.Sim.World.Village.Members.FirstOrDefault(m => !m.IsPlayer && m.Alive) is { } other) _selected = other; break;
         }
     }
 
@@ -150,6 +161,7 @@ public partial class Observer : Node
         var w = _host.Sim.World;
         // Ziehen ist die Grundsteuerung zum Bauen und für Äcker: Drücken setzt den Start, Ziehen zeigt die Vorschau,
         // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
+        if (HandleBauPhysik(e)) return;
         if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
         if (Tool.Werkzeug == Werkzeug.Formen && HandleForms(e)) return;
         if (Tool.Werkzeug == Werkzeug.Gebaeude && HandleBuildingTool(e)) return;
@@ -215,7 +227,8 @@ public partial class Observer : Node
     /// <returns>false, wenn es nichts zurückzunehmen gab.</returns>
     public bool StepBack()
     {
-        if (Dragging) CancelDrag();
+        if (BauPhysikAktiv) StopBauPhysik();
+        else if (Dragging) CancelDrag();
         else if (Tool.Werkzeug != Werkzeug.Beobachten) Tool.Waehle(Werkzeug.Beobachten);
         else if (_selected != null || _field >= 0) AuswahlAufheben();
         else return false;
@@ -280,6 +293,8 @@ public partial class Observer : Node
         UpdateScent(delta);
         ProcessForms();
         ProcessBuildingTool();
+        ProcessFire();
+        ProcessBauPhysik();
 
         if (_selected != null)
         {

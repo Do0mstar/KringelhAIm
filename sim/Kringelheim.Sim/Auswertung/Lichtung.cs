@@ -93,12 +93,12 @@ public static class Lichtung
         var scent = full.Systems.OfType<ScentSystem>().First();
         w.Scent.Clear();
 
-        // Nur Wetter, Temperatur, Geruch, Lebewesen und Dorf laufen: Gelände, Wasser und Bewuchs bleiben, wie sie gesetzt sind
+        // Nur Wetter, Feuer, Temperatur, Geruch, Lebewesen und Dorf laufen: Gelände, Wasser und Bewuchs bleiben, wie sie gesetzt sind
         var stats = new Statistics();
         stats.Track("Förmlinge", "Dorf", x => x.Village.Members.Count);
         stats.Track("Äste im Lager", "Dorf", x => x.Stacks.Total(x.Village.StorageFields, g => g.Id == "aeste"));
         stats.Track("Feldsteine im Lager", "Dorf", x => x.Stacks.Total(x.Village.StorageFields, g => g.Id == "feldstein"));
-        var sim = new Simulation(w, ticksPerSecond).Add(weather).Add(temperature).Add(scent).Add(creatures)
+        var sim = new Simulation(w, ticksPerSecond).Add(weather).Add(new Bauen.FireSystem()).Add(temperature).Add(scent).Add(creatures)
             .Add(new VillageSystem()).Add(stats).Add(new LogSystem());
         sim.Creatures = creatures;
         sim.Statistics = stats;
@@ -141,12 +141,13 @@ public static class Lichtung
 
     /// <summary>
     /// Plant die Beispiel-Feuerstelle (M1 Schritt 3) zwei Felder neben dem Lager: Steinring aus 8 Feldsteinen, darin ein
-    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen.
+    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen;
+    /// <paramref name="field"/> setzt ein anderes Feld.
     /// </summary>
-    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true)
+    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true, int? field = null)
     {
         var type = Bauen.BuildingTypeCatalog.Get("feuerstelle")!;
-        var plot = w.Building.PlanForms(w, w.Village.StorageFields[0] + 2, type);
+        var plot = w.Building.PlanForms(w, field ?? w.Village.StorageFields[0] + 2, type);
         if (plot == null) return null;
         var stone = Bauen.MaterialCatalog.Get("feldstein")!;
         foreach (var (i, j) in RingCells) plot.Add(Bauen.ShapeKind.Box, (i, j), (i, j), 1, stone);

@@ -37,7 +37,9 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Fish => f != null ? BoatFishScore(f, p) : 0f,
             ActionKind.Haul => f != null ? HaulScore(f, p) : 0f,
             // Baupläne: je dringlicher, desto lieber; fleißige Förmlinge packen eher an
-            ActionKind.Work => f != null && p.WorkField >= 0 ? (0.1f + 0.12f * p.WorkUrgency) * (0.6f + 0.8f * f.Diligence) * p.Wakefulness : 0f,
+            // Freude vom Feuer (M1 Schritt 6, Adrian): wer sich gefreut hat, hilft lieber beim Bauen
+            ActionKind.Work => f != null && p.WorkField >= 0 ? (0.1f + 0.12f * p.WorkUrgency) * (0.6f + 0.8f * f.Diligence) * p.Wakefulness * (1f + JoyWorkBoost * f.Joy) : 0f,
+            ActionKind.Warm => f != null && !player ? WarmScore(f, p) : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
@@ -51,7 +53,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
                 ? (Urgency(c.Hunger) * (p.Prey != null ? 1f : p.PreyMemoryField != null ? RememberedPreyWeight : 0.35f) + (f == null ? Commit(c) + HungerPriority(c) : 0f)) * (0.4f + 0.6f * p.Wakefulness)
                 : 0f,
             // Schlafdruck für Tiere und Förmlinge (ADR 0022); die Spielfigur schläft nach Müdigkeit allein
-            ActionKind.Sleep => player ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : SleepScore(c, p),
+            ActionKind.Sleep => player ? c.Tiredness * (1.6f - 1.2f * p.Wakefulness) : SleepScore(c, p) * EveningAtFireDamp(f, p),
             ActionKind.Mate => MateScore(c, p),
             ActionKind.Wander => 0.08f + 0.05f * p.Wakefulness,
             _ => 0f,
@@ -187,6 +189,41 @@ public sealed class UtilityEvaluator : IActionEvaluator
         return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) * better + keepGoing) * p.Wakefulness;
     }
 
+
+    /// <summary>So viel lieber packt ein Förmling mit voller Freude beim Bauen an (M1 Schritt 6).</summary>
+    public float JoyWorkBoost { get; set; } = 0.5f;
+    /// <summary>Lust aufs Feuer am Abend (Treffpunkt).</summary>
+    public float WarmEveningWeight { get; set; } = 0.7f;
+    /// <summary>Lust aufs Feuer, wenn es kalt ist (bei 0 °C und darunter voll).</summary>
+    public float WarmColdWeight { get; set; } = 0.6f;
+
+    /// <summary>
+    /// Ans Feuer (M1 Schritt 6): nur zu einem gesehenen oder gemerkten brennenden Feuer (ADR 0020); abends und bei Kälte,
+    /// gesellige Förmlinge lieber. Ein nur erinnertes Feuer lockt weniger.
+    /// </summary>
+    private float WarmScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.FireField < 0 && f.KnownFire < 0) return 0f;
+        float cold = Math.Clamp((16f - Oekosystem.EcologyState.ToCelsius(p.Temperature)) / 16f, 0f, 1f);
+        float want = WarmEveningWeight * p.Evening + WarmColdWeight * cold;
+        if (want <= 0f) return 0f;
+        return want * (0.7f + 0.6f * f.Sociability) * (p.FireField >= 0 ? 1f : 0.7f);
+    }
+
+
+    /// <summary>
+    /// Abends mit einem bekannten brennenden Feuer legt sich ein Förmling nicht gleich schlafen, sondern setzt sich erst
+    /// ans Feuer (dort ruht er auch); wer schon schläft oder sehr müde ist, schläft weiter.
+    /// </summary>
+    private static float EveningAtFireDamp(Dorf.Foermling? f, in Perception p)
+    {
+        if (f == null || p.Evening <= 0f || (p.FireField < 0 && f.KnownFire < 0)) return 1f;
+        if (f.Action == ActionKind.Sleep || f.Tiredness >= 0.85f) return 1f;
+        return 1f - 0.6f * p.Evening;
+    }
+    /// <summary>Geht er wegen der Kälte ans Feuer (sonst wegen des Abends)? Für die Erklärung im Infofenster.</summary>
+    internal bool WarmForCold(in Perception p) =>
+        WarmColdWeight * Math.Clamp((16f - Oekosystem.EcologyState.ToCelsius(p.Temperature)) / 16f, 0f, 1f) > WarmEveningWeight * p.Evening;
     /// <summary>Getragenes ins Lager bringen, oder herumliegende Stapel dorthin tragen.</summary>
     private static float HaulScore(Dorf.Foermling f, in Perception p)
     {

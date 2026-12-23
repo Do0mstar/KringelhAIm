@@ -53,12 +53,21 @@ Gebäudetyp nach den Bauregeln aus ADR 0023 (Entscheidung Adrian, 21.12.2026), d
    Feuerstelle gilt und Unterbrechen kein Material doppelt verbraucht.
 4. **Feuer:** Brennstoff, Brenndauer, Erlöschen, Wärme und Licht aufs Feld; die Spielfigur kann nachlegen.
    *Fertig, wenn* ein unversorgtes Feuer ausgeht und die Temperatur am Feuer steigt.
+   Erledigt 21.12.2026 (Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen): `FireSystem` (Brennholz aus
+   dem Ring wandert ins Feuer, ein Ast etwa 20 Minuten, höchstens 30, Glut 2 Stunden, Erlöschen mit Chronikeintrag),
+   Feuer-Panel mit „5 Äste nachlegen“ (Spielfigur auf dem Feld), Lichtkreis je Feuer; Tests `FeuerTests`, Runner
+   `feuerstelle` meldet Brenndauer. Werte sind Schätzungen ohne ADR: Ein Feuer muss versorgt werden.
 5. **Kochen:** Rezept roh → gegart am brennenden Feuer, gegarte Nahrung sättigt mehr. *Fertig, wenn* die Bilanz aus
    Rohware, Brennstoff und Hunger stimmt.
+   Erledigt 21.12.2026 (Branch `claude/m1-kochen`): `rezepte.json`, gegarte Güter sättigen gut 1,6-mal so viel, Garen 1:1
+   nur bei Flamme, Förmlinge essen Gegartes zuerst, Knöpfe im Feuer-Panel; Tests `KochenTests` (Bilanz: 10 Fisch werden
+   10 gebratene und kosten gut eine Stunde Brennzeit, etwa 3 Äste).
 6. **Treffpunkt:** Förmlinge kommen abends von selbst ans brennende Feuer, um zu essen und sich zu wärmen (erster
    Social Hub). Adrian (21.12.2026): Die Wärme soll die Förmlinge anziehen und ihnen Freude machen; wer sich über die
    Wärme freut, hilft danach wahrscheinlicher bei weiteren Bauvorhaben (Freude als Boost für Bauaufträge).
    *Fertig, wenn* das Infofenster den Grund nennt und das Ökosystem im `lauf` unverändert bleibt.
+   Erledigt 22.12.2026 (Branch `claude/m1-treffpunkt`): Feuer wahrnehmen und merken (ADR 0020), abends ans Feuer
+   (`ActionKind.Warm`), Freude als Bau-Boost, Grund im Infofenster; Tests `TreffpunktTests`, `lauf` unverändert.
 
 Danach (nächster Schritt, eigene Entscheidung): Interaktionen zwischen Förmlingen wie Einladen, Teilen, gemeinsam
 essen und Vertrauen (Spielvision Kap. 9).

@@ -103,6 +103,7 @@ public partial class InfoWindow : PanelContainer
             AppendNeeds(sb, f.Hunger, f.Thirst, f.Tiredness, f.Health);
             sb.AppendLine();
             sb.AppendLine($"Mut: {Words.Mut(f.Courage)}, Fleiß: {Words.Fleiss(f.Diligence)}, Geselligkeit: {Words.Gesellig(f.Sociability)}");
+            if (f.Joy > 0.05f) sb.AppendLine($"Freude: {(f.Joy > 0.66f ? "groß" : f.Joy > 0.33f ? "spürbar" : "ein wenig")} (vom Feuer; hilft lieber beim Bauen)");
             sb.AppendLine();
             sb.AppendLine(f.Carried != null ? $"Trägt: {f.CarriedAmount:0} {f.Carried.Name}" : "Trägt nichts");
             sb.AppendLine("Zuhause: noch keins");
@@ -159,6 +160,9 @@ public partial class InfoWindow : PanelContainer
                 : $"Boot geplant: Holz {boat.Delivered:0}/{boat.Cost}, gebaut {boat.Progress / Boat.WorkDays * 100:0} %, Dringlichkeit {ToolState.DringlichkeitsName(boat.Urgency)}" + (boat.NoMaterialUntil > w.Tick ? ", kein Holz zu finden" : ""));
         else if (_observer.Tool.Werkzeug == Werkzeug.Boot && !Boat.IsShore(w, i))
             sb.AppendLine("Hier kann kein Boot liegen: kein tiefes Wasser (ab 30 cm) daneben");
+        var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
+        if (fireSys?.FireAt(i) is { } fire)
+            sb.AppendLine("Feuerstelle: " + Observer.FireState(fire, fireSys));
         var plaene = w.Building.Plans.Where(p => p.Site.WorkField(t, p.Key) == i).ToList();
         if (plaene.Count > 0)
         {

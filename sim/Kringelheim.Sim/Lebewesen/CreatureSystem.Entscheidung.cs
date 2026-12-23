@@ -132,6 +132,10 @@ public sealed partial class CreatureSystem
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
             case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+            case ActionKind.Warm:
+                c.TargetField = p.FireField >= 0 ? p.FireField : villager!.KnownFire;
+                villager!.WarmBecauseCold = Evaluator is UtilityEvaluator u && u.WarmForCold(p);
+                break;
             // fremdes Revier gerochen: abdrehen, außer auf Nahrungssuche (ADR 0022)
             case ActionKind.Wander when villager == null && p.ForeignMarkField >= 0 && !c.Foraging: c.TargetField = p.ForeignMarkField; break;
         }

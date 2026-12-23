@@ -71,6 +71,7 @@ public partial class Observer
         _dragStart = null;
         _formStart = null;
         _previewKey = "";
+        _ghostKey = "";
         DragInfo = "";
         _preview?.QueueFree();
         _preview = null;

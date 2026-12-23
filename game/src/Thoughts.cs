@@ -20,6 +20,7 @@ public static class Thoughts
             ActionKind.Sleep => "Zzz",
             ActionKind.Flee => "Hilfe!",
             ActionKind.Alert => "Vorsicht!",
+            ActionKind.Warm => "Feuer!",
             ActionKind.Hunt => "Jagd!",
             ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
             ActionKind.Fish => f.Boat != null ? null : "Fischen!",
@@ -69,6 +70,7 @@ public static class Thoughts
             ActionKind.Hunt => $"jagt, weil {p} Hunger hat und nichts anderes zu essen findet",
             ActionKind.Flee => "flieht vor einem Raubtier",
             ActionKind.Alert => "beobachtet wachsam ein Raubtier, das nicht näherkommt",
+            ActionKind.Warm => WarmText(f, w, p),
             _ => "zieht in der Nähe des Dorfs umher",
         };
     }
@@ -85,6 +87,14 @@ public static class Thoughts
     }
 
     // Bauräume ohne Gebäudetyp heißen „Bau“ (der), Gebäudetypen wie die Feuerstelle sind weiblich.
+
+    /// <summary>Am Feuer (M1 Schritt 6): wohin, warum, und ob er schon da ist.</summary>
+    private static string WarmText(Foermling f, World w, string p)
+    {
+        string why = f.WarmBecauseCold ? $"weil {p} friert" : "weil es Abend ist";
+        bool there = f.TargetField >= 0 && w.Terrain.CoordOf(f.Field).DistanceTo(w.Terrain.CoordOf(f.TargetField)) <= 1;
+        return there ? $"wärmt sich am Feuer, {why}, und freut sich darüber" : $"geht ans Feuer, {why}";
+    }
     private static string An(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "am Bau" : $"an der {p.Name}";
     private static string Zu(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "zum Bau" : $"zur {p.Name}";
     private static string Fuer(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "für den Bau" : $"für die {p.Name}";

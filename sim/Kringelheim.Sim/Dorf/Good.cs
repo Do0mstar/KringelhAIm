@@ -8,7 +8,7 @@ public sealed record GoodLook(string Color = "#888888");
 
 /// <summary>Ein Gut, das als Stapel in der Welt liegt (ADR 0009), etwa Beeren, Holz oder Stein.</summary>
 /// <param name="Source">Wo Förmlinge das Gut für ein Sammelziel (<see cref="GatherGoal"/>) in der Natur sammeln, sonst null.</param>
-public sealed record Good(string Id, string Name, float Nutrition = 0f, int Carry = 5, GoodLook? Look = null, Bauen.MaterialSource? Source = null)
+public sealed record Good(string Id, string Name, float Nutrition = 0f, int Carry = 5, GoodLook? Look = null, Bauen.MaterialSource? Source = null, bool Cooked = false)
 {
     public bool IsFood => Nutrition > 0f;
 }
@@ -27,9 +27,9 @@ public static class GoodsCatalog
     private static IReadOnlyDictionary<string, Good>? _default;
 
     /// <summary>Alle Güter aus Daten/gueter.json.</summary>
-    public static IReadOnlyDictionary<string, Good> Default => _default ??=
+    public static IReadOnlyDictionary<string, Good> Default => LazyInitializer.EnsureInitialized(ref _default, () => // threadsicher: Tests laufen parallel
         (JsonSerializer.Deserialize<GoodsFile>(Oekosystem.SpeciesCatalog.ReadEmbedded("gueter.json"), Options)?.Goods
-         ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id);
+         ?? throw new InvalidDataException("Keine Güter gefunden.")).ToDictionary(g => g.Id))!;
 
     private static readonly Dictionary<string, Good> Seeds = new();
 
