@@ -101,7 +101,12 @@ public partial class Observer
         var before = rows.SelectMany(r => r.Parts).Distinct().Where(_pieces.Contains).ToDictionary(p => p, RowRef);
         double ms = 0;
         int n = 0;
-        for (double t0 = Now; Now - t0 < 10.0; n++) { ms += Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0; yield return 0.1; }
+        ProfReset();
+        _prof = true;
+        // Godots Wert ist der längste Schritt der letzten vollen Sekunde: erst ab der zweiten Sekunde zählen, sonst misst er das Setzen
+        for (double t0 = Now; Now - t0 < 10.0; ) { if (Now - t0 > 1.1) { ms += Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0; n++; } yield return 0.1; }
+        _prof = false;
+        GD.Print($"MESSUNG-REIHE abschnitte: {ProfReport()}");
         foreach (var (name, parts, want) in rows)
         {
             var alive = parts.Where(p => _pieces.Contains(p) && before.ContainsKey(p)).ToList();

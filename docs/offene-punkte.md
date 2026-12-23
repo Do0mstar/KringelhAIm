@@ -4,6 +4,13 @@ Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
+## Beziehungen zwischen Förmlingen (23.12.2026)
+
+Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
+nicht behoben:
+- Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
+- Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.
+
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
 
 **Neue Richtung (Adrian, 22.12.2026):** Frei basteln mit gegriffenen Teilen und Physik statt Formraster, das Spiel
@@ -479,3 +486,11 @@ Je Idee der kleinste sinnvolle Versuch.
 - Offen: Zwei aneinander gebundene lose Äste (Steg-Balken) zeigen dauernd ~16 cm/s Tempo, ohne sich zu bewegen; der Bau
   schläft dann nicht ein. Reihen setzen jetzt wirklich frei fallend (vorher schliefen neue Teile sofort in der Luft ein):
   Im Ablauf `reihe` rutschen lehnende Stangen auf 45 cm, beim Belag passt einer nicht.
+- Einschlafen: Gebundene und steckende Teile zeigen im gelesenen Tempo den Schwerkraftanteil eines Schritts, den die
+  Bindung gleich wieder aufhebt (Stegbalken bis 16 cm/s, ohne dass sie sich bewegen); deshalb schläft so ein Bau nie ein.
+  Versucht: Motion() aus der Lage im letzten Schritt. Dann schläft alles ein, aber beim Wiederöffnen (Ablauf erkennen)
+  fällt das Dach 89 cm und im Ablauf wasser rutscht der Belag ab: Bindungen und Fassungen überspringen schlafende Körper
+  (`if (A.Sleeping && B.Sleeping) continue`) und halten danach nicht mehr. Erst das Wecken sauber machen, dann umstellen.
+- Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
+  Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
+  (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
