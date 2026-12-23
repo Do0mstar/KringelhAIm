@@ -89,7 +89,7 @@ public partial class Observer
             }
         if (key == _spotsKey) return;
         _spotsKey = key;
-        (_spots, _spotHints) = SpotFinder.FindWithHints(CraftParts(), CraftTies());
+        (_spots, _spotHints) = BuildingState.FindSpots(_host.Sim.World, _bpField, _bpFields.ToList(), CraftParts(), CraftTies());
         ShowSpots();
     }
 
