@@ -59,6 +59,7 @@ public partial class Observer
             "beschweren" => BeschwerenScript(),
             "greifen" => GreifenScript(),
             "maus" => MausScript(),
+            "reihe" => ReiheScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),

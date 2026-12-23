@@ -624,7 +624,8 @@ public partial class Observer
             else now = "Maus: waagrecht schieben · Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
-        else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. Q/E dreht die Sicht, mittlere Maustaste ziehen auch frei." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "");
+        else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. Q/E dreht die Sicht, mittlere Maustaste ziehen auch frei." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "") + RowHint();
+        if (_row != null) now = "Ziehen: Reihe fortsetzen · Loslassen: setzen · Rechtsklick oder Esc: abbrechen";
         return head + "\n" + now;
     }
 

@@ -141,10 +141,13 @@ public partial class Observer
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
-                if (PieceHit(mb.Position) is { } hit) Grab(hit.Piece, hit.Point);
+                // Umschalt + Klick auf ein Teil: Reihe weiterziehen (das Teil bleibt stehen)
+                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { } rowHit) StartRow(rowHit.Piece, mb.Position);
+                else if (PieceHit(mb.Position) is { } hit) Grab(hit.Piece, hit.Point);
                 else AreaClick();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
+                if (_row != null) CommitRow();
                 ReleasePiece();
                 return true;
             case InputEventMouseButton { Pressed: true } wheel when _held != null
@@ -167,12 +170,20 @@ public partial class Observer
                 }
                 return true;
             }
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when _row != null:
+                CancelRow();
+                return true;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true, ShiftPressed: true } ub when _held == null && PieceHit(ub.Position) is { } undo && UndoRow(undo.Piece):
+                return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rb:
                 // nichts gehalten: Rechtsklick auf eine Bindung löst sie
                 if (_held == null && rb.Pressed && _lashHover is { } lash) { Unbind(lash, false); return true; }
                 // nichts gehalten: Rechtsklick auf ein Feld der Baufläche nimmt es weg
                 if (_held == null && rb.Pressed && AreaRightClick()) return true;
                 return true; // die Spielfigur geht im Versuch nicht los (beim Halten tut die rechte Maustaste nichts)
+            case InputEventKey { Pressed: true, Keycode: Key.Escape } when _row != null:
+                CancelRow();
+                return true;
             case InputEventKey { Pressed: true, Keycode: Key.Escape }:
                 FinishBauPhysik();
                 return true;

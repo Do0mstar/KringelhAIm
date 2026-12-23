@@ -67,7 +67,7 @@ public partial class Observer
     private bool FinishReady()
     {
         if (_held != null) { _finishAt = -1; return false; } // er baut doch weiter
-        return Now - _finishAt > 0.15 && _dig == null && AllStill() || Now - _finishAt > Erkennen.FinishWait;
+        return _rowQueue.Count == 0 && Now - _finishAt > 0.15 && _dig == null && AllStill() || Now - _finishAt > Erkennen.FinishWait;
     }
 
     private bool AllStill() => _pieces.All(p => Asleep(p) || p.Body.Freeze || Motion(p) is var m && m.V < Gerüst.StillSpeed && m.W < Gerüst.StillSpin);

@@ -135,6 +135,7 @@ public partial class Observer
         if (slot.Next != null) { foreach (var b in BodiesOf(slot.Next)) b.Free(); slot.Next.View.Free(); }
         int kind = Array.IndexOf(TeilArten, slot.Art);
         slot.Next = slot.Art.Make(this, new Random(1009 * (kind + 1) + 7919 * slot.Index));
+        slot.Next.Kind = slot.Art.Id;
         foreach (var c in slot.Holder.GetChildren()) c.QueueFree();
         var shown = (Node3D)slot.Next.View.Duplicate();
         // Stöcke liegen waagrecht (x nach rechts), die Gabel des Asts zeigt zur Kamera hin offen; Steine leicht von oben

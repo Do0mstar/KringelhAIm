@@ -50,6 +50,7 @@ public partial class Observer
         public bool SeeThrough;
         public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
         public Chain? Chain;        // biegsamer Ast: Glieder (sonst null, starr)
+        public string Kind = "";   // Teilart aus dem Baukasten ("ast", "stock" …), für die Reihe
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -178,6 +179,9 @@ public partial class Observer
         _pieces.Clear();
         _lashings.Clear();
         _lashHover = null;
+        CancelRow();
+        _rowQueue.Clear();
+        _lastRow.Clear();
         StopRain();
         StopWind();
         StopSpots();
@@ -256,6 +260,9 @@ public partial class Observer
     /// <summary>„Alles wegräumen“: alle Teile weg.</summary>
     private void ResetPieces()
     {
+        CancelRow();
+        _rowQueue.Clear();
+        _lastRow.Clear();
         foreach (var p in _pieces.ToList()) RemovePiece(p);
         _held = null;
         _bpShown = "";
@@ -298,6 +305,7 @@ public partial class Observer
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
 
         if (_held != null) DriveHeld(dt);
+        ProcessRowQueue();
         ProcessForkPull(dt);
         StepDig();
         ProcessSockets(dt);
@@ -372,6 +380,7 @@ public partial class Observer
         UpdateGriffAnzeige();
         UpdateLashViews();
         UpdateAreaHover();
+        UpdateRow();
 
 
         // Arbeitslicht nur, wenn es dunkel ist

@@ -449,3 +449,14 @@ Je Idee der kleinste sinnvolle Versuch.
 - Messung (Ablauf `gabelzug`, zwei gleich hohe feste Gabeln, Balken 5/10/15/20 cm daneben abgesenkt): ohne Zug 1 von 4
   nach 10 s in beiden Gabeln, mit Zug 2 von 4. Bei 10 und 20 cm bleibt ein Ende auf der Zinke hängen und der Balken
   fällt. Ein senkrecht gehaltener Ast wird nie gezogen. Ob es sich gut anfühlt, entscheidet Adrian.
+
+## Reihe weiterziehen (claude/m1-reihe, 23.12.2026)
+- Umschalt + Teil packen und ziehen: Vorschau-Teile im Abstand und in der Haltung des nächsten gleichen Nachbarn
+  (bis 1 m, bis 15° Unterschied), ohne Nachbarn dicht an dicht. Loslassen setzt (alle 0,08 s eines), Rechtsklick/Esc bricht
+  ab, Umschalt+Rechtsklick auf ein Teil der letzten Reihe nimmt sie zurück. Eingegrabene gleich tief, Gebundene an
+  denselben Balken, Lose fallen 3 cm von oben. Neue Äste in der Länge ±8 % am Muster, passt einer mit seinen Abgängen
+  nicht, wird ein anderer Wuchs probiert. Stellwerte in `Reihe` (Observer.Bauphysik.Reihe.cs).
+- Messung (Ablauf `reihe`): Wand 10/10 steckend, Zaun 8/8 gebunden, lehnende Stangen 6/6, Belag 10/10, nach 10 s alle
+  an Ort und schlafend; 36 Teile 2,6 ms je Physikschritt.
+- Offen: Das ganze Gerüst schläft immer wieder ein und wird wieder geweckt (rund 50-mal in 20 s), vermutlich durch die
+  Bindungen; kostet nichts Sichtbares, aber Rechenzeit. Lehm und Stroh für Lücken kommen als eigener Schritt.
