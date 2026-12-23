@@ -85,7 +85,7 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 2. **Schlafplatz und Haus** als Versuch *(läuft, Stand im verlinkten Plan)*, danach werden Lagerfeuer, Schlafplatz und Haus zusammen echt (Reihenfolge von
    Adrian, 22.12.2026): [Plan Schlafplatz und Haus](plan-schlafplatz-und-haus.md).
 3. Mehrere Hexfelder wählen *(fertig)*, freies Basteln ohne vorher gewählten Platz: nur noch **ein** Bauen-Knopf
-   (Adrian, 23.12.2026). Dazu Lärm.
+   *(fertig, Adrian, 23.12.2026)*. Dazu Lärm.
 4. Der Trockenplatz. Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
 5. Größere und schwerere Teile, die mehrere Förmlinge gemeinsam bewegen.
 
@@ -108,12 +108,27 @@ Alles hier ist ein Vorschlag, abgeleitet aus dem Stand auf `main`.
 | Boote auf Knopfdruck | teils | vorerst behalten; ein Boot könnte später selbst gebastelt werden |
 | Tiere | noch nicht | ein gebastelter Zaun hält sie (Adrian, 23.12.2026) |
 
-Reihenfolge, jeweils mit Adrians Test:
+## Reihenfolge ab 23.12.2026
 
-1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude.
-2. Material wird echt: Der Baukasten zeigt, was im Lager liegt.
-3. Die beiden alten Bauwerkzeuge ausblenden, sobald 1 und 2 stehen.
-4. Zaun und Tiere halten.
+Die Punkte 1 bis 7 hat Adrian am 23.12.2026 so vorgegeben, 8 ist ein Vorschlag. Jeder Punkt wird erst von ihm getestet.
+
+1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude. *(fertig)*
+2. Zaun und Tiere halten. *(läuft)*
+3. Im flachen Wasser bauen: Steg, Anglerplattform, kleine Brücke. *(läuft)*
+4. Lehm mit Stroh schließt Lücken in Wänden und macht glatte Böden.
+5. Blätter kacheln sich beim Auflegen selbst zu einem Dach. Reisig und Stroh bekommen keine eigenen Teile, damit es nicht
+   zu viele werden.
+6. Förmlinge laufen auf Gebautem: Stege, Brücken, mehrstöckige Häuser.
+7. **Töpfern als erste Warenkette**, sobald das Bauen mit Wänden und Dächern fertig ist.
+8. Material wird echt: Der Baukasten zeigt, was im Lager liegt. Danach verschwinden die alten Bauwerkzeuge.
+
+### Töpfern *(Ideen, noch nicht mit Adrian besprochen)*
+
+- **Kette:** Lehm am Ufer graben, Gefäß formen, trocknen lassen, im Feuer brennen, benutzen.
+- **Alles baut auf Vorhandenem auf:** Lehm gibt es schon als Ware, Trockenplatz und Steinkreis erkennt das Spiel.
+- **Wozu:** Wasser holen, Suppe kochen, Korn vor Nässe schützen. Ohne Nutzen wäre es nur Zierde.
+- **Charmant versagen:** Zu feucht gebrannt springt der Topf, schief geformt kippt er und bleibt trotzdem benutzbar.
+- **Zu entscheiden:** Formt der Spieler das Gefäß selbst mit der Maus, wie beim Basteln, oder nur der Förmling?
 
 ## Ideen für später
 

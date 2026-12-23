@@ -28,11 +28,12 @@ herstellen kann. Jedes Teil hat mehrere Aufgaben:
 | Stein | wie beim Lagerfeuer | Feuerkreis, flach als Unterlage | beschweren, Wand unten abdichten |
 | Stock | kurz, etwa 1,2 m | Brennholz, Einfassung | Seiten, Verstrebung |
 | Ast | lang, 2 bis 2,6 m, leicht krumm, mit V-Gabel und Abgängen, jeder anders | – | Pfosten, First, Sparren |
-| Blätter | weiches Bündel, etwa 50 cm; auch Gras und Farn | Bett | Dach decken, Ritzen stopfen |
-| Schilf | flaches Bündel, etwa 80 cm; auch Reisig | Matte | Dach und Wand |
+| Blätter | weiches Bündel, etwa 50 cm; steht auch für Gras, Farn, Reisig und Stroh | Bett | Dach decken, kachelt sich selbst *(geplant)* |
+| Lehm mit Stroh *(geplant)* | wird aufgestrichen | glatter Boden | Lücken in Wänden schließen |
 
-Jedes Teil verhält sich anders: Blätter fliegen ohne Gewicht darauf davon. Schilf hakt sich fest, lässt dünn gelegt aber
-Regen durch. Später kommen Rinde (dicht, rutscht aber ab) und Lehm (dichtet und glättet) dazu, noch später Fell. Die Funde dazu stehen in
+Jedes Teil verhält sich anders: Blätter fliegen ohne Gewicht darauf davon, Lehm hält fest und dichtet. Schilf und Reisig
+bekommen kein eigenes Teil (Adrian, 23.12.2026: „sonst wird's mit den Teilen zu viel“). Später kommt vielleicht Fell dazu.
+Die Funde dazu stehen in
 [Steinzeit-Bauten für Kringelheim](https://claude.ai/artifact/4bgNfZQQCrBJmXJ7h2PR6H): Laub, Gras, Farn, Rinde, Lehm und
 Astgabeln sind gut belegt, Schilf als Dach ist unsicher.
 
@@ -46,9 +47,9 @@ Später kommt das Material aus dem Lager, im Versuch ist der Baukasten unbegrenz
    desto fester. (Einstecken nur mit dem Mausrad war Adrian zu fummelig.)
 2. **Auflegen.** Ein Ast liegt sicher in der Gabel eines anderen. Quer gehalten zieht es ihn leicht hinein.
 3. **Anlehnen.** Schräge Stangen halten durch ihr Gewicht und Reibung, wenn sie unten nicht wegrutschen.
-4. **Decken.** Schilf rutscht auf schrägen Stangen kaum, Blätter brauchen etwas, das sie festhält. Von unten nach oben
-   gelegt wird es am dichtesten.
-5. **Beschweren.** Steine halten unten die Stangen und oben Blätter und Schilf fest.
+4. **Decken.** Blätter legen sich auf den Dachstangen wie Schindeln zusammen und wachsen zu einer Fläche *(geplant)*.
+   Im Sturm brauchen sie etwas, das sie festhält.
+5. **Beschweren.** Steine halten unten die Stangen und oben Blätter fest.
 6. **Binden.** Einen Ast an einen anderen halten und die Leertaste drücken, dann hält Bast beide zusammen. Die Bindung
    gibt etwas nach und reißt bei zu viel Last. Rechtsklick löst sie.
 
@@ -84,14 +85,14 @@ Jeder Schritt ist ein eigener Versuch, den Adrian testet, bevor der nächste dar
 
 1. **Eingraben und auflegen:** Baukasten, Äste, Leertaste. *(fertig, 23.12.2026)* Frage: Bekommt man leicht ein stabiles
    Gerüst hin, und fällt ein schlechtes lustig um?
-2. **Bett und Dach:** Blätter, Regen- und Windprobe *(fertig)*, Schilf, Anzeige „trocken“ und „zieht“ *(offen)*. Noch Schau, wie das Feuer im
-   Versuch.
+2. **Bett und Dach:** Blätter, Regen- und Windprobe *(fertig)*, selbst kachelndes Dach, Lehm
+   für Wände, Anzeige „trocken“ und „zieht“ *(offen)*.
 3. **Es wird echt:** Feuerstelle, Schlafplatz und Haus kommen mit ihrer Endlage in die Simulation, werden gespeichert und
    kosten Material. Der Förmling schläft dort, wird nass oder nicht, und Wind kann das Haus umwerfen.
 4. **Andere Förmlinge:** Sie bringen Material und suchen sich trockene Schlafplätze.
 
 ## Risiken
 
-- **Zu viele Teile.** Gegenmittel: Blätter und Schilf als große Bündel statt einzeln.
+- **Zu viele Teile.** Gegenmittel: Reihen mit einem Zug weiterziehen, Blätter wachsen zu einer Dachfläche zusammen.
 - **Gestapelte Stangen zittern.** Eingesteckte und ruhende Teile werden festgehalten, bis sie jemand anstößt.
 - **Verdecktes Innere.** Wird in Schritt 1 gleich mit geprüft, sonst ist Schritt 2 nicht spielbar.
