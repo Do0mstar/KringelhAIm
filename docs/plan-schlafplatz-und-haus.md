@@ -3,7 +3,7 @@
 Stand 22.12.2026. Adrian: „Das Lagerfeuer ist ja schon mal ein stabiler Anfang. Als nächstes sollten wir dann wirklich
 uns mit der Konstruktion von einem Schlafplatz und einem Haus beschäftigen.“ Grundlage ist der
 [Plan Freies Basteln](plan-freies-basteln.md): Der Schlafplatz ist vorgegeben, das Haus drumherum ist frei, und bewertet
-wird nur die Wirkung. **Nur Planung.** Gebaut wird, sobald Adrian die Mausrad-Steuerung getestet hat. Alles Weitere ist
+wird nur die Wirkung. Der erste Versuch liegt auf `claude/m1-bauen-haus`. Was nicht als Adrians Vorgabe markiert ist, ist
 ein Vorschlag.
 
 ## Woran man merkt, dass es gelungen ist
@@ -18,12 +18,16 @@ reichen etwa 1,3 m Höhe. Wer größer bauen will, wählt mehrere zusammenhänge
 
 ## Teile
 
-Wenige Bauteile, die überall wieder vorkommen (Adrian, 22.12.2026). Jedes Teil hat mehrere Aufgaben:
+**Baukasten** (Adrian, 23.12.2026): Links steht je Teilart ein Feld, daraus zieht man die Teile auf die Baufläche. Es sind
+wenige Bauteile, die überall wieder vorkommen. Kommen durch neue Plätze neue Waren dazu, erweitert sich der Baukasten,
+und größere, bessere Gebäude werden möglich. Einen Forschungsbaum gibt es dafür nicht (ADR 0023): Man hat, was man
+herstellen kann. Jedes Teil hat mehrere Aufgaben:
 
 | Teil | Maß | Am Boden | Am Bau |
 |---|---|---|---|
 | Stein | wie beim Lagerfeuer | Feuerkreis, flach als Unterlage | beschweren, Wand unten abdichten |
-| Stock | kurz 1,2 m, lang 2,5 m, manche mit Astgabel | Brennholz, Einfassung | Pfosten, First, Sparren |
+| Stock | kurz, etwa 1,2 m | Brennholz, Einfassung | Seiten, Verstrebung |
+| Ast | lang, 2 bis 2,6 m, leicht krumm, mit V-Gabel und Abgängen, jeder anders | – | Pfosten, First, Sparren |
 | Blätter | weiches Bündel, etwa 50 cm; auch Gras und Farn | Bett | Dach decken, Ritzen stopfen |
 | Schilf | flaches Bündel, etwa 80 cm; auch Reisig | Matte | Dach und Wand |
 
@@ -34,13 +38,14 @@ Schnur. Die Funde dazu stehen in
 Astgabeln sind gut belegt, Schilf als Dach ist unsicher.
 
 Ein kleines Haus soll mit etwa 25 bis 40 Teilen gelingen. Mehr wird mühsam, und genau das muss der Versuch zeigen.
-Später kommt das Material aus dem Lager, im Versuch liegt es bereit.
+Später kommt das Material aus dem Lager, im Versuch ist der Baukasten unbegrenzt.
 
 ## Wie Wände und Dach halten
 
-1. **Einstecken.** Eine Stange über dem Boden mit dem Mausrad nach unten drücken, dann steckt sie. Je tiefer, desto
-   fester. Das nutzt die Höhensteuerung, die es dann schon gibt, und braucht keine neue Taste.
-2. **Auflegen.** Eine Stange liegt sicher in einer Astgabel.
+1. **Eingraben.** Den Ast über den Boden halten und die Leertaste drücken, dann gräbt sich das untere Ende ein. Danach
+   stellt das Mausrad die Tiefe nach und das Ziehen mit der Maus die Richtung. Je tiefer, desto fester. (Einstecken nur
+   mit dem Mausrad war Adrian zu fummelig.)
+2. **Auflegen.** Ein Ast liegt sicher in der Gabel eines anderen.
 3. **Anlehnen.** Schräge Stangen halten durch ihr Gewicht und Reibung, wenn sie unten nicht wegrutschen.
 4. **Decken.** Schilf rutscht auf schrägen Stangen kaum, Blätter brauchen etwas, das sie festhält. Von unten nach oben
    gelegt wird es am dichtesten.
@@ -78,7 +83,7 @@ fertige Häuser kosten keine Physik.
 
 Jeder Schritt ist ein eigener Versuch, den Adrian testet, bevor der nächste darauf aufbaut.
 
-1. **Stecken und auflegen:** lange Stöcke, Stöcke mit Astgabel, Einstecken per Mausrad. Frage: Bekommt man leicht ein stabiles
+1. **Eingraben und auflegen:** Baukasten, Äste, Leertaste. *(läuft)* Frage: Bekommt man leicht ein stabiles
    Gerüst hin, und fällt ein schlechtes lustig um?
 2. **Bett und Dach:** Blätter, Schilf, Regen- und Windprobe, Anzeige „trocken“ und „zieht“. Noch Schau, wie das Feuer im
    Versuch.
