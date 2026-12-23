@@ -80,6 +80,12 @@ public sealed class Foermling : Creature
     public int UseSpot { get; internal set; } = -1;
     /// <summary>Liegt oder steht er gerade an <see cref="UseSpot"/>?</summary>
     public bool AtSpot { get; internal set; }
+    /// <summary>Gedächtnis: sein eigenes Bett (Platz-Id), sonst -1 (ADR 0028). Darf veraltet sein.</summary>
+    public int OwnBed { get; internal set; } = -1;
+    /// <summary>Wann er zuletzt gut geschlafen aufgestanden ist (Tick).</summary>
+    internal long GoodSleepTick = long.MinValue / 2;
+    /// <summary>Gute Nächte im eigenen Bett; je Nacht ein Schmuckstück.</summary>
+    public int GoodNights { get; internal set; }
     /// <summary>Zuletzt neu entdeckter Platz und bis wann er darüber staunt (Tick), für die Gedankenblase.</summary>
     public Bauen.SpotKind? NoticedSpot { get; internal set; }
     public long NoticedUntil { get; internal set; } = -1;
@@ -103,7 +109,10 @@ public sealed class Foermling : Creature
 }
 
 /// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
-public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended }
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended, Angled, OwnBed, Cozy, LostBed }
+
+/// <summary>Womit ein Förmling sein Bett persönlich macht (ADR 0028).</summary>
+public enum Decor { Pillow, Flowers, Pennant, Pebbles }
 
 /// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
 public sealed class KnownSpot
@@ -126,10 +135,14 @@ public sealed class KnownSpot
     /// <summary>Gehege: Vorrat im Trog (Tage), wie er ihn jetzt vermutet: zuletzt gesehen, minus die Zeit seither.</summary>
     public float TroughAt(Core.World w) => MathF.Max(0f, Trough - (w.Tick - SeenTick) / (float)w.Calendar.TicksPerDay);
 
-    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²).</summary>
+    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²); Angelsteg: Fisch in Reichweite der Angel.</summary>
     public float Free { get; internal set; }
     /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
     public float Fun { get; internal set; }
     /// <summary>Bett: lag ein anderer darin?</summary>
     public bool Taken { get; internal set; }
+    /// <summary>Bett: gehört es einem anderen? Er weiß es, wenn er dort Schmuck oder den Besitzer gesehen hat.</summary>
+    public bool Foreign { get; internal set; }
+    /// <summary>Bett: so viele Schmuckstücke lagen daran.</summary>
+    public int Decor { get; internal set; }
 }

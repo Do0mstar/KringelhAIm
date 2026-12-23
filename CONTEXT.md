@@ -340,6 +340,14 @@ _Vermeiden_: Produktion, Recipe, Kette (das ist die Folge mehrerer Rezepte)
 Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Fisch → geräuchert → Wintervorrat.
 _Vermeiden_: Produktionskette, Wirtschaftskreislauf
 
+**Eigenes Bett**:
+Ein Bett, das sich ein Förmling nach einer guten Nacht genommen hat; er kehrt dorthin zurück und schmückt es (`Spot.Owner`, ADR 0028).
+_Vermeiden_: zugewiesenes Bett, Bettenbelegung
+
+**Angelsteg**:
+Frei Gebautes, auf dem man vom Ufer trocken bis über mindestens 30 cm tiefes Wasser kommt, automatisch erkannt (`SpotKind.Jetty`); am Ende angelt ein Förmling (ADR 0027).
+_Vermeiden_: Pier, Anlegestelle (das ist der Liegeplatz der Boote)
+
 **Zaun**:
 Frei Gebautes in Kniehöhe ohne Lücke über 45 cm: Pfosten, Stangen oder aufgeschichtete Steine. Kein eigenes Bauteil.
 _Vermeiden_: Wand (das ist das alte Bauteil), Barriere

@@ -25,6 +25,16 @@ public sealed class Spot
     public float Capacity => CapacityOf(Shape);
     public static float CapacityOf(SpotShape s) => s.Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(s.Size / 0.1f)) : 0f;
 
+    // ---------- Bett ----------
+
+    /// <summary>Bett: Nummer des Förmlings, dem es gehört (ADR 0028), sonst -1. Die einzige Stelle, an der das steht.</summary>
+    public int Owner { get; internal set; } = -1;
+    /// <summary>Der Besitzer, solange er lebt, sonst null.</summary>
+    public Foermling? OwnerIn(World w) => Owner < 0 ? null : w.Village.Members.Find(m => m.Id == Owner && m.Alive);
+    /// <summary>Bett: womit es der Besitzer geschmückt hat, in dieser Reihenfolge.</summary>
+    public IReadOnlyList<Decor> Decor => DecorList;
+    internal readonly List<Decor> DecorList = new();
+
     // ---------- Gehege ----------
 
     /// <summary>Gehege: die Tiere darin.</summary>
@@ -62,7 +72,7 @@ public sealed class Spot
 
     /// <summary>Name für Anzeige und Chronik.</summary>
     public string Name => NameOf(Kind);
-    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", _ => "Trockengestell" };
+    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", SpotKind.Jetty => "Angelsteg", _ => "Trockengestell" };
 }
 
 /// <summary>Eine Partie Fisch am Trockengestell; Progress 0..1.</summary>
@@ -86,6 +96,8 @@ public sealed class CraftSite
     /// <summary>Stöcke, die schon verbrannt sind (Teil-Ids).</summary>
     public IReadOnlySet<int> Burnt => BurntParts;
     internal readonly HashSet<int> BurntParts = new();
+    /// <summary>Felder, die bei der letzten Wegsuche unter Wasser standen.</summary>
+    internal HashSet<int> WetFields = new();
     /// <summary>Steigt bei jeder Änderung.</summary>
     public int Version { get; internal set; }
 }
@@ -140,6 +152,8 @@ public sealed partial class BuildingState
         site.Version++;
         foreach (int f in fields) _craftAt[f] = site;
 
+        FindWays(world, site);
+
         var left = old.ToList();
         var spots = new List<Spot>();
         foreach (var shape in FindSpots(world, origin, site.Fields, site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties).Spots)
@@ -181,7 +195,7 @@ public sealed partial class BuildingState
             foreach (var c in s.Herd) c.Field = c.PreviousField = s.Field;
         }
 
-        void Clear(CraftSite s) { foreach (int f in s.Fields) _craftAt.Remove(f); }
+        void Clear(CraftSite s) { ClearWays(s); foreach (int f in s.Fields) _craftAt.Remove(f); }
     }
 
     /// <summary>Ein Platz ist weg: Was noch hing, liegt nun als Stapel da.</summary>
@@ -238,6 +252,7 @@ public sealed class CraftSystem : ISimSystem
     public void Tick(World world)
     {
         float dt = world.Calendar.DayFraction;
+        world.Building.RefreshWays(world);
         foreach (var site in world.Building.Crafts)
             foreach (var s in site.Spots)
             {

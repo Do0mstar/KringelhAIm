@@ -19,10 +19,16 @@ public static class Plaetze
         {
             SpotKind.Fireplace => s.Inside.Count switch { 0 => "ohne Holz", 1 => "ein Stock liegt bereit", var n => $"{n} Stöcke liegen bereit" },
             SpotKind.Pen => $"{s.Size:0} m², Platz für {PenRoom(s.Size)}",
-            SpotKind.Bed => $"{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
+            SpotKind.Jetty => $"das Wasser ist hier {s.Size * 100f:0} cm tief",
+            SpotKind.Bed => $"{(s.Way.Count > 0 ? "oben, " : "")}{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
             _ => $"Platz für {Spot.CapacityOf(s):0} Fische, {roof}",
         };
     }
+
+    private static string DecorName(Sim.Dorf.Decor d) => d switch
+    {
+        Sim.Dorf.Decor.Pillow => "Kissen", Sim.Dorf.Decor.Flowers => "Blumen", Sim.Dorf.Decor.Pennant => "Wimpel", _ => "bunten Steinen",
+    };
 
     private static string PenRoom(float area)
     {
@@ -44,6 +50,7 @@ public static class Plaetze
         }
         if (s.Kind == SpotKind.Bed)
         {
+            if (s.OwnerIn(w) is { } owner) now.Add($"gehört {owner.Name}" + (s.Decor.Count == 0 ? "" : ", geschmückt mit " + string.Join(", ", s.Decor.Select(DecorName))));
             if (w.Village.Members.Find(m => m.Alive && m.AtSpot && m.UseSpot == s.Id) is { } f) now.Add($"{f.Name} schläft hier");
             if (s.Wet(w) > 0.1f) now.Add("gerade nass");
             else if (s.Draft(w) > 0.4f) now.Add("gerade zieht es");
