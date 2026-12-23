@@ -68,6 +68,11 @@ public sealed class Foermling : Creature
 
     /// <summary>Gedächtnis: Feld der zuletzt brennend gesehenen Feuerstelle, sonst -1 (M1 Schritt 6). Darf veraltet sein.</summary>
     public int KnownFire { get; internal set; } = -1;
+
+    /// <summary>Gedächtnis: Trinkstellen, die der Förmling selbst trocken gesehen hat, mit dem Tick. Davon lässt er sich nichts erzählen.</summary>
+    internal Dictionary<int, long> DryWater { get; } = new();
+    /// <summary>Tick, zu dem er zuletzt am Lager nach Wasser gefragt hat, sonst -1.</summary>
+    internal long AskedAtHome { get; set; } = -1;
     /// <summary>Freude 0..1: wächst am brennenden Feuer und beim Benutzen von Plätzen (ADR 0026), klingt über Tage ab. Wer Freude hat, packt lieber an, arbeitet schneller und ermüdet langsamer.</summary>
     public float Joy { get; internal set; }
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>

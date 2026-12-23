@@ -98,6 +98,7 @@ public sealed partial class CreatureSystem
     private void UpdateMemory(World world, Creature c, ref Perception p)
     {
         RememberWater(world, c, p.WaterField, p.SeenPlaces);
+        if (c is Dorf.Foermling thirsty) AskForWater(world, thirsty);
         var s = c.Species;
         if (s.Diet.Grazes) CheckPlace(world, c, PlaceKind.Food, FoodOn(world, s, c.Field) > MinFoodFor(c));
         if (p.FoodField >= 0 && p.FoodYield > 0f)
@@ -235,7 +236,10 @@ public sealed partial class CreatureSystem
         if (inView != null)
             for (int k = Math.Min(places.Count, inView.Length) - 1; k >= 0; k--)
                 if (places[k].Kind == PlaceKind.Water && inView[k] && !CanDrinkAt(world, places[k].Field))
+                {
+                    if (c is Dorf.Foermling f) f.DryWater[places[k].Field] = world.Tick;
                     places.RemoveAt(k);
+                }
         if (seen >= 0)
         {
             Remember(world, c, PlaceKind.Water, seen, 1f, 1f);
