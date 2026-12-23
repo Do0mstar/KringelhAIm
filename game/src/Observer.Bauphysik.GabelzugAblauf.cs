@@ -82,6 +82,7 @@ public partial class Observer
             if (both) inBoth++;
             GD.Print($"MESSUNG-GABEL {(on ? "mit" : "ohne")} zug, {off * 100:0} cm daneben losgelassen: nach 10 s abstand {g0 * 100:0.0}/{g1 * 100:0.0} cm, in beiden {both}, unten {LowestY(bar):0.00} m, schläft {Asleep(bar)}, gabeln stecken {forks[0].Stuck} {forks[1].Stuck}");
             StepDone($"balken {off * 100:0} cm");
+            yield return 0.01; // hier hält der Ablauf fürs Bild an
             RemovePiece(bar);
             yield return 1.0;
         }
