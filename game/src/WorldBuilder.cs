@@ -70,11 +70,14 @@ public static class WorldBuilder
     }
 
     /// <summary>"-- --lichtung": statt der Insel der Teststand „Lichtung“ (M1): kleine Waldlichtung, Spielfigur, ein Förmling, Vorrat an Ästen und Feldsteinen.</summary>
-    public static bool Clearing => Switches.Has("--lichtung");
+    public static bool Clearing => Switches.Has("--lichtung") || Round;
+    /// <summary>"-- --runde": die Lichtung um 17 Uhr mit fünf Förmlingen und brennendem Feuer (Plan Beziehungen, Schritt 1).</summary>
+    public static bool Round => Switches.Has("--runde");
 
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
+        if (Round) return BuildRound();
         if (Clearing) return BuildClearing();
         var sim = StartWorld.Create(demoBuildings: Houses);
         // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
@@ -175,6 +178,17 @@ public static class WorldBuilder
             GD.PushWarning($"Startwelt passt nicht, der Vorlauf wird gerechnet: {e.Message}");
             return StartWorld.Create();
         }
+    }
+
+    /// <summary>Teststand „Runde am Feuer“; "--uhr=H" lässt sie bis dahin laufen (Vorgabe 17 Uhr).</summary>
+    private static Simulation BuildRound()
+    {
+        var (sim, _) = Sim.Auswertung.Runde.Create(Seed, TicksPerSecond);
+        AttachLog(sim);
+        float until = Switches.Number("--uhr") ?? 0f;
+        while (sim.World.TimeOfDay * 24f < until) sim.Step();
+        Progress = 1;
+        return sim;
     }
 
     /// <summary>Teststand „Lichtung“ ohne Vorlauf; "--tag=N" lässt die Förmlinge vorher N Tage sammeln, "--uhr=H" setzt die Uhrzeit.</summary>

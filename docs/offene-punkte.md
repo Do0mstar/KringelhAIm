@@ -494,3 +494,11 @@ Je Idee der kleinste sinnvolle Versuch.
 - Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
   Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
   (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
+
+## Runde am Feuer (Plan Beziehungen, Schritt 1, 23.12.2026)
+- Adrian testet: `--runde` oder im normalen Spiel abends am Feuer. Fragen: Sieht es nach einer Runde aus? Versteht man die
+  Bildblasen ohne Erklärung? Gefallen die neuen Augen mit Weiß und Pupille?
+- Noch ohne Wirkung: Wer träumt, verpasst bisher nur, wer sich dazusetzt. Herz, Blitz und Träne sind gezeichnet, kommen aber
+  erst mit den Empfindungen (Schritt 2 und später). Außerhalb der Runde träumt noch niemand sichtbar.
+- Die Spielfigur setzt sich noch nicht selbst dazu.
+- Sitzt ein Bündel auf dem Kopf, bleibt es auch in der Runde dort.

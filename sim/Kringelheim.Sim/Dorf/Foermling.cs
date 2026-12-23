@@ -73,6 +73,18 @@ public sealed class Foermling : Creature
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
     public bool WarmBecauseCold { get; internal set; }
 
+    /// <summary>Sitzplatz am Feuer (<see cref="FireSeats"/>), sonst -1; <see cref="SeatFire"/> ist die Nummer des Feuers (<see cref="Bauen.Fire.PlotId"/>).</summary>
+    public int Seat { get; internal set; } = -1;
+    public int SeatFire { get; internal set; }
+    /// <summary>Wohin er gerade schaut.</summary>
+    public Gaze Gaze { get; internal set; }
+    internal long GazeUntil;
+    /// <summary>Was seine Bildblase zeigt, sonst null.</summary>
+    public Picture? Picture { get; internal set; }
+    internal long PictureUntil;
+    /// <summary>Wer sich dazugesetzt hat, während er träumte, sonst -1.</summary>
+    internal int MissedArrival = -1;
+
     /// <summary>Gedächtnis: Plätze, die er gesehen hat (ADR 0026), wie er sie zuletzt sah. Darf veraltet sein.</summary>
     public IReadOnlyList<KnownSpot> KnownSpots => Spots;
     internal readonly List<KnownSpot> Spots = new();

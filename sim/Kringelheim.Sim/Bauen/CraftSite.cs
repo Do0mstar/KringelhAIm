@@ -231,7 +231,7 @@ public sealed partial class BuildingState
         return new Vector3(x1 - x0, 0, y1 - y0) * FieldMeters;
     }
 
-    private static int FieldOf(TerrainGrid t, int origin, Vector3 at)
+    internal static int FieldOf(TerrainGrid t, int origin, Vector3 at)
     {
         var (x, y) = t.CoordOf(origin).Center();
         var (col, row) = HexCoord.FromPoint(x + at.X / FieldMeters, y + at.Z / FieldMeters).ToOffset();

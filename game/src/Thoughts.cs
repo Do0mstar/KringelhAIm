@@ -9,10 +9,15 @@ namespace Kringelheim.Game;
 /// <summary>Was ein Förmling gerade denkt und tut, in Worten: für Gedankenblasen und das Infofenster.</summary>
 public static class Thoughts
 {
+    /// <summary>Not geht vor Gefühl: Durst, Hunger, Kälte und Gefahr stehen immer als Text da.</summary>
+    public static bool Urgent(Foermling f, World w) =>
+        f.Thirst > 0.75f || f.Hunger > 0.75f || f.Action is ActionKind.Flee or ActionKind.Alert || w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance;
+
     /// <summary>Kurzer Text für die Gedankenblase, oder null, wenn es nichts zu sagen gibt.</summary>
     public static string? Bubble(Foermling f, World w)
     {
         if (!f.Alive) return null;
+        if (f.Seat >= 0 && !Urgent(f, w) && w.Tick >= f.FunUntil) return null; // in der Runde sprechen Blick und Bildblase
         if (f.Thirst > 0.75f) return "Durst!";
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";

@@ -175,30 +175,31 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 
 ### Schritt 0: Grundlagen
 
-- [ ] 0.1 ADR schreiben: Zuneigung als Summe, Erlebnisse nur nach Wahrnehmung, Chemie, Worte statt Zahlen. Nummer erst
+- [x] 0.1 ADR schreiben: Zuneigung als Summe, Erlebnisse nur nach Wahrnehmung, Chemie, Worte statt Zahlen. Nummer erst
   direkt vorher aus `origin/main` nehmen.
-- [ ] 0.2 `CONTEXT.md`: Begriffe Zuneigung (`Affection`), Erlebnis (`Experience`), Begegnung (`Encounter`), Chemie
+- [x] 0.2 `CONTEXT.md`: Begriffe Zuneigung (`Affection`), Erlebnis (`Experience`), Begegnung (`Encounter`), Chemie
   (`Chemistry`), Vertrautheit (`Familiarity`), Vorliebe (`Liking`). „Beziehung“ (`Bond`) zwischen Förmlingen von der
   zwischen Dörfern trennen.
-- [ ] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
+- [x] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
   `--runde`, im Runner Modus `runde`. Die normale Lichtung bleibt, wie sie ist.
 - [ ] 0.4 Teststand kann Persönlichkeit, Vorlieben und Chemie fest vorgeben, damit jede Szene gezielt auslösbar ist.
-- [ ] 0.5 Log-Thema `Beziehung` anlegen.
+  Persönlichkeit geht schon, Vorlieben und Chemie kommen mit Schritt 2.
+- [x] 0.5 Log-Thema `Beziehung` anlegen.
 
 **Fertig, wenn** der Teststand zweimal bitgleich läuft und bestehende Läufe unverändert sind.
 
 ### Schritt 1: Zusammensitzen, Blick und Bildblase
 
-- [ ] 1.1 Sitzplätze rings um die Feuerstelle berechnen, mit Abstand zur Glut und zu Gebautem. Etwa sechs Plätze je Feuer,
+- [x] 1.1 Sitzplätze rings um die Feuerstelle berechnen, mit Abstand zur Glut und zu Gebautem. Etwa sechs Plätze je Feuer,
   der Rest sitzt in zweiter Reihe.
-- [ ] 1.2 Jeder belegt einen Platz und behält ihn, bis er geht. Vorerst nimmt er den nächsten freien.
-- [ ] 1.3 Sitzhaltung: unten breiter, etwas niedriger, zum Feuer gedreht.
-- [ ] 1.4 Blickziel in der Simulation: Feuer, Person oder Ort. Wer neu dazukommt, wird kurz angeschaut.
-- [ ] 1.5 Darstellung: Augen wandern zuerst, dann dreht sich der Körper nach. Dazu Blinzeln.
-- [ ] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
+- [x] 1.2 Jeder belegt einen Platz und behält ihn, bis er geht. Vorerst nimmt er den nächsten freien.
+- [x] 1.3 Sitzhaltung: unten breiter, etwas niedriger, zum Feuer gedreht.
+- [x] 1.4 Blickziel in der Simulation: Feuer, Person oder Ort. Wer neu dazukommt, wird kurz angeschaut.
+- [x] 1.5 Darstellung: Augen wandern zuerst, dann dreht sich der Körper nach. Dazu Blinzeln.
+- [x] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
   Text bleibt für Durst, Hunger und Gefahr.
-- [ ] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
-- [ ] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
+- [x] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
+- [x] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
   ist es nur zu sehen, die Wirkung kommt in 2.4.
 - [ ] 1.9 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
 

@@ -57,6 +57,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--haus-nr=N` | Kamera beim N-ten Haus (Taste H springt weiter) |
 | `--tierschau` | jede Tierart als Grundform und als Modell |
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
+| `--runde` | Teststand „Runde am Feuer“ (Plan Beziehungen, Schritt 1): die Lichtung um 17 Uhr mit fünf Förmlingen von fester Persönlichkeit und brennendem Feuer; `--uhr=20` lässt sie bis dahin laufen |
 | `--ohne-tiere` | mit `--lichtung`: ohne die Wildschweine, Hasen und Enten, die sonst zum Fangen herumlaufen |
 | `--formen` | Baumodus (ADR 0025) mit einer Feuerstelle in Planung neben der Spielfigur: Steinring, Regelliste und eine laufende Vorschau (Zylinder aus Ästen als Brennholz); am besten mit `--lichtung` |
 | `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |

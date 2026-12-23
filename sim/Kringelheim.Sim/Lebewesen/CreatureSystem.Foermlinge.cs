@@ -1,6 +1,7 @@
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Welt;
+using Kringelheim.Sim.Bauen;
 
 namespace Kringelheim.Sim.Lebewesen;
 
@@ -150,10 +151,11 @@ public sealed partial class CreatureSystem
         if (f.TargetField < 0) { f.DecisionCooldown = 0; return; }
         var t = world.Terrain;
         if (t.CoordOf(f.Field).DistanceTo(t.CoordOf(f.TargetField)) > 1) { Step(world, f, f.TargetField, false); return; }
-        bool burning = false;
+        Fire? burning = null;
         foreach (var fire in world.Building.Fires)
-            if (fire.Field == f.TargetField && fire.Lit) { burning = true; break; }
-        if (!burning) { f.KnownFire = -1; f.DecisionCooldown = 0; return; } // erinnert, aber aus
+            if (fire.Field == f.TargetField && fire.Lit && (burning == null || fire.PlotId == f.SeatFire)) burning = fire;
+        if (burning == null) { f.KnownFire = -1; f.DecisionCooldown = 0; return; } // erinnert, aber aus
+        TakeSeat(world, f, burning);
         f.Joy = MathF.Min(1f, f.Joy + dt * JoyPerDay);
         f.Tiredness = MathF.Max(0f, f.Tiredness - RestAtFirePerDay * dt); // am Feuer sitzen ist auch ausruhen
     }

@@ -75,6 +75,7 @@ public sealed partial class CreatureSystem : ISimSystem
                 c.DecisionCooldown = DecisionInterval + c.Id % 4;
             }
             Act(world, c, dt);
+            if (c is Dorf.Foermling looker) Look(world, looker);
             if (c.Species.Marks) Mark(world, c, dt);
             AdvanceStep(c);
             Hunters?.Tick(c);

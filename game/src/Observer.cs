@@ -80,6 +80,12 @@ public partial class Observer : Node
             // für Bildprüfungen: "-- --boote" schaut auf das erste Boot (ADR 0015)
             if (WorldBuilder.DemoBoat && _host.Sim.World.Village.Boats.Count > 0)
                 _rig.Position = HexMetrics.Center(_host.Sim.World.Terrain, _host.Sim.World.Village.Boats[0].Dock, 1f) + _terrain.Position;
+            // "-- --runde": Kamera aufs Feuer
+            if (WorldBuilder.Round && _host.Sim.World.Building.Fires.FirstOrDefault() is { } round)
+            {
+                var land = _host.Sim.World.Terrain;
+                _rig.Position = HexMetrics.Center(land, round.Field, land.Layers[round.Field]) + _terrain.Position;
+            }
             // für Bildprüfungen: "-- --vorschau" zeigt ein laufendes Ziehen im Bau-Modus neben der Spielfigur
             if (Switches.Has("--vorschau"))
             {
