@@ -30,8 +30,12 @@ public partial class Observer
         public static int LengthTries = 12;
         /// <summary>Abstand (s) zwischen zwei gesetzten Teilen.</summary>
         public static double Every = 0.08;
-        /// <summary>Lose Teile starten so hoch (m) über ihrer Lage.</summary>
-        public static float Lift = 0.03f;
+        /// <summary>Lose Teile starten so knapp wie möglich über ihrer Lage: diese Höhen (m) werden der Reihe nach probiert.</summary>
+        public static float[] Lifts = { 0.004f, 0.01f, 0.02f, 0.03f, 0.05f };
+        /// <summary>Vorschau: so hoch (m) über der Lage.</summary>
+        public static float Lift = 0.01f;
+        /// <summary>Lose Teile sind so lange (s) stark gedämpft (1/s), bis sie liegen.</summary>
+        public static float SettleTime = 1.5f, SettleDamp = 10f;
         /// <summary>Ohne Muster: so viel Luft (m) zwischen zwei Teilen.</summary>
         public static float Gap = 0.02f;
         /// <summary>Bindet ein neues Teil an den Balken des Musters, wenn er so nah (m) liegt.</summary>
@@ -330,9 +334,15 @@ public partial class Observer
         for (int t = 0; t < Reihe.FitTries && p == null; t++)
         {
             if (MakeSimilar(pat.Kind, pat.Length, seed + 100000 * t) is not { } c) return null;
-            tf = TargetOf(pat, c, off);
-            if (Fits(c, tf, pat.Touching.Where(_pieces.Contains).ToList())) p = c;
-            else FreeUnplaced(c);
+            var touching = pat.Touching.Where(_pieces.Contains).ToList();
+            var at = TargetOf(pat, c, off);
+            // lose: so nah an der Lage wie möglich, ohne etwas zu berühren
+            foreach (float lift in pat.Stuck ? new[] { 0f } : Reihe.Lifts)
+            {
+                tf = at with { Origin = at.Origin + Vector3.Up * lift };
+                if (Fits(c, tf, touching)) { p = c; break; }
+            }
+            if (p == null) FreeUnplaced(c);
         }
         if (p == null) return null;
         p.Body.Transform = new Transform3D(tf.Basis, tf.Origin - PhysOrigin);
@@ -342,6 +352,7 @@ public partial class Observer
         _bpView!.AddChild(p.View);
         _allStillSince = -1; // das neue Teil ist noch nicht zur Ruhe gekommen: nicht gleich mit einschlafen
         _pieces.Add(p);
+        if (!pat.Stuck) SettleGently(p);
         if (pat.Stuck)
         {
             p.Stuck = true;
@@ -360,9 +371,22 @@ public partial class Observer
         return p;
     }
 
+    /// <summary>Kurz stark gedämpft, ohne Anfangstempo: Das neue Teil legt sich hin, statt zu rutschen.</summary>
+    private void SettleGently(Piece p)
+    {
+        var bodies = BodiesOf(p).ToList();
+        var was = bodies.Select(b => (b.LinearDamp, b.AngularDamp)).ToList();
+        foreach (var b in bodies) { b.LinearVelocity = b.AngularVelocity = Vector3.Zero; b.LinearDamp = b.AngularDamp = Reihe.SettleDamp; }
+        GetTree().CreateTimer(Reihe.SettleTime, false, true).Timeout += () =>
+        {
+            for (int i = 0; i < bodies.Count; i++)
+                if (GodotObject.IsInstanceValid(bodies[i])) (bodies[i].LinearDamp, bodies[i].AngularDamp) = was[i];
+        };
+    }
+
     private static Transform3D TargetOf(RowPattern pat, Piece p, Vector3 off)
     {
-        if (!pat.Stuck) return pat.Body.Orthonormalized() with { Origin = pat.Body.Origin + off + Vector3.Up * Reihe.Lift };
+        if (!pat.Stuck) return pat.Body.Orthonormalized() with { Origin = pat.Body.Origin + off };
         // das Ende im Boden liegt gleich tief und gleich geneigt wie beim Muster
         var basis = pat.Body.Basis.Orthonormalized();
         return new Transform3D(basis, pat.Tip + off - basis * new Vector3(pat.Sign * p.Length / 2f, 0, 0));

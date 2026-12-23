@@ -500,8 +500,8 @@ public partial class Observer
         _settleCount++;
     }
 
-    /// <summary>Still genug zum Einschlafen? Steckende zeigen im Tempo die Korrektur des Lochs je Schritt (ein langer Pfahl mehr), darum gilt für sie die doppelte Grenze.</summary>
-    private bool IsStill(Piece p) => Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed * (p.Stuck ? 2f : 1f) && Motion(p).W < Gerüst.StillSpin);
+    /// <summary>Still genug zum Einschlafen? (nach der wirklichen Bewegung, <see cref="Motion"/>)</summary>
+    private bool IsStill(Piece p) => Asleep(p) || p.Body.Freeze || Motion(p) is var m && m.V < Gerüst.StillSpeed && m.W < Gerüst.StillSpin;
 
     private int _settleCount;
     private string _restless = "";

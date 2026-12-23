@@ -90,8 +90,21 @@ public partial class Observer
     private static void SetSleeping(Piece p, bool sleeping) { foreach (var b in BodiesOf(p)) b.Sleeping = sleeping; }
 
     /// <summary>Schnellste Geschwindigkeit (linear, Drehung) über alle Glieder.</summary>
-    private static (float V, float W) Motion(Piece p) =>
-        (BodiesOf(p).Max(b => b.LinearVelocity.Length()), BodiesOf(p).Max(b => b.AngularVelocity.Length()));
+    /// <summary>
+    /// Wie schnell sich das Teil wirklich bewegt (m/s, rad/s): aus der Lage im letzten Schritt, nicht aus dem gelesenen
+    /// Tempo. Das gelesene Tempo enthält bei gebundenen und steckenden Teilen den Schwerkraftanteil eines Schritts, den die
+    /// Bindung gleich wieder aufhebt (bis 16 cm/s, ohne dass sich etwas rührt); damit schliefen sie nie ein.
+    /// </summary>
+    private static (float V, float W) Motion(Piece p)
+    {
+        float rate = Engine.PhysicsTicksPerSecond;
+        (float V, float W) Of(Transform3D a, Transform3D b) =>
+            ((b.Origin - a.Origin).Length() * rate, (a.Basis.Inverse() * b.Basis).GetRotationQuaternion().GetAngle() * rate);
+        var m = Of(p.Prev, p.Curr);
+        if (p.Chain is { } c)
+            for (int k = 0; k < c.Bodies.Length; k++) { var mk = Of(c.Prev[k], c.Curr[k]); m = (Mathf.Max(m.V, mk.V), Mathf.Max(m.W, mk.W)); }
+        return m;
+    }
 
     /// <summary>Verteilt die Stücke eines Asts auf Glieder: neue Körper, Massen nach Volumen, Stöße auf dem Schaft.</summary>
     private void MakeChain(Piece p, RigidBody3D first, List<(Vector3 From, Vector3 To, float R)> segs, int shaftSegs, float mass)
