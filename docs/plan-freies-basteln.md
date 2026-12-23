@@ -129,18 +129,34 @@ Dächer fertig sind.
 
 | Schritt | Ort, den der Spieler bastelt | Was die Förmlinge dort tun |
 |---|---|---|
-| 1. Lehm holen | ein Bau am Wasser, ohne ihn gibt es keinen Lehm | Lehm stechen und wegtragen |
-| 2. Formen | Arbeitstisch: drei Steine übereinander | Schalen formen |
+| 1. Lehm holen | Lehmplatz am Ufer (siehe unten), ohne ihn gibt es keinen Lehm | Lehm stechen und wegtragen |
+| 2. Formen | Töpfertisch: irgendein Tisch mit einem Lehmklumpen obendrauf | Schalen formen |
 | 3. Brennen | die Feuerstelle aus dem Steinkreis | Schalen im Feuer brennen |
+
+**Lehmplatz** (Adrian, 23.12.2026: „können wir für den Anfang so nehmen“): eine kleine Grube mit nassem, rotbraunem Lehm.
+
+1. Stelle finden: An manchen Ufern schimmert der Boden rotbraun, dort gibt es Lehm.
+2. Rand abstützen: Drei oder vier Stöcke stecken am Wasser in einer Reihe und halten es aus der Grube.
+3. Trittfläche: Davor liegen ein paar Stöcke flach. Fehlt sie, geht es auch, aber die Förmlinge stecken ab und zu fest und
+   kommen verdreckt zurück.
+
+Das Spiel meldet „✓ Lehmplatz“, und die Grube wird mit der Zeit sichtbar tiefer. Der Angelsteg ragt ins Wasser hinaus, der
+Lehmplatz liegt am Ufer.
+
+**Töpfertisch** (Adrian, 23.12.2026): „Man baut sich irgendeine Art von Tisch, und wenn man dann oben 'nen Lehmklumpen
+draufpackt, dann ist es 'n Töpfertisch.“ Ob er aus Stein oder Holz ist, entscheidet der Spieler. Erkannt wird nur die
+Wirkung: eine ruhende, ungefähr waagrechte Platte in Arbeitshöhe, an die ein Förmling herankommt, und der Klumpen darauf.
+
+Das Prinzip soll sich wiederholen: **Was auf dem Tisch liegt, bestimmt die Arbeit.** Lehm heißt Töpfern, ein Schlagstein
+später Werkzeuge, ein Mahlstein Mehl.
 
 - **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
   großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
-- **Erkennung:** Der Arbeitstisch wird wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
+- **Erkennung:** Lehmplatz und Töpfertisch werden wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
 - **Namen, die man sofort versteht.** Eine „Stampfkuhle“ gibt es deshalb nicht.
 
 Vorschläge, noch offen:
 
-- Wie der Bau am Wasser aussehen muss, zum Beispiel ein Steg oder ein Dach am Ufer.
 - Wozu Schalen gut sind: Wasser holen, Suppe kochen, Korn vor Nässe schützen. Bessere Schalen fassen mehr und halten länger.
 - Ob Schalen vor dem Brennen trocknen müssen und zu feucht im Feuer springen.
 
