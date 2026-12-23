@@ -127,7 +127,7 @@ public partial class Observer
         int n = 0;
         for (double t0 = Now; Now - t0 < 10.0; n++) { ms += Performance.GetMonitor(Performance.Monitor.TimePhysicsProcess) * 1000.0; yield return 0.1; }
         float Moved(IEnumerable<Piece> ps) => ps.Where(_pieces.Contains).Select(p => At(p, p.Com).DistanceTo(before[p])).DefaultIfEmpty(0f).Max() * 100f;
-        GD.Print($"MESSUNG-WASSER steg nach 10 s: pfähle bewegt bis {Moved(poles):0.0} cm (stecken {poles.Count(p => p.Stuck)}), balken {Moved(bars):0.0} cm, belag {Moved(deck):0.0} cm, belag auf balken {deck.Count(p => _pieces.Contains(p) && At(p, p.Com).Y - PhysOrigin.Y > barY)}/{deck.Count}, bindungen {_lashings.Count}");
+        GD.Print($"MESSUNG-WASSER steg nach 10 s: pfähle bewegt bis {Moved(poles):0.0} cm (stecken {poles.Count(p => p.Stuck)}), balken {Moved(bars):0.0} cm, belag {Moved(deck):0.0} cm, belag oben (über 15 cm überm wasser) {deck.Count(p => _pieces.Contains(p) && At(p, p.Com).Y - PhysOrigin.Y > surf + 0.15f)}/{deck.Count}, balken auf {bars.Where(_pieces.Contains).Select(b => At(b, b.Com).Y - PhysOrigin.Y - surf).DefaultIfEmpty(0f).Average():0.00} m über dem wasser, bindungen {_lashings.Count}");
         foreach (var (kind, p) in drift)
         {
             if (!_pieces.Contains(p)) { GD.Print($"MESSUNG-WASSER treibgut {kind}: weg"); continue; }
