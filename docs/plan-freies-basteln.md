@@ -122,13 +122,27 @@ Die Punkte 1 bis 7 hat Adrian am 23.12.2026 so vorgegeben, 8 ist ein Vorschlag. 
 7. **Töpfern als erste Warenkette**, sobald das Bauen mit Wänden und Dächern fertig ist.
 8. Material wird echt: Der Baukasten zeigt, was im Lager liegt. Danach verschwinden die alten Bauwerkzeuge.
 
-### Töpfern *(Ideen, noch nicht mit Adrian besprochen)*
+### Töpfern
 
-- **Kette:** Lehm am Ufer graben, Gefäß formen, trocknen lassen, im Feuer brennen, benutzen.
-- **Alles baut auf Vorhandenem auf:** Lehm gibt es schon als Ware, Trockenplatz und Steinkreis erkennt das Spiel.
-- **Wozu:** Wasser holen, Suppe kochen, Korn vor Nässe schützen. Ohne Nutzen wäre es nur Zierde.
-- **Charmant versagen:** Zu feucht gebrannt springt der Topf, schief geformt kippt er und bleibt trotzdem benutzbar.
-- **Zu entscheiden:** Formt der Spieler das Gefäß selbst mit der Maus, wie beim Basteln, oder nur der Förmling?
+Adrian, 23.12.2026: Der Spieler baut die Orte, die Förmlinge stellen die Schalen her. Noch nicht bauen, erst wenn Wände und
+Dächer fertig sind.
+
+| Schritt | Ort, den der Spieler bastelt | Was die Förmlinge dort tun |
+|---|---|---|
+| 1. Lehm holen | ein Bau am Wasser, ohne ihn gibt es keinen Lehm | Lehm stechen und wegtragen |
+| 2. Formen | Arbeitstisch: drei Steine übereinander | Schalen formen |
+| 3. Brennen | die Feuerstelle aus dem Steinkreis | Schalen im Feuer brennen |
+
+- **Übung sieht man:** Die ersten Schalen sind klein, schlecht und hässlich, später werden sie „hübsch und toll und
+  großartig“. Wie gut eine Schale wird, hängt am Können des Förmlings, der sie formt.
+- **Erkennung:** Der Arbeitstisch wird wie die Feuerstelle aus der Lage der Teile erkannt und zurückgemeldet.
+- **Namen, die man sofort versteht.** Eine „Stampfkuhle“ gibt es deshalb nicht.
+
+Vorschläge, noch offen:
+
+- Wie der Bau am Wasser aussehen muss, zum Beispiel ein Steg oder ein Dach am Ufer.
+- Wozu Schalen gut sind: Wasser holen, Suppe kochen, Korn vor Nässe schützen. Bessere Schalen fassen mehr und halten länger.
+- Ob Schalen vor dem Brennen trocknen müssen und zu feucht im Feuer springen.
 
 ## Ideen für später
 
