@@ -113,6 +113,12 @@ Werte in `Gerüst` (`Observer.Bauphysik.Haus.cs`) und `Kasten`. Nur Darstellung,
 Gemessen ohne Fenster (`--headless`, 23.12.2026): Äste stecken gerade (Neigung 3–5°, nicht verdreht), schräg
 eingegraben bleibt die Neigung, steckend lässt er sich mit der Maus ausrichten und bleibt so stehen; ein First in zwei
 30 cm tief eingegrabenen Ästen liegt 10 s ohne Bewegung (0,0 cm) auf 2,35 m.
+Freie Kamera (23.12.2026, Adrian: „kannst du die kamera frei drehbar machen“): Mittlere Maustaste ziehen dreht stufenlos
+(seitlich) und neigt (hoch/runter, 12° bis 85°), Q/E weiter weich um 90°, Doppelklick mit der mittleren Taste stellt die
+gewohnte Sicht wieder her. Im Baumodus dreht sie um die Mitte der Baufläche; ein gehaltenes Teil bleibt beim Drehen stehen.
+Flach rückt die Kamera näher heran (weniger Gelände davor). Ablauf `--bauphysik=kamera`. Offen: Bei flacher Sicht können
+Hügel oder Büsche vor der Fläche den Bau verdecken.
+
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
 Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
 nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,

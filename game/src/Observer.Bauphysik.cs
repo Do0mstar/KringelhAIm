@@ -189,6 +189,7 @@ public partial class Observer
         _rig.MinSize = _normalMinSize;
         if (_cam.Size < _normalMinSize) _cam.Size = _normalMinSize;
         CameraRig.WheelLocked = false;
+        _rig.PivotAt(null);
         Engine.PhysicsTicksPerSecond = 60;
         if (_cutWas is { } was && GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut) (cut.Radius, cut.Widen, cut.EyeLayers) = was;
         _cutWas = null;

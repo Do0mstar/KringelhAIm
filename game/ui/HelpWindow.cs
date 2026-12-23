@@ -12,7 +12,7 @@ public partial class HelpWindow : PanelContainer
         {
             ("Umsehen", new[]
             {
-                ("WASD / Pfeile", "Kamera schwenken"), ("Mausrad", "zoomen"), ("Q / E", "Kamera drehen"),
+                ("WASD / Pfeile", "Kamera schwenken"), ("Mausrad", "zoomen"), ("Q / E", "Kamera drehen"), ("Mittlere Maustaste ziehen", "Sicht drehen und neigen (Doppelklick: zurück)"),
                 ("P", "zur Spielfigur"), ("F", "Auswahl folgen"), ("H", "von Haus zu Haus"), ("X", "Schnitt-Ansicht"),
             }),
             ("Auswählen", new[]

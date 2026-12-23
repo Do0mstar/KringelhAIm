@@ -228,6 +228,7 @@ public partial class Observer
         var right = Flat(_cam.GlobalBasis.X).Normalized();
         _rig.Position = _bpWorld + mid / Meters - right * (Kasten.ViewShift * _cam.Size)
             + Vector3.Up * (_bpArt == BauArt.Schlafplatz ? Kasten.ViewLiftHaus / Meters : 0f);
+        _rig.PivotAt(_bpWorld + mid / Meters); // Sicht dreht um die Mitte der Baufläche (neben der Tafel), nicht um den Rig-Punkt
     }
 
     /// <summary>Jedes Bild: Feld unter der leeren Hand hervorheben („+“ oder warum nicht).</summary>

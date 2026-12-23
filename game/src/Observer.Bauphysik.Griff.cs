@@ -257,6 +257,13 @@ public partial class Observer
         bool upright = UprightHold(h);
         if (upright) grab = body.GlobalTransform * new Vector3(_grabLocal.X, 0, 0); // an der Achse: Drehen um die eigene Achse zieht nicht an der Hand
 
+        // dreht sich die Sicht, bleibt die Hand stehen: die Maus zeigt danach auf einen anderen Bodenpunkt, das Teil springt nicht
+        if (CameraRig.Turning && !_lifting)
+        {
+            _handOffset = _hand - MouseOnHandPlane(mouse);
+            _handOffset.Y = 0;
+            _pivotFor = null;
+        }
         if (!_lifting)
         {
             var at = MouseOnHandPlane(mouse) + _handOffset;
