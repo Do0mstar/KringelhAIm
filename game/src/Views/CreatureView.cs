@@ -186,6 +186,7 @@ public partial class CreatureView : Node3D
         var p = a.Lerp(b, k);
         // kleiner Bogen beim Schichtwechsel, leichter Versatz je Tier, damit Gruppen nicht ineinander stehen
         p.Y = Mathf.Lerp(a.Y, b.Y, Mathf.SmoothStep(0, 1, k)) + Mathf.Sin(k * Mathf.Pi) * 0.08f;
+        if (c.Pen is { } pen) return _penned.TryGetValue(c.Id, out var inPen) ? inPen.At : PenPoint(pen, c, 0);
         float ang = c.Id * 2.399f;
         p += new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.18f;
         return p;
@@ -201,6 +202,39 @@ public partial class CreatureView : Node3D
         if (_t.Layers[field] <= TerrainGrid.WaterLayer) return EcologyState.SeaLevel;
         float depth = _host.Sim.World.Ecology.WaterDepth[field];
         return depth > 0.15f ? _t.Layers[field] + depth : _t.Layers[field];
+    }
+
+    /// <summary>Wo ein Tier im Gehege gerade steht und wohin es trottet.</summary>
+    private readonly Dictionary<int, (Vector3 At, int Leg, double Next)> _penned = new();
+
+    private Vector3 PenPoint(Kringelheim.Sim.Bauen.Spot pen, Creature c, int leg)
+    {
+        var floor = pen.Shape.Floor;
+        var p = floor[(int)((uint)(c.Id * 7919 + leg * 104729) % (uint)floor.Count)];
+        return Observer.InWorld(_host.Sim.World, pen.Site, new System.Numerics.Vector3(p.X, 0, p.Y));
+    }
+
+    /// <summary>Nur Anzeige: Das Tier trottet im Zaun von Stelle zu Stelle; schläft es, bleibt es liegen.</summary>
+    private Vector3 WalkInPen(Creature c, float dt)
+    {
+        var pen = c.Pen!;
+        double now = Time.GetTicksMsec() / 1000.0;
+        if (!_penned.TryGetValue(c.Id, out var s)) s = (PenPoint(pen, c, 0), 0, now + 1);
+        var goal = PenPoint(pen, c, s.Leg);
+        var way = goal - s.At;
+        if (c.Action != ActionKind.Sleep && !_host.Sim.Paused)
+        {
+            if (way.Length() > 2.5f) s.At = goal; // anderes Gehege
+            else if (way.Length() > 0.01f)
+            {
+                s.At = s.At.MoveToward(goal, 0.16f * dt);
+                _heading[c.Id] = Mathf.LerpAngle(_heading.GetValueOrDefault(c.Id), Mathf.Atan2(-way.X, -way.Z), Mathf.Min(1f, 4f * dt));
+                s.Next = now + 2 + c.Id % 5;
+            }
+            else if (now > s.Next) s.Leg++;
+        }
+        _penned[c.Id] = s;
+        return s.At;
     }
 
     public override void _Process(double delta) => PerfProbe.Time("CreatureView", Draw);
@@ -221,7 +255,8 @@ public partial class CreatureView : Node3D
             if ((n + 1) * Stride > slot.Buffer.Length) System.Array.Resize(ref slot.Buffer, slot.Buffer.Length * 2); // wächst mit der Population
 
             var pos = LocalPositionOf(c);
-            if (c.PreviousField != c.Field)
+            if (c.Pen != null) pos = WalkInPen(c, dt);
+            else if (c.PreviousField != c.Field)
             {
                 var from = HexMetrics.Center(_t, c.PreviousField, 0);
                 var to = HexMetrics.Center(_t, c.Field, 0);
@@ -271,6 +306,7 @@ public partial class CreatureView : Node3D
         if (_shadows.InstanceCount != _shadowBuffer.Length / Stride) _shadows.InstanceCount = _shadowBuffer.Length / Stride;
         if (shadows > 0) _shadows.Buffer = _shadowBuffer;
         _shadows.VisibleInstanceCount = shadows;
+        if (_penned.Count > 200) foreach (int id in _penned.Keys.Except(all.Where(c => c.Pen != null).Select(c => c.Id)).ToList()) _penned.Remove(id);
         if (_heading.Count > all.Count * 2 + 100) _heading.Clear();
         if (_lift.Count > all.Count * 2 + 100) _lift.Clear();
     }

@@ -97,6 +97,7 @@ public sealed partial class CreatureSystem
     /// <summary>Jagen: Zugriff auf dem Feld der Beute, sonst hinterher; ohne Beute zur vermuteten Stelle oder umherstreifen.</summary>
     internal void ActHunt(World world, Creature c)
     {
+        if (c.TargetCreature is { } gone && (gone.Pen != null || gone.LedBy != null)) { c.TargetCreature = null; c.DecisionCooldown = 0; return; }
         if (c.TargetCreature is { } prey)
         {
             if (prey.Field == c.Field)

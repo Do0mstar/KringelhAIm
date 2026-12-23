@@ -1,6 +1,7 @@
 using System.Numerics;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
+using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Welt;
 
 namespace Kringelheim.Sim.Bauen;
@@ -24,6 +25,22 @@ public sealed class Spot
     public float Capacity => CapacityOf(Shape);
     public static float CapacityOf(SpotShape s) => s.Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(s.Size / 0.1f)) : 0f;
 
+    // ---------- Gehege ----------
+
+    /// <summary>Gehege: die Tiere darin.</summary>
+    public IReadOnlyList<Creature> Herd { get { HerdList.RemoveAll(c => !c.Alive || c.Pen != this); return HerdList; } }
+    internal readonly List<Creature> HerdList = new();
+    /// <summary>Gehege: Futter und Wasser im Trog, in Tagen.</summary>
+    public float Trough { get; internal set; }
+    /// <summary>Gehege: freie Fläche (m²).</summary>
+    public float Room => Kind == SpotKind.Pen ? Shape.Size - Herd.Sum(c => RoomFor(c.Species)) : 0f;
+    /// <summary>So viel Fläche (m²) braucht ein Tier, nach seiner Körpermasse.</summary>
+    public static float RoomFor(CreatureSpecies s) => MathF.Max(MinRoom, 2.5f * s.PreyNutrition);
+    public const float MinRoom = 1.5f;
+    /// <summary>Gehege: Felder, deren Mitte im Zaun liegt. Dort kommt kein Tier von außen hinein.</summary>
+    internal readonly HashSet<int> Enclosed = new();
+    internal bool Encloses(int field) => Enclosed.Contains(field);
+
     /// <summary>Wie viel Regen hier ankommt (0..1).</summary>
     public float Wet(World w) => RainAt(w) * (1f - Shape.Cover);
 
@@ -45,7 +62,7 @@ public sealed class Spot
 
     /// <summary>Name für Anzeige und Chronik.</summary>
     public string Name => NameOf(Kind);
-    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", _ => "Trockengestell" };
+    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", _ => "Trockengestell" };
 }
 
 /// <summary>Eine Partie Fisch am Trockengestell; Progress 0..1.</summary>
@@ -104,7 +121,8 @@ public sealed partial class BuildingState
         var site = _crafts.Find(c => c.Origin == origin);
         if (!fields.Contains(origin)) return null;
         foreach (int f in fields)
-            if (_craftAt.TryGetValue(f, out var there) ? there != site : !CanPlanForms(world, f)) return null;
+            if (_craftAt.TryGetValue(f, out var there) ? there != site : !CanCraftOn(world, f)) return null;
+        if (fields.Any(f => !StepFits(world, fields, f))) return null;
         var old = site?.Spots ?? Array.Empty<Spot>();
         if (parts.Count == 0)
         {
@@ -124,37 +142,72 @@ public sealed partial class BuildingState
 
         var left = old.ToList();
         var spots = new List<Spot>();
-        foreach (var shape in SpotFinder.Find(site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties))
+        foreach (var shape in FindSpots(world, origin, site.Fields, site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties).Spots)
         {
             int field = FieldOf(world.Terrain, origin, shape.Center);
             if (!site.Fields.Contains(field)) field = site.Fields.MinBy(f => Vector3.DistanceSquared(OffsetOf(world.Terrain, origin, f), shape.Center));
-            var same = left.Find(s => s.Kind == shape.Kind && Vector3.Distance(s.Shape.Center, shape.Center) < 0.5f);
+            // ein Gehege darf wachsen: es bleibt dasselbe, solange die alte Mitte noch drin liegt
+            var same = left.Find(s => s.Kind == shape.Kind && (Vector3.Distance(s.Shape.Center, shape.Center) < 0.5f
+                || shape.Floor.Any(p => Vector2.Distance(p, new Vector2(s.Shape.Center.X, s.Shape.Center.Z)) < 0.5f)));
             if (same != null)
             {
                 left.Remove(same);
                 (same.Shape, same.Field) = (shape, field);
+                Fence(same);
                 spots.Add(same);
                 continue;
             }
             var spot = new Spot(_nextSpotId++, site, shape, field);
             spots.Add(spot);
+            Fence(spot);
             string text = $"{spot.Name} gebaut.";
             world.Village.Record(world.Tick, text);
             if (world.Log.On(LogTopic.Bau)) world.Log.Write(world, LogTopic.Bau, $"Bau {site.Id}: {spot.Name} {spot.Id} auf Feld {field} erkannt");
         }
         site.Spots = spots;
         foreach (var s in left) Dissolve(world, s);
+        foreach (var s in spots) if (s.Kind == SpotKind.Pen) CreatureSystem.PenInside(world, s);
         return site;
+
+        void Fence(Spot s)
+        {
+            Unfence(s);
+            if (s.Kind != SpotKind.Pen) return;
+            foreach (int f in fields)
+            {
+                var at = OffsetOf(world.Terrain, origin, f);
+                if (s.Shape.Floor.Any(p => Vector2.Distance(p, new Vector2(at.X, at.Z)) < 0.4f)) { s.Enclosed.Add(f); _fenced[f] = s; }
+            }
+            foreach (var c in s.Herd) c.Field = c.PreviousField = s.Field;
+        }
 
         void Clear(CraftSite s) { foreach (int f in s.Fields) _craftAt.Remove(f); }
     }
 
     /// <summary>Ein Platz ist weg: Was noch hing, liegt nun als Stapel da.</summary>
-    private static void Dissolve(World world, Spot s)
+    private void Dissolve(World world, Spot s)
     {
+        Unfence(s);
+        if (s.Herd.Count > 0)
+        {
+            world.Village.Record(world.Tick, s.Herd.Count == 1 ? "Das Gehege ist offen, das Tier läuft davon." : $"Das Gehege ist offen, {s.Herd.Count} Tiere laufen davon.");
+            foreach (var c in s.HerdList) c.Pen = null;
+            s.HerdList.Clear();
+        }
         if (s.HangingAmount > 0.01f) world.Stacks.Put(s.Field, GoodsCatalog.Get(CraftSystem.RawFish), s.HangingAmount);
         s.Hanging.Clear();
     }
+
+    private void Unfence(Spot s)
+    {
+        foreach (int f in s.Enclosed) _fenced.Remove(f);
+        s.Enclosed.Clear();
+    }
+
+    private readonly Dictionary<int, Spot> _fenced = new();
+    /// <summary>Versperrt ein Zaun einem Tier den Schritt? Nur hinein: Wer nicht hineingehört, schlüpft hinaus.</summary>
+    internal bool FenceBlocks(int from, int to) =>
+        _fenced.Count > 0 && _fenced.TryGetValue(to, out var pen) && _fenced.GetValueOrDefault(from) != pen;
 
     /// <summary>Lage einer Feldmitte in Metern relativ zum Startfeld.</summary>
     public static Vector3 OffsetOf(TerrainGrid t, int origin, int field)

@@ -124,7 +124,7 @@ public partial class VillagerView : Node3D
         }
         foreach (var s in site.Spots)
         {
-            if (s.Kind == SpotKind.Bed) continue;
+            if (s.Kind is SpotKind.Bed or SpotKind.Pen) continue;
             // aus dem Steinkreis und unter der Stange heraus, an den Rand
             var c = Observer.InWorld(w, site, s.Shape.Center with { Y = 0 });
             float keep = ((s.Kind == SpotKind.Fireplace ? s.Shape.Size + 0.25f : 0.3f) + Foermling.BodyHeight * 0.5f) / BuildingState.FieldMeters;

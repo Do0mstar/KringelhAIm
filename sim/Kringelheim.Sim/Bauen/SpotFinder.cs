@@ -3,28 +3,32 @@ using System.Numerics;
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Aufgabe eines Platzes: was ein Förmling dort tun kann.</summary>
-public enum SpotKind { Fireplace, Bed, DryingRack }
+public enum SpotKind { Fireplace, Bed, DryingRack, Pen }
 
 /// <summary>Ein erkannter Platz, reine Geometrie (ADR 0026). Maße in Metern relativ zur Mitte des Startfelds.</summary>
 /// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange (Bogenmaß in der x-z-Ebene).</param>
-/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange.</param>
+/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange; Gehege: Fläche in m².</param>
 /// <param name="Cover">0..1: wie viel davon überdacht ist.</param>
 /// <param name="Shelter">Windschutz ringsum in <see cref="SpotFinder.Directions"/> Richtungen, je 0..1 (1 = dicht).</param>
 /// <param name="Problem">Warum der Platz so nicht benutzt werden sollte, sonst null.</param>
 /// <param name="Parts">Teile, die ihn ausmachen.</param>
 /// <param name="Inside">Feuerstelle: Stöcke im Ring (Brennholz).</param>
 public sealed record SpotShape(SpotKind Kind, Vector3 Center, float Angle, float Size, float Cover, IReadOnlyList<float> Shelter,
-    string? Problem, IReadOnlyList<int> Parts, IReadOnlyList<int> Inside);
+    string? Problem, IReadOnlyList<int> Parts, IReadOnlyList<int> Inside)
+{
+    /// <summary>Gehege: Stellen im Inneren (x, z), alle halben Meter eine, mit Abstand zum Zaun; sonst leer.</summary>
+    public IReadOnlyList<Vector2> Floor { get; init; } = Array.Empty<Vector2>();
+}
 
 /// <summary>Fast ein Platz: was noch fehlt.</summary>
 public sealed record SpotHint(SpotKind Kind, Vector3 Center, string Text);
 
 /// <summary>
 /// Erkennt in frei gelegten Teilen Plätze mit einer Aufgabe (ADR 0026): Steinkreis = Feuerstelle, Blätterlager = Bett,
-/// waagrechte Stange auf Stützen = Trockengestell. Großzügig: Schiefes und Krummes gilt, solange es funktioniert. Beliebig
+/// waagrechte Stange auf Stützen = Trockengestell, geschlossener Zaun = Gehege. Großzügig: Schiefes und Krummes gilt, solange es funktioniert. Beliebig
 /// viele Plätze, auch auf einem Feld. Reine Funktion der Teile, ohne Zufall; die Reihenfolge der Teile ist egal.
 /// </summary>
-public static class SpotFinder
+public static partial class SpotFinder
 {
     // Feuerstelle
     public const int MinStones = 5;
@@ -63,6 +67,7 @@ public static class SpotFinder
         Fireplaces(sorted, spots, hints);
         Beds(sorted, spots, hints);
         Racks(sorted, ties ?? Array.Empty<(int, int)>(), spots, hints);
+        Pens(sorted, spots, hints);
         return spots;
     }
 

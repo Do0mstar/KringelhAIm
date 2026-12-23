@@ -173,4 +173,49 @@ public class SpotFinderTests
         parts.Reverse();
         Assert.Equal(a.Select(s => (s.Kind, s.Center, s.Size)), SpotFinder.Find(parts).Select(s => (s.Kind, s.Center, s.Size)));
     }
+
+    // ---------- Gehege ----------
+
+    /// <summary>Zaun im Kreis: Pfosten im Abstand <paramref name="spacing"/>, auf Wunsch mit Querstangen; <paramref name="open"/> Pfosten fehlen.</summary>
+    public static List<CraftPart> Fence(int firstId, float x, float z, float radius = 1.2f, float spacing = 0.4f, float height = 0.8f, bool rails = false, int open = 0)
+    {
+        var list = new List<CraftPart>();
+        int n = (int)MathF.Round(2f * MathF.PI * radius / spacing);
+        Vector3 P(int i, float y) => new(x + radius * MathF.Cos(i * MathF.Tau / n), y, z + radius * MathF.Sin(i * MathF.Tau / n));
+        for (int i = open; i < n; i++) list.Add(CraftPart.Stick(firstId + i, P(i, -0.2f), P(i, height), buried: true));
+        if (rails) for (int i = open; i < n; i++) list.Add(CraftPart.Stick(firstId + n + i, P(i, 0.5f), P(i + 1, 0.5f)));
+        return list;
+    }
+
+    private static List<SpotShape> PensIn(List<CraftPart> parts) => SpotFinder.Find(parts).Where(s => s.Kind == SpotKind.Pen).ToList();
+
+    [Fact]
+    public void GeschlossenerZaun_IstGehege_AuchMitQuerstangen()
+    {
+        var pen = Assert.Single(PensIn(Fence(1, 0, 0)));
+        Assert.InRange(pen.Size, 3.5f, 4.8f); // π · 1,2²
+        Assert.All(pen.Floor, p => Assert.True(p.Length() < 1.1f));
+        Assert.Single(PensIn(Fence(1, 0, 0, spacing: 1.2f, radius: 1.6f, rails: true)));
+        Assert.Equal(2, PensIn(Fence(1, 0, 0).Concat(Fence(100, 3f, 0)).ToList()).Count);
+    }
+
+    [Fact]
+    public void ZaunMitLuecke_IstKeinGehege_UndDerHinweisZeigtDorthin()
+    {
+        var parts = Fence(1, 0, 0, radius: 1.5f, open: 1); // der Pfosten bei (1,5 | 0) fehlt
+        Assert.Empty(PensIn(parts));
+        var hint = Assert.Single(SpotFinder.FindWithHints(parts).Hints, h => h.Kind == SpotKind.Pen);
+        Assert.True(Vector3.Distance(hint.Center, new Vector3(1.5f, 0, 0)) < 0.5f, $"{hint.Center}");
+    }
+
+    [Fact]
+    public void ZuNiedrig_ZuKlein_OderEineHuette_IstKeinGehege()
+    {
+        Assert.Empty(PensIn(Fence(1, 0, 0, height: 0.2f)));
+        Assert.Empty(PensIn(Fence(1, 0, 0, radius: 0.6f)));
+        var hut = Fence(1, 0, 0);
+        for (int i = 0; i < 49; i++) hut.Add(CraftPart.Leaves(200 + i, new Vector3((i % 7 - 3) * 0.4f, 0.9f, (i / 7 - 3) * 0.4f)));
+        Assert.Empty(PensIn(hut));
+        Assert.Empty(PensIn(Ring(1, 0, 0, 12, 1.2f)));
+    }
 }

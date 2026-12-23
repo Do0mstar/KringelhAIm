@@ -56,6 +56,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--haus-nr=N` | Kamera beim N-ten Haus (Taste H springt weiter) |
 | `--tierschau` | jede Tierart als Grundform und als Modell |
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
+| `--ohne-tiere` | mit `--lichtung`: ohne die Wildschweine, Hasen und Enten, die sonst zum Fangen herumlaufen |
 | `--formen` | Baumodus (ADR 0025) mit einer Feuerstelle in Planung neben der Spielfigur: Steinring, Regelliste und eine laufende Vorschau (Zylinder aus Ästen als Brennholz); am besten mit `--lichtung` |
 | `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |
 | `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
@@ -66,6 +67,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--bauphysik=ring:N`, `=stock:N`, `=stapel:N`, `=gewicht:N` | mit `--lichtung`: Versuch „Bauen mit Physik“ mit gespielter Maus bis Schritt N (Schritte stehen als `MESSUNG-BAU schritt` im Log). ring: 1 Anfang, 2–9 acht Steine, 10–13 vier Stöcke über den Ring gehoben, 14 Feuerstelle erkannt. stock: 1 am Ende gepackt, 2 hängt (danach mit Umschalt+Rad gedreht), 3 langsam gezogen, 4 mitten im schnellen Zug (eingefroren), 5 ausgependelt. stapel: 1–2 Steine, 3 dritter Stein mit dem Mausrad über den Stapel gehoben (Höhe angezeigt), 4 abgelegt, 5 nach 30 s, 6 nach dem Durchrammen. gewicht: großer und kleiner Stein im Vergleich. Messwerte als `MESSUNG-BAU` im Log; mit `-Sekunden 40` bis `65` messen, damit der Ablauf durchläuft |
 | `--bauphysik=erkennen:N` | mit `--lichtung` (ADR 0026): 1 fast eine Feuerstelle, 2 alles liegt (Steinkreis, Bett unter Dach, Trockengestell), 3 erkannt, 4 „Fertig“, 5 wieder geöffnet, 6 wieder fertig; läuft auch ohne Fenster |
 | `--bauphysik=dorf:N`, `=dorf:feuer\|fisch\|bett` | mit `--lichtung`: wie `erkennen` bis 4, dann benutzen es die Förmlinge; mit Namen hält der Ablauf (und die Zeit) an, sobald das Feuer brennt, Fisch hängt oder jemand im Bett liegt; am besten `--uhr=16 --tempo=20` |
+| `--bauphysik=gehege:N` | mit `--lichtung` (ADR 0026): 1 Zaun mit Lücke (Hinweis), 2 geschlossen und erkannt, 3 „Fertig“, 4 ein Förmling führt ein Tier, 5 Tier im Gehege, 6 versorgt; am besten `--uhr=7 --tempo=20` |
 | `--bauphysik=groesse:5` | mit `--lichtung`: alte und neue Größe der Förmlinge neben der Hütte, einer geduckt unterm Dach, einer in einer engen Lücke |
 | `--koerpergroesse=M` | Größe der Förmlinge in Metern (Standard 0,8), zum Vergleichen |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |

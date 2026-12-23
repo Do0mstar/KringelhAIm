@@ -20,7 +20,7 @@ public sealed partial class CreatureSystem
         if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         var b = world.Building;
         bool villager = c is Dorf.Foermling;
-        if (!villager && b.IsBlocked(t, to)) return false; // Tiere: um Häuser herum
+        if (!villager && (b.IsBlocked(t, to) || b.FenceBlocks(from, to))) return false; // Tiere: um Häuser und Zäune herum
         if (b.Sites.Count > 0)
             for (int d = 0; d < 6; d++)
             {

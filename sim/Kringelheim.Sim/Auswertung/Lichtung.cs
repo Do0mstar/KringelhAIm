@@ -126,6 +126,22 @@ public static class Lichtung
         return sim;
     }
 
+    /// <summary>Zum Spielen: ein paar Tiere, die sich fangen und im Gehege halten lassen (ADR 0026).</summary>
+    public static void AddAnimals(Simulation sim, ulong seed)
+    {
+        var w = sim.World;
+        var t = w.Terrain;
+        var rng = SimRandom.Derive(seed, 0x6E4E6E);
+        var center = t.CoordOf(Size / 2 * Size + Size / 2);
+        var fields = Enumerable.Range(0, t.FieldCount).Where(i => t.Layers[i] == Layer && t.CoordOf(i).DistanceTo(center) is >= 5 and <= 9).ToList();
+        foreach (var (id, count) in new[] { ("wildschwein", 3), ("feldhase", 4), ("ente", 3) })
+        {
+            var s = CreatureCatalog.DefaultAnimals().First(a => a.Id == id);
+            for (int k = 0; k < count; k++) w.Creatures.All.Add(sim.Creatures!.Spawn(w, s, fields[rng.Range(0, fields.Count)], s.Maturity + 1f + 3f * k));
+        }
+        sim.Creatures!.BreedingEnabled = true;
+    }
+
     /// <summary>Lässt die Lichtung <paramref name="days"/> Tage laufen.</summary>
     public static LichtungRun Run(ulong seed, float days = 3f)
     {

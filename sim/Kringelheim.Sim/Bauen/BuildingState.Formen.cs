@@ -30,9 +30,16 @@ public sealed partial class BuildingState
     public bool CanPlanForms(World world, int field)
     {
         var t = world.Terrain;
-        var v = world.Village;
         if (field < 0 || field >= t.FieldCount || t.Layers[field] <= TerrainGrid.WaterLayer) return false;
-        if (world.Ecology.WaterDepth[field] > 0.05f || !v.IsKnown(field)) return false;
+        return world.Ecology.WaterDepth[field] <= DryDepth && IsFree(world, field);
+    }
+
+    /// <summary>Bekannt und noch von nichts anderem belegt.</summary>
+    private bool IsFree(World world, int field)
+    {
+        var t = world.Terrain;
+        var v = world.Village;
+        if (!v.IsKnown(field)) return false;
         if (v.Storage[field] || v.Farms.ContainsKey(field) || v.BoatAt(field) != null || _formPlots.ContainsKey(field) || _craftAt.ContainsKey(field)) return false;
         return !IsBlocked(t, field) && !Occupied[field];
     }

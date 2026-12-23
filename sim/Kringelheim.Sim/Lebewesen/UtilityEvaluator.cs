@@ -42,6 +42,8 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Warm => f != null && !player ? WarmScore(f, p) : 0f,
             ActionKind.Kindle => f != null && !player ? KindleScore(f, p) : 0f,
             ActionKind.Dry => f != null && !player ? DryScore(f, p) : 0f,
+            ActionKind.Catch => f != null && !player ? CatchScore(f, p) : 0f,
+            ActionKind.Tend => f != null && !player ? TendScore(f, p) : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
@@ -238,6 +240,19 @@ public sealed class UtilityEvaluator : IActionEvaluator
         bool inHand = f.Carried?.Id == Bauen.CraftSystem.RawFish;
         return (inHand ? 0.55f : DryWeight) * (0.6f + 0.8f * f.Diligence) * (0.5f + 0.5f * p.Wakefulness) * (1f + FunAgain * p.DryFun);
     }
+
+    /// <summary>Tiere fangen: am Tag, wenn ein Gehege Platz hat; mit einem Tier am Strick geht es erst nach Hause.</summary>
+    private static float CatchScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.CatchPen < 0) return 0f;
+        if (f.Leading != null) return 1.2f;
+        if (f.Hunger > 0.6f || f.HuntCooldown > 0f) return 0f;
+        return (p.Livestock != null ? 0.6f : 0.3f) * (0.7f + 0.6f * f.Courage) * p.Wakefulness;
+    }
+
+    /// <summary>Tiere versorgen: je leerer der Trog, desto lieber.</summary>
+    private static float TendScore(Dorf.Foermling f, in Perception p) =>
+        p.TendSpot < 0 ? 0f : (0.3f + 0.6f * p.TendNeed) * (0.7f + 0.6f * f.Diligence) * (0.3f + 0.7f * p.Wakefulness);
 
     /// <summary>
     /// Abends mit einem bekannten brennenden Feuer legt sich ein Förmling nicht gleich schlafen, sondern setzt sich erst

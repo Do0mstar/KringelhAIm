@@ -18,9 +18,17 @@ public static class Plaetze
         return s.Kind switch
         {
             SpotKind.Fireplace => s.Inside.Count switch { 0 => "ohne Holz", 1 => "ein Stock liegt bereit", var n => $"{n} Stöcke liegen bereit" },
+            SpotKind.Pen => $"{s.Size:0} m², Platz für {PenRoom(s.Size)}",
             SpotKind.Bed => $"{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
             _ => $"Platz für {Spot.CapacityOf(s):0} Fische, {roof}",
         };
+    }
+
+    private static string PenRoom(float area)
+    {
+        int big = (int)(area / 2.5f), small = (int)(area / Spot.MinRoom);
+        string hares = small == 1 ? "einen Hasen" : $"{small} Hasen";
+        return big == 0 ? hares : $"{(big == 1 ? "ein Wildschwein" : $"{big} Wildschweine")} oder {hares}";
     }
 
     /// <summary>Ein Platz in der Welt, so wie er gerade ist.</summary>
@@ -29,6 +37,11 @@ public static class Plaetze
         var now = new List<string> { Quality(s.Shape) };
         if (s.Kind == SpotKind.DryingRack && s.HangingAmount > 0.01f)
             now.Add($"{s.HangingAmount:0} hängen, die ersten zu {s.Hanging[0].Progress * 100:0} % trocken" + (s.Wet(w) > 0.05f ? ", im Regen geht es nicht weiter" : ""));
+        if (s.Kind == SpotKind.Pen)
+        {
+            now.Add(s.Herd.Count == 0 ? "noch leer" : "darin: " + string.Join(", ", s.Herd.GroupBy(c => c.Species.Name).Select(g => $"{g.Count()} × {g.Key}")));
+            if (s.Herd.Count > 0) now.Add(s.Trough > 0.05f ? $"Futter und Wasser für {(s.Trough < 1f ? "weniger als einen Tag" : $"{s.Trough:0.#} Tage")}" : "der Trog ist leer");
+        }
         if (s.Kind == SpotKind.Bed)
         {
             if (w.Village.Members.Find(m => m.Alive && m.AtSpot && m.UseSpot == s.Id) is { } f) now.Add($"{f.Name} schläft hier");
