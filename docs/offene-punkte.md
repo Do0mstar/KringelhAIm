@@ -4,6 +4,13 @@ Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
+## Beziehungen zwischen Förmlingen (23.12.2026)
+
+Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
+nicht behoben:
+- Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
+- Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.
+
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
 
 **Neue Richtung (Adrian, 22.12.2026):** Frei basteln mit gegriffenen Teilen und Physik statt Formraster, das Spiel

@@ -567,16 +567,28 @@ public partial class Observer
     // ---------------- Sicht: Durchscheinendes ----------------
 
     private readonly HashSet<Piece> _seeThrough = new();
+    private (Piece?, Vector3, Transform3D, int) _seeKey;
+
+    private bool AnyAwake()
+    {
+        foreach (var p in _pieces)
+            if (!p.Body.Freeze && !Asleep(p)) return true;
+        return false;
+    }
 
     /// <summary>Teile zwischen Kamera und gehaltenem (oder überfahrenem) Teil werden durchscheinend.</summary>
     private void UpdateSeeThrough()
     {
-        _seeThrough.Clear();
         Vector3 target;
         Piece? self = _held ?? _hovered;
         if (_held != null) target = _held.Body.GlobalTransform * _grabLocal;
         else if (_hovered != null && PieceHit(_scriptMouse ?? GetViewport().GetMousePosition()) is { } hit) target = hit.Point;
-        else return;
+        else { _seeThrough.Clear(); _seeKey = default; return; }
+        // gleiche Stelle, gleicher Blick und nichts in Bewegung: das Ergebnis vom letzten Schritt gilt noch (spart 42 Strahlen)
+        var key = (self, (target / 0.002f).Round(), _cam.GlobalTransform, _pieces.Count);
+        if (key.Equals(_seeKey) && _held == null && !AnyAwake()) return;
+        _seeKey = key;
+        _seeThrough.Clear();
         var toCam = _cam.GlobalBasis.Z.Normalized();
         var side = _cam.GlobalBasis.X.Normalized();
         var lift = _cam.GlobalBasis.Y.Normalized();
