@@ -1,7 +1,8 @@
 # Plan Freies Basteln: Teile greifen, Plätze vorgeben
 
-Stand 22.12.2026. **Nur Planung.** Gebaut wird erst weiter, wenn Adrian die Steuerung im Bauversuch
-(`claude/m1-bauen-physik`) getestet hat. Danach wird daraus eine ADR, die die betroffenen Teile von
+Stand 23.12.2026. Das Basteln ist auf `main` (PR 47). Adrian: „ein ziemlich stabiler Stand … es macht jetzt schon
+Spaß.“ Gebautes wird noch nicht gespeichert, und Förmlinge benutzen es noch nicht; daran arbeitet der Thread „Gebautes
+erkennen und Förmlinge nutzen lassen“. Offen ist auch noch eine ADR, die die betroffenen Teile von
 [ADR 0023](adr/0023-gebaeude-nach-bauregeln-aus-bloecken.md) und [ADR 0025](adr/0025-formraster-auf-dem-sechseckfeld.md) ablöst.
 
 ## Was Adrian möchte
@@ -76,14 +77,39 @@ Windschutz erkannt hat. Fällt sie um, wird der Schläfer nass. Der Schlafplatz 
 
 ## Schritte
 
-1. Steuerung im Bauversuch, bis Adrian sie gut findet. *(läuft)*
-2. **Schlafplatz und Haus** als Versuch, danach werden Lagerfeuer, Schlafplatz und Haus zusammen echt (Reihenfolge von
+1. Steuerung im Bauversuch, bis Adrian sie gut findet. *(fertig, 23.12.2026)*
+2. **Schlafplatz und Haus** als Versuch *(läuft, Stand im verlinkten Plan)*, danach werden Lagerfeuer, Schlafplatz und Haus zusammen echt (Reihenfolge von
    Adrian, 22.12.2026): [Plan Schlafplatz und Haus](plan-schlafplatz-und-haus.md).
-3. Mehrere Hexfelder wählen, freies Basteln ohne vorher gewählten Platz. Dazu Lärm.
+3. Mehrere Hexfelder wählen *(fertig)*, freies Basteln ohne vorher gewählten Platz: nur noch **ein** Bauen-Knopf
+   (Adrian, 23.12.2026). Dazu Lärm.
 4. Der Trockenplatz. Damit er einen Zweck hat, muss roher Fisch verderben und getrockneter länger halten.
 5. Größere und schwerere Teile, die mehrere Förmlinge gemeinsam bewegen.
 
 Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adrians Test.
+
+## Wie die übrigen Mechaniken dazu passen
+
+Adrian, 23.12.2026: „Jetzt müssen wir gucken, was noch alles mit dazu kommt und ob die restlichen Mechaniken dazu passen.“
+Alles hier ist ein Vorschlag, abgeleitet aus dem Stand auf `main`.
+
+| Mechanik heute | Passt sie? | Vorschlag |
+|---|---|---|
+| Feuer, Kochen, Treffpunkt, Freude | ja | hängen künftig am erkannten Steinkreis statt am `FormPlot` |
+| Regen, Wind, Kälte | ja | entscheiden, ob ein Bau trocken und windfest ist |
+| Sammeln von Ästen und Feldsteinen | ja | füllt den Baukasten: Man hat nur, was gesammelt wurde. Blätter brauchen eine eigene Ware |
+| Bauen mit Wänden, Türen und Böden (ADR 0010) | nein | Werkzeug ausblenden, später entfernen |
+| Formen im 0,5-m-Raster (ADR 0025) | nein | ebenso, Adrian wollte kein zweites Raster |
+| Lager als markiertes Feld | teils | vorerst behalten; später wirkt ein Dach darüber auf die Haltbarkeit |
+| Äcker durch Ziehen | teils | vorerst behalten; später Furchen von Hand (siehe unten) |
+| Boote auf Knopfdruck | teils | vorerst behalten; ein Boot könnte später selbst gebastelt werden |
+| Tiere | noch nicht | ein gebastelter Zaun hält sie (Adrian, 23.12.2026) |
+
+Reihenfolge, jeweils mit Adrians Test:
+
+1. Förmlinge erkennen und benutzen Feuer, Bett und Trockengestell, und es macht ihnen Freude.
+2. Material wird echt: Der Baukasten zeigt, was im Lager liegt.
+3. Die beiden alten Bauwerkzeuge ausblenden, sobald 1 und 2 stehen.
+4. Zaun und Tiere halten.
 
 ## Ideen für später
 
@@ -96,6 +122,5 @@ Jeder Schritt bringt neue Bedienung oder neues Gameplay und braucht deshalb Adri
 
 - **Was machen die anderen Förmlinge?** Vorschlag: Du bastelst selbst, sie bringen Material. Hat einer einen Bau
   gesehen, kann er ihn später nachbauen, etwas schief und auf seine Art.
-- **Wie halten Stöcke zusammen?** Vorschlag: Erst einstecken und in Astgabeln legen, Binden mit Schnur kommt später.
 - **Was macht Lärm?** Vorschlag: Tiere, Arbeit am Mahlstein, Schnarchen und starker Wind.
 - **Können auch Tiere einen Bau umwerfen?** Dass Wind ihn umkippen kann, ist entschieden.
