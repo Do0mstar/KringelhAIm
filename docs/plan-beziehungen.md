@@ -1,0 +1,379 @@
+# Plan Beziehungen: Wer mag wen, und warum
+
+Stand 23.12.2026. Adrian: „wer mag wen nicht, wer guckt dem anderen zu, wer hat sich in wen verliebt, aber sieht den mit
+einem anderen“. Dieser Plan führt den [Plan Begegnungen](plan-begegnungen.md) weiter: Einladen und gemeinsames Essen stehen
+jetzt hier als Schritt 3 und 6. Noch ist nichts davon gebaut. Alle Zahlen sind Startwerte und werden beim Testen angepasst.
+
+## Kurz gesagt
+
+Jeder Förmling hat zu jedem, den er kennt, eine eigene **Zuneigung** von -100 bis +100. Sie ist keine Zahl, die einfach
+hoch- oder runterzählt, sondern die Summe aus **Chemie** und **Erlebnissen**, und jedes Erlebnis behält seinen Grund.
+Es zählt nur, was er selbst erlebt, gesehen oder gehört hat.
+
+Gebaut wird in elf Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
+zuletzt Liebe und Eifersucht. Beginn ist nach den eigenen Schlafplätzen.
+
+**Gelungen ist es,** wenn du abends ans Feuer schaust und ohne Anklicken erkennst, wer wen mag und wer nicht, und wenn du
+beim Anklicken den Grund findest.
+
+## Was es schon gibt
+
+| Baustein | Vorhanden | Fehlt |
+|---|---|---|
+| Persönlichkeit | Mut, Fleiß, Geselligkeit (0 bis 1) | Vorlieben, etwa Feuer, Fisch oder Ruhe |
+| Treffpunkt | Sie kommen abends von selbst ans Feuer | feste Sitzplätze im Kreis, Gespräche |
+| Gefühl | Freude mit Anlass, Freudensprünge, Schunkeln am Feuer | Gefühle, die einer bestimmten Person gelten |
+| Gedächtnis | Orte und Plätze, auch falsch oder veraltet | Personen und gemeinsame Erlebnisse |
+| Körper | Knete staucht, streckt und federt zurück | Haltung nach Gefühl, bewegliche Augen |
+| Blase | kurzer Text über dem Kopf | Bild mit Gesicht und Zeichen |
+| Infofenster | Zeile „Beziehungen: noch keine“ | wer, wie sehr, warum |
+| Wahrnehmung | Sehen rundum, 6 Felder weit | Nacht, Blickrichtung, Wände und Hören |
+
+Die letzte Zeile ist wichtig. Förmlinge sehen heute auch nach hinten, nachts und durch Wände, dafür hören sie nichts. Damit
+gäbe es keine Heimlichkeiten, und jeder bekäme alles mit. Schritt 2 ändert das für Erlebnisse zwischen Förmlingen.
+
+## So funktioniert es unter der Haube
+
+### Vom Ereignis zum Gefühl
+
+1. **Es passiert etwas,** etwa: Bero legt sich in Adas Bett. Die Simulation hält das einmal fest, mit Ort, Zeit und
+   Beteiligten.
+2. **Wer bekommt es mit?** Beteiligte, sofern sie wach sind, und Zeugen, die es sehen oder hören.
+3. **Jeder bewertet es selbst.** Vorlieben und Persönlichkeit färben das Erlebnis.
+4. **Er merkt es sich** als Erlebnis mit Person, Grund, Stärke und Zeitpunkt.
+5. **Es verblasst** mit den Tagen und fällt dann weg.
+6. **Es wirkt** auf Entscheidungen: neben wen er sich setzt, wem er hilft, wo er schläft.
+
+### Woraus die Zuneigung besteht
+
+`Zuneigung von A zu B = Chemie + Summe der Erlebnisse von A mit B`, begrenzt auf -100 bis +100.
+
+- **Chemie (-20 bis +20):** fest je Paar, für beide gleich, aus Zufall und Ähnlichkeit. Der Spieler sieht sie nie als Wert,
+  er liest höchstens „Die beiden haben einfach einen Draht zueinander“.
+- **Erlebnisse:** bei jedem einzeln, deshalb kann A den B mögen und B den A nicht.
+- **Bekanntheit (0 bis 1)** steht daneben und zählt nur gemeinsame Zeit. Sie sagt, ob jemand ein Fremder ist, nicht ob man
+  ihn mag. Bloßes Nebeneinandersitzen erhöht nur die Bekanntheit.
+- **Vertrauen** aus dem Plan Begegnungen wird kein eigener Wert. Dafür stehen Zuneigung und Bekanntheit zusammen.
+
+### Startwerte der Erlebnisse
+
+| Erlebnis | Wert | Verblasst nach | Schritt |
+|---|---|---|---|
+| Plausch | +1 | 5 Tagen | 3 |
+| Gutes Gespräch | +6 | 20 Tagen | 3 |
+| Gemeinsam gegessen (höchstens einmal am Tag) | +8 | 20 Tagen | 3 |
+| Zusammen gearbeitet (höchstens einmal am Tag) | +2 | 5 Tagen | 4 |
+| „Hat mein Bett genommen“ | -15 | 20 Tagen | 5 |
+| Nachts geweckt | -4 | 5 Tagen | 5 |
+| Etwas geschenkt | +8 | 20 Tagen | 6 |
+| Zugesagt und nicht gekommen | -6 | 20 Tagen | 6 |
+| Etwas beigebracht | +5 | 20 Tagen | 7 |
+| Gestichelt | -5 | 20 Tagen | 8 |
+| Gestritten | -10 | 20 Tagen | 8 |
+| Versöhnt | +10, alter Groll halbiert | 20 Tagen | 8 |
+| Korb bekommen | -8 | 20 Tagen | 9 |
+| „Hab sie zusammen gesehen“ | -15 | 20 Tagen | 10 |
+
+Ein Jahr hat 60 Tage. 20 Tage sind also etwas mehr als eine Jahreszeit.
+
+**Vier Regeln gegen lauter beste Freunde:**
+
+1. **Wiederholung zählt weniger:** Das zweite gleiche Erlebnis mit derselben Person zählt 70 %, das dritte 49 % und so
+   weiter. Zusammen arbeiten bringt so höchstens knapp +7.
+2. **Alles verblasst.** Eine Freundschaft, die niemand pflegt, kühlt ab.
+3. **Gespräche können schiefgehen.** Siehe nächster Abschnitt.
+4. **Chemie bleibt.** Manche werden nie dicke Freunde.
+
+Eine grobe Rechenprobe mit diesen Werten (5 Förmlinge, 60 Tage, 300 Durchläufe, mit Sticheln,
+aber ohne Schlafplatz, Streit und Liebe) ergab:
+
+| Zuneigung | Anteil der Beziehungen |
+|---|---|
+| unter -15, mag ihn nicht | 13 % |
+| -15 bis 15, neutral | 30 % |
+| 15 bis 40, mag ihn | 39 % |
+| ab 40, Freund | 18 % |
+
+Ohne Regel 1 wären 43 % Freunde. Ohne Chemie gäbe es gar keine Abneigung. Beide Regeln sind also nötig. Die Probe kennt nur
+angenommene Häufigkeiten. Die Schritte 3 und 8
+messen mit echten Abläufen nach.
+
+### Warum ein Gespräch gut oder schlecht läuft
+
+Jedes Gespräch hat ein **Thema**, und zwar etwas, das einer der beiden gerade erlebt hat: den Fisch, das nasse Bett, das
+entlaufene Schwein. Der Zufall wählt nur das Thema. Wie es läuft, ergibt sich aus Vorlieben, Chemie, Zuneigung und
+Freude. So gibt es immer einen Grund, etwa „Ada schwärmt vom Regen, Bero hasst Regen“.
+
+**Vorlieben:** Jeder bekommt drei bis vier aus einer kurzen Liste, geliebt oder gehasst: Feuer, Fisch, Beeren, Tiere, Regen,
+Ruhe, Bauen, Wasser. Auf die Liste kommt nur, was es im Spiel wirklich gibt.
+
+### Was du siehst
+
+- **In der Welt:** Blick, Abstand, Körperhaltung und Bildblase. Das reicht im Normalfall.
+- **Im Infofenster:** Worte und Gründe, zum Beispiel „Bero mag Ada nicht. Hat sein Bett genommen (wiegt schwer). Haben
+  zusammen gegessen (wiegt etwas).“
+- **Auf F3:** die Zahlen dazu. Im Projektchat war „-15“ im normalen Fenster vorgeschlagen, aber ADR 0017 legt „Worte statt
+  Zahlen“ fest.
+
+Ein Tag dauert bei x1 etwa vier Minuten, der Abend am Feuer also nur rund 50 Sekunden. Darum dauert eine Szene mindestens
+8 Ticks (bei x1 etwa 4 Sekunden), und an einem Abend laufen höchstens zwei bis drei je Förmling. Ab x20 zählen die Folgen,
+die Szenen selbst sieht man dann kaum.
+
+### Vergleich mit anderen Spielen
+
+| Spiel | Übernehmen | Anders machen |
+|---|---|---|
+| [RimWorld](https://rimworldwiki.com/wiki/Social) | Meinung in jede Richtung, Summe aus Gründen, feste Chemie je Paar | Dort würfelt das Spiel, welche Art Gespräch entsteht. Bei uns gibt es ein Thema mit Grund. |
+| [Dwarf Fortress](https://dwarffortresswiki.org/Relationship) | Wer in Ruhe zusammensitzt, lernt sich kennen. Ähnlichkeit hilft. | Dort entscheidet die Verträglichkeit, ob Freundschaft oder Groll entsteht. Bei uns können Erlebnisse das drehen. |
+
+## Reihenfolge
+
+| Schritt | Du siehst danach | Braucht |
+|---|---|---|
+| 0. Grundlagen | noch nichts | – |
+| 1. Zusammensitzen | Kreis am Feuer, Blicke, Bildblasen | 0 |
+| 2. Werte darunter | Gründe im Infofenster | 0 |
+| 3. Reden und essen | Gespräche mit Thema, gemeinsame Mahlzeit | 1, 2 |
+| 4. Nähe und Abstand | Freunde rücken zusammen, andere drehen sich weg | 3 |
+| 5. Schlafplatz | Ärger ums Bett, Nachbarn nach Wahl | 4, eigene Schlafplätze |
+| 6. Einladen und schenken | du kannst selbst Freundschaften schließen | 4 |
+| 7. Zuschauen | Nachmachen, daraus lernen | 4, für Töpfern der Töpfertisch |
+| 8. Streit und Versöhnung | Schubsen, Schmollen, Umarmen | 5 |
+| 9. Verliebt | Umwege, Geschenke, Stolpern | 6 |
+| 10. Eifersucht | die fallende Muschel, die Pfütze | 8, 9 |
+| 11. Abstimmen | ein Dorf mit Geschichten | alle |
+
+Die Schritte 1 und 2 sind unabhängig voneinander und können gleichzeitig laufen. Jeder sichtbare Schritt kommt einzeln
+zu Adrian zum Testen und erst nach dem OK auf `main`.
+
+## Die Schritte im Einzelnen
+
+### Schritt 0: Grundlagen
+
+- [ ] 0.1 ADR schreiben: Zuneigung als Summe, Erlebnisse nur nach Wahrnehmung, Chemie, Worte statt Zahlen. Nummer erst
+  direkt vorher aus `origin/main` nehmen.
+- [ ] 0.2 `CONTEXT.md`: Begriffe Zuneigung (`Affection`), Erlebnis (`Experience`), Begegnung (`Encounter`), Chemie
+  (`Chemistry`), Bekanntheit (`Familiarity`), Vorliebe (`Liking`). „Beziehung“ (`Bond`) zwischen Förmlingen von der
+  zwischen Dörfern trennen.
+- [ ] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
+  `--runde`, im Runner Modus `runde`. Die normale Lichtung bleibt, wie sie ist.
+- [ ] 0.4 Teststand kann Persönlichkeit, Vorlieben und Chemie fest vorgeben, damit jede Szene gezielt auslösbar ist.
+- [ ] 0.5 Log-Thema `Beziehung` anlegen.
+
+**Fertig, wenn** der Teststand zweimal bitgleich läuft und bestehende Läufe unverändert sind.
+
+### Schritt 1: Zusammensitzen, Blick und Bildblase
+
+- [ ] 1.1 Sitzplätze rings um die Feuerstelle berechnen, mit Abstand zur Glut und zu Gebautem. Etwa sechs Plätze je Feuer,
+  der Rest sitzt in zweiter Reihe.
+- [ ] 1.2 Jeder belegt einen Platz und behält ihn, bis er geht. Vorerst nimmt er den nächsten freien.
+- [ ] 1.3 Sitzhaltung: unten breiter, etwas niedriger, zum Feuer gedreht.
+- [ ] 1.4 Blickziel in der Simulation: Feuer, Person oder Ort. Wer neu dazukommt, wird kurz angeschaut.
+- [ ] 1.5 Darstellung: Augen wandern zuerst, dann dreht sich der Körper nach. Dazu Blinzeln.
+- [ ] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
+  Text bleibt für Durst, Hunger und Gefahr.
+- [ ] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
+- [ ] 1.8 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
+
+**Fertig, wenn** fünf Förmlinge ohne Überlappung im Kreis sitzen und man jedem ansieht, wohin er schaut.
+**Adrian prüft:** Sieht das nach einer Runde aus? Versteht man die Blasen ohne Erklärung?
+
+### Schritt 2: Die Werte darunter
+
+- [ ] 2.1 `Bond` je Förmling und Gegenüber: Bekanntheit und Liste der Erlebnisse. Entsteht erst bei der ersten Begegnung.
+- [ ] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
+- [ ] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
+- [ ] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
+  ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Die übrige Wahrnehmung bleibt vorerst gleich.
+- [ ] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
+  trifft, und verschiebt keinen anderen Zufall.
+- [ ] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
+- [ ] 2.7 Erlebnisarten mit Wert und Dauer als Daten in `erlebnisse.json`, damit man ohne Programmieren daran drehen kann.
+- [ ] 2.8 Verblassen, Wiederholung und Summe rechnen. Höchstens zwölf Erlebnisse je Person merken, die schwächsten zuerst
+  vergessen.
+- [ ] 2.9 Stirbt jemand, bleiben die Erinnerungen der anderen. Der Tote selbst rechnet nicht weiter.
+- [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen mit Wort und stärksten Gründen ersetzen.
+  F3 zeigt die Zahlen.
+- [ ] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
+  doppelt. Gleicher Seed ergibt gleiche Chemie.
+
+**Fertig, wenn** ein im Teststand ausgelöstes Ereignis bei Beteiligten und Zeugen richtig ankommt und im Infofenster steht.
+Das ist reine Technik und braucht nur beim Text im Infofenster Adrians Blick.
+
+### Schritt 3: Reden und gemeinsam essen
+
+- [ ] 3.1 Neue Handlung `Talk`: Wer am Feuer sitzt oder nichts Dringendes tut, spricht jemanden in der Nähe an.
+- [ ] 3.2 Wen er anspricht: eher Bekannte und Gemochte, Gesellige öfter auch Fremde. Not, Müdigkeit und Arbeit gehen vor.
+- [ ] 3.3 Der andere geht darauf ein oder nicht. Ein Nein hat einen Grund: müde, hungrig, mag ihn nicht.
+- [ ] 3.4 Thema aus frischen Erlebnissen wählen, sonst Wetter oder Essen.
+- [ ] 3.5 Ergebnis: gutes Gespräch, Plausch oder danebengegangen. Vorerst bleibt „danebengegangen“ ohne Folgen, Sticheln
+  kommt in Schritt 8.
+- [ ] 3.6 Pause je Paar, damit nicht immer dieselben zwei reden.
+- [ ] 3.7 Darstellung: Sie wenden sich zu, wippen abwechselnd, das Thema steht als Bild in der Blase. Zuhörer nicken.
+- [ ] 3.8 Gemeinsame Mahlzeit erkennen: Beide essen am selben brennenden Feuer innerhalb einer halben Stunde.
+- [ ] 3.9 Chronik nur bei Besonderem, etwa „Ada und Bero sind Freunde geworden“.
+- [ ] 3.10 Runner: 60 Tage mit fünf und mit zwölf Förmlingen laufen lassen und die Verteilung festhalten. Mit der
+  Rechenprobe vergleichbar ist sie erst nach Schritt 8, wenn es Sticheln gibt.
+
+**Fertig, wenn** zwei Förmlinge ohne Zutun reden und essen, jedes Ergebnis im Log einen Grund hat und nicht alle Freunde werden.
+**Adrian prüft:** Schaut man gern zu? Versteht man, worum es geht?
+
+### Schritt 4: Nähe, Abstand und Haltung
+
+- [ ] 4.1 Sitzplatz nach Zuneigung wählen: neben Freunde, weg von denen, die er nicht mag.
+- [ ] 4.2 Muss er neben jemandem sitzen, den er nicht mag, dreht er ihm den Rücken zu und rückt Stück für Stück weg.
+- [ ] 4.3 Knetform nach Gefühl: zugeneigt weich und schräg, wütend kantig und aufgebläht, traurig zusammengesackt.
+- [ ] 4.4 Übergänge federn mit der vorhandenen Knete. Enge Stellen beim Bauen gehen vor.
+- [ ] 4.5 Freunde begrüßen sich kurz, wenn sie sich zum ersten Mal am Tag sehen.
+- [ ] 4.6 Umherziehen lieber in die Nähe von Freunden. Dabei nur Personen nutzen, die er sieht oder deren letzten Ort er
+  kennt. Heute kennt er den Standort von allen, das verletzt ADR 0020.
+- [ ] 4.7 Arbeit: Mit einem Freund am selben Bau geht es bis zu 15 % schneller, mit jemandem, den er nicht mag, 10 % langsamer.
+  Zusammen mit der Freude gibt es eine gemeinsame Obergrenze.
+- [ ] 4.8 Gemeinsame Arbeit als Erlebnis erfassen, einmal am Tag.
+
+**Fertig, wenn** im Teststand ein befreundetes und ein zerstrittenes Paar am selben Feuer sichtbar anders sitzen.
+**Adrian prüft:** Erkennst du ohne Anklicken, wer sich mag?
+
+### Schritt 5: Eigener Schlafplatz
+
+Baut auf den eigenen Schlafplätzen aus dem Thread „Gebautes erkennen und Förmlinge nutzen lassen“ auf: nehmen, merken,
+persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passiert.
+
+- [ ] 5.1 Abstimmen, wie der Besitzer am Bett gespeichert ist, und nur diese eine Stelle benutzen.
+- [ ] 5.2 Fremdes Bett: Jeder kennt nur Besitzer, die er dort schlafen sah oder an deren Schmuck er sie erkennt. Er kann
+  sich irren.
+- [ ] 5.3 Wer müde ist und kein Bett hat, legt sich eher in das eines Freundes als in ein fremdes.
+- [ ] 5.4 Kommt der Besitzer dazu, gibt es das Erlebnis „hat mein Bett genommen“. Ein guter Freund nimmt es leichter, halb so
+  schwer.
+- [ ] 5.5 Findet er das Bett nur zerwühlt vor, ist er verstimmt, weiß aber nicht, auf wen.
+- [ ] 5.6 Bett aussuchen: neben Freunden lieber, neben ungeliebten Nachbarn ungern. Dafür geht er auch ein paar Felder weiter.
+- [ ] 5.7 Lärm: Wer nachts nahe bei Schlafenden baut, weckt sie. Wer Ruhe liebt, nimmt es doppelt übel.
+- [ ] 5.8 Findet er keinen Platz weit genug weg, zeigt die Blase ein zweites Haus. Das ist ein Wunsch, kein Auftrag.
+
+**Fertig, wenn** ein besetztes Bett genau dann Ärger macht, wenn der Besitzer es bemerkt.
+**Adrian prüft:** Bekommst du Lust, eine zweite Hütte zu bauen?
+
+### Schritt 6: Einladen, schenken, helfen
+
+- [ ] 6.1 Knopf „Ans Feuer einladen“ im Infofenster eines Förmlings. Voraussetzung: Er ist wach, höchstens drei Felder
+  entfernt, das Feuer brennt und es gibt Essen.
+- [ ] 6.2 Zusage oder Absage ohne Würfeln: Er vergleicht die Einladung mit dem, was er gerade tun will. Was gewinnt, ist
+  auch der Grund für die Absage.
+- [ ] 6.3 Nach der Zusage wartet er bis zu einer Stunde am Feuer. Kommst du nicht, ist er enttäuscht.
+- [ ] 6.4 Nach einer Absage zählt erneutes Fragen am selben Tag nichts.
+- [ ] 6.5 Schenken: Knopf „Geben“, wenn du etwas trägst. Wie sehr er sich freut, hängt an seinen Vorlieben.
+- [ ] 6.6 Förmlinge laden sich auch gegenseitig ein und teilen Essen mit Hungrigen.
+- [ ] 6.7 Hilfe beim Bauen: Wer dich mag, packt bei deinen Bauplänen eher an. Wer dich nicht mag, lässt sie eher liegen,
+  rettet aber trotzdem das Lager, wenn Hunger droht.
+- [ ] 6.8 Die Knöpfe sind neue Bedienung. Adrian testet sie, bevor etwas darauf aufbaut.
+
+**Fertig, wenn** derselbe Förmling in gleicher Lage vor den gemeinsamen Mahlzeiten absagt und danach zusagt.
+**Adrian prüft:** Verstehst du jede Absage?
+
+### Schritt 7: Zuschauen und nachmachen
+
+- [ ] 7.1 Wer frei hat und jemanden bei etwas Neuem oder besonders Gutem sieht, bleibt stehen und schaut zu.
+- [ ] 7.2 Darstellung: Kopf schräg, dann kleine Nachahmung der Bewegung.
+- [ ] 7.3 Zuschauen senkt die Hürde: Er versucht es danach eher selbst. Geschickter wird er nur durch eigenes Tun.
+- [ ] 7.4 Zuerst mit Vorhandenem, Fisch aufhängen und Feuer machen. Töpfern folgt, wenn es den Töpfertisch gibt.
+- [ ] 7.5 Wer gern zeigt, freut sich über Zuschauer. Wer Ruhe liebt, fühlt sich gestört.
+
+**Fertig, wenn** ein Zuschauer die Tätigkeit messbar früher selbst versucht als einer, der nichts gesehen hat.
+
+### Schritt 8: Streit und Versöhnung
+
+- [ ] 8.1 Danebengegangene Gespräche werden bei schlechter Zuneigung zu Sticheleien.
+- [ ] 8.2 Aus Sticheln wird Streit, wenn die Zuneigung unter -15 liegt und einer müde, hungrig oder mutig genug ist.
+- [ ] 8.3 Darstellung: Beide blähen sich auf und schubsen sich wie Knetkugeln, einer kullert weg. Niemand wird verletzt.
+- [ ] 8.4 Streit ist laut. Wer ihn hört, schaut hin. Freunde stellen sich dazu, Zaghafte rücken ab.
+- [ ] 8.5 Danach schmollen beide: Abstand, Rücken, dunkle Blase. Nach einer Nacht ist die Wut kleiner.
+- [ ] 8.6 Versöhnen: Wenn es gute Erinnerungen gibt oder ein gemeinsamer Freund dabei sitzt, geht einer hin. Mit Mut eher.
+- [ ] 8.7 Umarmung: Sie kleben kurz aneinander und ziehen sich mit einem Plopp auseinander.
+- [ ] 8.8 Bremse: höchstens ein Streit je Paar und Tag. Nie bei Gefahr, Hunger oder Durst in Not.
+
+**Fertig, wenn** Streit immer einen lesbaren Grund hat und kein Dorf im 60-Tage-Lauf dauerhaft im Streit versinkt.
+**Adrian prüft:** Ist es lustig oder nervig?
+
+### Schritt 9: Verliebt
+
+- [ ] 9.1 Verliebtheit ist ein eigener Zustand für eine Person, kein höherer Zuneigungswert. Nur Erwachsene.
+- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das kann einseitig
+  sein.
+- [ ] 9.3 Umwege: Er läuft „zufällig“ dort vorbei, wo er die Person zuletzt gesehen hat, und schaut immer wieder hin.
+- [ ] 9.4 Er sucht etwas Hübsches, zuerst eine Muschel am Ufer oder eine Blume, und trägt es sichtbar bei sich.
+- [ ] 9.5 Stolpern, wenn der andere hinschaut. Rosa Schimmer, weiche Form.
+- [ ] 9.6 Antrag am Feuer: Der andere nimmt an oder gibt einen Korb, je nach eigener Zuneigung und eigenem Verliebtsein.
+- [ ] 9.7 Paar: Sie sitzen und schlafen nebeneinander, begrüßen sich länger und teilen Essen.
+- [ ] 9.8 Korb: Er sackt zusammen, meidet die Person einige Tage, danach verblasst es.
+- [ ] 9.9 Verliebtheit ohne Echo vergeht nach etwa 20 Tagen. Paare trennen sich, wenn die Zuneigung lange unter null liegt.
+
+**Fertig, wenn** Verliebtheit selten genug bleibt, um aufzufallen. Startziel: ein bis zwei Paare unter zwölf Förmlingen im Jahr.
+**Adrian prüft:** Erkennst du, in wen er verliebt ist?
+
+### Schritt 10: Eifersucht
+
+- [ ] 10.1 Auslöser: Er ist verliebt oder in einer Partnerschaft und **sieht** die Person mit einem anderen bei etwas Vertrautem:
+  Geschenk, Umarmung, eng nebeneinander sitzen, zusammen schlafen.
+- [ ] 10.2 Er deutet nur, was er sieht, und darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
+- [ ] 10.3 Wie stark es trifft, hängt an Verliebtheit und Mut. Es gibt keinen eigenen Eifersuchtswert.
+- [ ] 10.4 Darstellung: Er erstarrt, die Muschel fällt herunter und bleibt als Gegenstand liegen, er zerfließt langsam zur Pfütze.
+- [ ] 10.5 Danach je nach Persönlichkeit: Der Zaghafte zieht sich zurück, der Mutige spricht die Person an. Wer den
+  anderen ohnehin nicht mag, stichelt gegen ihn.
+- [ ] 10.6 Aussprache: Ein gutes Gespräch kann einen Irrtum aufklären und den Groll löschen.
+- [ ] 10.7 Trostwerk: Mit Töpfern formt er danach eine besonders hässliche Schale.
+- [ ] 10.8 Freunde trösten, wenn sie ihn als Pfütze sehen.
+
+**Fertig, wenn** dieselbe Szene mit und ohne Sichtkontakt im Test verschieden endet.
+**Adrian prüft:** Hast du verstanden, was passiert ist, ohne das Infofenster zu öffnen?
+
+### Schritt 11: Abstimmen und abrunden
+
+- [ ] 11.1 Lange Läufe mit 5, 12 und 30 Förmlingen: Verteilung, Streit je Tag, Paare, Einsame.
+- [ ] 11.2 Prüfen, ob Beziehungen das Überleben gefährden. Hunger und Durst im Dorf dürfen gegenüber vorher nicht steigen.
+- [ ] 11.3 Rechenzeit messen. Ziel: höchstens 0,02 ms je Tick bei 30 Förmlingen.
+- [ ] 11.4 Chronik: Freundschaft, Streit, Versöhnung, Paar und Trennung, je mit Grund.
+- [ ] 11.5 Übersicht „Wer mag wen“ in der Dorfleiste, in Worten und Gesichtern.
+- [ ] 11.6 Werte in `erlebnisse.json` festlegen, `docs/offene-punkte.md` aufräumen.
+
+## Technik
+
+- Beziehungen werden nur bei Begegnungen geändert, nicht in jedem Tick für jedes Paar. Verblassen wird erst beim Lesen
+  gerechnet.
+- Entscheidungen lesen nur die eigenen `Bond`-Einträge und die `Perception`, nie die Gefühle der anderen.
+- Körperform, Augen und Blasen sind reine Darstellung in `game/`. Was gemeint ist (Blickziel, Gefühl, Person), kommt aus `sim/`.
+- Es gibt noch keine Spielstände. Alle neuen Daten hängen deshalb an Nummern statt an Objektverweisen, damit man sie später
+  einfach speichern kann.
+- Gleicher Seed, gleicher Verlauf. Neue Zufallsströme nur mit `SimRandom.Derive`.
+- Alle Erlebnisse gelten auch für die Spielfigur als Gegenüber. Was sie selbst fühlt, zeigt das Spiel, es steuert sie aber
+  nicht.
+
+## Offene Entscheidungen
+
+Mit dem Vorschlag wird weitergearbeitet, wenn Adrian nichts anderes sagt. Alle lassen sich bis zum genannten Schritt ohne
+Mehrarbeit ändern.
+
+| Frage | Vorschlag | Bis Schritt |
+|---|---|---|
+| Sollen Zahlen im normalen Infofenster stehen? | Nein, Worte und Gründe. Zahlen nur auf F3. | 2 |
+| Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
+| Wer kann sich in wen verlieben? | Alle Erwachsenen in alle, unabhängig vom Geschlecht. | 9 |
+| Kann sich jemand in deine Spielfigur verlieben? | Ja. Du entscheidest selbst über Ja oder Korb. | 9 |
+| Bekommen Paare Kinder? | Noch nicht. Das gehört zu den Generationen. | 9 |
+
+## Risiken
+
+- **Zu viel auf einmal im Bild.** Gegenmittel: wenige Blasen gleichzeitig, Haltung vor Symbolen.
+- **Man versteht den Grund nicht.** Jede Szene muss im Infofenster in einem Satz erklärbar sein, sonst kommt sie nicht hinein.
+- **Alles wirkt beliebig.** Wenige, starke Erlebnisse sind besser als viele kleine. Neue Arten kommen nur dazu, wenn man sie sieht.
+- **Bessere Wahrnehmung kostet Zeit.** Sie wird nur bei einer Begegnung geprüft, nicht laufend.
+- **Zwei Threads am selben Bett.** Schritt 5 beginnt erst, wenn die eigenen Schlafplätze auf `main` sind.
+
+## Bewusst später
+
+- **Hörensagen:** Förmlinge erzählen weiter, was sie gesehen haben, auch falsch. Das Thema im Gespräch ist dafür schon
+  vorbereitet.
+- **Familie und Kinder,** Trauer um Verstorbene.
+- **Abwahl und Herausforderer:** Die Abwahl des Architekten liest später die Zuneigung aller zur Spielfigur. Sie braucht keinen
+  zweiten Wert.
+- **Nachbardörfer:** eigene Beziehung zwischen Dörfern.
+- **Feste** und gemeinsames Musizieren.

@@ -1,5 +1,8 @@
 # Plan Begegnungen: Einladen, gemeinsam essen, Vertrauen
 
+> **Abgelöst am 23.12.2026** durch den [Plan Beziehungen](plan-beziehungen.md). Gemeinsam essen steht dort in Schritt 3,
+> Einladen in Schritt 6. Statt Vertrauen gibt es dort Zuneigung aus einzelnen Erlebnissen.
+
 Schließt an [Meilenstein 1](plan-m1-lagerfeuer.md) an, Stand 22.12.2026. Adrian hat die Interaktionen zwischen Förmlingen
 am 21.12.2026 als nächsten Schritt vorgeschlagen. Grundlage: [Spielvision](spielvision.md) Kap. 4.1 bis 4.3, 9 und 10.
 Alle Regeln unten sind Vorschläge, bis Adrian sie im Spiel getestet hat.
