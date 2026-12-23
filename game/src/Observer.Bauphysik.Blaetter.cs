@@ -91,7 +91,7 @@ public partial class Observer
         }
         st.GenerateNormals();
         var mesh = st.Commit();
-        var mat = new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        var mat = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
 
         // Umriss: flaches Oval etwas größer als das Bündel
         var line = new SurfaceTool();
