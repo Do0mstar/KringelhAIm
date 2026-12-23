@@ -475,3 +475,8 @@ Je Idee der kleinste sinnvolle Versuch.
 - Offen: Zwei aneinander gebundene lose Äste (Steg-Balken) zeigen dauernd ~16 cm/s Tempo, ohne sich zu bewegen; der Bau
   schläft dann nicht ein. Reihen setzen jetzt wirklich frei fallend (vorher schliefen neue Teile sofort in der Luft ein):
   Im Ablauf `reihe` rutschen lehnende Stangen auf 45 cm, beim Belag passt einer nicht.
+- Einschlafen: Gebundene und steckende Teile zeigen im gelesenen Tempo den Schwerkraftanteil eines Schritts, den die
+  Bindung gleich wieder aufhebt (Stegbalken bis 16 cm/s, ohne dass sie sich bewegen); deshalb schläft so ein Bau nie ein.
+  Versucht: Motion() aus der Lage im letzten Schritt. Dann schläft alles ein, aber beim Wiederöffnen (Ablauf erkennen)
+  fällt das Dach 89 cm und im Ablauf wasser rutscht der Belag ab: Bindungen und Fassungen überspringen schlafende Körper
+  (`if (A.Sleeping && B.Sleeping) continue`) und halten danach nicht mehr. Erst das Wecken sauber machen, dann umstellen.
