@@ -113,6 +113,21 @@ public sealed class ToolState
     /// <summary>Knopfdruck oder Kürzel: schaltet ein Werkzeug an oder ab.</summary>
     public void Wechsle(Werkzeug w) => Waehle(Werkzeug == w ? Werkzeug.Beobachten : w);
 
+    /// <summary>Ordnet den Wert von "--werkzeug=…" zu; null für einen Namen, den es nicht gibt. "bauen" und
+    /// "basteln" meinen beide das freie Bauen (<see cref="Werkzeug.Basteln"/>, ADR 0026); das alte Ziehwerkzeug
+    /// gibt es nur noch als "bauen-alt" für Bildprüfungen.</summary>
+    public static Werkzeug? WerkzeugAusText(string? text) => text switch
+    {
+        "lager" => Werkzeug.Lager,
+        "acker" => Werkzeug.Acker,
+        "boot" => Werkzeug.Boot,
+        "bauen" => Werkzeug.Basteln,
+        "basteln" => Werkzeug.Basteln,
+        "bauen-alt" => Werkzeug.Bauen,
+        "formen" => Werkzeug.Formen,
+        _ => null,
+    };
+
     /// <summary>Nächstes Bauteil (Wand, Tür, Boden); das Material passt danach zum Bauteil.</summary>
     public void NaechstesBauteil() => SetzeBauteil(Bauteil switch
     {

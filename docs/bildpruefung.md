@@ -78,7 +78,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--bauphysik=groesse:5` | mit `--lichtung`: alte und neue Größe der Förmlinge neben der Hütte, einer geduckt unterm Dach, einer in einer engen Lücke |
 | `--koerpergroesse=M` | Größe der Förmlinge in Metern (Standard 0,8), zum Vergleichen |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
-| `--werkzeug=lager\|acker\|boot\|basteln\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
+| `--werkzeug=lager\|acker\|boot\|basteln\|bauen\|bauen-alt\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste; `bauen` und `basteln` meinen beide das freie Bauen (Basteln), `bauen-alt` das alte Ziehwerkzeug (nur für Bildprüfungen) |
 | `--auswahl=tier\|foermling\|feld` | wählt beim Start die Spielfigur, den ersten anderen Förmling bzw. das Feld der Spielfigur, das Infofenster rechts zeigt es |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |

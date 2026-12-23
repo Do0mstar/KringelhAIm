@@ -107,16 +107,9 @@ public partial class Observer : Node
             }
         }
 
-        // für Bildprüfungen: "-- --werkzeug=acker" startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste
-        switch (Switches.Text("--werkzeug"))
-        {
-            case "lager": Tool.Waehle(Werkzeug.Lager); break;
-            case "acker": Tool.Waehle(Werkzeug.Acker); break;
-            case "boot": Tool.Waehle(Werkzeug.Boot); break;
-            case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
-            case "basteln": Tool.Waehle(Werkzeug.Basteln); break;
-            case "formen": Tool.Waehle(Werkzeug.Formen); break;
-        }
+        // für Bildprüfungen: "-- --werkzeug=acker" startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste;
+        // "bauen" und "basteln" meinen beide das freie Bauen (Basteln), das alte Ziehwerkzeug ist "bauen-alt"
+        if (ToolState.WerkzeugAusText(Switches.Text("--werkzeug")) is { } werkzeug) Tool.Waehle(werkzeug);
         // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
         if (Switches.Has("--formen")) SetupFormDemo();
         // "-- --bauablauf=N": spielt den Bauablauf mit gespielten Mausereignissen bis Schritt N (Observer.Bauablauf.cs)
