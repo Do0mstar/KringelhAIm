@@ -3,7 +3,7 @@
 Stand 22.12.2026. Adrian: „Das Lagerfeuer ist ja schon mal ein stabiler Anfang. Als nächstes sollten wir dann wirklich
 uns mit der Konstruktion von einem Schlafplatz und einem Haus beschäftigen.“ Grundlage ist der
 [Plan Freies Basteln](plan-freies-basteln.md): Der Schlafplatz ist vorgegeben, das Haus drumherum ist frei, und bewertet
-wird nur die Wirkung. Der erste Versuch liegt auf `claude/m1-bauen-haus`. Was nicht als Adrians Vorgabe markiert ist, ist
+wird nur die Wirkung. Der Versuch ist seit 23.12.2026 auf `main`. Was nicht als Adrians Vorgabe markiert ist, ist
 ein Vorschlag.
 
 ## Woran man merkt, dass es gelungen ist
@@ -32,8 +32,7 @@ herstellen kann. Jedes Teil hat mehrere Aufgaben:
 | Schilf | flaches Bündel, etwa 80 cm; auch Reisig | Matte | Dach und Wand |
 
 Jedes Teil verhält sich anders: Blätter fliegen ohne Gewicht darauf davon. Schilf hakt sich fest, lässt dünn gelegt aber
-Regen durch. Später kommen Rinde (dicht, rutscht aber ab) und Lehm (dichtet und glättet) dazu, noch später Fell und
-Schnur. Die Funde dazu stehen in
+Regen durch. Später kommen Rinde (dicht, rutscht aber ab) und Lehm (dichtet und glättet) dazu, noch später Fell. Die Funde dazu stehen in
 [Steinzeit-Bauten für Kringelheim](https://claude.ai/artifact/4bgNfZQQCrBJmXJ7h2PR6H): Laub, Gras, Farn, Rinde, Lehm und
 Astgabeln sind gut belegt, Schilf als Dach ist unsicher.
 
@@ -42,16 +41,16 @@ Später kommt das Material aus dem Lager, im Versuch ist der Baukasten unbegrenz
 
 ## Wie Wände und Dach halten
 
-1. **Eingraben.** Den Ast über den Boden halten und die Leertaste drücken, dann gräbt sich das untere Ende ein. Danach
-   stellt das Mausrad die Tiefe nach und das Ziehen mit der Maus die Richtung. Je tiefer, desto fester. (Einstecken nur
-   mit dem Mausrad war Adrian zu fummelig.)
-2. **Auflegen.** Ein Ast liegt sicher in der Gabel eines anderen.
+1. **Eingraben.** Den Ast über den Boden halten und die Leertaste drücken, dann gräbt sich das untere Ende ein, auch mit
+   der Gabel nach unten. Danach stellt das Mausrad die Tiefe nach und das Ziehen mit der Maus die Richtung. Je tiefer,
+   desto fester. (Einstecken nur mit dem Mausrad war Adrian zu fummelig.)
+2. **Auflegen.** Ein Ast liegt sicher in der Gabel eines anderen. Quer gehalten zieht es ihn leicht hinein.
 3. **Anlehnen.** Schräge Stangen halten durch ihr Gewicht und Reibung, wenn sie unten nicht wegrutschen.
 4. **Decken.** Schilf rutscht auf schrägen Stangen kaum, Blätter brauchen etwas, das sie festhält. Von unten nach oben
    gelegt wird es am dichtesten.
 5. **Beschweren.** Steine halten unten die Stangen und oben Blätter und Schilf fest.
-
-Binden mit Schnur kommt erst später. Das Dach ist dann zunächst immer schräg, eine flache Decke bleibt die Kür.
+6. **Binden.** Einen Ast an einen anderen halten und die Leertaste drücken, dann hält Bast beide zusammen. Die Bindung
+   gibt etwas nach und reißt bei zu viel Last. Rechtsklick löst sie.
 
 ## Was bewertet wird
 
@@ -83,9 +82,9 @@ fertige Häuser kosten keine Physik.
 
 Jeder Schritt ist ein eigener Versuch, den Adrian testet, bevor der nächste darauf aufbaut.
 
-1. **Eingraben und auflegen:** Baukasten, Äste, Leertaste. *(läuft)* Frage: Bekommt man leicht ein stabiles
+1. **Eingraben und auflegen:** Baukasten, Äste, Leertaste. *(fertig, 23.12.2026)* Frage: Bekommt man leicht ein stabiles
    Gerüst hin, und fällt ein schlechtes lustig um?
-2. **Bett und Dach:** Blätter, Schilf, Regen- und Windprobe, Anzeige „trocken“ und „zieht“. Noch Schau, wie das Feuer im
+2. **Bett und Dach:** Blätter, Regen- und Windprobe *(fertig)*, Schilf, Anzeige „trocken“ und „zieht“ *(offen)*. Noch Schau, wie das Feuer im
    Versuch.
 3. **Es wird echt:** Feuerstelle, Schlafplatz und Haus kommen mit ihrer Endlage in die Simulation, werden gespeichert und
    kosten Material. Der Förmling schläft dort, wird nass oder nicht, und Wind kann das Haus umwerfen.
