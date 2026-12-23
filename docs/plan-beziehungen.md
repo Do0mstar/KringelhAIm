@@ -378,7 +378,13 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
   Hunger, weint es laut, auch nachts, und weckt die Nachbarn (5.7).
 - [ ] 11.8 Bremse: ein Baby je Paar zur gleichen Zeit, danach eine Pause. Bei knappem Essen kommt keines.
 - [ ] 11.9 Tests: Ohne Doppelbett, ohne Liebe oder mit Hunger entsteht kein Kind. Jedes Kind kennt seine Eltern als
-  Nummern.
+  Nummern. Ein unversorgtes Baby stirbt, ein versorgtes nicht.
+- [ ] 11.10 Babys können sterben, an denselben Ursachen wie Erwachsene: Hunger, Durst, Kälte und Raubtiere, wenn es
+  allein ist. Es hält weniger aus. Vorher sieht und hört man es rechtzeitig: Es weint, wird blass, dann matt und still.
+  Das Infofenster und die Chronik nennen den Grund.
+- [ ] 11.11 Trauer der Eltern: Beide werden zur Pfütze, essen und arbeiten wenig und suchen die Stelle auf. Freunde
+  trösten sie. Je nach Vorgeschichte rücken sie zusammen, oder einer gibt dem anderen die Schuld. Das klingt über viele
+  Tage ab, die Erinnerung bleibt. Einen neuen Kinderwunsch gibt es erst danach.
 
 **Fertig, wenn** ein sattes Paar im Doppelbett ein Baby bekommt und ein hungriges nicht.
 **Adrian prüft:** Ist die Kugel niedlich, und siehst du, zu wem sie gehört?
@@ -437,6 +443,7 @@ Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schrit
 | Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
 | Bekommen Paare Kinder? | Ja, wenn sie sich lieben, ein Doppelbett haben und satt sind. Das Baby ist eine Kugel, die Form kommt in der Jugend. | 11 |
 | Wie entsteht das Baby? | Beide Eltern geben ein bisschen Knete ab, daraus wird ein kleines Kügelchen. | 11 |
+| Kann ein Baby sterben? | Ja, realistisch: an Hunger, Durst, Kälte und Raubtieren, mit sichtbarer Vorwarnung. Die Eltern trauern. | 11 |
 | Wachsen Kinder sofort heran? | Nein, sie werden eine Weile aufgezogen: Baby, Kind, Teenager. | 12 |
 
 Noch offen, mit Vorschlag:
@@ -444,7 +451,6 @@ Noch offen, mit Vorschlag:
 | Frage | Vorschlag | Bis Schritt |
 |---|---|---|
 | Wie lange dauert das Aufwachsen? | Ein Spieljahr, bei x1 etwa vier Stunden. Mit den heutigen Werten wären es 16 Spieljahre, also 64 Stunden. | 12 |
-| Kann ein Baby sterben? | Vorerst nicht. Bei Hunger weint es und wächst nicht weiter. | 11 |
 
 ## Risiken
 
@@ -459,7 +465,7 @@ Noch offen, mit Vorschlag:
 
 - **Hörensagen:** Förmlinge erzählen weiter, was sie gesehen haben, auch falsch. Das Thema im Gespräch ist dafür schon
   vorbereitet.
-- **Trauer** um Verstorbene und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
+- **Trauer** um andere Verstorbene als das eigene Baby (11.11) und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
 - **Abwahl und Herausforderer:** Die Abwahl des Architekten liest später die Zuneigung aller zur Spielfigur. Sie braucht keinen
   zweiten Wert.
 - **Nachbardörfer:** eigene Beziehung zwischen Dörfern.
