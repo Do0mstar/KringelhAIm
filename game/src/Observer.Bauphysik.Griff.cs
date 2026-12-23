@@ -237,6 +237,7 @@ public partial class Observer
         foreach (var b in BodiesOf(p)) { b.GravityScale = 1f; b.AngularDamp = p.IsLeaves ? Laub.AngularDamp : p.IsStick ? 1.5f : 1.2f; }
         p.ReleasedAt = Now;
         if (p.Stuck) p.Axis0 = -p.BuriedSign * EndBody(p, p.BuriedSign).GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
+        ForkPullOnRelease(p);
         _twistActive = false;
         _pivotFor = null;
         _held = null;
