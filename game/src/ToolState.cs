@@ -5,8 +5,12 @@ using Kringelheim.Sim.Bauen;
 
 namespace Kringelheim.Game;
 
-/// <summary>Werkzeuge (ADR 0017, CONTEXT.md): es ist immer genau eins aktiv, sonst Beobachten.</summary>
-public enum Werkzeug { Beobachten, Lager, Acker, Boot, Bauen, Formen, Gebaeude }
+/// <summary>
+/// Werkzeuge (ADR 0017, CONTEXT.md): es ist immer genau eins aktiv, sonst Beobachten. Der Knopf „Bauen“ ist
+/// <see cref="Basteln"/>, das freie Bauen (ADR 0026); <see cref="Bauen"/> (Wände, Türen, Böden) und <see cref="Formen"/>
+/// haben keinen Knopf mehr und laufen nur noch in Probeaufbauten (--werkzeug, --bauablauf, --vorschau).
+/// </summary>
+public enum Werkzeug { Beobachten, Lager, Acker, Boot, Bauen, Formen, Basteln }
 
 /// <summary>
 /// Werkzeugzustand (ADR 0017): Werkzeug, Bauteil, Material, Dringlichkeit und Pflanze.
@@ -32,23 +36,6 @@ public sealed class ToolState
 
     /// <summary>Pflanzenart für neue Äcker.</summary>
     public string Pflanze { get; private set; } = "wildgetreide";
-
-    /// <summary>Gebäudetyp (Id), dessen Grundriss das Werkzeug Gebäude an der Maus zeigt (ADR 0023).</summary>
-    public string GebaeudeTyp { get; private set; } = "feuerstelle";
-
-    public string GebaeudeName => GebaeudeTyp == SchlafplatzVersuch ? "Schlafplatz" : BuildingTypeCatalog.Get(GebaeudeTyp)?.Name ?? GebaeudeTyp;
-
-    /// <summary>Knopf „Schlafplatz“: Versuch Gerüstbau (nur Darstellung, kein Gebäudetyp der Simulation).</summary>
-    public const string SchlafplatzVersuch = "schlafplatz-versuch";
-
-    /// <summary>Knopf eines Gebäudetyps: wählt ihn und das Werkzeug Gebäude; ein zweiter Druck beendet es.</summary>
-    public void WaehleGebaeude(string typ)
-    {
-        if (Werkzeug == Werkzeug.Gebaeude && GebaeudeTyp == typ) { Waehle(Werkzeug.Beobachten); return; }
-        GebaeudeTyp = typ;
-        Werkzeug = Werkzeug.Gebaeude;
-        Geaendert?.Invoke();
-    }
 
     /// <summary>Grundform für neue Formen (ADR 0025).</summary>
     public ShapeKind Form { get; private set; } = ShapeKind.Box;

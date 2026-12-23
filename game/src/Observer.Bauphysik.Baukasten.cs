@@ -28,12 +28,8 @@ public partial class Observer
         new("blaetter", "Blätter", (o, r) => o.MakeLeaves(r)),
     };
 
-    /// <summary>Was im Baukasten liegt, je Versuch.</summary>
-    private static string[] KitFor(BauArt art) => art switch
-    {
-        BauArt.Schlafplatz => new[] { "ast", "stock", "stein", "blaetter" },
-        _ => new[] { "stein", "stock" },
-    };
+    /// <summary>Was im Baukasten liegt.</summary>
+    private static readonly string[] KitArten = { "ast", "stock", "stein", "blaetter" };
 
     /// <summary>Stellgrößen des Baukastens.</summary>
     private static class Kasten
@@ -48,11 +44,11 @@ public partial class Observer
         public static float OffMargin = 0.3f, OffTime = 1.0f;
         /// <summary>Bild im Feld (Bildpunkte).</summary>
         public static Vector2 PreviewSize = new(250, 62);
-        /// <summary>Kamera im Versuch: Bildhöhe (Anzeige-Einheiten, 1 = 3 m) für Feuerstelle und Schlafplatz, und so viel mal
+        /// <summary>Kamera im Versuch: Bildhöhe (Anzeige-Einheiten, 1 = 3 m) und so viel mal
         /// die Bildhöhe rückt die Sicht nach links, damit die Baufläche rechts neben der Tafel liegt.</summary>
-        public static float ViewFeuer = 1.35f, ViewHaus = 2.1f, ViewShift = 0.22f;
-        /// <summary>Schlafplatz: Blickpunkt so hoch über dem Feld (m), damit auch ein hohes Gerüst ins Bild passt.</summary>
-        public static float ViewLiftHaus = 1.0f;
+        public static float View = 2.1f, ViewShift = 0.22f;
+        /// <summary>Blickpunkt so hoch über dem Feld (m), damit auch ein hohes Gerüst ins Bild passt.</summary>
+        public static float ViewLift = 1.0f;
     }
 
     private sealed class KitSlot
@@ -83,10 +79,10 @@ public partial class Observer
         _bpPanel.GuiInput += e => OnKitInput(null, e);
     }
 
-    private void BuildKit(BauArt art)
+    private void BuildKit()
     {
         ClearKit();
-        foreach (var id in KitFor(art))
+        foreach (var id in KitArten)
         {
             var kind = TeilArten.First(t => t.Id == id);
             var slot = new KitSlot { Art = kind };
@@ -139,6 +135,7 @@ public partial class Observer
         if (slot.Next != null) { foreach (var b in BodiesOf(slot.Next)) b.Free(); slot.Next.View.Free(); }
         int kind = Array.IndexOf(TeilArten, slot.Art);
         slot.Next = slot.Art.Make(this, new Random(1009 * (kind + 1) + 7919 * slot.Index));
+        slot.Next.Kind = slot.Art.Id;
         foreach (var c in slot.Holder.GetChildren()) c.QueueFree();
         var shown = (Node3D)slot.Next.View.Duplicate();
         // Stöcke liegen waagrecht (x nach rechts), die Gabel des Asts zeigt zur Kamera hin offen; Steine leicht von oben

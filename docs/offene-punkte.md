@@ -433,6 +433,15 @@ Je Idee der kleinste sinnvolle Versuch.
   dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
+## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
+- **Wartet auf Adrians Test:** Erkennen mit Schildern, ein Knopf „Bauen“, „Fertig“ lässt alles stehen, Förmlinge 0,8 m und Knete.
+- Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
+- Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
+- Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
+- Frei Gebautes versperrt keinen Weg (Zaun und Gehege: [Plan Freies Basteln](plan-freies-basteln.md)) und verdrängt kein Gras.
+- Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
+  haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
+
 ## Gabelzug (claude/m1-gabelzug, 23.12.2026)
 - Gehaltene Äste und Stöcke, die höchstens 50° steil liegen, zieht eine nahe, nach oben offene Gabel sanft in die Kerbe:
   nur quer zur Achse, ab 30 cm Abstand weich ansteigend, höchstens 45 N je Gabel (3 % der Handkraft), nach langsamem
@@ -440,3 +449,14 @@ Je Idee der kleinste sinnvolle Versuch.
 - Messung (Ablauf `gabelzug`, zwei gleich hohe feste Gabeln, Balken 5/10/15/20 cm daneben abgesenkt): ohne Zug 1 von 4
   nach 10 s in beiden Gabeln, mit Zug 2 von 4. Bei 10 und 20 cm bleibt ein Ende auf der Zinke hängen und der Balken
   fällt. Ein senkrecht gehaltener Ast wird nie gezogen. Ob es sich gut anfühlt, entscheidet Adrian.
+
+## Reihe weiterziehen (claude/m1-reihe, 23.12.2026)
+- Umschalt + Teil packen und ziehen: Vorschau-Teile im Abstand und in der Haltung des nächsten gleichen Nachbarn
+  (bis 1 m, bis 15° Unterschied), ohne Nachbarn dicht an dicht. Loslassen setzt (alle 0,08 s eines), Rechtsklick/Esc bricht
+  ab, Umschalt+Rechtsklick auf ein Teil der letzten Reihe nimmt sie zurück. Eingegrabene gleich tief, Gebundene an
+  denselben Balken, Lose fallen 3 cm von oben. Neue Äste in der Länge ±8 % am Muster, passt einer mit seinen Abgängen
+  nicht, wird ein anderer Wuchs probiert. Stellwerte in `Reihe` (Observer.Bauphysik.Reihe.cs).
+- Messung (Ablauf `reihe`): Wand 10/10 steckend, Zaun 8/8 gebunden, lehnende Stangen 6/6, Belag 10/10, nach 10 s alle
+  an Ort und schlafend; 36 Teile 2,6 ms je Physikschritt.
+- Offen: Das ganze Gerüst schläft immer wieder ein und wird wieder geweckt (rund 50-mal in 20 s), vermutlich durch die
+  Bindungen; kostet nichts Sichtbares, aber Rechenzeit. Lehm und Stroh für Lücken kommen als eigener Schritt.

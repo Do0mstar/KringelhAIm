@@ -33,7 +33,7 @@ public sealed partial class CreatureSystem
         }
         c.Hunger = Math.Min(1f, c.Hunger + burn);
         c.Thirst = Math.Min(1f, c.Thirst + s.ThirstRate * dt);
-        if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * (running ? RunTiring : 1f) * dt);
+        if (c.Action != ActionKind.Sleep) c.Tiredness = Math.Min(1f, c.Tiredness + s.TirednessRate * (running ? RunTiring : 1f) * (c is Dorf.Foermling happy ? 1f - JoyTireless * happy.Joy : 1f) * dt);
         if (c.FatherlessCooldown > 0) c.FatherlessCooldown -= life;
         if (c.HuntCooldown > 0) c.HuntCooldown -= dt;
 

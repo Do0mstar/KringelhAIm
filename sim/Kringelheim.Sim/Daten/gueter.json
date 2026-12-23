@@ -5,6 +5,7 @@
     { "id": "korn", "name": "Korn", "nutrition": 0.12, "carry": 10, "look": { "color": "#d2b456" } },
     { "id": "fisch", "name": "Fisch", "nutrition": 0.15, "carry": 8, "look": { "color": "#9aa8b0" } },
     { "id": "fisch_gegart", "name": "Gebratener Fisch", "nutrition": 0.25, "carry": 8, "cooked": true, "look": { "color": "#c08a4a" } },
+    { "id": "fisch_getrocknet", "name": "Getrockneter Fisch", "nutrition": 0.2, "carry": 12, "look": { "color": "#a8794f" } },
     { "id": "fladen", "name": "Fladen", "nutrition": 0.2, "carry": 10, "cooked": true, "look": { "color": "#e0c27a" } },
     { "id": "holz", "name": "Holz", "carry": 4, "look": { "color": "#7a5a3a" } },
     { "id": "stein", "name": "Stein", "carry": 3, "look": { "color": "#8c8a84" } },

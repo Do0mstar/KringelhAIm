@@ -290,9 +290,29 @@ _Vermeiden_: Möbel (alt), Funktionsobjekt
 Ein Block ohne Funktion, der ein Gebäude schmückt.
 _Vermeiden_: Verzierung, Cosmetic
 
+**Frei Gebautes**:
+Was der Spieler aus Steinen, Stöcken, Ästen und Blättern hingelegt und mit „Fertig“ stehen gelassen hat, auf einem oder mehreren Feldern (ADR 0026).
+_Vermeiden_: Konstruktion, Craft, Bauwerk
+
+**Platz**:
+Eine Stelle in frei Gebautem, die das Spiel an ihrer Form erkannt hat und an der ein Förmling etwas tun kann: Feuerstelle, Bett oder Trockengestell.
+_Vermeiden_: Station, Arbeitsplatz, Gebäude, Spot
+
+**Bett**:
+Ein Platz aus dicht liegenden Blättern, so lang wie ein Förmling; ein Dach darüber hält es trocken, Wände halten den Wind ab.
+_Vermeiden_: Schlafplatz (alter Name des Versuchs), Lager (das ist der Vorrat)
+
+**Freude**:
+Wie viel Spaß ein Förmling zuletzt hatte: am Feuer, in einem guten Bett, beim Feuermachen und Fischaufhängen, bei gutem Essen. Wer Freude hat, packt lieber und schneller an und ermüdet langsamer; sie klingt über Tage ab. Wo es ihm gefallen hat, geht er lieber wieder hin.
+_Vermeiden_: Moral, Glück, Mood
+
+**Trockengestell**:
+Ein Platz aus einer etwa waagrechten Stange auf zwei Stützen, an der Fisch hängt, bis er trocken ist.
+_Vermeiden_: Räucherofen, Fischständer
+
 **Feuer**:
-Ein Feuer auf einem fertigen Bauraum: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
-am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tut die Spielfigur, später auch die Förmlinge.
+Ein Feuer auf einem fertigen Bauraum oder einer frei gebauten Feuerstelle: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
+am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tun die Spielfigur und an frei gebauten Feuerstellen auch die Förmlinge.
 _Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
 
 **Rezept**:
@@ -301,8 +321,7 @@ Das Ergebnis ist **gegart** und sättigt mehr als die Rohware.
 _Vermeiden_: Kochrezept, Crafting
 
 **Treffpunkt**:
-Das brennende Feuer, an dem sich Förmlinge abends von selbst einfinden, um sich zu wärmen; dort wächst ihre **Freude**,
-die sie danach lieber beim Bauen helfen lässt. Sie gehen nur zu einem Feuer, das sie gesehen haben.
+Das brennende Feuer, an dem sich Förmlinge abends von selbst einfinden, um sich zu wärmen; dort wächst ihre **Freude**. Sie gehen nur zu einem Feuer, das sie gesehen haben.
 _Vermeiden_: Social Hub, Lagerplatz
 
 **Statik**:

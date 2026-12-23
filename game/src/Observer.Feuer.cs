@@ -67,22 +67,23 @@ public partial class Observer
         var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
 
         // Feuer-Panel am gewählten Feld
-        var plot = _field >= 0 ? w.Building.FormPlotAt(_field) : null;
-        var fire = plot != null && plot.Complete ? fireSys?.FireOf(plot.Id) : null;
+        var fire = FireHere(w, fireSys);
         _firePanel.Visible = fire != null;
         if (fire != null)
         {
-            string text = "Feuer: " + FireState(fire, fireSys!) + (fire.Lit ? "" : " — Äste nachlegen");
+            int sticks = SticksReady(w, fire);
+            string text = "Feuer: " + (sticks > 0 && !fire.Warm ? $"aus, {(sticks == 1 ? "ein Stock liegt" : $"{sticks} Stöcke liegen")} bereit" : FireState(fire, fireSys!) + (fire.Lit ? "" : " — Äste nachlegen"));
             if (fire.Cooking is { Raw: > 0.001f } job)
                 text += $"\n{job.Recipe.Name}: noch {job.Raw:0.#} roh, fertig in {job.Raw * job.Recipe.MinutesPerUnit:0} Minuten" + (fire.Lit ? "" : " (gart nur mit Flamme)");
             else if (fire.Cooking is { Done: > 0.001f } done)
                 text += $"\n{done.Recipe.OutputGood.Name} fertig ({done.Done:0}), liegt am Feuer";
-            bool standing = AmFeuer(w, plot!.Field);
+            bool standing = AmFeuer(w, fire.Field);
             float lagerAeste = w.Stacks.Total(w.Village.StorageFields, g => g.Id == FireSystem.FuelGood);
             bool voll = fire.Fuel > fireSys!.MaxFuel - 0.5f;
-            _nachlegen.Disabled = !standing || lagerAeste < 0.5f || voll;
+            _nachlegen.Disabled = !standing || lagerAeste < 0.5f && sticks == 0 || voll;
             _nachlegen.Text = !standing ? "Spielfigur muss am Feuer stehen"
                 : voll ? "Feuer ist voll"
+                : sticks > 0 ? "Anzünden"
                 : lagerAeste < 0.5f ? "Keine Äste im Lager"
                 : "5 Äste nachlegen";
             foreach (var (r, b) in _kochen)
@@ -110,14 +111,26 @@ public partial class Observer
                 if (n == _fireViews.Count) _fireViews.Add(new FireView(GetNode<Node3D>("../Presentation")));
                 var t = w.Terrain;
                 var pos = FlameAnchor(w, warm) + _terrain.Position;
+                // im Steinkreis so groß, dass die Flamme hineinpasst
+                _fireViews[n].ScaleTo(w.Building.SpotById(warm.SpotId) is { } spot ? Mathf.Clamp(spot.Shape.Size * 1.1f, 0.45f, 1f) : 1f);
                 _fireViews[n++].Show(pos, warm.Lit, warm.Intensity, zeit + warm.Field * 1.7f);
             }
         for (int i = n; i < _fireViews.Count; i++) _fireViews[i].Hide();
         _firePanel.Position = new Vector2(12, BelowTopBar());
     }
 
+    /// <summary>Das Feuer am gewählten Feld: ein fertiger Bauraum oder eine frei gebaute Feuerstelle (ADR 0026), sonst null.</summary>
+    private Fire? FireHere(Sim.Core.World w, FireSystem? sys)
+    {
+        if (_field < 0 || sys == null || BauPhysikAktiv) return null;
+        if (w.Building.FormPlotAt(_field) is { Complete: true } plot) return sys.FireOf(plot.Id);
+        var spot = w.Building.CraftAt(_field)?.Spots.FirstOrDefault(s => s.Kind == SpotKind.Fireplace && s.Field == _field && s.Shape.Problem == null);
+        return spot == null ? null : sys.FireOfSpot(spot.Id);
+    }
 
-
+    /// <summary>Stöcke, die im Ring liegen und nur noch angezündet werden müssen.</summary>
+    private static int SticksReady(Sim.Core.World w, Fire fire) =>
+        !fire.Lit && w.Building.SpotById(fire.SpotId) is { } spot ? FireSystem.SticksIn(spot) : 0;
 
     /// <summary>
     /// Wo die Flamme sitzt: oben auf dem Brennholz (den Blöcken aus Ästen) der Feuerstelle, sonst auf der Feldmitte.
@@ -125,6 +138,7 @@ public partial class Observer
     private static Vector3 FlameAnchor(Sim.Core.World w, Fire fire)
     {
         var t = w.Terrain;
+        if (fire.SpotId >= 0 && w.Building.SpotById(fire.SpotId) is { } spot) return InWorld(w, spot.Site, spot.Shape.Center with { Y = 0.05f });
         if (w.Building.FormPlotById(fire.PlotId) is not { } plot) return HexMetrics.Center(t, fire.Field, t.Layers[fire.Field]);
         var origin = HexMetrics.Center(t, plot.Field, plot.Layer);
         Vector3? best = null;
@@ -152,11 +166,15 @@ public partial class Observer
     private void Nachlegen()
     {
         var w = _host.Sim.World;
-        if (_field < 0 || w.Building.FormPlotAt(_field) is not { Complete: true } plot) return;
         var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
-        if (fireSys?.FireOf(plot.Id) is not { } fire) return;
-        if (!AmFeuer(w, plot.Field)) return;
-        float want = Math.Min(NachlegenMenge, fireSys.MaxFuel - fire.Fuel);
+        if (FireHere(w, fireSys) is not { } fire || !AmFeuer(w, fire.Field)) return;
+        if (SticksReady(w, fire) > 0)
+        {
+            fireSys!.Kindle(w, w.Building.SpotById(fire.SpotId)!, 0f);
+            _fireShown = "";
+            return;
+        }
+        float want = Math.Min(NachlegenMenge, fireSys!.MaxFuel - fire.Fuel);
         var aeste = GoodsCatalog.Get(FireSystem.FuelGood);
         float got = 0f;
         foreach (int field in w.Village.StorageFields)
@@ -165,7 +183,7 @@ public partial class Observer
             got += w.Stacks.Take(field, aeste, want - got);
         }
         if (got <= 0.01f) return;
-        float taken = fireSys.AddFuel(w, plot.Id, got);
+        float taken = fireSys.AddFuel(w, fire.PlotId, got);
         if (got - taken > 0.01f) w.Stacks.Put(w.Village.StorageFields.First(), aeste, got - taken); // nichts geht verloren
         _fireShown = ""; // Text sofort aktualisieren
     }
@@ -174,10 +192,8 @@ public partial class Observer
     private void Kochen(Recipe r)
     {
         var w = _host.Sim.World;
-        if (_field < 0 || w.Building.FormPlotAt(_field) is not { Complete: true } plot) return;
         var fireSys = _host.Sim.Systems.OfType<FireSystem>().FirstOrDefault();
-        if (fireSys?.FireOf(plot.Id) is not { Lit: true }) return;
-        if (!AmFeuer(w, plot.Field)) return;
+        if (FireHere(w, fireSys) is not { Lit: true } fire || !AmFeuer(w, fire.Field)) return;
         float got = 0f;
         foreach (int field in w.Village.StorageFields)
         {
@@ -185,7 +201,7 @@ public partial class Observer
             got += w.Stacks.Take(field, r.InputGood, KochMenge - got);
         }
         if (got <= 0.01f) return;
-        float taken = fireSys.StartCooking(w, plot.Id, r, got);
+        float taken = fireSys!.StartCooking(w, fire.PlotId, r, got);
         if (got - taken > 0.01f) w.Stacks.Put(w.Village.StorageFields.First(), r.InputGood, got - taken); // nichts geht verloren
         _fireShown = "";
     }

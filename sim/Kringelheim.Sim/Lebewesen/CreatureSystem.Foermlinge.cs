@@ -103,6 +103,7 @@ public sealed partial class CreatureSystem
             }
         }
         PerceiveFire(world, f, ref p);
+        PerceiveSpots(world, f, ref p);
     }
 
     // ---------- Treffpunkt am Feuer (M1 Schritt 6) ----------
@@ -162,17 +163,19 @@ public sealed partial class CreatureSystem
         switch (f.Action)
         {
             case ActionKind.Eat: return EatFromStacks(world, f, dt);
-            case ActionKind.Gather: Gather(world, f, dt); return true;
+            case ActionKind.Gather: Gather(world, f, dt * JoySpeed(f)); return true;
             case ActionKind.Haul: Haul(world, f); return true;
             case ActionKind.Walk:
                 if (f.MoveOrder < 0 || f.Field == f.MoveOrder) { f.MoveOrder = -1; f.DecisionCooldown = 0; }
                 else Step(world, f, f.MoveOrder, false);
                 return true;
             case ActionKind.Idle: return true;
-            case ActionKind.Work: Work(world, f, dt); return true;
+            case ActionKind.Work: Work(world, f, dt * JoySpeed(f)); return true;
             case ActionKind.Fish: BoatFish(world, f, dt); return true;
             case ActionKind.Wander: return WanderNearVillage(world, f);
             case ActionKind.Warm: WarmAtFire(world, f, dt); return true;
+            case ActionKind.Kindle: Kindle(world, f); return true;
+            case ActionKind.Dry: HangFish(world, f); return true;
             default: return false;
         }
     }
@@ -186,6 +189,7 @@ public sealed partial class CreatureSystem
             f.CarriedAmount -= n;
             if (f.CarriedAmount <= 0.001f) { f.Carried = null; f.CarriedAmount = 0f; }
             Feed(f, n * carried.Nutrition);
+            Taste(world, f, carried, n);
             if (f.Hunger <= 0.02f) f.DecisionCooldown = 0;
             return true;
         }
@@ -202,6 +206,7 @@ public sealed partial class CreatureSystem
             var good = food;
             float n = world.Stacks.Take(f.Field, good, bite);
             Feed(f, n * good.Nutrition);
+            Taste(world, f, good, n);
             if (f.Hunger <= 0.02f) f.DecisionCooldown = 0;
             return true;
         }

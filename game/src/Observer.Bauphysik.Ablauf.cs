@@ -8,7 +8,7 @@ namespace Kringelheim.Game;
 /// <summary>
 /// Bildprüfung des Bau-Versuchs mit gespielter Maus (Ereignisse gehen direkt an den Versuch, wie von der Maus; Knöpfe
 /// über ihre Signale). Nach N Schritten hält der Ablauf an; Messwerte stehen als "MESSUNG-BAU" im Log.
-/// - "-- --bauphysik=ring:N": Ring aus 8 Steinen legen, 4 Stöcke über den Ring heben und in die Mitte legen, anzünden.
+/// - "-- --bauphysik=ring:N": Ring aus 8 Steinen legen, 4 Stöcke über den Ring heben und in die Mitte legen, erkannt.
 /// - "-- --bauphysik=stock:N": Stock am Ende packen, anheben (hängt), langsam und dann schnell ziehen, Winkel messen.
 /// - "-- --bauphysik=stapel:N": drei Steine aufeinander heben, 30 s stehen lassen, mit einem vierten schnell hineinrammen.
 /// - "-- --bauphysik=gewicht:N": großen und kleinen Stein gleich ziehen und den Nachlauf vergleichen.
@@ -19,12 +19,15 @@ public partial class Observer
     private IEnumerator<double>? _bpScript;
     private double _bpScriptAt;
     private int _bpScriptStep, _bpScriptStop = int.MaxValue;
+    private string _bpScriptUntil = "ende";
     private bool _bpFreeze;
+    private double _bpShotAt = -1;
 
     private void SetupBauPhysikScript(string spec)
     {
         var parts = spec.Split(':');
         if (parts.Length > 1 && int.TryParse(parts[1], out int n)) _bpScriptStop = n;
+        else if (parts.Length > 1) _bpScriptUntil = parts[1];
         var w = _host.Sim.World;
         if (w.Village.Player is not { } player) return;
         var start = w.Terrain.CoordOf(player.Field);
@@ -35,7 +38,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f, parts[0] is "geruest" or "wackel" or "schraeg" or "binden" or "flattern" or "flaeche" or "kamera" or "biegen" or "blaetter" or "wetter" or "beschweren" or "greifen" or "ziehen" or "maus" or "gabelzug" ? BauArt.Schlafplatz : BauArt.Feuerstelle);
+            StartBauPhysik(f);
             break;
         }
         if (_bp == null) return;
@@ -56,7 +59,10 @@ public partial class Observer
             "beschweren" => BeschwerenScript(),
             "greifen" => GreifenScript(),
             "maus" => MausScript(),
+            "reihe" => ReiheScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
+            "erkennen" => ErkennenScript(),
+            "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
             "biegen" => BiegenScript(parts.Length > 2 && parts[2] == "1"),
             _ => RingScript(),
@@ -66,9 +72,16 @@ public partial class Observer
 
     private void RunBauPhysikScript()
     {
-        if (_bpScript == null || _bp == null) return;
+        if (_bpScript == null) return;
         if (_bpScriptStep >= _bpScriptStop)
         {
+            // "--messbild" ohne "--messen": Bild, kurz nachdem der Ablauf steht, dann Ende
+            if (_bpShotAt < 0) _bpShotAt = Now + 1.5;
+            else if (Now > _bpShotAt && PerfProbe.Seconds == null && Switches.Text("--messbild") is { } png)
+            {
+                GetViewport().GetTexture().GetImage().SavePng(png);
+                GetTree().Quit();
+            }
             if (_held != null) _heightShownUntil = double.MaxValue; // im angehaltenen Ablauf die Höhe fürs Bild stehen lassen
             if (_bpFreeze && _pieces.Count > 0 && !_pieces[0].Body.Freeze)
                 foreach (var p in _pieces) { p.Body.Freeze = true; p.Prev = p.Curr = p.Body.GlobalTransform; }
@@ -245,12 +258,11 @@ public partial class Observer
             foreach (var d in DropAndWait(sticks[i], $"stock {i + 1}")) yield return d;
             StepDone($"stock {i + 1}");
         }
-        // 14: anzünden, sobald alles ruht
+        // 14: sobald alles ruht, ist die Feuerstelle erkannt; „Fertig“ lässt sie stehen
         _scriptMouse = ScreenOf(new Vector3(0, 0, 1.4f));
-        for (int i = 0; i < 40 && !_bpLight.Visible; i++) yield return 0.25;
-        GD.Print($"MESSUNG-BAU ziel: ring {_bpGoal.Ring} steine {_bpGoal.Stones} lücke {_bpGoal.Gap:0} stöcke {_bpGoal.Sticks} still {_bpGoal.Still}");
-        if (_bpLight.Visible) _bpLight.EmitSignal(BaseButton.SignalName.Pressed);
-        StepDone("anzünden");
+        for (int i = 0; i < 40 && _spots.Count == 0; i++) yield return 0.25;
+        GD.Print($"MESSUNG-BAU erkannt: {string.Join(" | ", _spots.Select(x => Plaetze.Describe(x)))}");
+        StepDone("erkannt");
         yield return 1.0;
     }
 

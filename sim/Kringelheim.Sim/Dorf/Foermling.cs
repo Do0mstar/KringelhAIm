@@ -19,6 +19,12 @@ public sealed class Foermling : Creature
         Shape = shape;
     }
 
+    /// <summary>
+    /// Körpergröße in Metern (Adrian, 23.12.2026: kleiner, damit sie mit schiefen Bauten und Lücken zurechtkommen; vorher
+    /// 1,26). Einzige Stellgröße: Liegefläche eines Betts und Darstellung richten sich danach.
+    /// </summary>
+    public static float BodyHeight { get; set; } = 0.8f;
+
     public string Name { get; }
     public FormShape Shape { get; }
     public bool IsPlayer { get; internal set; }
@@ -62,13 +68,53 @@ public sealed class Foermling : Creature
 
     /// <summary>Gedächtnis: Feld der zuletzt brennend gesehenen Feuerstelle, sonst -1 (M1 Schritt 6). Darf veraltet sein.</summary>
     public int KnownFire { get; internal set; } = -1;
-    /// <summary>Freude 0..1: wächst, solange er sich an einem brennenden Feuer wärmt, und klingt über Tage ab; macht Lust zu bauen.</summary>
+    /// <summary>Freude 0..1: wächst am brennenden Feuer und beim Benutzen von Plätzen (ADR 0026), klingt über Tage ab. Wer Freude hat, packt lieber an, arbeitet schneller und ermüdet langsamer.</summary>
     public float Joy { get; internal set; }
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
     public bool WarmBecauseCold { get; internal set; }
+
+    /// <summary>Gedächtnis: Plätze, die er gesehen hat (ADR 0026), wie er sie zuletzt sah. Darf veraltet sein.</summary>
+    public IReadOnlyList<KnownSpot> KnownSpots => Spots;
+    internal readonly List<KnownSpot> Spots = new();
+    /// <summary>Platz (Id), den er gerade benutzen will oder benutzt: Bett, Feuerstelle oder Trockengestell, sonst -1.</summary>
+    public int UseSpot { get; internal set; } = -1;
+    /// <summary>Liegt oder steht er gerade an <see cref="UseSpot"/>?</summary>
+    public bool AtSpot { get; internal set; }
+    /// <summary>Zuletzt neu entdeckter Platz und bis wann er darüber staunt (Tick), für die Gedankenblase.</summary>
+    public Bauen.SpotKind? NoticedSpot { get; internal set; }
+    public long NoticedUntil { get; internal set; } = -1;
+
+    /// <summary>Was ihm zuletzt Spaß (oder Verdruss) gemacht hat und bis wann man es ihm ansieht (Tick).</summary>
+    public FunKind LastFun { get; internal set; }
+    public long FunUntil { get; internal set; } = -1;
 
     // Wegsuche: geplanter Weg (ohne das aktuelle Feld) und sein Ziel
     internal readonly List<int> Path = new();
     internal int PathGoal = -1;
     internal int PathIndex;
+}
+
+/// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste }
+
+/// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
+public sealed class KnownSpot
+{
+    public required int SpotId { get; init; }
+    public required Bauen.SpotKind Kind { get; init; }
+    public int Field { get; internal set; }
+    /// <summary>Überdacht zu diesem Anteil.</summary>
+    public float Cover { get; internal set; }
+    /// <summary>Taugte er so, wie er war (kein Laub am Feuer …)?</summary>
+    public bool Usable { get; internal set; }
+    /// <summary>Feuerstelle: Stöcke im Ring.</summary>
+    public int Sticks { get; internal set; }
+    /// <summary>Feuerstelle: Brennstoff im Feuer.</summary>
+    public float Fuel { get; internal set; }
+    /// <summary>Trockengestell: freie Plätze für Fisch.</summary>
+    public float Free { get; internal set; }
+    /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
+    public float Fun { get; internal set; }
+    /// <summary>Bett: lag ein anderer darin?</summary>
+    public bool Taken { get; internal set; }
 }
