@@ -70,6 +70,27 @@ public partial class Observer
     }
 
     /// <summary>Raster des nassen Bodens über der ganzen Baufläche; neu, wenn sich die Felder geändert haben.</summary>
+    /// <summary>Nasse Flecken: je trockenes Feld ein Sechseck auf seiner Höhe, die Textur über die ganze Fläche gespannt.</summary>
+    private ArrayMesh WetMesh(float x0, float z0, float w, float h)
+    {
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        var corners = HexCorners(Flaeche.Radius);
+        void V(Vector3 p) { st.SetUV(new Vector2((p.X - x0) / w, (p.Z - z0) / h)); st.SetNormal(Vector3.Up); st.AddVertex(p); }
+        foreach (var (f, c) in _fieldAt)
+        {
+            if (_surfaceAt.ContainsKey(f)) continue;
+            var y = new Vector3(0, c.Y + 0.004f, 0);
+            for (int n = 0; n < 6; n++)
+            {
+                V(c with { Y = 0 } + y);
+                V(c with { Y = 0 } + y + (corners[(n + 1) % 6] with { Y = 0 }));
+                V(c with { Y = 0 } + y + (corners[n] with { Y = 0 }));
+            }
+        }
+        return st.Commit();
+    }
+
     private void EnsureWetGrid()
     {
         string key = string.Join(",", _fieldAt.OrderBy(kv => kv.Key).Select(kv => kv.Key));
@@ -88,7 +109,7 @@ public partial class Observer
         for (int i = 0; i < _wetW; i++)
         {
             var c = new Vector3(x0 + (i + 0.5f) * Regen.Cell, 0, z0 + (j + 0.5f) * Regen.Cell);
-            if (!OnArea(c)) continue;
+            if (!OnArea(c) || SurfaceAt(c) != null) continue; // im Wasser wird nichts nass
             _wetMask[j * _wetW + i] = true;
             cells.Add(j * _wetW + i);
         }
@@ -99,8 +120,7 @@ public partial class Observer
         _wetPlane = new MeshInstance3D
         {
             Name = "NasserBoden",
-            Mesh = new PlaneMesh { Size = new Vector2(_wetW * Regen.Cell, _wetH * Regen.Cell) },
-            Position = new Vector3(x0 + _wetW * Regen.Cell / 2f, 0.004f, z0 + _wetH * Regen.Cell / 2f),
+            Mesh = WetMesh(x0, z0, _wetW * Regen.Cell, _wetH * Regen.Cell), // je Feld auf seiner Höhe
             MaterialOverride = new StandardMaterial3D
             {
                 AlbedoTexture = _wetTex, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
@@ -148,7 +168,7 @@ public partial class Observer
                 float x = _wetMin.X + (cell % _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
                 float z = _wetMin.Y + (cell / _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
                 q.From = PhysOrigin + new Vector3(x, Regen.Height, z);
-                q.To = PhysOrigin + new Vector3(x, -0.5f, z);
+                q.To = PhysOrigin + new Vector3(x, MinFieldY - 0.5f, z);
                 var hit = space.IntersectRay(q);
                 if (hit.Count == 0 || hit["collider"].AsGodotObject() != _floor) continue; // ein Teil fängt den Tropfen
                 var at = (Vector3)hit["position"] - PhysOrigin;

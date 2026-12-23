@@ -48,10 +48,10 @@ public partial class TerrainView : Node3D
         {
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2f - 0.5f, EcologyState.SeaLevel * HexMetrics.LayerStep, size.Y / 2f - HexMetrics.Radius),
-            MaterialOverride = WaterMaterial(),
+            MaterialOverride = _seaMat,
         });
         _waterMesh = new ArrayMesh();
-        AddChild(new MeshInstance3D { Mesh = _waterMesh, MaterialOverride = WaterMaterial() });
+        AddChild(new MeshInstance3D { Mesh = _waterMesh, MaterialOverride = _pondMat });
 
         _groundLook = new Color[_host.Sim.World.Ecology.Plants.Count];
         _canopyLook = new Color[_groundLook.Length];
@@ -79,6 +79,16 @@ public partial class TerrainView : Node3D
 
     // Gelände wird nicht geschnitten, aber vom Nebel verschleiert
     private static Material Matte() => Cutaway.Material(Colors.White, vertexColor: true, roughness: 0.92f, cuttable: false);
+
+    private readonly StandardMaterial3D _seaMat = WaterMaterial(), _pondMat = WaterMaterial();
+
+    /// <summary>Deckkraft des Wassers (Bauen im Wasser: Grund und Pfähle sichtbar); null stellt die gewohnte wieder her.</summary>
+    public void SetWaterAlpha(float? alpha)
+    {
+        var c = Palette.Water with { A = alpha ?? Palette.Water.A };
+        _seaMat.AlbedoColor = c;
+        _pondMat.AlbedoColor = c;
+    }
 
     private static StandardMaterial3D WaterMaterial() => new()
     {

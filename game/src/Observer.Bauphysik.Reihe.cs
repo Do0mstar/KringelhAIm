@@ -340,6 +340,7 @@ public partial class Observer
         _bp!.AddChild(p.Body);
         PlaceChain(p, p.Body.Transform, _bp);
         _bpView!.AddChild(p.View);
+        _allStillSince = -1; // das neue Teil ist noch nicht zur Ruhe gekommen: nicht gleich mit einschlafen
         _pieces.Add(p);
         if (pat.Stuck)
         {
