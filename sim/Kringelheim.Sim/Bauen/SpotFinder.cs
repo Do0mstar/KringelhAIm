@@ -232,6 +232,8 @@ public static class SpotFinder
             if (span.L < MinBarSpan) continue;
             var center = (span.A + span.B) / 2f;
             float slope = MathF.Atan2(MathF.Abs(span.B.Y - span.A.Y), span.L) * 180f / MathF.PI;
+            // so tief liegt nur Brennholz auf den Steinen oder auf anderem Holz, das will kein Trockengestell werden
+            if (center.Y < MinBarHeight * 0.6f) continue;
             // eine Stange mit Laub darauf ist ein Dach
             if (parts.Any(p => p.Kind == CraftKind.Leaves && p.Center.Y > center.Y - 0.1f && bar.Distance(p.Center) < 0.3f)) continue;
             string? why = slope > MaxSlope ? "die Stange hängt zu schief" : MathF.Min(span.A.Y, span.B.Y) < MinBarHeight ? "die Stange hängt zu niedrig"

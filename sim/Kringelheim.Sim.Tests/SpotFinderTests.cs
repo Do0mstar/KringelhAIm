@@ -55,6 +55,14 @@ public class SpotFinderTests
     }
 
     [Fact]
+    public void BrennholzAufDenSteinen_IstKeinFastTrockengestell()
+    {
+        var parts = Ring(1, 0, 0);
+        parts.Add(CraftPart.Stick(20, new Vector3(-0.45f, 0.22f, 0), new Vector3(0.45f, 0.22f, 0)));
+        Assert.DoesNotContain(SpotFinder.FindWithHints(parts).Hints, h => h.Text.Contains("Trockengestell"));
+    }
+
+    [Fact]
     public void HalberKreis_Haufen_UndReihe_SindKeineFeuerstelle()
     {
         Assert.Empty(SpotFinder.Find(Ring(1, 0, 0, 7, 0.6f, 0f, skipFrom: 180f)));
