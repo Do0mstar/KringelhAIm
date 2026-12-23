@@ -6,7 +6,7 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 
 ## Beziehungen zwischen Förmlingen (23.12.2026)
 
-Plan in elf Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
+Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
 nicht behoben:
 - Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
 - Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.

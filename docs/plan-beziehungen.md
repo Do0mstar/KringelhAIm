@@ -10,8 +10,8 @@ Jeder Förmling hat zu jedem, den er kennt, eine eigene **Zuneigung** von -100 b
 hoch- oder runterzählt, sondern die Summe aus **Chemie** und **Erlebnissen**, und jedes Erlebnis behält seinen Grund.
 Es zählt nur, was er selbst erlebt, gesehen oder gehört hat.
 
-Gebaut wird in elf Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
-zuletzt Liebe und Eifersucht. Beginn ist nach den eigenen Schlafplätzen.
+Gebaut wird in dreizehn Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
+dann Liebe und Eifersucht, zuletzt Kinder. Beginn ist nach den eigenen Schlafplätzen.
 
 **Gelungen ist es,** wenn du abends ans Feuer schaust und ohne Anklicken erkennst, wer wen mag und wer nicht, und wenn du
 beim Anklicken den Grund findest.
@@ -155,7 +155,9 @@ die Szenen selbst sieht man dann kaum.
 | 8. Streit und Versöhnung | Schubsen, Schmollen, Umarmen | 5 |
 | 9. Verliebt | Umwege, Geschenke, Stolpern | 6 |
 | 10. Eifersucht | die fallende Muschel, die Pfütze | 8, 9 |
-| 11. Abstimmen | ein Dorf mit Geschichten | alle |
+| 11. Doppelbett und Baby | ein Paar zieht zusammen, eine kleine Kugel kullert herum | 5, 9 |
+| 12. Aufwachsen | aus der Kugel wird ein Förmling mit eigener Form | 7, 11 |
+| 13. Abstimmen | ein Dorf mit Geschichten | alle |
 
 Die Schritte 1 und 2 sind unabhängig voneinander und können gleichzeitig laufen. Jeder sichtbare Schritt kommt einzeln
 zu Adrian zum Testen und erst nach dem OK auf `main`.
@@ -346,14 +348,55 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 **Fertig, wenn** dieselbe Szene mit und ohne Sichtkontakt im Test verschieden endet.
 **Adrian prüft:** Hast du verstanden, was passiert ist, ohne das Infofenster zu öffnen?
 
-### Schritt 11: Abstimmen und abrunden
+### Schritt 11: Doppelbett und Baby
 
-- [ ] 11.1 Lange Läufe mit 5, 12 und 30 Förmlingen: Verteilung, Streit je Tag, Paare, Einsame.
-- [ ] 11.2 Prüfen, ob Beziehungen das Überleben gefährden. Hunger und Durst im Dorf dürfen gegenüber vorher nicht steigen.
-- [ ] 11.3 Rechenzeit messen. Ziel: höchstens 0,02 ms je Tick bei 30 Förmlingen.
-- [ ] 11.4 Chronik: Freundschaft, Streit, Versöhnung, Paar und Trennung, je mit Grund.
-- [ ] 11.5 Übersicht „Wer mag wen“ in der Dorfleiste, in Worten und Gesichtern.
-- [ ] 11.6 Werte in `erlebnisse.json` festlegen, `docs/offene-punkte.md` aufräumen.
+- [ ] 11.1 Doppelbett: Zwei erkannte Betten, die dicht und gleich ausgerichtet nebeneinander liegen, gelten als
+  Doppelbett. Man muss nichts neu bauen, nur zusammenrücken.
+- [ ] 11.2 Einziehen: Nur ein Paar aus 9.7 zieht ein. Beide geben ihre alten Betten frei. Bei einer Trennung zieht
+  einer wieder aus.
+- [ ] 11.3 Ein Paar ohne Doppelbett wünscht sich eins. Die Blase zeigt es, bauen musst du es nicht.
+- [ ] 11.4 Kinderwunsch: Beide sind erwachsen, seit einigen Tagen ein Paar im Doppelbett, satt, gesund und nicht in
+  Gefahr. Das Lager reicht für einen Esser mehr. Fehlt etwas, nennt das Infofenster den Grund.
+- [ ] 11.5 Entstehen: Beide zwicken abends ein Stück Teig von sich ab und rollen es gemeinsam zu einer kleinen Kugel.
+  So kann jedes Paar ein Kind bekommen. Der Farbton mischt sich aus beiden.
+- [ ] 11.6 Das Baby ist eine Kugel mit Augen. Es kullert, quietscht, schläft viel und wird getragen. Dafür bekommt
+  jeder Förmling eine eigene Körpergröße, heute teilen sich alle eine.
+- [ ] 11.7 Versorgen: Die Eltern füttern es und bleiben abwechselnd in der Nähe. Freunde des Paares helfen. Hat es
+  Hunger, weint es laut, auch nachts, und weckt die Nachbarn (5.7).
+- [ ] 11.8 Bremse: ein Baby je Paar zur gleichen Zeit, danach eine Pause. Bei knappem Essen kommt keines.
+- [ ] 11.9 Tests: Ohne Doppelbett, ohne Liebe oder mit Hunger entsteht kein Kind. Jedes Kind kennt seine Eltern als
+  Nummern.
+
+**Fertig, wenn** ein sattes Paar im Doppelbett ein Baby bekommt und ein hungriges nicht.
+**Adrian prüft:** Ist die Kugel niedlich, und siehst du, zu wem sie gehört?
+
+### Schritt 12: Aufwachsen
+
+- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Jugendlicher, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
+  15, Jugend 30. Nach einem Spieljahr ist es erwachsen.
+- [ ] 12.2 Das Kind ist weiter eine Kugel, aber größer. Es läuft den Eltern nach, schaut zu, spielt mit anderen
+  Kindern und träumt viel öfter als Erwachsene.
+- [ ] 12.3 Form finden: Als Jugendlicher drückt sich nach und nach eine Form heraus. Meist ist es die eines
+  Elternteils, manchmal die der Person, die er am liebsten mag. Dazwischen sieht er schief und beulig aus.
+- [ ] 12.4 Persönlichkeit: Mut, Fleiß und Geselligkeit liegen zwischen den Eltern, mit etwas Zufall. Können wird nicht
+  vererbt, das lernt er beim Zuschauen (Schritt 7).
+- [ ] 12.5 Mithelfen: Kinder arbeiten nicht. Jugendliche tragen Kleines und bekommen ein eigenes Bett.
+- [ ] 12.6 Familie: Eltern, Kinder und Geschwister starten mit hoher Zuneigung und können sich trotzdem streiten. Sie
+  verlieben sich nie ineinander. Verlieben können sich nur Erwachsene.
+- [ ] 12.7 Das Infofenster zeigt Eltern und Kinder. Die Chronik nennt Geburt, gefundene Form und Erwachsenwerden.
+- [ ] 12.8 Tests: Lebensabschnitte, Vererbung, keine Liebe in der Familie oder vor dem Erwachsenwerden.
+
+**Fertig, wenn** aus einer Kugel ein Erwachsener mit eigener Form wird und man seine Eltern erkennt.
+**Adrian prüft:** Geht das Aufwachsen zu schnell oder zu langsam?
+
+### Schritt 13: Abstimmen und abrunden
+
+- [ ] 13.1 Lange Läufe mit 5, 12 und 30 Förmlingen: Verteilung, Streit je Tag, Paare, Einsame.
+- [ ] 13.2 Prüfen, ob Beziehungen das Überleben gefährden. Hunger und Durst im Dorf dürfen gegenüber vorher nicht steigen.
+- [ ] 13.3 Rechenzeit messen. Ziel: höchstens 0,02 ms je Tick bei 30 Förmlingen.
+- [ ] 13.4 Chronik: Freundschaft, Streit, Versöhnung, Paar und Trennung, je mit Grund.
+- [ ] 13.5 Übersicht „Wer mag wen“ in der Dorfleiste, in Worten und Gesichtern.
+- [ ] 13.6 Werte in `erlebnisse.json` festlegen, `docs/offene-punkte.md` aufräumen.
 
 ## Technik
 
@@ -378,7 +421,15 @@ Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schrit
 | Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
 | Wer kann sich in wen verlieben? | 90 % ins andere Geschlecht, 10 % ins eigene. Nur Erwachsene, und nicht sofort. | 9 |
 | Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
-| Bekommen Paare Kinder? | Noch nicht. Das gehört zu den Generationen. | 9 |
+| Bekommen Paare Kinder? | Ja, wenn sie sich lieben, ein Doppelbett haben und satt sind. Das Baby ist eine Kugel, die Form kommt in der Jugend. | 11 |
+
+Noch offen, mit Vorschlag:
+
+| Frage | Vorschlag | Bis Schritt |
+|---|---|---|
+| Wie entsteht das Baby? | Beide rollen es gemeinsam aus einem Stück von sich. Das passt zu Teigwesen und geht bei jedem Paar. | 11 |
+| Wie lange dauert das Aufwachsen? | Ein Spieljahr, bei x1 etwa vier Stunden. Mit den heutigen Werten wären es 16 Spieljahre, also 64 Stunden. | 12 |
+| Kann ein Baby sterben? | Vorerst nicht. Bei Hunger weint es und wächst nicht weiter. | 11 |
 
 ## Risiken
 
@@ -386,13 +437,14 @@ Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schrit
 - **Man versteht den Grund nicht.** Jede Szene muss im Infofenster in einem Satz erklärbar sein, sonst kommt sie nicht hinein.
 - **Alles wirkt beliebig.** Wenige, starke Erlebnisse sind besser als viele kleine. Neue Arten kommen nur dazu, wenn man sie sieht.
 - **Bessere Wahrnehmung kostet Zeit.** Sie wird nur bei einer Begegnung geprüft, nicht laufend.
+- **Das Dorf wächst zu schnell.** Kinder kommen nur bei vollem Lager. Die langen Läufe in Schritt 13 zählen auch Geburten.
 - **Zwei Threads am selben Bett.** Schritt 5 beginnt erst, wenn die eigenen Schlafplätze auf `main` sind.
 
 ## Bewusst später
 
 - **Hörensagen:** Förmlinge erzählen weiter, was sie gesehen haben, auch falsch. Das Thema im Gespräch ist dafür schon
   vorbereitet.
-- **Familie und Kinder,** Trauer um Verstorbene.
+- **Trauer** um Verstorbene und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
 - **Abwahl und Herausforderer:** Die Abwahl des Architekten liest später die Zuneigung aller zur Spielfigur. Sie braucht keinen
   zweiten Wert.
 - **Nachbardörfer:** eigene Beziehung zwischen Dörfern.
