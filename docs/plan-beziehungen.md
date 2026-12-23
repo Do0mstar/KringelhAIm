@@ -370,7 +370,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - [ ] 11.3 Ein Paar ohne Doppelbett wünscht sich eins. Die Blase zeigt es, bauen musst du es nicht.
 - [ ] 11.4 Kinderwunsch: Beide sind erwachsen, seit einigen Tagen ein Paar im Doppelbett, satt, gesund und nicht in
   Gefahr. Das Lager reicht für einen Esser mehr. Fehlt etwas, nennt das Infofenster den Grund.
-- [ ] 11.5 Entstehen: Beide zwicken abends ein Stück Teig von sich ab und rollen es gemeinsam zu einer kleinen Kugel.
+- [ ] 11.5 Entstehen: Beide Eltern geben abends ein bisschen Knete von sich ab, daraus wird eine kleine Kugel.
   So kann jedes Paar ein Kind bekommen. Der Farbton mischt sich aus beiden.
 - [ ] 11.6 Das Baby ist eine Kugel mit Augen. Es kullert, quietscht, schläft viel und wird getragen. Dafür bekommt
   jeder Förmling eine eigene Körpergröße, heute teilen sich alle eine.
@@ -385,8 +385,9 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 
 ### Schritt 12: Aufwachsen
 
-- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Jugendlicher, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
-  15, Jugend 30. Nach einem Spieljahr ist es erwachsen.
+- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Teenager, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
+  15, Teenager 30. Nach einem Spieljahr ist es erwachsen. Jeder Abschnitt soll eine spürbare Weile dauern, in der die
+  Eltern es aufziehen: das Baby tragen und füttern, dem Kind Dinge zeigen, den Teenager loslassen.
 - [ ] 12.2 Das Kind ist weiter eine Kugel, aber größer. Es läuft den Eltern nach, schaut zu, spielt mit anderen
   Kindern und träumt viel öfter als Erwachsene.
 - [ ] 12.3 Form finden: Als Jugendlicher drückt sich nach und nach eine Form heraus. Meist ist es die eines
@@ -435,12 +436,13 @@ Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schrit
 | Wer kann sich in wen verlieben? | 90 % ins andere Geschlecht, 10 % ins eigene. Nur Erwachsene, und nicht sofort. | 9 |
 | Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
 | Bekommen Paare Kinder? | Ja, wenn sie sich lieben, ein Doppelbett haben und satt sind. Das Baby ist eine Kugel, die Form kommt in der Jugend. | 11 |
+| Wie entsteht das Baby? | Beide Eltern geben ein bisschen Knete ab, daraus wird ein kleines Kügelchen. | 11 |
+| Wachsen Kinder sofort heran? | Nein, sie werden eine Weile aufgezogen: Baby, Kind, Teenager. | 12 |
 
 Noch offen, mit Vorschlag:
 
 | Frage | Vorschlag | Bis Schritt |
 |---|---|---|
-| Wie entsteht das Baby? | Beide rollen es gemeinsam aus einem Stück von sich. Das passt zu Teigwesen und geht bei jedem Paar. | 11 |
 | Wie lange dauert das Aufwachsen? | Ein Spieljahr, bei x1 etwa vier Stunden. Mit den heutigen Werten wären es 16 Spieljahre, also 64 Stunden. | 12 |
 | Kann ein Baby sterben? | Vorerst nicht. Bei Hunger weint es und wächst nicht weiter. | 11 |
 
