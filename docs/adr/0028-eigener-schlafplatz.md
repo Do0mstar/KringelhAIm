@@ -21,5 +21,5 @@ Baut auf [ADR 0026](0026-frei-gebautes-erkennen.md) auf, gültig mit Adrians Tes
 ## Grenzen
 
 - Schmuck verbraucht noch keine Ware, er bringt ihn einfach mit.
-- Die Spielfigur nimmt sich auch ein Bett, schmückt es aber nicht von selbst.
+- Die Spielfigur schläft in freien Betten, nimmt sich aber keins und schmückt nicht: Sonst bliebe das einzige Bett ungeschmückt.
 - Ärger über ein besetztes Bett und Betten zu zweit gehören zum Plan Beziehungen.

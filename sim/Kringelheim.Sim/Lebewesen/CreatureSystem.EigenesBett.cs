@@ -39,6 +39,7 @@ public sealed partial class CreatureSystem
             world.Village.Record(world.Tick, $"{f.Name} zieht aus dem Bett aus, dort schläft es sich zu schlecht.");
             return;
         }
+        if (f.IsPlayer) return; // die Spielfigur schmückt nicht von selbst und nähme sonst nur anderen das Bett weg
         if (comfort < 0f || f.OwnBed >= 0 || bed.OwnerIn(world) != null) return;
         bed.Owner = f.Id;
         bed.DecorList.Clear();
