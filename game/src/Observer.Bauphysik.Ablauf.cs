@@ -69,6 +69,7 @@ public partial class Observer
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "gehege" => GehegeScript(),
             "steg" => StegScript(),
+            "oben" => ObenScript(),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),

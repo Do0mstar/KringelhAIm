@@ -10,9 +10,9 @@ public partial class Observer
 {
     private static void AddDecor(Stand s, Spot bed, Color color)
     {
-        float soft = bed.Site.Parts.Where(p => bed.Shape.Parts.Contains(p.Id)).Select(p => p.Top).DefaultIfEmpty(0f).Average();
+        float soft = bed.Site.Parts.Where(p => bed.Shape.Parts.Contains(p.Id)).Select(p => p.Top).DefaultIfEmpty(bed.Shape.Center.Y).Average() - bed.Shape.Center.Y;
         // z zeigt zum Kopfende, dorthin blickt er im Liegen
-        var root = new Node3D { Name = "Schmuck", Position = new Vector3(bed.Shape.Center.X, 0, bed.Shape.Center.Z), Rotation = new Vector3(0, Mathf.Atan2(Mathf.Cos(bed.Shape.Angle), Mathf.Sin(bed.Shape.Angle)), 0) };
+        var root = new Node3D { Name = "Schmuck", Position = new Vector3(bed.Shape.Center.X, bed.Shape.Center.Y, bed.Shape.Center.Z), Rotation = new Vector3(0, Mathf.Atan2(Mathf.Cos(bed.Shape.Angle), Mathf.Sin(bed.Shape.Angle)), 0) };
         float half = bed.Shape.Size / 2f, side = bed.Shape.Size * 0.4f;
         MeshInstance3D Put(Mesh mesh, Vector3 at, Color c)
         {

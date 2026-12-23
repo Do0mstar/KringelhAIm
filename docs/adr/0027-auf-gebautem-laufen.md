@@ -21,9 +21,12 @@ oder Anglerplattform ins Wasser“). Baut auf [ADR 0026](0026-frei-gebautes-erke
   Fehlt nur der Anschluss, kommt ein Hinweis. Geangelt wird an der Stelle, die am weitesten draußen liegt, einer zur Zeit.
   Dort fängt er doppelt so schnell wie vom Ufer, und es macht Spaß: Er geht auch hin, wenn das Lager voll ist. Beißt nichts
   mehr, versucht er es nach zwei Tagen wieder.
+- **Obere Stockwerke:** Laub auf einem begehbaren Boden ist ein Bett, wenn vom Boden eine Rampe oder Treppe hinaufführt; sonst
+  kommt ein Hinweis. Im Feldraster liegt das Bett einfach auf seinem Feld. Den Weg hinauf (`SpotShape.Way`) sieht man, er
+  kostet in der Simulation keine Zeit. Feuerstellen gibt es oben nicht, der Boden ist aus Holz.
 - **Worauf man läuft, ist kein Trockengestell.** Sonst würde jede Bohle eines Stegs als Stange gemeldet.
 
 ## Grenzen
 
-- Pro Feld gibt es eine Höhe: Obere Stockwerke an Land sind noch nicht erreichbar, das ist der nächste Schritt.
+- Pro Feld gibt es eine Höhe: Oben gibt es bisher nur Betten, und wer an Land über eine Brücke könnte, geht untendrunter.
 - Ob etwas schwimmt oder fest steht, unterscheidet die Erkennung nicht. Was beim „Fertig“ ruht und breit genug ist, trägt.

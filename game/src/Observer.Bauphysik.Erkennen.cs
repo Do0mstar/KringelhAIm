@@ -145,7 +145,7 @@ public partial class Observer
     {
         var color = s.Problem == null ? Erkennen.Good : Erkennen.Bad;
         var mat = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
-        var view = new Node3D { Name = "Platz", Position = new Vector3(s.Center.X, s.Kind == SpotKind.Jetty ? s.Center.Y + 0.03f : 0.02f, s.Center.Z) };
+        var view = new Node3D { Name = "Platz", Position = new Vector3(s.Center.X, s.Kind == SpotKind.Jetty || s.Way.Count > 0 ? s.Center.Y + 0.03f : 0.02f, s.Center.Z) };
         var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * 0.45f), SpotKind.Jetty => (0.4f, 0.3f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
         view.AddChild(new MeshInstance3D
         {

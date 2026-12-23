@@ -20,7 +20,7 @@ public static class Plaetze
             SpotKind.Fireplace => s.Inside.Count switch { 0 => "ohne Holz", 1 => "ein Stock liegt bereit", var n => $"{n} Stöcke liegen bereit" },
             SpotKind.Pen => $"{s.Size:0} m², Platz für {PenRoom(s.Size)}",
             SpotKind.Jetty => $"das Wasser ist hier {s.Size * 100f:0} cm tief",
-            SpotKind.Bed => $"{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
+            SpotKind.Bed => $"{(s.Way.Count > 0 ? "oben, " : "")}{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
             _ => $"Platz für {Spot.CapacityOf(s):0} Fische, {roof}",
         };
     }

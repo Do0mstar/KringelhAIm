@@ -70,6 +70,7 @@ public sealed partial class BuildingState
             spots.RemoveAll(s => Walked(s.Kind, s.Center));
             hints.RemoveAll(h => Walked(h.Kind, h.Center));
         }
+        FindUpperBeds(world, origin, parts, spots, hints);
         FindJetties(world, origin, fields, parts, spots, hints);
         return (spots, hints);
     }

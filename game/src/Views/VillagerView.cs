@@ -35,6 +35,9 @@ public partial class VillagerView : Node3D
         public Vector3 Shift;
         /// <summary>Wie stark er gerade vor Freude springt, 0..1.</summary>
         public float Cheer;
+        /// <summary>Unterwegs in ein oberes Stockwerk: das Bett dort und wie weit (m) er auf dem Weg hinauf ist.</summary>
+        public Spot? Upstairs;
+        public float Climbed;
         /// <summary>Knete: aktuelle Stauchung und ihr Tempo (hoch, schmal), damit sie nachfedert; Druckrichtung.</summary>
         public float Tall = 1f, TallSpeed, Narrow = 1f, NarrowSpeed;
         public Vector3 Side = Vector3.Right;
@@ -70,7 +73,8 @@ public partial class VillagerView : Node3D
         {
             if (!f.Alive) { fig.Root.QueueFree(); gone.Add(f); continue; }
             var pos = _creatures.LocalPositionOf(f);
-            var (goal, lieAlong) = PlaceAt(w, f, pos);
+            var climb = Climb(w, f, fig, dt);
+            var (goal, lieAlong) = climb ?? PlaceAt(w, f, pos);
             float ease = 1f - Mathf.Exp(-6f * dt);
             fig.Shift = fig.Shift.Lerp(goal - pos, ease);
             pos += fig.Shift;
@@ -82,7 +86,7 @@ public partial class VillagerView : Node3D
             }
             if (lieAlong is { } bedYaw) fig.Yaw = bedYaw;
             fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw, 0.2f);
-            bool sleeping = f.Action == ActionKind.Sleep;
+            bool sleeping = f.Action == ActionKind.Sleep && climb == null;
             // im Bett liegt er lang ausgestreckt, auf dem Boden kauert er sich zusammen
             var pose = lieAlong != null && sleeping ? new Vector3(0.9f, 0.5f, 1.25f) : sleeping ? new Vector3(1.1f, 0.6f, 1.1f) : Vector3.One;
             fig.Body.Basis = Squeezed(w, f, fig, pos, sleeping, dt) * new Basis(Vector3.Up, fig.Turn) * Basis.FromScale(pose);
@@ -124,6 +128,38 @@ public partial class VillagerView : Node3D
     /// <summary>Körpergröße in Anzeige-Einheiten (1 = 3 m).</summary>
     private static float Height => Foermling.BodyHeight / BuildingState.FieldMeters;
 
+    /// <summary>Tempo auf Rampen und Treppen (m/s) bei einfacher Geschwindigkeit; schneller, wenn das Spiel schneller läuft.</summary>
+    private const float ClimbSpeed = 1.2f;
+
+    /// <summary>
+    /// Der Weg in ein oberes Stockwerk und zurück (ADR 0027). Für die Simulation liegt er schon im Bett oder ist schon
+    /// weitergegangen; hier sieht man ihn die Rampe hinauf- und hinuntergehen. Null, wenn er ganz unten oder ganz oben ist.
+    /// </summary>
+    private (Vector3, float?)? Climb(Sim.Core.World w, Foermling f, Figure fig, float dt)
+    {
+        var bed = f.AtSpot && f.Action == ActionKind.Sleep && w.Building.SpotById(f.UseSpot) is { Shape.Way.Count: > 1 } b ? b : null;
+        if (bed != null && fig.Upstairs != bed) (fig.Upstairs, fig.Climbed) = (bed, 0f);
+        if (fig.Upstairs is not { } to) return null;
+        var way = to.Shape.Way;
+        float total = 0f;
+        for (int i = 0; i + 1 < way.Count; i++) total += System.Numerics.Vector3.Distance(way[i], way[i + 1]);
+        float step = dt * ClimbSpeed * (float)Mathf.Clamp(_host.ActualSpeed, 1.0, 20.0);
+        // schon weit weg: nicht erst umständlich herunterklettern
+        if (bed == null && f.Field != to.Field) step *= 4f;
+        fig.Climbed = Mathf.Clamp(fig.Climbed + (bed != null ? step : -step), 0f, total);
+        if (bed != null && fig.Climbed >= total) return null;
+        if (bed == null && fig.Climbed <= 0f) { fig.Upstairs = null; return null; }
+        float left = fig.Climbed;
+        for (int i = 0; i + 1 < way.Count; i++)
+        {
+            float d = System.Numerics.Vector3.Distance(way[i], way[i + 1]);
+            if (left > d) { left -= d; continue; }
+            var dir = (way[i + 1] - way[i]) * (bed != null ? 1f : -1f);
+            return (Observer.InWorld(w, to.Site, System.Numerics.Vector3.Lerp(way[i], way[i + 1], left / d)), Mathf.Atan2(-dir.X, -dir.Z));
+        }
+        return null;
+    }
+
     /// <summary>Der Angelsteg, an dessen Ende er gerade angelt, sonst null.</summary>
     private static Spot? AnglesAt(Sim.Core.World w, Foermling f) =>
         f.AtSpot && f.Action == ActionKind.Gather && w.Building.SpotById(f.UseSpot) is { Kind: SpotKind.Jetty } jetty ? jetty : null;
@@ -156,7 +192,7 @@ public partial class VillagerView : Node3D
         if (f.AtSpot && f.Action == ActionKind.Sleep && w.Building.SpotById(f.UseSpot) is { Kind: SpotKind.Bed } bed)
         {
             float soft = bed.Site.Parts.Where(p => bed.Shape.Parts.Contains(p.Id)).Select(p => p.Top).DefaultIfEmpty(0f).Average();
-            var at = Observer.InWorld(w, bed.Site, bed.Shape.Center with { Y = soft * 0.8f });
+            var at = Observer.InWorld(w, bed.Site, bed.Shape.Center with { Y = Mathf.Lerp(bed.Shape.Center.Y, soft, 0.8f) });
             return (at, Mathf.Atan2(-Mathf.Cos(bed.Shape.Angle), -Mathf.Sin(bed.Shape.Angle)));
         }
         if (AnglesAt(w, f) is { } jetty)

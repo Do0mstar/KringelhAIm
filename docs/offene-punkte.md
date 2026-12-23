@@ -436,7 +436,7 @@ Je Idee der kleinste sinnvolle Versuch.
 ## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
 - **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027), eigenes Bett (ADR 0028).
 - Bettschmuck kostet noch nichts; die Spielfigur schmückt ihr Bett nicht selbst.
-- Schwimmendes und fest Stehendes gelten beim Laufen gleich. Obere Stockwerke sind noch nicht erreichbar.
+- Schwimmendes und fest Stehendes gelten beim Laufen gleich. Oben werden bisher nur Betten benutzt.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.

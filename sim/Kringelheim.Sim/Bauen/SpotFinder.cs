@@ -18,6 +18,8 @@ public sealed record SpotShape(SpotKind Kind, Vector3 Center, float Angle, float
 {
     /// <summary>Gehege: Stellen im Inneren (x, z), alle halben Meter eine, mit Abstand zum Zaun; sonst leer.</summary>
     public IReadOnlyList<Vector2> Floor { get; init; } = Array.Empty<Vector2>();
+    /// <summary>Platz in einem oberen Stockwerk: der Weg vom Boden hinauf, sonst leer.</summary>
+    public IReadOnlyList<Vector3> Way { get; init; } = Array.Empty<Vector3>();
 }
 
 /// <summary>Fast ein Platz: was noch fehlt.</summary>
@@ -139,6 +141,14 @@ public static partial class SpotFinder
     }
 
     // ---------- Bett ----------
+
+    /// <summary>Nur Betten; der Boden liegt auf Höhe 0.</summary>
+    internal static (List<SpotShape> Spots, List<SpotHint> Hints) FindBeds(List<CraftPart> parts)
+    {
+        var (spots, hints) = (new List<SpotShape>(), new List<SpotHint>());
+        Beds(parts.OrderBy(p => p.Id).ToList(), spots, hints);
+        return (spots, hints);
+    }
 
     private const int BedLong = 9, BedWide = 4, BedAngles = 12;
 
