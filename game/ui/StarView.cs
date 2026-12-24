@@ -72,8 +72,8 @@ public partial class StarView : Control
             {
                 0 => corner + new Vector2(20, 6),
                 3 => corner + new Vector2(20, 6),
-                1 or 2 => corner + new Vector2(-width / 2f + 14f, 32),
-                _ => corner + new Vector2(-width / 2f - 14f, 32),
+                1 or 2 => corner + new Vector2(-width / 2f + 32f, 32),
+                _ => corner + new Vector2(-width / 2f - 32f, 32),
             };
             DrawString(font, at, name, HorizontalAlignment.Left, -1, 16, Ink);
         }

@@ -176,7 +176,7 @@ public partial class InfoWindow : PanelContainer
         var liste = alle.Where(b => b.Bond.Experiences.Count > 0)
             .OrderByDescending(b => b.Bond.Experiences.Max(e => e.Tick)).ThenBy(b => b.Id).Take(MaxLeute).ToList();
         string titel = f == ich ? liste.Count > 0 ? "Beziehungen:" : "Beziehungen: noch keine"
-            : liste.Count > 0 ? $"Was du von {f!.Name} und anderen weißt:" : $"Beziehungen: Du hast {f!.Name} noch mit niemandem erlebt";
+            : liste.Count > 0 ? $"Was du von {f!.Name} und anderen weißt:" : $"Du weißt noch nicht, wie {f!.Name} zu den anderen steht";
         if (titel != _leuteGezeigt) _leuteTitel.Text = _leuteGezeigt = titel;
         _leuteIds.Clear();
         for (int i = 0; i < MaxLeute; i++)

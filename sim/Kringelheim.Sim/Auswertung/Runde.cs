@@ -34,6 +34,14 @@ public static class Runde
         ("Bruder nach schwerem Streit", new float[] { 0, 5, 15, 95, 70, 30 }), ("Entfremdeter Partner", new float[] { 10, 20, 5, 95, 60, 45 }),
     };
 
+    /// <summary>Eine eigene Beziehung zu <paramref name="other"/> mit den Werten eines <see cref="Profiles">Vergleichsprofils</see>.</summary>
+    public static Bond ProfileBond(string profile, string other)
+    {
+        var bond = new Bond(1, other, 0f, 0);
+        bond.Set(0, Profiles.Single(p => p.Name == profile).Star);
+        return bond;
+    }
+
     /// <summary>
     /// Zum Ansehen des Sterns: Die Spielfigur empfindet für jeden Förmling eines der <see cref="Profiles"/>, hat mit ihm
     /// schon gegessen und geredet und ahnt nur einen Teil davon, wie er sie sieht.
