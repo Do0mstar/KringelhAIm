@@ -21,6 +21,20 @@ public partial class Cutaway : Node
     [Export] public float EyeLayers { get; set; } = 1.3f;
     [Export] public bool Enabled { get; set; } = true;
 
+    /// <summary>
+    /// Baumodus: Statt der Bildmitte wird die Umgebung dieser Baufläche frei gehalten. Alles, was wächst oder gebaut ist,
+    /// verschwindet über <paramref name="Low"/> im Umkreis <paramref name="Radius"/> (Bildebene) und dicht vor der Kamera;
+    /// Gelände, das vor der Fläche (Halbmesser <paramref name="Edge"/>) höher als <paramref name="High"/> steht, wird durchscheinend.
+    /// </summary>
+    public readonly record struct BuildSpot(Vector3 Center, float Radius, float Edge, float Low, float High);
+
+    /// <summary>Baufläche, solange der Baumodus läuft, sonst null.</summary>
+    public BuildSpot? Site { get; set; }
+
+    private const float SiteWiden = 1.8f;
+    /// <summary>Was näher an der Kamera ist als dieser Anteil ihres Abstands zum Bau, steht nur im Weg.</summary>
+    private const float SiteNear = 0.6f;
+
     private static readonly Shader CutShader = GD.Load<Shader>("res://shaders/cutaway.gdshader");
     private static bool _globals;
     private SimulationHost _host = null!;
@@ -47,6 +61,11 @@ public partial class Cutaway : Node
     public override void _Process(double delta)
     {
         var size = GetViewport().GetVisibleRect().Size;
+        RenderingServer.GlobalShaderParameterSet("cut_aspect", size.X / size.Y);
+        var viewProj = _cam.GetCameraProjection() * new Projection(_cam.GlobalTransform.AffineInverse());
+        RenderingServer.GlobalShaderParameterSet("cut_view_proj", viewProj);
+        if (Site is { } site) { ClearSite(site, viewProj); return; }
+        if (_wasSite) LeaveSite();
         var t = _host.Sim.World.Terrain;
         // Boden in der Bildmitte: Strahl abtasten, bis er unter die Oberkante eines Felds fällt
         var origin = _cam.ProjectRayOrigin(size / 2);
@@ -65,10 +84,38 @@ public partial class Cutaway : Node
 
         RenderingServer.GlobalShaderParameterSet("cut_y", _cutY);
         RenderingServer.GlobalShaderParameterSet("cut_radius", Enabled ? Radius : 0f);
-        RenderingServer.GlobalShaderParameterSet("cut_aspect", size.X / size.Y);
         RenderingServer.GlobalShaderParameterSet("cut_widen", Widen);
-        var viewProj = _cam.GetCameraProjection() * new Projection(_cam.GlobalTransform.AffineInverse());
-        RenderingServer.GlobalShaderParameterSet("cut_view_proj", viewProj);
+    }
+
+    private bool _wasSite;
+    private static readonly Vector4 NoFront = new(0f, 0f, 0f, 1000f);
+
+    private void ClearSite(BuildSpot site, Projection viewProj)
+    {
+        _wasSite = true;
+        var eye = _cam.GlobalPosition;
+        var back = _cam.GlobalBasis.Z.Normalized();
+        bool persp = _cam.Projection == Camera3D.ProjectionType.Perspective;
+        float depth = Mathf.Max(0.1f, (eye - site.Center).Dot(back));
+        var clip = viewProj * new Vector4(site.Center.X, site.Center.Y, site.Center.Z, 1f);
+        float w = Mathf.Max(0.01f, clip.W);
+        float height = persp ? CameraMath.SizeAt(depth, _cam.Fov) : _cam.Size; // Bildhöhe in der Tiefe der Fläche
+        var toCam = new Vector2(back.X, back.Z).Normalized();
+        RenderingServer.GlobalShaderParameterSet("cut_y", site.Low);
+        RenderingServer.GlobalShaderParameterSet("cut_radius", Enabled ? site.Radius / height : 0f);
+        RenderingServer.GlobalShaderParameterSet("cut_widen", SiteWiden);
+        RenderingServer.GlobalShaderParameterSet("cut_center", new Vector2(clip.X / w, clip.Y / w));
+        RenderingServer.GlobalShaderParameterSet("cut_eye", new Vector4(eye.X, eye.Y, eye.Z, Enabled && persp ? depth * SiteNear : 0f));
+        RenderingServer.GlobalShaderParameterSet("cut_front", Enabled
+            ? new Vector4(toCam.X, toCam.Y, new Vector2(site.Center.X, site.Center.Z).Dot(toCam) + site.Edge, site.High + 0.03f) : NoFront);
+    }
+
+    private void LeaveSite()
+    {
+        _wasSite = false;
+        RenderingServer.GlobalShaderParameterSet("cut_center", Vector2.Zero);
+        RenderingServer.GlobalShaderParameterSet("cut_eye", Vector4.Zero);
+        RenderingServer.GlobalShaderParameterSet("cut_front", NoFront);
     }
 
     private static void EnsureGlobals()
@@ -80,6 +127,9 @@ public partial class Cutaway : Node
         RenderingServer.GlobalShaderParameterAdd("cut_aspect", RenderingServer.GlobalShaderParameterType.Float, 1.78f);
         RenderingServer.GlobalShaderParameterAdd("cut_widen", RenderingServer.GlobalShaderParameterType.Float, 1.5f);
         RenderingServer.GlobalShaderParameterAdd("cut_view_proj", RenderingServer.GlobalShaderParameterType.Mat4, Projection.Identity);
+        RenderingServer.GlobalShaderParameterAdd("cut_center", RenderingServer.GlobalShaderParameterType.Vec2, Vector2.Zero);
+        RenderingServer.GlobalShaderParameterAdd("cut_eye", RenderingServer.GlobalShaderParameterType.Vec4, Vector4.Zero);
+        RenderingServer.GlobalShaderParameterAdd("cut_front", RenderingServer.GlobalShaderParameterType.Vec4, NoFront);
         // Nebel (siehe FogView): bis zur Ankunft ist alles bekannt
         var all = Image.CreateEmpty(1, 1, false, Image.Format.L8);
         all.Fill(Colors.White);

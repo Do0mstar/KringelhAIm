@@ -11,6 +11,9 @@ global uniform float cut_radius;       // Radius als Anteil der Bildhöhe; 0 = a
 global uniform float cut_aspect;       // Breite / Höhe des Bildes
 global uniform float cut_widen;        // Oval: so viel breiter als hoch
 global uniform mat4 cut_view_proj;     // Ansicht × Projektion der Hauptkamera
+global uniform vec2 cut_center;        // Mitte des Schnitts im Bild (-1..1); Baumodus: die Baufläche
+global uniform vec4 cut_eye;           // Baumodus: Ort der Kamera, w = so nah davor steht alles nur im Weg (0 = aus)
+global uniform vec4 cut_front;         // Baumodus: Richtung zur Kamera (x, z), ab diesem Abstand, w = Gelände darüber durchscheinend
 global uniform sampler2D fog_mask : filter_linear;  // 1 = bekannt, 0 = Nebel; Texel (Spalte, Zeile)
 global uniform vec3 fog_origin;        // Weltposition der Mitte von Feld (0, 0)
 global uniform vec2 fog_size;          // Felder (Breite, Höhe)
@@ -62,14 +65,24 @@ float known_at(vec3 p) {
 }
 
 void fragment() {
-	if (cuttable && cut_radius > 0.0 && world_pos.y > cut_y) {
+	bool hill = cut_eye.w > 0.0 && !cuttable && world_pos.y > cut_front.w && dot(world_pos.xz, cut_front.xy) > cut_front.z;
+	if (cut_radius > 0.0 && (hill || cuttable && world_pos.y > cut_y)) {
 		vec4 clip = cut_view_proj * vec4(world_pos, 1.0);
-		vec2 ndc = clip.xy / clip.w;                       // -1..1
+		vec2 ndc = clip.xy / max(clip.w, 0.001) - cut_center; // -1..1 um die Mitte des Schnitts
 		vec2 p = vec2(ndc.x * cut_aspect / cut_widen, ndc.y) * 0.5; // in Bildhöhen, waagrecht gestaucht
 		float d = length(p) / cut_radius;
 		// weicher, gerasterter Rand statt harter Kante
 		float fade = clamp((1.0 - d) / 0.08, 0.0, 1.0);
 		float noise = fract(sin(dot(floor(world_pos.xz * 16.0) + floor(world_pos.y * 16.0), vec2(12.9898, 78.233))) * 43758.5453);
+		if (cut_eye.w > 0.0) {
+			if (clip.w <= 0.0) fade = 0.0;                 // hinter der Kamera (zählt nur für Schatten)
+			else if (distance(world_pos, cut_eye.xyz) < cut_eye.w) fade = 1.0;
+		}
+		if (hill) {
+			// Hügel vor der Baufläche: feines Raster im Bild, man sieht durch und ahnt ihn noch
+			fade *= 0.8;
+			noise = fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715))));
+		}
 		if (fade > noise) discard;
 	}
 	vec3 c = albedo.rgb;

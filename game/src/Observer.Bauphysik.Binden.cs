@@ -8,7 +8,7 @@ namespace Kringelheim.Game;
 /// <summary>
 /// Binden mit Bast (Adrian, 23.12.2026: „befestigen Stöcker an Stöcker mit Flachs, Pflanzenfasern … dass sie das so ein
 /// bisschen rumwickeln wie so ein Seil … erstmal so ein bisschen fixiert … dann aber weiterhin noch so ein bisschen
-/// verschieben“): Berührt der gehaltene Stock einen anderen (oder fast), bindet die Leertaste die beiden dort zusammen.
+/// verschieben“): Berührt der gehaltene Stock einen anderen (oder fast), bindet ein kurzer Rechtsklick (oder die Leertaste) die beiden dort zusammen.
 /// Die Bindung ist eine weiche Feder mit Reibung: Losgelassen hält sie Lage und Winkel bis zu einer Grenzkraft und einem
 /// Grenzmoment; darüber rutscht sie (die neue Lage gilt dann). Hält man eines der Teile, ist sie viel weicher: man schiebt
 /// es am anderen entlang und ändert den Winkel. Reißt man sehr schnell, reißt der Bast. Die beiden gebundenen Teile stoßen
@@ -75,9 +75,9 @@ public partial class Observer
     private MeshInstance3D _spaceMark = null!;
     private Label3D _spaceLabel = null!;
 
-    // ---------------- Leertaste: binden oder eingraben ----------------
+    // ---------------- Rechtsklick oder Leertaste: binden oder eingraben ----------------
 
-    /// <summary>Was die Leertaste mit dem gehaltenen Teil tun würde: binden (mit Stelle), eingraben, oder nichts (mit Grund).</summary>
+    /// <summary>Was Rechtsklick oder Leertaste mit dem gehaltenen Teil tun würden: binden (mit Stelle), eingraben, oder nichts (mit Grund).</summary>
     private (string Action, Vector3 At, Piece? Other, Vector3 PointA, Vector3 PointB, Vector3 AxisA, Vector3 AxisB, string? Why) SpaceAction(Piece h)
     {
         if (!h.IsStick || h.Segs.Count == 0) return ("", default, null, default, default, default, default, h.IsLeaves ? "Blätter werden nicht gebunden" : "Steine werden nicht gebunden");
@@ -405,7 +405,7 @@ public partial class Observer
     /// <summary>Bindungen an ihre Stellen setzen, Wickel-Animation, Hervorhebung beim Überfahren.</summary>
     private void UpdateLashViews()
     {
-        var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+        var mouse = Pointer;
         _lashHover = null;
         float bestPx = Bast.PickPixels;
         foreach (var l in _lashings)
@@ -439,13 +439,13 @@ public partial class Observer
         }
         foreach (var l in _lashings) l.Mat.AlbedoColor = l == _lashHover ? new Color(1f, 0.6f, 0.15f) : Bast.Color;
 
-        // Vorschau der Leertaste: Markierung und Wort an der Stelle
+        // Vorschau des Rechtsklicks: Markierung und Wort an der Stelle
         if (_held is { } h && _dig == null && SpaceAction(h) is { Action.Length: > 0 } a)
         {
             _spaceMark.Visible = _spaceLabel.Visible = true;
             _spaceMark.Position = a.At - PhysOrigin;
             _spaceLabel.Position = a.At - PhysOrigin + new Vector3(0, 0.16f, 0);
-            _spaceLabel.Text = $"Leertaste: {a.Action}";
+            _spaceLabel.Text = $"Rechtsklick: {a.Action}";
         }
         else _spaceMark.Visible = _spaceLabel.Visible = false;
     }

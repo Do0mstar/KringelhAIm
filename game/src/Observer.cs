@@ -43,6 +43,16 @@ public partial class Observer : Node
         _rig = GetNode<CameraRig>(CameraRigPath);
         _cam = _rig.GetNode<Camera3D>("Camera3D");
         _terrain = GetNode<Node3D>(TerrainPath);
+        _rig.PointAt = PointAt;
+        _rig.ScriptPointer = () => _scriptMouse;
+        _rig.ShiftRightTaken = () => _brush;
+        _rig.RightDown += () => _rightOn = (_held, _row);
+        _rig.ShortRightClick += click =>
+        {
+            // im Baumodus zwischen Drücken und Loslassen gegriffen oder losgelassen: der Klick galt etwas anderem
+            if (!BauPhysikAktiv || _rightOn == (_held, _row)) Dispatch(click);
+        };
+        _rig.PanStarted += () => _follow = false;
         _creatures = GetNode<CreatureView>(CreaturesPath);
 
         var layer = new CanvasLayer();
@@ -173,7 +183,32 @@ public partial class Observer : Node
         return origin + dir * ((y - origin.Y) / dir.Y);
     }
 
+    /// <summary>Der Mauszeiger, auch der gespielte eines Ablaufs; beim Drehen der Sicht steht er still.</summary>
+    private Vector2 Pointer => _rig.Pointer;
+
+    /// <summary>Weltpunkt unter einem Bildpunkt, für Zoom und Verschieben der Kamera.</summary>
+    private Vector3 PointAt(Vector2 screen)
+    {
+        if (BauPhysikAktiv) return BuildPointAt(screen);
+        // beim Folgen bleibt das Tier in der Mitte
+        if (_follow) return _rig.Position;
+        return PickField(screen, out var hit) >= 0 ? hit + _terrain.Position : _rig.OnViewPlane(screen, _rig.Position);
+    }
+
     public override void _UnhandledInput(InputEvent e)
+    {
+        // Rechte Taste: ziehen dreht die Sicht, ein kurzer Klick kommt beim Loslassen von der Kamera (ShortRightClick);
+        // nur der Lehm-Pinsel kratzt schon beim Drücken
+        if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right } right)
+        {
+            if (_scraping || right is { Pressed: true, ShiftPressed: true }) HandleBrush(e);
+            return;
+        }
+        Dispatch(e);
+    }
+
+    /// <summary>Verteilt eine Eingabe an Baumodus, Werkzeuge und Auswahl.</summary>
+    private void Dispatch(InputEvent e)
     {
         var w = _host.Sim.World;
         // Ziehen ist die Grundsteuerung zum Bauen und für Äcker: Drücken setzt den Start, Ziehen zeigt die Vorschau,

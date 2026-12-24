@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
+Neues hier eintragen, Erledigtes streichen. Stand: 24.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
@@ -102,13 +102,11 @@ werden am Klickpunkt gepackt; eine gedämpfte Feder mit begrenzter Kraft zieht i
 die Drehung ist frei, die Schwerkraft wirkt weiter (die Hand trägt 85 %). Ein am Ende gepackter Stock hängt
 (gemessen 82–84°), langsam gezogen pendelt er hängend, schnell gezogen liegt er fast waagrecht in Zugrichtung (3–25°)
 und schwingt danach nach. Große Steine (81 kg) hängen tiefer (17 cm) und pendeln länger als kleine (50 kg, 12 cm).
-Die Hand bleibt in ihrer Höhe; heben: beim Halten Mausrad (10 cm je Raste, Höhe in Metern neben dem Teil, Lot), auch
-rechte Maustaste + Maus hoch/runter. Umschalt+Rad dreht, Strg+Rad kippt (Adrian 22.12.2026: „tauscht das bitte“). Knopf
-„Heben: von Hand / automatisch“ zum Vergleich, im automatischen Modus kommt die Radhöhe dazu. Alle Stellgrößen stehen in `Griff` in
+Die Höhe stellt sich von selbst knapp über das, was darunter liegt; von Hand: beim Halten Alt+Rad (10 cm je Raste, Höhe
+in Metern neben dem Teil, Lot). Umschalt+Rad dreht, Strg+Rad kippt (Adrian 22.12.2026: „tauscht das bitte“). Knopf
+„Heben: automatisch / von Hand“, im automatischen Modus (Standard seit 24.12.2026) kommt die Radhöhe dazu. Alle Stellgrößen stehen in `Griff` in
 `game/src/Observer.Bauphysik.Griff.cs`. Steine: Reibung 0,7 statt 0,85, damit ein Stapel bei hartem Rammen fällt.
 Offen:
-- Ob Heben mit rechter Maustaste sich gut anfühlt, muss Adrian sagen; die Maus läuft dabei auf dem Bildschirm weiter
-  und die Hand bleibt danach stehen, bis man wieder zieht (Versatz).
 - Werfen in einen Stapel (3,5 m/s) stößt den obersten Stein nur an; Durchrammen mit gehaltenem Stein wirft ihn herunter.
 - Große Steine pendeln nach einem schnellen Zug bis zu 3 s; das kann wackelig wirken.
 - Im Ring-Ablauf landete der letzte Stein mehrmals zu weit innen (Ziel trotzdem erfüllt, größte Lücke 132°).
@@ -121,9 +119,9 @@ auf die Tafel gezogen verschwindet es, was außerhalb der Baufläche zur Ruhe ko
 blättert. Unbegrenzt, höchstens 80 Teile gleichzeitig. Teilarten stehen als Daten in `TeilArten`
 (`game/src/Observer.Bauphysik.Baukasten.cs`); Blätter oder Schilf sind ein Eintrag mehr. Ast: 2–2,6 m, leicht gebogen,
 oben eine V-Gabel, 0–3 Abgänge, jeder aus festem Startwert anders (hübsch bis sperrig), Kollision aus einem Prisma je
-Stück. Eingraben: Leertaste gräbt das untere Ende des gehaltenen Asts oder Stocks 20 cm ein, wenn es höchstens 40 cm
+Stück. Eingraben: Ein kurzer Rechtsklick (oder die Leertaste) gräbt das untere Ende des gehaltenen Asts oder Stocks 20 cm ein, wenn es höchstens 40 cm
 über dem Boden ist und mindestens 15° tiefer liegt als das obere; die Neigung bleibt. Sonst steht der Grund kurz am Teil
-(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Rad stellt die
+(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Alt+Rad stellt die
 Tiefe nach (5 cm je Raste, ganz hoch: frei), Ziehen mit der Maus richtet das obere Ende aus (die Spitze bleibt im
 Loch, höchstens 75° schräg), Umschalt+Rad dreht um die eigene Achse. Der Boden hält bis zu einem Grenzmoment
 (1,5 Nm + 4200 Nm/m² · Tiefe²), mehr drückt den Ast schief, über 80° fällt er heraus. Ruht alles, schläft der Bau.
@@ -172,11 +170,21 @@ Wegnehmen ein Teil; das Netz biegt sich über ein Skelett mit. Stöcke bleiben s
 Die Grenze von 30° je Stoß greift unter großer Last nicht ganz (bis 35° gemessen); ein quer in die Gabel gelegter,
 nicht gebundener Ast rutscht jetzt eher ab.
 
-Freie Kamera (23.12.2026, Adrian: „kannst du die kamera frei drehbar machen“): Mittlere Maustaste ziehen dreht stufenlos
-(seitlich) und neigt (hoch/runter, 12° bis 85°), Q/E weiter weich um 90°, Doppelklick mit der mittleren Taste stellt die
-gewohnte Sicht wieder her. Im Baumodus dreht sie um die Mitte der Baufläche; ein gehaltenes Teil bleibt beim Drehen stehen.
-Flach rückt die Kamera näher heran (weniger Gelände davor). Ablauf `--bauphysik=kamera`. Offen: Bei flacher Sicht können
-Hügel oder Büsche vor der Fläche den Bau verdecken.
+Neue Kamera (24.12.2026, Adrian nach dem Test: „Zuallererst die Kamera“, „stecken und binden mit rechter maustaste“; Branch
+`claude/project-thread-6yp9ie`, wartet auf Adrians Test): Im Baumodus leichte Perspektive (Sichtfeld 28°,
+`CameraRig.FieldOfView`), außerhalb weiter parallel. Überall: rechte Maustaste ziehen dreht und neigt (12° bis 85°), mittlere
+ziehen verschiebt (der gegriffene Bodenpunkt bleibt unter dem Zeiger), das Rad zoomt immer zum Zeiger, auch mit einem Teil in
+der Hand; WASD und Q/E bleiben. Im Baumodus zeigt F oder der Knopf „Ganzer Bau“ den ganzen Bau. Von selbst bewegt sich die
+Kamera nie, auch nicht, wenn ein Feld dazukommt. Kurzer Rechtsklick (unter 6 Bildpunkten Weg, zählt beim Loslassen): mit Teil
+in der Hand eingraben oder binden, sonst Reihe abbrechen, Bindung lösen, Feld wegnehmen, Lehm weglegen, außerhalb die
+Spielfigur schicken. Umschalt+Rechts ziehen kratzt Lehm ab. Büsche und Bäume vor der Fläche werden ausgeblendet, Hügel
+durchscheinend gerastert. Abläufe `--bauphysik=kamera` und `=klick`; `=frei` startet ohne Ablauf im Baumodus.
+Offen:
+- Adrians Test der Bedienung; danach entscheiden, ob die Leertaste als zweite Möglichkeit bleibt.
+- Hebt die Automatik ein Teil an, steigt es im Bild vom Zeiger weg (die Hand behält ihren Platz am Boden).
+- Ganz flach, zum Horizont hin, bleibt ein Teil hinter dem Zeiger zurück (Tiefe höchstens `Griff.DepthGainMax` = 3).
+- Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
+- Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
 
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
 Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
@@ -189,9 +197,9 @@ sind weiche Zwangsbedingungen mit implizitem Schritt (Catto 2011, `Observer.Baup
 Federkräfte; Dämpfung Boden und Bindung 1,0, Hand 0,85. Messung `--bauphysik=flattern` (ohne Einschlafen, Weg des
 Astendes je Physikschritt). Die Anzeige interpoliert schon zwischen den Physikschritten.
 
-Binden mit Bast (23.12.2026): Berührt der gehaltene Ast oder Stock einen anderen (bis 10 cm), bindet die Leertaste beide
-dort zusammen (Vorschau „Leertaste: binden“ an der Stelle); ist er schon gebunden und unten eingrabbar, gräbt der zweite
-Druck ein. Die Bindung zieht die Stelle zusammen (Feder, Grenzkraft) und bremst gegenseitiges Drehen (Haftreibung bis
+Binden mit Bast (23.12.2026): Berührt der gehaltene Ast oder Stock einen anderen (bis 10 cm), bindet ein kurzer Rechtsklick
+(oder die Leertaste) beide dort zusammen (Vorschau „Rechtsklick: binden“ an der Stelle); ist er schon gebunden und unten eingrabbar, gräbt der zweite
+Klick ein. Die Bindung zieht die Stelle zusammen (Feder, Grenzkraft) und bremst gegenseitiges Drehen (Haftreibung bis
 80 Nm, bei steckenden Ästen nur um die eigene Achse: eine Winkelfeder kippte sonst steckende Gabeln). Entlang beider Hölzer
 rutscht sie ab 700 N, gehalten schon ab 60 N; losgelassen hält sie die neue Lage. Reißt bei Querzug über 1100 N oder
 gehalten über 15 cm Zug. Rechtsklick auf die Schnur löst sie. Werte in `Bast` (`Observer.Bauphysik.Binden.cs`), Ablauf
@@ -445,10 +453,10 @@ Je Idee der kleinste sinnvolle Versuch.
 
 ## Maussteuerung beim Halten (claude/m1-maus, 23.12.2026)
 - Die Hand folgt dem Mausweg statt dem Mausstrahl: rechts/links im Bild, hoch/runter weg von der Kamera/zu ihr hin
-  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 2,0). Das Rad ändert nur die Höhe; 10 Rasten verschieben
+  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 3,0, seit 24.12.2026 auch in der Perspektive). Alt+Rad ändert nur die Höhe; 10 Rasten verschieben
   die Hand bei 12°/35°/85° um 0,0 cm (vorher 470/143/9 cm). Heben mit der rechten Maustaste entfernt.
 - Lot vom Griffpunkt zum Boden mit Höhenzahl immer beim Halten, am Fuß ein dezentes Kreuz in die beiden Mausrichtungen.
-- Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 2,0 statt 4,8), Zeiger und Teil laufen
+- Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 3,0 statt 4,8), Zeiger und Teil laufen
   dann auseinander. Ob das stört, entscheidet Adrian. Der Gerüst-Ablauf (binden) streut auch im alten Stand stark
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 

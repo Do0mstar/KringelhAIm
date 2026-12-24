@@ -35,7 +35,7 @@ public partial class Observer
         var drag = Flat(step) * extra;
         for (int i = 1; i <= 12; i++)
         {
-            _scriptMouse = mouse + PixelsFor(drag * (i / 12f));
+            _scriptMouse = mouse + PixelsFor(drag * (i / 12f), RowRef(p));
             yield return 1.0 / 30.0;
         }
         yield return 0.1;
@@ -51,6 +51,7 @@ public partial class Observer
         _scriptMouse = ScreenOf(Vector3.Zero);
         yield return 0.3;
         foreach (var f in NeighborsOf(_bpField).ToList()) if (AddProblem(f) == null) AddField(f);
+        FrameArea();
         GD.Print($"MESSUNG-REIHE fläche: {_bpFields.Count} felder");
         var up = Vector3.Up;
         // A: zwei eingegrabene Äste (Wand), 25 cm auseinander, Gabel quer zur Reihe
@@ -124,7 +125,7 @@ public partial class Observer
         int count0 = _pieces.Count;
         var lastFloor = rows[3].Parts.OrderBy(p => RowRef(p).X).Last();
         StartRow(lastFloor, ScreenOf(RowRef(lastFloor) - PhysOrigin));
-        _scriptMouse = ScreenOf(RowRef(lastFloor) - PhysOrigin) + PixelsFor(Vector3.Left * 0.6f);
+        _scriptMouse = ScreenOf(RowRef(lastFloor) - PhysOrigin) + PixelsFor(Vector3.Left * 0.6f, RowRef(lastFloor));
         yield return 0.2;
         int shown = _row?.Slots.Count ?? 0;
         HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true, Position = _scriptMouse ?? default });

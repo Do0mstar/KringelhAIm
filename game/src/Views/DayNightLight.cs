@@ -71,8 +71,28 @@ public partial class DayNightLight : DirectionalLight3D
         }
     }
 
+    private float _farShadows = -1f;
+
+    /// <summary>
+    /// Baumodus mit Perspektive: Die Kamera steht wenige Einheiten vor dem Bau, sieht aber bis zum Horizont. Schatten nur in
+    /// der Nähe, sonst wird der ganze Wald mitgezeichnet. In Stufen, damit sie beim Zoomen nicht flimmern.
+    /// </summary>
+    private void FitShadows()
+    {
+        if (_farShadows < 0f) _farShadows = DirectionalShadowMaxDistance;
+        float want = _farShadows;
+        if (GetViewport().GetCamera3D() is { Projection: Camera3D.ProjectionType.Perspective } cam)
+        {
+            float need = 4f * CameraMath.Distance(cam.Size, cam.Fov);
+            want = 25f;
+            while (want < need && want < _farShadows) want *= 2f;
+        }
+        if (want != DirectionalShadowMaxDistance) DirectionalShadowMaxDistance = want;
+    }
+
     public override void _Process(double delta)
     {
+        FitShadows();
         var w = _host.Sim.World;
         var weather = w.Ecology.Weather;
         // Tageszeit fein zwischen den Ticks, damit die Sonne gleitet statt springt

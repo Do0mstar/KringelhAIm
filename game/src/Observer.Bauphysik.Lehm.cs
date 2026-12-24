@@ -263,7 +263,7 @@ public partial class Observer
     {
         if (_brush)
         {
-            var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+            var mouse = Pointer;
             var (from, dir) = PhysRay(mouse);
             var aim = Aim(from, dir);
             ShowBrush(aim);
@@ -357,7 +357,8 @@ public partial class Observer
             float s = Mathf.Abs(denom) > 0.15f ? (t.Origin - rayFrom).Dot(n) / denom : -1f;
             if (s > 0f && (point - rayFrom).Length() > s - Lehm.PlaneSnap) { point = rayFrom + rayDir * s; target = _strokeClay; }
         }
-        var planeOf = PlaneFor(normal, rayDir, onPiece);
+        // Blickrichtung der Kamera, nicht der Strahl: In der Perspektive stünde sonst jede neue Fläche etwas anders
+        var planeOf = PlaneFor(normal, -_cam.GlobalBasis.Z.Normalized(), onPiece);
         if (target == null)
             foreach (var p in _pieces.Where(p => p.Clay != null).OrderBy(p => p == _strokeClay ? 0 : 1))
             {

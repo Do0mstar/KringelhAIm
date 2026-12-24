@@ -46,7 +46,9 @@ public partial class Observer
             StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
             break;
         }
-        if (_bp == null) return;
+        // "--bauphysik=frei": gleich im Baumodus, ohne Ablauf, für den Test von Hand
+        if (_bp == null || parts[0] == "frei") return;
+        _bpLiftMode.ButtonPressed = false; // die Abläufe stellen die Höhe selbst
         _bpScript = (parts[0] switch
         {
             "stapel" => StackScript(),
@@ -59,6 +61,7 @@ public partial class Observer
             "flattern" => FlatterScript(),
             "flaeche" => FlaecheScript(),
             "kamera" => KameraScript(),
+            "klick" => KlickScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),
@@ -183,12 +186,12 @@ public partial class Observer
         yield return 0.1;
     }
 
-    /// <summary>Hebt oder senkt die Hand mit dem Mausrad (Rasten), bis sie <paramref name="height"/> m erreicht.</summary>
+    /// <summary>Hebt oder senkt die Hand mit Alt+Mausrad (Rasten), bis sie <paramref name="height"/> m erreicht.</summary>
     private IEnumerable<double> Wheel(float height)
     {
         for (int i = 0; i < 40 && Mathf.Abs(_handY - height) > Griff.WheelLift / 2f; i++)
         {
-            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = _handY < height ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, Position = _scriptMouse ?? default });
+            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = _handY < height ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, AltPressed = true, Position = _scriptMouse ?? default });
             yield return 0.08;
         }
         yield return 0.3;
@@ -208,8 +211,8 @@ public partial class Observer
             // die Hand folgt dem Mausweg: den Zeiger so weit schieben, dass die Hand (samt dem noch nicht verarbeiteten Mausweg)
             // dort ankommt; geschlossen gerechnet, damit sich nichts aufsummiert, wenn etwas anderes die Hand bewegt
             var mouseNow = _scriptMouse ?? default;
-            var pending = Flat(MouseWay(mouseNow - _mouseLast));
-            _scriptMouse = mouseNow + PixelsFor(d - (Flat(_hand - PhysOrigin) + pending));
+            var pending = Flat(MouseWay(mouseNow - _mouseLast, _hand));
+            _scriptMouse = mouseNow + PixelsFor(d - (Flat(_hand - PhysOrigin) + pending), _hand + pending);
             last = d;
             each?.Invoke(k);
             yield return 1.0 / 60.0;

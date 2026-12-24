@@ -19,17 +19,17 @@ public partial class Observer
         yield return 0.8;
         foreach (float target in new[] { 12f, 35f, 85f })
         {
-            // Sicht neigen (mittlere Maustaste ziehen), dabei darf die Hand nicht wandern
+            // Sicht neigen (rechte Maustaste ziehen), dabei darf die Hand nicht wandern
             var before = _hand;
-            _rig._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Middle, Pressed = true });
+            _rig.BeginGesture(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true });
             for (int i = 0; i < 200 && Mathf.Abs(_rig.Tilt - target) > 0.5f; i++)
             {
                 float dy = Mathf.Clamp((target - _rig.Tilt) / 0.3f, -20f, 20f);
-                _rig._UnhandledInput(new InputEventMouseMotion { Relative = new Vector2(0, dy) });
+                _rig._Input(new InputEventMouseMotion { Relative = new Vector2(0, dy) });
                 yield return 1.0 / 60.0;
                 if (i == 199 || Mathf.Abs(_rig.Tilt - target) <= 0.5f) break;
             }
-            _rig._UnhandledInput(new InputEventMouseButton { ButtonIndex = MouseButton.Middle, Pressed = false });
+            _rig._Input(new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = false });
             yield return 0.5;
             float turned = Flat(_hand - before).Length();
             // 10 Rasten heben
@@ -37,7 +37,7 @@ public partial class Observer
             float y0 = _handY;
             for (int i = 0; i < 10; i++)
             {
-                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Position = _scriptMouse ?? default });
+                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, AltPressed = true, Position = _scriptMouse ?? default });
                 yield return 0.08;
             }
             yield return 0.4;
@@ -61,7 +61,7 @@ public partial class Observer
             // wieder herunter
             for (int i = 0; i < 10; i++)
             {
-                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = _scriptMouse ?? default });
+                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, AltPressed = true, Position = _scriptMouse ?? default });
                 yield return 0.05;
             }
             _scriptMouse += new Vector2(-100, 100);

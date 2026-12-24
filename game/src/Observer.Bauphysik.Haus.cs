@@ -9,8 +9,8 @@ namespace Kringelheim.Game;
 /// <summary>
 /// Versuch „Schlafplatz“, Schritt 1 aus docs/plan-schlafplatz-und-haus.md: Äste eingraben, in Gabeln legen, anlehnen.
 /// Frage: Bekommt man leicht ein stabiles Gerüst hin, und fällt ein schlechtes lustig um?
-/// Eingraben (Adrian, 23.12.2026: „Stöckchen so über den Boden hält und dann Leertaste drückt“): Leertaste gräbt das untere
-/// Ende des gehaltenen Stocks ein Stück ein, so schräg, wie man ihn hält; das Mausrad stellt die Tiefe nach. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
+/// Eingraben (Adrian, 23.12.2026: „Stöckchen so über den Boden hält und dann Leertaste drückt“; 24.12.2026 auch mit kurzem Rechtsklick): gräbt das untere
+/// Ende des gehaltenen Stocks ein Stück ein, so schräg, wie man ihn hält; Alt+Mausrad stellt die Tiefe nach. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
 /// nur bis zu einer Grenze, die mit der Tiefe wächst. Mehr Last drückt ihn schief, kippt er zu weit, fällt er heraus.
 /// Nur Darstellung und Gefühl: Die Simulation kennt den Versuch nicht.
 /// </summary>
@@ -19,9 +19,9 @@ public partial class Observer
     /// <summary>Alle Stellgrößen des Gerüstbaus an einer Stelle.</summary>
     private static class Gerüst
     {
-        /// <summary>Leertaste: so tief gräbt sie das untere Ende ein (m), in so vielen Sekunden.</summary>
+        /// <summary>Eingraben: so tief kommt das untere Ende ein (m), in so vielen Sekunden.</summary>
         public static float DigDepth = 0.2f, DigTime = 0.25f;
-        /// <summary>Leertaste geht, wenn das untere Ende höchstens so hoch über dem Boden ist (m) …</summary>
+        /// <summary>Eingraben geht, wenn das untere Ende höchstens so hoch über dem Boden ist (m) …</summary>
         public static float DigReach = 0.4f;
         /// <summary>… und es klar tiefer liegt als das obere: Neigung mindestens so viel Grad gegen die Waagrechte.</summary>
         public static float DigMinSlope = 15f;
@@ -199,7 +199,7 @@ public partial class Observer
         return hp.Y + PhysOrigin.Y;
     }
 
-    /// <summary>Mausrad an einem steckenden Stock: tiefer oder höher, ganz hoch ist er wieder frei.</summary>
+    /// <summary>Alt+Mausrad an einem steckenden Stock: tiefer oder höher, ganz hoch ist er wieder frei.</summary>
     /// <returns>true, wenn das Rad dafür verbraucht wurde.</returns>
     private bool WheelInsert(Piece p, float sign)
     {
@@ -216,7 +216,7 @@ public partial class Observer
     private Dig? _dig;
 
     /// <summary>
-    /// Leertaste: Das untere Ende des gehaltenen Stocks gräbt sich ein (kurze Bewegung entlang des Stocks, etwas Erde). Die
+    /// Rechtsklick oder Leertaste: Das untere Ende des gehaltenen Stocks gräbt sich ein (kurze Bewegung entlang des Stocks, etwas Erde). Die
     /// Neigung bleibt, wie man ihn hält. Geht es nicht, steht der Grund kurz am Teil.
     /// </summary>
     private void DigIn(Piece p)
@@ -237,7 +237,7 @@ public partial class Observer
     {
         lower = up = Vector3.Zero; sign = 0; ground = 0;
         if (!p.IsStick) return p.IsLeaves ? "Blätter legt man nur ab" : "Nur Stöcke und Äste lassen sich eingraben";
-        if (p.Stuck) return "Steckt schon: Rad stellt die Tiefe nach";
+        if (p.Stuck) return "Steckt schon: Alt+Rad stellt die Tiefe nach";
         // eingegraben wird das Ende, das unten ist, auch das mit der Gabel (Adrian, 23.12.2026: keine unnötige Sperre)
         var a = EndAt(p, -1);
         var b = EndAt(p, 1);
@@ -246,7 +246,7 @@ public partial class Observer
         if (Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(up.Y, -1f, 1f))) < Gerüst.DigMinSlope) return "Liegt zu flach: ein Ende tiefer halten";
         if (GroundBelow(lower) is not { } g) return "Nur auf der Baufläche";
         ground = g;
-        if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit dem Rad tiefer halten";
+        if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit Alt+Rad tiefer halten";
         if (_cam.GetWorld3D().DirectSpaceState.Ray(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer, RidsOf(BodiesOf(p))) != null) return "Da liegt etwas darunter";
         return null;
     }
@@ -529,7 +529,7 @@ public partial class Observer
 
     /// <summary>
     /// Steckender Stock in der Hand: Die Spitze bleibt im Loch, das obere Ende folgt der Maus (die Hand bewegt sich auf einer
-    /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit dem Rad.
+    /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit Alt+Rad.
     /// </summary>
     private void PivotStuck(Piece h, Vector3 grab, Vector3 way)
     {
@@ -578,14 +578,16 @@ public partial class Observer
         Vector3 target;
         Piece? self = _held ?? _hovered;
         if (_held != null) target = _held.Body.GlobalTransform * _grabLocal;
-        else if (_hovered != null && PieceHit(_scriptMouse ?? GetViewport().GetMousePosition()) is { } hit) target = hit.Point;
+        else if (_hovered != null && PieceHit(Pointer) is { } hit) target = hit.Point;
         else { _seeThrough.Clear(); _seeKey = default; return; }
         // gleiche Stelle, gleicher Blick und nichts in Bewegung: das Ergebnis vom letzten Schritt gilt noch (spart 42 Strahlen)
         var key = (self, (target / 0.002f).Round(), _cam.GlobalTransform, _pieces.Count);
         if (key.Equals(_seeKey) && _held == null && !AnyAwake()) return;
         _seeKey = key;
         _seeThrough.Clear();
-        var toCam = _cam.GlobalBasis.Z.Normalized();
+        var eye = PhysOrigin + (_cam.GlobalPosition - _bpWorld) * Meters;
+        var toCam = _rig.Perspective ? (eye - target).Normalized() : _cam.GlobalBasis.Z.Normalized();
+        float reach = _rig.Perspective ? Mathf.Min(30f, eye.DistanceTo(target)) : 30f;
         var side = _cam.GlobalBasis.X.Normalized();
         var lift = _cam.GlobalBasis.Y.Normalized();
         var space = _cam.GetWorld3D().DirectSpaceState;
@@ -597,7 +599,7 @@ public partial class Observer
             if (self != null) foreach (var b in BodiesOf(self)) exclude.Add(b.GetRid());
             for (int k = 0; k < 6; k++)
             {
-                if (space.Ray(from, from + toCam * 30f, PieceLayer, exclude) is not { } h) break;
+                if (space.Ray(from, from + toCam * reach, PieceLayer, exclude) is not { } h) break;
                 var col = h.Collider;
                 var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
                 if (p == null) break;
@@ -627,14 +629,14 @@ public partial class Observer
         string now;
         if (_held is { } h)
         {
-            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
-            else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Leertaste: mit Bast an den anderen Ast binden · Rad: heben/senken";
-            else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Leertaste: eingraben";
-            else if (h.IsStick) now = "An einen Ast halten: Leertaste bindet · unteres Ende über den Boden: Leertaste gräbt ein · Rad: heben/senken · Umschalt+Rad: drehen";
-            else now = "Maus: waagrecht schieben · Rad: heben/senken · Umschalt+Rad: drehen · Strg+Rad: kippen";
+            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Alt+Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
+            else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Rechtsklick: mit Bast an den anderen Ast binden · Alt+Rad: heben/senken";
+            else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Rechtsklick: eingraben";
+            else if (h.IsStick) now = "An einen Ast halten: Rechtsklick bindet · unteres Ende über den Boden: Rechtsklick gräbt ein · Alt+Rad: heben/senken · Umschalt+Rad: drehen";
+            else now = "Maus: schieben, die Höhe geht mit · Alt+Rad: höher/tiefer · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
-        else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. Q/E dreht die Sicht, mittlere Maustaste ziehen auch frei." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "") + RowHint();
+        else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. \nSicht: rechte Maustaste ziehen dreht, mittlere verschiebt, Mausrad zoomt zum Zeiger, F zeigt den ganzen Bau." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "") + RowHint();
         if (_row != null) now = "Ziehen: Reihe fortsetzen · Loslassen: setzen · Rechtsklick oder Esc: abbrechen";
         return head + "\n" + now;
     }
