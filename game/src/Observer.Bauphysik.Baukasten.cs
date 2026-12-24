@@ -26,10 +26,11 @@ public partial class Observer
         new("stock", "Stock", (o, r) => o.MakeStick(r)),
         new("ast", "Ast", (o, r) => o.MakeBranch(r)),
         new("blaetter", "Blätter", (o, r) => o.MakeLeaves(r)),
+        new("lehm", "Lehm", (o, r) => o.MakeLump(r)),
     };
 
     /// <summary>Was im Baukasten liegt.</summary>
-    private static readonly string[] KitArten = { "ast", "stock", "stein", "blaetter" };
+    private static readonly string[] KitArten = { "ast", "stock", "stein", "blaetter", "lehm" };
 
     /// <summary>Stellgrößen des Baukastens.</summary>
     private static class Kasten
@@ -173,6 +174,8 @@ public partial class Observer
                 }
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mr:
+                // Lehm: anklicken (nicht herausziehen) nimmt den Pinsel oder legt ihn weg
+                if (_kitPress?.Art.Id == "lehm" && _held == null) ToggleBrush();
                 _kitPress = null;
                 if (_held != null)
                 {
@@ -270,6 +273,7 @@ public partial class Observer
         Unstick(p, false);
         _pieces.Remove(p);
         _seeThrough.Remove(p);
+        if (p.Thatch != null) foreach (var s in p.Thatch.Shingles) { s.P.Body.QueueFree(); s.P.View.QueueFree(); }
         if (_hovered == p) _hovered = null;
         foreach (var b in BodiesOf(p)) b.QueueFree();
         if (p.Chain != null) foreach (var j in p.Chain.Pins) j.QueueFree();
@@ -283,7 +287,9 @@ public partial class Observer
     /// </summary>
     public override void _Input(InputEvent e)
     {
-        if (_bp == null || e is not InputEventKey { Keycode: Key.Space } space) return;
+        if (_bp == null) return;
+        if (_brush && e is InputEventKey { Keycode: Key.Escape, Pressed: true }) { PutBrushAway(); GetViewport().SetInputAsHandled(); return; }
+        if (e is not InputEventKey { Keycode: Key.Space } space) return;
         if (space.Pressed && !space.Echo && _held != null) SpacePressed(_held);
         GetViewport().SetInputAsHandled();
     }

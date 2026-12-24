@@ -113,12 +113,13 @@ public partial class Observer
 
     private static NVec N(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    private List<CraftPart> CraftParts() => _pieces.Select(ToCraftPart).ToList();
+    private List<CraftPart> CraftParts() => _pieces.SelectMany(PartsOf).ToList(); // Dachflächen als einzelne Bündel (Dach.cs)
 
     private List<(int A, int B)> CraftTies() => _lashings.Select(l => (l.A.Id, l.B.Id)).ToList();
 
     private CraftPart ToCraftPart(Piece p)
     {
+        if (ClayPart(p) is { } clay) return clay; // Lehm (Observer.Bauphysik.Lehm.cs)
         if (p.IsStick)
         {
             var segs = new List<CraftSegment>();
