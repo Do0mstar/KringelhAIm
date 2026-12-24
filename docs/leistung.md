@@ -208,3 +208,6 @@ echten Grafikkarte ist die Runde noch nicht gemessen.
 
 Stand 24.12.2026, Beziehungen Schritt 2 mit offenem Beziehungsstern (`--runde --stern=gefuehl --auswahl=foermling`, ebenfalls
 `--headless`): vorher und nachher 145 FPS, langsamstes Prozent 144. Mit echter Grafikkarte noch nicht gemessen.
+
+Stand 24.12.2026, Beziehungen Schritt 3 (`--gespraech` und `--runde`, ebenfalls `--headless`): 145 FPS wie zuvor. Auf einer echten
+Grafikkarte noch nicht gemessen.
