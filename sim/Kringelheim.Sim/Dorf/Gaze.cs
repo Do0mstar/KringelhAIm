@@ -7,7 +7,7 @@ public enum GazeKind { Ahead, Fire, Person, Dream }
 public readonly record struct Gaze(GazeKind Kind, int Target = -1);
 
 /// <summary>Zeichen in einer Bildblase.</summary>
-public enum Sign { None, Heart, Flash, Question, Tear, Note, Bed, Food }
+public enum Sign { None, Heart, Flash, Question, Tear, Note, Bed, Food, Fire, Fish, Paw, Log }
 
 /// <summary>Was die Bildblase zeigt: wen er meint (Nummer, sonst -1) und ein Zeichen dazu.</summary>
 public readonly record struct Picture(Sign Sign, int About = -1);

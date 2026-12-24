@@ -234,17 +234,17 @@ Das ist reine Technik und braucht nur beim Text im Infofenster Adrians Blick.
 
 ### Schritt 3: Reden und gemeinsam essen
 
-- [ ] 3.1 Neue Handlung `Talk`: Wer am Feuer sitzt oder nichts Dringendes tut, spricht jemanden in der Nähe an.
-- [ ] 3.2 Wen er anspricht: eher Bekannte und Gemochte, Gesellige öfter auch Fremde. Not, Müdigkeit und Arbeit gehen vor.
-- [ ] 3.3 Der andere geht darauf ein oder nicht. Ein Nein hat einen Grund: müde, hungrig, mag ihn nicht.
-- [ ] 3.4 Thema aus frischen Erlebnissen wählen, sonst Wetter oder Essen.
-- [ ] 3.5 Ergebnis: gutes Gespräch, Plausch oder danebengegangen. Vorerst bleibt „danebengegangen“ ohne Folgen, Sticheln
+- [x] 3.1 Neue Handlung `Talk`: Wer am Feuer sitzt oder nichts Dringendes tut, spricht jemanden in der Nähe an.
+- [x] 3.2 Wen er anspricht: eher Bekannte und Gemochte, Gesellige öfter auch Fremde. Not, Müdigkeit und Arbeit gehen vor.
+- [x] 3.3 Der andere geht darauf ein oder nicht. Ein Nein hat einen Grund: müde, hungrig, mag ihn nicht.
+- [x] 3.4 Thema aus frischen Erlebnissen wählen, sonst Wetter oder Essen.
+- [x] 3.5 Ergebnis: gutes Gespräch, Plausch oder danebengegangen. Vorerst bleibt „danebengegangen“ ohne Folgen, Sticheln
   kommt in Schritt 8.
-- [ ] 3.6 Pause je Paar, damit nicht immer dieselben zwei reden.
-- [ ] 3.7 Darstellung: Sie wenden sich zu, wippen abwechselnd, das Thema steht als Bild in der Blase. Zuhörer nicken.
-- [ ] 3.8 Gemeinsame Mahlzeit erkennen: Beide essen am selben brennenden Feuer innerhalb einer halben Stunde.
-- [ ] 3.9 Chronik nur bei Besonderem, etwa „Ada und Bero sind Freunde geworden“.
-- [ ] 3.10 Runner: 60 Tage mit fünf und mit zwölf Förmlingen laufen lassen und die Verteilung festhalten. Mit der
+- [x] 3.6 Pause je Paar, damit nicht immer dieselben zwei reden.
+- [x] 3.7 Darstellung: Sie wenden sich zu, wippen abwechselnd, das Thema steht als Bild in der Blase. Zuhörer nicken.
+- [x] 3.8 Gemeinsame Mahlzeit erkennen: Beide essen am selben brennenden Feuer innerhalb einer halben Stunde.
+- [x] 3.9 Chronik nur bei Besonderem, etwa „Ada und Bero sind Freunde geworden“.
+- [x] 3.10 Runner: 60 Tage mit fünf und mit zwölf Förmlingen laufen lassen und die Verteilung festhalten. Mit der
   Rechenprobe vergleichbar ist sie erst nach Schritt 8, wenn es Sticheln gibt.
 
 **Fertig, wenn** zwei Förmlinge ohne Zutun reden und essen, jedes Ergebnis im Log einen Grund hat und nicht alle Freunde werden.

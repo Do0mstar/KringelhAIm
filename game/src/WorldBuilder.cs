@@ -72,7 +72,9 @@ public static class WorldBuilder
     /// <summary>"-- --lichtung": statt der Insel der Teststand „Lichtung“ (M1): kleine Waldlichtung, Spielfigur, ein Förmling, Vorrat an Ästen und Feldsteinen.</summary>
     public static bool Clearing => Switches.Has("--lichtung") || Round;
     /// <summary>"-- --runde": die Lichtung um 17 Uhr mit fünf Förmlingen und brennendem Feuer (Plan Beziehungen, Schritt 1).</summary>
-    public static bool Round => Switches.Has("--runde") || StarProbe != null;
+    public static bool Round => Switches.Has("--runde") || StarProbe != null || TalkProbe;
+    /// <summary>"-- --gespraech": die Runde in dem Moment, in dem zwei am Feuer miteinander reden (Plan Beziehungen, Schritt 3).</summary>
+    public static bool TalkProbe => Switches.Has("--gespraech");
     /// <summary>"-- --stern=gefuehl|vermutung|liste": die Runde mit vorgegebenen Beziehungen, zum Ansehen des Sterns im Infofenster.</summary>
     public static string? StarProbe => Switches.Text("--stern");
 
@@ -189,6 +191,8 @@ public static class WorldBuilder
         AttachLog(sim);
         float until = Switches.Number("--uhr") ?? 0f;
         while (sim.World.TimeOfDay * 24f < until) sim.Step();
+        if (TalkProbe)
+            for (int i = 0; i < sim.World.Calendar.TicksPerDay && !sim.World.Village.Members.Exists(m => m.Seat >= 0 && m.Talk is { } t && sim.World.Tick < t.Until - 10); i++) sim.Step();
         if (StarProbe != null)
         {
             Sim.Auswertung.Runde.GiveProfiles(sim.World);

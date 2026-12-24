@@ -238,6 +238,10 @@ _Vermeiden_: Beziehungswert, Sympathiepunkte
 Etwas, das zwischen Förmlingen passiert, mit Ort, Zeit, Beteiligten und Ausgang; sie geschieht genau einmal.
 _Vermeiden_: Interaktion, Event
 
+**Gespräch**:
+Zwei Förmlinge wenden sich einander zu und reden über ein Thema; einer spricht an, der andere geht darauf ein oder nicht (`Talk`).
+_Vermeiden_: Dialog, Chat
+
 **Erlebnis**:
 Was einem Förmling von einer Begegnung bleibt: Person, Grund, Stärke und Zeitpunkt. Es verblasst und ändert die Empfindungen; zwei können dieselbe Begegnung verschieden erleben.
 _Vermeiden_: Erinnerungspunkt, Modifikator, Buff

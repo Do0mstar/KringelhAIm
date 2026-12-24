@@ -10,10 +10,12 @@ Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn n
 nicht behoben:
 - Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
   Für das Miterleben von Begegnungen zählen Blick, Licht, Deckung und Wände schon (`CreatureSystem.Miterleben.cs`).
-- Schritt 2: Erlebnisse entstehen bisher nur beim gemeinsamen Essen am Feuer und beim gemeinsamen Arbeiten. Geschenk, Streit,
-  Versprechen und gezeigtes Können kennt die Rechnung schon, im Spiel löst sie noch nichts aus (ab Schritt 3).
-- Rechenprobe über 60 Tage (Runner `beziehungen`): Bei 5 Förmlingen sind 10 % der Paare befreundet, bei 12 nur 2 %, bei 30
-  keine. In großen Dörfern trifft man sich zu selten; mit den Schritten 3 und 4 neu messen.
+- Erlebnisse entstehen beim Essen am Feuer, beim Arbeiten und beim Reden. Geschenk, Streit, Versprechen und gezeigtes Können
+  kennt die Rechnung schon, im Spiel löst sie noch nichts aus.
+- Reden (Schritt 3) im Runner `gespraeche` über 60 Tage, je 6 Welten: Mit 5 Gästen am Feuer haben sich 20 bis 47 % der
+  Richtungen gern (Zuneigung ab 60), mit 12 Gästen 24 bis 36 %. Kaum jemand mag einen anderen nicht (meist 0 bis 3 %),
+  weil ein danebengegangenes Gespräch bis Schritt 8 ohne Folgen bleibt. Mit dem Sticheln neu messen.
+- Die Spielfigur wird angesprochen, spricht aber selbst niemanden an; dafür fehlt noch eine Bedienung.
 - Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.
 
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)

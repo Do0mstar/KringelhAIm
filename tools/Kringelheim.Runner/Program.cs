@@ -10,6 +10,7 @@ using Kringelheim.Sim.Bauen;
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
 //   lichtung  Teststand „Lichtung“ (M1): Förmlinge sammeln Äste und Feldsteine ins Lager, je Seed zweimal (bitgleich?) (--tage 3 --seeds 1-3)
+//   gespraeche  Runde am Feuer über viele Tage: wie oft und wie gut sie reden, wer wen am Ende mag (--tage 60 --seeds 1-4)
 //   runde     Teststand „Runde am Feuer“: wer sitzt wo, wohin schauen sie, was zeigen die Blasen, je Seed zweimal (bitgleich?) (--stunden 5 --seeds 1-3)
 //   jaeger    Zähler je Jägerart und Jahreszeit: sehen, verfolgen, fangen, satt werden (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   jagdbefund Warum eine Jägerart nicht satt wird: Entscheidungen mit Beute in Sicht, Verfolgungen, Zugriffe, Energie,
@@ -41,6 +42,7 @@ string report = mode switch
     "feuerstelle" => Fireplace(opts),
     "runde" => FireRound(opts),
     "beziehungen" => Bonds(opts),
+    "gespraeche" => Talks(opts),
     "jaeger" => Hunters(opts),
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
@@ -48,7 +50,7 @@ string report = mode switch
     "startwelt" => WriteStartWorld(opts),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, gespraeche, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -69,6 +71,18 @@ static string Bonds(Dictionary<string, string> o)
         var r = Enumerable.Range(1, runs).AsParallel().Select(s => BeziehungsProbe.Run((ulong)s, people, days)).ToList();
         sb.AppendLine($"{people} | {r.Average(x => x.Friends):P0} | {r.Average(x => x.Dislikes):P0} | {r.Average(x => x.Grudges):P0} | {r.Average(x => x.Affection):0} | {r.Average(x => x.Attachment):0} | {r.Average(x => x.Trust):0}");
     }
+    return sb.ToString();
+}
+
+static string Talks(Dictionary<string, string> o)
+{
+    int days = Args.Int(o, "tage", 60);
+    var sb = new StringBuilder();
+    sb.AppendLine($"Gespräche in der Runde am Feuer, {days} Tage; Anteile an allen Richtungen");
+    sb.AppendLine("Förmlinge | Seed | leben | Gespräche je Kopf und Tag | gut | danebengegangen | Zuneigung ab 60 | unter 15 | kennen sich nicht | Zuneigung (Mittel) | Freundschaften in der Chronik");
+    foreach (int people in new[] { 5, 12 })
+        foreach (var (seed, r) in Args.Seeds(o.GetValueOrDefault("seeds", "1-4")).AsParallel().AsOrdered().Select(s => (s, Gespraeche.Run((ulong)s, people, days))))
+            sb.AppendLine($"{people} | {seed} | {r.Alive} | {r.PerDay:0.0} | {r.Good:P0} | {r.Awkward:P0} | {r.Friends:P0} | {r.Dislikes:P0} | {r.Unknown:P0} | {r.Affection:0} | {r.Announced}");
     return sb.ToString();
 }
 

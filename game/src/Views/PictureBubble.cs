@@ -171,8 +171,49 @@ public static class PictureBubble
                 var leaf = (q - new Vector2(0.3f, -0.72f)).Rotated(0.5f) / new Vector2(0.4f, 0.17f);
                 return leaf.Length() < 1f ? new Color("#5c8f4a") : null;
             }
+            case Sign.Fire:
+            {
+                // zwei gekreuzte Äste, darüber eine Flamme mit hellem Kern
+                foreach (float turn in new[] { 0.35f, -0.35f })
+                {
+                    var c = (q - new Vector2(0, 0.72f)).Rotated(turn);
+                    if (Mathf.Abs(c.X) < 0.85f && Mathf.Abs(c.Y) < 0.12f) return new Color("#8a5a33");
+                }
+                if (Flame(q, 1f)) return Flame((q - new Vector2(0, 0.22f)) / 0.52f, 1f) ? new Color("#f6cf4b") : new Color("#e0662b");
+                return null;
+            }
+            case Sign.Fish:
+            {
+                var body = q - new Vector2(-0.18f, 0f);
+                if ((body - new Vector2(-0.4f, -0.1f)).Length() < 0.1f) return Ink;
+                bool tail = q.X is > 0.35f and < 0.95f && Mathf.Abs(q.Y) < (q.X - 0.3f) * 0.85f;
+                return (body / new Vector2(0.75f, 0.45f)).Length() < 1f || tail ? new Color("#5b8fae") : null;
+            }
+            case Sign.Paw:
+            {
+                foreach (var c in new[] { new Vector2(-0.68f, -0.12f), new Vector2(-0.25f, -0.6f), new Vector2(0.25f, -0.6f), new Vector2(0.68f, -0.12f) })
+                    if (((q - c) / new Vector2(0.2f, 0.27f)).Length() < 1f) return new Color("#6b4a35");
+                return ((q - new Vector2(0, 0.38f)) / new Vector2(0.55f, 0.45f)).Length() < 1f ? new Color("#6b4a35") : null;
+            }
+            case Sign.Log:
+            {
+                // drei gestapelte Stämme, von vorn
+                foreach (var c in new[] { new Vector2(-0.46f, 0.4f), new Vector2(0.46f, 0.4f), new Vector2(0f, -0.38f) })
+                {
+                    float d = q.DistanceTo(c);
+                    if (d < 0.45f) return d > 0.35f ? new Color("#6f4526") : d is > 0.14f and < 0.21f ? new Color("#a9743f") : new Color("#d3a266");
+                }
+                return null;
+            }
             default: return null;
         }
+    }
+
+    /// <summary>Flamme: unten rund, oben spitz.</summary>
+    private static bool Flame(Vector2 q, float size)
+    {
+        var c = q - new Vector2(0, 0.15f);
+        return c.Length() < 0.5f * size || q.Y is > -1f and < 0.15f && Mathf.Abs(q.X + 0.1f * Mathf.Sin(q.Y * 5f)) < 0.5f * (q.Y + 1f) / 1.15f;
     }
 
     private static readonly Vector2[] Bolt = { new(0.25f, -1f), new(-0.55f, 0.15f), new(-0.05f, 0.15f), new(-0.25f, 1f), new(0.6f, -0.25f), new(0.08f, -0.25f) };

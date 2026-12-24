@@ -99,6 +99,8 @@ public sealed class Foermling : Creature
     /// <summary>Was seine Bildblase zeigt, sonst null.</summary>
     public Picture? Picture { get; internal set; }
     internal long PictureUntil;
+    /// <summary>Das Gespräch, das er gerade führt, sonst null (Plan Beziehungen, Schritt 3).</summary>
+    public Talk? Talk { get; internal set; }
     /// <summary>Wer sich dazugesetzt hat, während er träumte, sonst -1.</summary>
     internal int MissedArrival = -1;
 

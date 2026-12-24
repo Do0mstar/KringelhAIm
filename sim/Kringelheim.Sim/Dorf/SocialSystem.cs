@@ -99,11 +99,26 @@ public sealed class SocialSystem : ISimSystem
                 float weight = BondTo(world, f, about).Add(e, role, Personal(f.Sociability, f.Likings, world.Village.Social.Chemistry(world.Seed, f.Id, about.Id), e, data, role), world.Calendar);
                 if (log && weight > 0f) world.Log.Write(world, LogTopic.Beziehung, $"{f.Name} über {about.Name}: {data.Title} (×{EventLog.Num(weight)}, {role})");
             }
+            if (about != null) NoteFriendship(world, f, about);
             // was er daraus über die anderen schließt; ob die es selbst gemerkt haben, weiß er nicht
             if (target == null) continue;
             Suppose(world, f, actor, target, e, EncounterRole.Actor, data);
             Suppose(world, f, target, actor, e, EncounterRole.Target, data);
         }
+    }
+
+    /// <summary>Ab dieser Zuneigung auf beiden Seiten sind zwei Freunde.</summary>
+    public const float FriendsFrom = 60f;
+
+    /// <summary>In die Chronik kommt nur das Besondere: wenn sich zwei zum ersten Mal beide gern haben.</summary>
+    private static void NoteFriendship(World world, Foermling a, Foermling b)
+    {
+        var pair = a.Id < b.Id ? (a.Id, b.Id) : (b.Id, a.Id);
+        if (world.Village.Social.Friends.Contains(pair)) return;
+        if (!a.BondsById.TryGetValue(b.Id, out var there) || there.Of(Feeling.Affection, world.Tick, world.Calendar) < FriendsFrom) return;
+        if (!b.BondsById.TryGetValue(a.Id, out var back) || back.Of(Feeling.Affection, world.Tick, world.Calendar) < FriendsFrom) return;
+        world.Village.Social.Friends.Add(pair);
+        world.Village.Record(world.Tick, $"{a.Name} und {b.Name} sind Freunde geworden.");
     }
 
     /// <summary>Beziehung zu jemandem; sie entsteht mit der ersten bedeutsamen Begegnung.</summary>

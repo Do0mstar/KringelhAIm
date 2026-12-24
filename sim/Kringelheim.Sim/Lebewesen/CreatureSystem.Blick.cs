@@ -19,7 +19,7 @@ public sealed partial class CreatureSystem
 
     private void Look(World world, Foermling f)
     {
-        if (f.IsPlayer) return;
+        if (f.IsPlayer || f.Talk != null) return;
         if (f.Seat >= 0 && f.Action != ActionKind.Warm) (f.Seat, f.SeatFire) = (-1, 0);
         if (f.PictureUntil <= world.Tick) f.Picture = null;
         if (f.Action is ActionKind.Sleep or ActionKind.Flee or ActionKind.Alert)

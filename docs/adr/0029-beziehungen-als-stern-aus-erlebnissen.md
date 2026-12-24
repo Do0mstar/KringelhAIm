@@ -2,7 +2,7 @@
 
 Entschieden am 23.12.2026 nach Adrians Beziehungsstern ([docs/beziehungsstern.md](../beziehungsstern.md)). Die Schritte
 stehen in [docs/plan-beziehungen.md](../plan-beziehungen.md). Baut auf ADR 0020 und 0028 auf; umgesetzt sind bisher die
-Schritte 0 bis 2, sie gelten mit Adrians Test-OK.
+Schritte 0 bis 3, sie gelten mit Adrians Test-OK.
 
 ## Entscheidung
 
@@ -31,7 +31,14 @@ Schritte 0 bis 2, sie gelten mit Adrians Test-OK.
 - **Wiederholung zählt weniger,** solange Gleiches noch nachwirkt. Höchstens zwölf Erlebnisse je Person bleiben im Gedächtnis.
 - **Vermutung ist ein eigener Stern** (`Foermling.Guesses`), gespeist nur aus Gesehenem. Ohne Anhaltspunkt ist eine
   Empfindung unbekannt, nicht null.
-- **Noch keine Folgen:** Die Beziehungen ändern keine Entscheidung, bestehende Läufe bleiben bitgleich.
+- **Folgen** haben die Beziehungen in Schritt 2 noch keine.
+
+## Gespräche (Schritt 3)
+
+- **Kein eigener Eintrag in der Nutzenbewertung:** Ein Gespräch (`Talk`) liegt über „sitzt am Feuer“ oder „zieht umher“. Not,
+  Müdigkeit und Arbeit gehen dadurch von selbst vor; es endet dann ohne Folgen.
+- **Beide Seiten entscheiden** nach eigenen Gefühlen und Bedürfnissen. Jedes Nein und jeder Ausgang hat im Log einen Grund.
+- **Der Ausgang** folgt aus Chemie, Zuneigung und Einigkeit über das Thema, dazu etwas Zufall aus einem eigenen Strom.
 
 ## Verworfen
 

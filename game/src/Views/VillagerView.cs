@@ -103,7 +103,11 @@ public partial class VillagerView : Node3D
                 float aside = look.At is { } at ? Mathf.Wrap(YawTo(pos, at) - fig.Yaw, -Mathf.Pi, Mathf.Pi) : 0f;
                 fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw + Mathf.Clamp(aside, -1.4f, 1.4f) * 0.55f, 1f - Mathf.Exp(-2.5f * dt));
             }
-            else fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw, 0.2f);
+            else
+            {
+                if (f.Talk != null && look.At is { } partner) fig.Yaw = YawTo(pos, partner); // im Stehen wenden sie sich ganz zu
+                fig.Turn = Mathf.LerpAngle(fig.Turn, fig.Yaw, 0.2f);
+            }
             bool sleeping = f.Action == ActionKind.Sleep && climb == null;
             // im Bett liegt er lang ausgestreckt, auf dem Boden kauert er sich zusammen
             var pose = lieAlong != null && sleeping ? new Vector3(0.9f, 0.5f, 1.25f) : sleeping ? new Vector3(1.1f, 0.6f, 1.1f)
@@ -121,6 +125,19 @@ public partial class VillagerView : Node3D
                 float up = Mathf.Abs(Mathf.Sin(beat * Mathf.Pi));
                 hop += up * Height * 0.45f * fig.Cheer;
                 fig.Tall += (up < 0.25f ? -0.6f : 0.25f) * dt * fig.Cheer * 4f; // beim Aufkommen platt, im Sprung lang
+            }
+            else if (f.Talk is { } talk && mp >= 1f)
+            {
+                float t = Time.GetTicksMsec() / 1000f;
+                if (talk.Speaker(w.Tick) == f.Id)
+                {
+                    // wer spricht, wippt im Takt seiner Worte
+                    float beat = Mathf.Abs(Mathf.Sin(t * 7f + f.Id));
+                    hop += beat * Height * 0.07f;
+                    fig.Tall += (beat - 0.5f) * dt * 1.6f;
+                }
+                else if (Mathf.PosMod(t * 0.8f + f.Id * 0.3f, 1f) is < 0.45f and var nod) // wer zuhört, nickt ab und zu
+                    fig.Body.Rotate(new Basis(Vector3.Up, fig.Turn) * Vector3.Right, -0.2f * Mathf.Sin(nod / 0.45f * Mathf.Pi));
             }
             else if (f.Gaze.Kind == GazeKind.Dream)
                 fig.Body.Rotate(Vector3.Forward, 0.09f * Mathf.Sin(Time.GetTicksMsec() / 1000f * 0.9f + f.Id)); // wiegt sich langsam im Traum

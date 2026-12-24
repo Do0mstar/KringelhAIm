@@ -11,6 +11,10 @@ public sealed class SocialState
     internal readonly List<Encounter> Open = new();
     /// <summary>Wann ein Paar zuletzt zusammen gegessen oder gearbeitet hat (Tick), je Paar die kleinere Nummer zuerst.</summary>
     internal readonly Dictionary<(EncounterKind Kind, int Low, int High), long> Shared = new();
+    /// <summary>Bis wann (Tick) ein Paar nicht wieder miteinander redet.</summary>
+    internal readonly Dictionary<(int Low, int High), long> TalkPause = new();
+    /// <summary>Paare, die schon Freunde geworden sind; die Chronik meldet jedes nur einmal.</summary>
+    internal readonly HashSet<(int Low, int High)> Friends = new();
     /// <summary>Vorgegebene Chemie, nur für Teststände.</summary>
     internal readonly Dictionary<(int Low, int High), float> FixedChemistry = new();
     private int _nextId = 1;

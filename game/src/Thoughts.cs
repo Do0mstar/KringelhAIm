@@ -54,6 +54,8 @@ public static class Thoughts
         var v = w.Village;
         string p = f.Female ? "sie" : "er";
         string carried = f.Carried != null ? $" ({f.CarriedAmount:0} {f.Carried.Name})" : "";
+        if (f.Talk is { } talk && v.Members.Find(m => m.Id == talk.Partner(f.Id)) is { } partner)
+            return $"redet mit {partner.Name} über {CreatureSystem.TopicText(w, talk)}";
         return f.Action switch
         {
             ActionKind.Walk => $"geht dorthin, wohin du {p} geschickt hast",

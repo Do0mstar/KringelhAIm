@@ -185,6 +185,7 @@ public sealed partial class CreatureSystem
     private bool ActVillager(World world, Foermling f, float dt)
     {
         if (f.Joy > 0f) f.Joy = MathF.Max(0f, f.Joy - dt * JoyDecayPerDay); // Freude klingt ab
+        if (f.Talk != null && f.Action == ActionKind.Wander) return true; // bleibt zum Reden stehen
         switch (f.Action)
         {
             case ActionKind.Eat: return EatFromStacks(world, f, dt);
