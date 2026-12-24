@@ -16,11 +16,11 @@ messung.csv
 # Fertig gerechnete Startwelt; tools/export-windows.sh legt sie an und räumt sie wieder weg
 game/startwelt.bin
 
-# Export-Artefakte (Godot legt sie beim Exportieren ab) und eine Dublette der Lösung
+# Export-Artefakte (Godot legt sie beim Exportieren ab)
 game/Export.zip
 game/rcedit-x64.exe
-Kringelheim.game.sln
-Kringelheim.Game.sln
+# Kringelheim.Game.sln ist keine Dublette mehr, sondern tracked: Godot sucht beim .NET-Export
+# eine Lösung nach dem Assembly-Namen, auch bei manuellem Export über den Editor.
 
 # Zwischendateien von Editoren und Windows
 *.tmp
