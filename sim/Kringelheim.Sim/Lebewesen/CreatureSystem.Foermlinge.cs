@@ -107,6 +107,7 @@ public sealed partial class CreatureSystem
         RecallLeftCamps(world, f, ref p);
         PerceiveFire(world, f, ref p);
         PerceiveSpots(world, f, ref p);
+        PerceivePottery(world, f, ref p);
         PerceivePens(world, f, ref p);
     }
 
@@ -204,6 +205,7 @@ public sealed partial class CreatureSystem
             case ActionKind.Catch: Catch(world, f, dt); return true;
             case ActionKind.Tend: Tend(world, f, dt); return true;
             case ActionKind.Adorn: Adorn(world, f, dt); return true;
+            case ActionKind.Potter: Potter(world, f, dt); return true;
             default: return false;
         }
     }

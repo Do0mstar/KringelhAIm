@@ -20,6 +20,8 @@ public static class Plaetze
             SpotKind.Fireplace => s.Inside.Count switch { 0 => "ohne Holz", 1 => "ein Stock liegt bereit", var n => $"{n} Stöcke liegen bereit" },
             SpotKind.Pen => $"{s.Size:0} m², Platz für {PenRoom(s.Size)}",
             SpotKind.Jetty => $"das Wasser ist hier {s.Size * 100f:0} cm tief",
+            SpotKind.ClayPit => s.Inside.Count >= BuildingState.MinFooting ? "mit Trittfläche" : "ohne Trittfläche, man steckt ab und zu fest",
+            SpotKind.PotteryTable => $"Tisch {s.Size * 100f:0} cm hoch",
             SpotKind.Bed => $"{(s.Way.Count > 0 ? "oben, " : "")}{roof}, {(s.Shelter.Average() >= 0.6f ? "windgeschützt" : "es kann ziehen")}",
             _ => $"Platz für {Spot.CapacityOf(s):0} Fische, {roof}",
         };
@@ -48,6 +50,8 @@ public static class Plaetze
             now.Add(s.Herd.Count == 0 ? "noch leer" : "darin: " + string.Join(", ", s.Herd.GroupBy(c => c.Species.Name).Select(g => $"{g.Count()} × {g.Key}")));
             if (s.Herd.Count > 0) now.Add(s.Trough > 0.05f ? $"Futter und Wasser für {(s.Trough < 1f ? "weniger als einen Tag" : $"{s.Trough:0.#} Tage")}" : "der Trog ist leer");
         }
+        if (s.Kind == SpotKind.ClayPit && s.Dug > 0.5f) now.Add($"{s.Dug:0} Lehm gestochen");
+        if (s.Kind == SpotKind.PotteryTable && w.Village.Vessels.Count(x => x.Field == s.Field && x.Carrier < 0 && x.State == Sim.Dorf.VesselState.Raw) is > 0 and var raw) now.Add(raw == 1 ? "eine Schale trocknet hier" : $"{raw} Schalen trocknen hier");
         if (s.Kind == SpotKind.Bed)
         {
             if (s.OwnerIn(w) is { } owner) now.Add($"gehört {owner.Name}" + (s.Decor.Count == 0 ? "" : ", geschmückt mit " + string.Join(", ", s.Decor.Select(DecorName))));

@@ -168,6 +168,8 @@ public partial class TerrainView : Node3D
         for (int p = 0; p < plants.Count; p++) ground[p] = plants[p].Species.Stratum == Stratum.Ground;
         bool first = _topMesh.GetSurfaceCount() == 0;
         _topPacked ??= new uint[_t.FieldCount * 18];
+        var building = w.Building;
+        building.IsClay(w, 0); // Lehmkarte einmal vorab, nicht in den parallelen Schleifen
 
         // jedes Feld unabhängig: auf alle Kerne verteilt (auf 192×128 sonst rund 10 ms je Auffrischung)
         System.Threading.Tasks.Parallel.For(0, _t.FieldCount, i =>
@@ -190,6 +192,7 @@ public partial class TerrainView : Node3D
             }
             if (autumn) col = col.Lerp(Palette.Dry, 0.15f);
             if (elev > 0) col = col.Lerp(Palette.Dry, Mathf.Clamp((0.3f - eco.Moisture[i]) / 0.3f, 0, 1) * 0.5f);
+            if (building.IsClay(w, i)) col = col.Lerp(Palette.Clay, 0.75f);
             col = col.Darkened(Mathf.Clamp(canopyTotal, 0, 1) * 0.12f);
             col = col.Lerp(Palette.Snow, Mathf.Clamp(eco.Snow[i] * 2.5f, 0, 1));
 

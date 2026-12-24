@@ -22,7 +22,7 @@ public static class Thoughts
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
         if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
-            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", SpotKind.Jetty => "Oh, ein Angelsteg!", _ => "Oh, da kann Fisch trocknen!" };
+            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", SpotKind.Jetty => "Oh, ein Angelsteg!", SpotKind.ClayPit => "Oh, Lehm!", SpotKind.PotteryTable => "Oh, ein Töpfertisch!", _ => "Oh, da kann Fisch trocknen!" };
         if (w.Tick < f.FunUntil && f.Action != ActionKind.Sleep && FunWords(f) is { } fun) return fun;
         return f.Action switch
         {
@@ -30,6 +30,7 @@ public static class Thoughts
             ActionKind.Sleep => "Zzz",
             ActionKind.Kindle => f.Carried != null ? "Holz fürs Feuer" : "Feuer machen!",
             ActionKind.Dry => "Fisch trocknen",
+            ActionKind.Potter => f.PotteryStep switch { PotteryStep.Dig => w.Tick < f.MuddyUntil ? "Ich steck fest!" : "Lehm!", PotteryStep.Form => "Schön rund …", PotteryStep.Fire => "Ab ins Feuer", _ => "Wasser holen" },
             ActionKind.Catch => f.Leading != null ? "Komm mit!" : f.TargetCreature != null ? "Bleib stehen!" : "Wo sind Tiere?",
             ActionKind.Tend => "Futterzeit!",
             ActionKind.Adorn => f.AtSpot ? "Noch schöner!" : "Ich hab da eine Idee",
@@ -71,6 +72,13 @@ public static class Thoughts
             ActionKind.Adorn => $"macht das eigene Bett gemütlicher, weil {p} dort gut schläft",
             ActionKind.Tend => "bringt den Tieren im Gehege Wasser und Futter",
             ActionKind.Dry => f.Carried != null ? $"bringt {f.Carried.Name}{carried} zum Trockengestell, damit er sich hält" : "holt Fisch zum Trocknen",
+            ActionKind.Potter => f.PotteryStep switch
+            {
+                PotteryStep.Dig => w.Tick < f.MuddyUntil ? "steckt am Lehmplatz im Lehm fest, ohne Trittfläche" : "sticht Lehm am Lehmplatz, damit am Töpfertisch etwas zu formen ist",
+                PotteryStep.Form => $"formt am Töpfertisch eine Schale, weil das Dorf zu wenige hat (Können {f.PotterySkill * 100:0} %)",
+                PotteryStep.Fire => "bringt frische Schalen ins Feuer, damit sie hart werden",
+                _ => "füllt Schalen am Wasser und stellt sie ins Lager, für trockene Tage",
+            },
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
             ActionKind.Gather when f.UseSpot >= 0 => (f.AtSpot ? $"angelt am Steg{carried}" : "geht zum Angelsteg") + ", weil dort mehr beißt als am Ufer",
             ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",

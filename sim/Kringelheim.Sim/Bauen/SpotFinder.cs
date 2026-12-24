@@ -3,7 +3,7 @@ using System.Numerics;
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Aufgabe eines Platzes: was ein Förmling dort tun kann.</summary>
-public enum SpotKind { Fireplace, Bed, DryingRack, Pen, Jetty }
+public enum SpotKind { Fireplace, Bed, DryingRack, Pen, Jetty, ClayPit, PotteryTable }
 
 /// <summary>Ein erkannter Platz, reine Geometrie (ADR 0026). Maße in Metern relativ zur Mitte des Startfelds.</summary>
 /// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange; Angelsteg: hinaus aufs Wasser (Bogenmaß in der x-z-Ebene).</param>

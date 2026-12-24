@@ -123,6 +123,17 @@ public sealed class Foermling : Creature
     public FunKind LastFun { get; internal set; }
     public long FunUntil { get; internal set; } = -1;
 
+    /// <summary>Töpfern: Können 0..1; wächst mit jeder Schale, die er formt.</summary>
+    public float PotterySkill { get; internal set; }
+    /// <summary>So viele Gefäße hat er geformt.</summary>
+    public int PotsMade { get; internal set; }
+    /// <summary>Töpfern: der Schritt, den er gerade tut, und wohin er dafür geht (Gefäße holen, Wasser).</summary>
+    public Lebewesen.PotteryStep PotteryStep { get; internal set; }
+    internal int PotteryField = -1, PotteryWater = -1;
+    internal float PotteryProgress;
+    /// <summary>Bis wann er nach dem Steckenbleiben im Lehm verdreckt ist (Tick).</summary>
+    public long MuddyUntil { get; internal set; } = -1;
+
     /// <summary>Das Tier, das er gerade zum Gehege führt, sonst null.</summary>
     public Creature? Leading { get; internal set; }
     /// <summary>Gedächtnis: wo er zuletzt ein Tier sah, das sich halten lässt, sonst -1. Darf veraltet sein.</summary>
@@ -138,7 +149,7 @@ public sealed class Foermling : Creature
 }
 
 /// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
-public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended, Angled, OwnBed, Cozy, LostBed }
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended, Angled, OwnBed, Cozy, LostBed, Potted, Stuck }
 
 /// <summary>Womit ein Förmling sein Bett persönlich macht (ADR 0028).</summary>
 public enum Decor { Pillow, Flowers, Pennant, Pebbles }

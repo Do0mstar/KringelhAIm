@@ -552,3 +552,20 @@ Je Idee der kleinste sinnvolle Versuch.
   2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
 - Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
 - Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.
+
+## Töpfern (claude/m1-toepfern, 24.12.2026)
+
+Erster Schnitt aus `docs/plan-freies-basteln.md`: Lehmufer (rotbraun), Lehmplatz (3–4 Stöcke in einer Reihe am Wasser,
+Trittfläche aus flachen Stöcken), Töpfertisch (Lehmklumpen auf einem waagrechten Tisch), Förmlinge stechen, formen, brennen
+und füllen Schalen von selbst; Durstige trinken daraus. Prüfstand: `--lichtung --toepferei`, Runner `toepfern`.
+
+- [ ] Trocknen vor dem Brennen fehlt noch (frische Schalen gehen gleich ins Feuer); Milch, Ziegen, Suppe kommen später.
+- [ ] Der Lehmplatz zeigt nicht, wie viel gestochen ist (nur im Infofenster „N Lehm gestochen“); keine Grube im Boden.
+- [ ] Getragene Schalen zeigt der Träger nicht; Schalen am Lager sind zur Sichtbarkeit etwas größer als echt gezeichnet.
+- [ ] Runner `toepfern` (3 Seeds, 60 Tage, 96×96): Durst in der Chronik 30 → 25, Tage mit großem Durst 201 → 196, verdurstet
+  0 → 0; Seed 2 stirbt in beiden Läufen fast aus (Hunger/Kälte, nicht Durst). Der Effekt ist klein, weil nur ein Förmling
+  töpfert und 1 Gefäß je Kopf vorgesehen ist; Menge und Fassung nach Adrians Spieltest einstellen.
+- [ ] Vorgefundener Fehler, nicht behoben: Trinken und Essen behalten auch bei gestilltem Bedürfnis den Bonus fürs
+  Weitermachen (Commitment 0,2), Förmlinge „trinken“ so noch stundenlang ohne Durst weiter. Ein Fix (kein Bonus unter 0,05)
+  verschob das Abendverhalten und brach `PlaetzeTests.Abends_MachtErFeuerImSteinkreis_UndHoltHolzDafuer`; deshalb nur
+  das Töpfergewicht auf 0,3 angehoben. Eigener Schritt mit Blick auf alle Tagesabläufe.

@@ -69,5 +69,11 @@ public record struct Perception
     public int AngleField;
     public float AngleFun;
     public int DrySpot;          // gemerktes Trockengestell mit Platz, für das roher Fisch da ist, -1 keins
+    public PotteryStep PotteryStep; // Töpfern: was jetzt dran ist und geht, sonst None
+    public int PotterySpot;      // dafür: Lehmplatz, Töpfertisch oder Feuerstelle, -1 keiner (Füllen)
+    public int PotteryField;     // dafür: wo die Gefäße stehen, die er holt, -1 keins
+    public int PotteryWater;     // Füllen: Süßwasser, das er kennt
+    public int VesselWaterField; // nächstes Lager mit Wasser in Schalen, -1 keins
+    public int VesselWaterDistance;
     public float Evening;        // 0..1: wie sehr es Abend ist (ab 17 Uhr, voll 18–22 Uhr, bis Mitternacht)
 }

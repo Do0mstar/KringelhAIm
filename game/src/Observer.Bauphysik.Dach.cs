@@ -382,23 +382,6 @@ public partial class Observer
         return false;
     }
 
-    /// <summary>Was oben auf der Fläche liegt und schwer genug ist (Stein, Querstange): die Berührpunkte (Welt).</summary>
-    private List<Vector3> WeightsOn(Piece roof)
-    {
-        var list = new List<Vector3>();
-        var state = PhysicsServer3D.BodyGetDirectState(roof.Body.GetRid());
-        if (state == null) return list;
-        var tf = roof.Body.GlobalTransform;
-        for (int i = 0; i < state.GetContactCount(); i++)
-        {
-            if (state.GetContactColliderObject(i) is not RigidBody3D other || other.Mass < Dach.WeightMass) continue;
-            var at = state.GetContactColliderPosition(i);
-            if ((tf.AffineInverse() * at).Y < -0.005f) continue; // drunter: trägt, beschwert nicht
-            list.Add(at);
-        }
-        return list;
-    }
-
     /// <summary>Wind auf eine Fläche: Sie hält zusammen; was der Wind schafft, reißt Bündel am Rand ab (<see cref="TearInWind"/>).</summary>
     private static (Vector3 Force, Vector3 At)? ThatchWind(Piece p, RigidBody3D b) =>
         p.Thatch != null ? (Vector3.Zero, b.GlobalPosition) : null;
