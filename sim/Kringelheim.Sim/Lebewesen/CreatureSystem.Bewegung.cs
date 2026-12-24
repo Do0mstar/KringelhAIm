@@ -31,8 +31,8 @@ public sealed partial class CreatureSystem
             {
                 if (t.NeighborIndices[from * 6 + d] != to) continue;
                 byte cross = b.Crossing(from, d);
-                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht
-                if (cross != 0 && !(villager && (cross & Bauen.BuildingState.DoorBit) != 0)) return false;
+                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht. Wer eingemauert ist, klettert hinaus
+                if (cross != 0 && !(villager && ((cross & Bauen.BuildingState.DoorBit) != 0 || b.WalledIn(from)))) return false;
                 break;
             }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;

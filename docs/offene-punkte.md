@@ -295,6 +295,11 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Räuber und Beute gleichen sich nicht aus.** Erst alle Tier-Mechaniken bauen, dann ein gemeinsames Balancing in
   Phasen: [plan-jaeger.md](plan-jaeger.md). Woran die Jäger scheitern: [Diagnose](messungen/2026-12-15-jaeger-diagnose.md).
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
+- **Durst der Förmlinge** (Adrian, 23.12.2026: „haben oft großen Durst“): Im Sommer und Herbst trocknen alle Trinkstellen
+  aus, die einer kennt. Er vergaß sie und irrte allein bis zu 50 Felder weg. Jetzt fragt er andere in Hörweite und geht dafür
+  zum Lager zurück. Ein Dorfjahr vorher und nachher, je ein Lauf: Welt 1337 mit 1 → 0 und 0 → 0 Durst-Toten, Welt 5 mit
+  3 → 2. Offen: Trocknet die ganze Gegend aus, hilft Fragen nicht. Dafür ist der Startplatz an tiefem Wasser da (ADR 0030),
+  dazu kommen Töpfe mit Wasser am Lager. Weniger Durst je Tag (0,6 statt 1,0) half in den Läufen kaum.
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
   Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
@@ -517,3 +522,11 @@ Je Idee der kleinste sinnvolle Versuch.
   und Formabfragen gehen dort durch; Netze aus Listen mit `using` bis zum Ende festhalten.
 - Offen: Neu angelegte Materialien und Netze, die man direkt zuweist (`x.Mesh = new …`), haben dieselbe Lücke, aber nur
   beim Anlegen und nicht je Bild. Godot-Version mit Korrektur abwarten oder prüfen.
+
+## Beim Bauen eingemauert (24.12.2026)
+
+- Behoben: Lief eine Wand genau durch die Feldmitte (schon beim 2×2-Haus) oder schlossen sich Wände um einen Förmling,
+  kam er nicht mehr heraus und verdurstete. Jetzt klettert er hinaus (`BuildingState.WalledIn`). Gemessen mit einem
+  2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
+- Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
+- Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.

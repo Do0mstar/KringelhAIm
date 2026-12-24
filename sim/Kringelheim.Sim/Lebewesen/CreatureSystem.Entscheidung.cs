@@ -172,7 +172,7 @@ public sealed partial class CreatureSystem
                     if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
                 }
                 else if (c.TargetField >= 0) { c.Heading = -1; Step(world, c, c.TargetField, false); }
-                else SeekWater(world, c);
+                else if (c is not Dorf.Foermling asking || !GoHomeToAsk(world, asking)) SeekWater(world, c);
                 break;
 
             case ActionKind.Eat:
