@@ -522,3 +522,11 @@ Je Idee der kleinste sinnvolle Versuch.
   und Formabfragen gehen dort durch; Netze aus Listen mit `using` bis zum Ende festhalten.
 - Offen: Neu angelegte Materialien und Netze, die man direkt zuweist (`x.Mesh = new …`), haben dieselbe Lücke, aber nur
   beim Anlegen und nicht je Bild. Godot-Version mit Korrektur abwarten oder prüfen.
+
+## Beim Bauen eingemauert (24.12.2026)
+
+- Behoben: Lief eine Wand genau durch die Feldmitte (schon beim 2×2-Haus) oder schlossen sich Wände um einen Förmling,
+  kam er nicht mehr heraus und verdurstete. Jetzt klettert er hinaus (`BuildingState.WalledIn`). Gemessen mit einem
+  2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
+- Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
+- Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.
