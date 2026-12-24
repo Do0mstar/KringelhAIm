@@ -127,6 +127,16 @@ public sealed class VillageState
     }
 
     /// <summary>Sammelziele (Meilenstein 1): Güter, von denen eine Menge im Lager liegen soll.</summary>
+    /// <summary>Schalen und Töpfe des Dorfs (Töpfern), in der Reihenfolge, in der sie geformt wurden.</summary>
+    public List<Vessel> Vessels { get; } = new();
+    /// <summary>Steigt, wenn sich an den Gefäßen etwas ändert, das man sieht.</summary>
+    public int VesselVersion { get; internal set; }
+    internal int NextVesselId = 1;
+    /// <summary>So viele Schlucke haben Förmlinge aus Gefäßen getrunken.</summary>
+    public float VesselSips { get; internal set; }
+    /// <summary>Wann zuletzt einer gesagt hat, was zum Töpfern fehlt (Tick).</summary>
+    internal long PotteryNoteTick = long.MinValue / 2;
+
     public List<GatherGoal> GatherGoals { get; } = new();
     public int GatherGoalVersion { get; internal set; }
     private int _nextGoalId = 1;

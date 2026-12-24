@@ -198,6 +198,12 @@ public static class WorldBuilder
         if (!Switches.Has("--ohne-tiere")) Sim.Auswertung.Lichtung.AddAnimals(sim, Seed);
         // "-- --feuerstelle": Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit --tag=N bauen die Förmlinge N Tage
         if (Switches.Has("--feuerstelle")) Sim.Auswertung.Lichtung.PlanFireplace(sim.World);
+        // "-- --toepferei": Lehmplatz am Teich, Töpfertisch und Feuerstelle neben dem Lager, Äste im Lager; mit --tag=N töpfern die Förmlinge N Tage
+        if (Switches.Has("--toepferei"))
+        {
+            sim.World.Stacks.Put(sim.World.Village.StorageFields[0], Sim.Dorf.GoodsCatalog.Get("aeste"), 60f);
+            Sim.Auswertung.Toepferei.Build(sim.World, forceClay: true);
+        }
         AttachLog(sim);
         // "-- --kochen" (mit --feuerstelle): 10 Fisch ins Lager; sobald das Feuer brennt, geht die Spielfigur hin und
         // legt 5 davon zum Braten ans Feuer (M1 Schritt 5)

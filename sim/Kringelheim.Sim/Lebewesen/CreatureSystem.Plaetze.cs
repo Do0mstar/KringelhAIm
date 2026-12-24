@@ -130,6 +130,7 @@ public sealed partial class CreatureSystem
             ActionKind.Dry => p.DrySpot,
             ActionKind.Gather => p.AngleSpot,
             ActionKind.Adorn => p.AdornSpot,
+            ActionKind.Potter => p.PotterySpot,
             ActionKind.Catch => p.CatchPen,
             ActionKind.Tend => p.TendSpot,
             _ => -1,

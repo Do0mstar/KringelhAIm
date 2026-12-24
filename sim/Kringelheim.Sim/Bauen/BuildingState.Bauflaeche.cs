@@ -72,6 +72,8 @@ public sealed partial class BuildingState
         }
         FindUpperBeds(world, origin, parts, spots, hints);
         FindJetties(world, origin, fields, parts, spots, hints);
+        FindClayPits(world, origin, parts, spots, hints);
+        FindPotteryTables(world, origin, parts, spots, hints);
         return (spots, hints);
     }
 }
