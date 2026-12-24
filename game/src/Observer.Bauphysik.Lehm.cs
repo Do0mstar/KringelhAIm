@@ -398,7 +398,7 @@ public partial class Observer
         foreach (var k in fresh)
         {
             // nicht in die Erde: Zellen unter dem Boden bleiben weg (der Boden stieße die Fläche sonst weg)
-            if (space.IntersectPoint(new PhysicsPointQueryParameters3D { Position = tf * new Vector3(k.X * Lehm.Cell, 0f, k.Y * Lehm.Cell), CollisionMask = FloorLayer }, 1).Count > 0) continue;
+            if (space.Inside(tf * new Vector3(k.X * Lehm.Cell, 0f, k.Y * Lehm.Cell), FloorLayer)) continue;
             var cell = CarrierAt(target, tf, k);
             if (cell.Carried) carried[k] = cell; else loose.Add(k);
         }

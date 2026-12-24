@@ -59,6 +59,16 @@ public static class SpaceQuery
         return found;
     }
 
+    /// <summary>Liegt der Punkt in einem Körper der Maske?</summary>
+    public static bool Inside(this PhysicsDirectSpaceState3D space, Vector3 at, uint mask)
+    {
+        using var q = new PhysicsPointQueryParameters3D();
+        q.Position = at;
+        q.CollisionMask = mask;
+        using var hits = (Godot.Collections.Array)space.IntersectPoint(q, 1);
+        return hits.Count > 0;
+    }
+
     /// <summary>Welcher Anteil des Wegs (0..1) frei ist, wenn die Form um <paramref name="motion"/> wandert.</summary>
     public static float FreeShare(this PhysicsDirectSpaceState3D space, Shape3D shape, Transform3D at, Vector3 motion, IEnumerable<Rid>? exclude = null)
     {
