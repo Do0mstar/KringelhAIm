@@ -107,10 +107,15 @@ public partial class Observer
         if (_lashings.Count > 0)
         {
             var l = _lashings[0];
-            MouseTo(ScreenOf((At(l.A, l.La) + At(l.B, l.Lb)) / 2f - PhysOrigin));
+            // der Ast schwingt nach dem Loslassen aus: warten, bis die Stelle ruht, und erst dann zielen
+            Vector3 Spot() => (At(l.A, l.La) + At(l.B, l.Lb)) / 2f - PhysOrigin;
+            float moved = 1f;
+            for (int i = 0; i < 20 && moved > 0.002f; i++) { var was = Spot(); yield return 0.25; moved = Spot().DistanceTo(was); }
+            MouseTo(ScreenOf(Spot()));
             yield return 0.2;
+            GD.Print($"MESSUNG-KLICK auf die bindung gezielt: bewegung {moved * 100:0.0} cm, bindung unter dem zeiger {_lashHover == l}, bildpunkt {_scriptMouse:0}, oberfläche dort {GetViewport().GuiGetHoveredControl()?.Name ?? "-"}, stelle {Spot():0.00}");
             foreach (var d in ShortClick(Vector2.Zero)) yield return d;
-            GD.Print($"MESSUNG-KLICK leere hand, rechtsklick auf die bindung: bindungen {_lashings.Count}");
+            GD.Print($"MESSUNG-KLICK leere hand, rechtsklick auf die bindung: bindungen {_lashings.Count}, stelle danach {(_lashings.Count > 0 ? ScreenOf(Spot()) : default):0}, noch unter dem zeiger {_lashHover == l}");
         }
         // Stein: der Grund steht am Teil
         foreach (var d in TakeByMouse("stein", 0f)) yield return d;

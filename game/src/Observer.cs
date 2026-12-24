@@ -46,7 +46,7 @@ public partial class Observer : Node
         _rig.PointAt = PointAt;
         _rig.ScriptPointer = () => _scriptMouse;
         _rig.ShiftRightTaken = () => _brush;
-        _rig.RightDown += () => _rightOn = (_held, _row);
+        _rig.RightDown += () => (_rightOn, _rightLash) = ((_held, _row), _lashHover);
         _rig.ShortRightClick += click =>
         {
             // im Baumodus zwischen Drücken und Loslassen gegriffen oder losgelassen: der Klick galt etwas anderem

@@ -40,7 +40,7 @@ public partial class Observer
         /// <summary>Drehung des gehaltenen Teils wird so stark gedämpft (1/s), damit es pendelt, aber nicht ewig.</summary>
         public static float HeldAngularDamp = 2.5f;
         /// <summary>So stark (1/s) wird das Teil beruhigt, solange die Maus die Sicht bewegt oder rechts geklickt wird.</summary>
-        public static float BusyCalm = 30f;
+        public static float BusyCalm = 80f;
         /// <summary>Höchsttempo des gehaltenen Teils (m/s): schnell genug zum Werfen, aber kein Davonschießen.</summary>
         public static float MaxSpeed = 9f;
         /// <summary>So weit über dem Packpunkt beginnt die Hand (m): das Teil hebt sich beim Packen ein wenig.</summary>
@@ -74,6 +74,8 @@ public partial class Observer
     private double _noteUntil;
     private Button _bpLiftMode = null!;
     private (Piece? Held, RowDrag? Row) _rightOn; // was beim Drücken der rechten Taste in der Hand war
+    private Lashing? _rightLash;     // Bindung, die dabei unter dem Zeiger lag (sie kann bis zum Loslassen weiterschwingen)
+    private Vector3? _still;         // solange die Maus die Sicht bewegt oder rechts klickt: hier bleibt der Packpunkt stehen
 
     private void CreateGriffUi(VBoxContainer box)
     {
@@ -206,7 +208,7 @@ public partial class Observer
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right } rb:
                 // nichts gehalten: Rechtsklick auf eine Bindung löst sie
-                if (rb.Pressed && _lashHover is { } lash) { Unbind(lash, false); return true; }
+                if (rb.Pressed && (_rightLash ?? _lashHover) is { } lash && _lashings.Contains(lash)) { Unbind(lash, false); return true; }
                 // nichts gehalten: Rechtsklick auf ein Feld der Baufläche nimmt es weg
                 if (rb.Pressed && AreaRightClick()) return true;
                 return true; // die Spielfigur geht im Versuch nicht los
@@ -299,6 +301,7 @@ public partial class Observer
         _hand = point with { Y = PhysOrigin.Y + _handY };
         _handLast = _hand;
         _handVel = Vector3.Zero;
+        _still = null;
         _mouseLast = Pointer;
         _rig.TakePan();
         _autoExtra = 0f;
@@ -385,23 +388,28 @@ public partial class Observer
         float w = Griff.Frequency * Mathf.Pow(Griff.RefMass / m, Griff.MassExponent);
         if (_autoLift && !h.Stuck && _dig == null && !_rig.Busy) AutoHeight(h, grab, w, dt);
 
-        // Rechte oder mittlere Taste unten: das Pendeln beruhigen, damit das Teil beim Klicken und Drehen nicht wegschwingt
-        if (_rig.Busy && !h.Stuck && _dig == null)
+        // Rechte oder mittlere Taste unten: Das Teil bleibt stehen, wo es ist, auch wenn es der Hand noch hinterherkam oder
+        // pendelte. Sonst springt beim Klicken die Vorschau um, und statt zu binden würde eingegraben.
+        var target = _hand;
+        if (!_rig.Busy || h.Stuck || _dig != null) _still = null;
+        else
         {
+            _still ??= grab + Vector3.Up * ((1f - Griff.Support) * 9.8f / (w * w)); // so viel hängt es unter der Hand durch
+            target = _still.Value;
             float calm = Mathf.Exp(-Griff.BusyCalm * dt);
             foreach (var b in BodiesOf(h)) { b.AngularVelocity *= calm; b.LinearVelocity *= calm; }
         }
 
         var vNow = (_hand - _handLast) / dt;
         _handLast = _hand;
-        _handVel = _handVel.Lerp(vNow, 1f - Mathf.Exp(-25f * dt));
+        _handVel = _still != null ? Vector3.Zero : _handVel.Lerp(vNow, 1f - Mathf.Exp(-25f * dt));
         float fMax = Mathf.Max(Griff.MinMaxForce, Griff.MaxForce);
         // Hand als weiche Zwangsbedingung mit implizitem Schritt (wirksame Masse am Packpunkt statt der ganzen Masse):
         // das Teil schwingt am Griff nach, schießt aber nie in einem Schritt über
         var sb = new Soft(body);
         sb.Push(grab, Vector3.Up * (Griff.Support * m * 9.8f * dt)); // Tragen am Packpunkt: das Teil hängt darunter
         var acc = Vector3.Zero;
-        SolvePoint(sb, null, grab, _hand, _handVel, Softness.Of(w, Griff.Damping, dt), ref acc, fMax * dt);
+        SolvePoint(sb, null, grab, target, _handVel, Softness.Of(w, Griff.Damping, dt), ref acc, fMax * dt);
         sb.Write();
         if (body.LinearVelocity.Length() > Griff.MaxSpeed) body.LinearVelocity = body.LinearVelocity.Normalized() * Griff.MaxSpeed;
         body.Sleeping = false;
