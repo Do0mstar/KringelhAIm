@@ -42,6 +42,10 @@ public partial class GameUi : CanvasLayer
             foreach (var layer in GetTree().Root.FindChildren("*", "CanvasLayer", recursive: true, owned: false)) ((CanvasLayer)layer).Visible = false;
         }).CallDeferred();
 
+        // für Prüfbilder: den Stern des gewählten Förmlings öffnen, sobald die Auswahl steht
+        if (WorldBuilder.StarProbe is "gefuehl" or "vermutung")
+            GetTree().CreateTimer(0.1).Timeout += () => _info.OeffneStern(WorldBuilder.StarProbe == "vermutung");
+
         // "-- --fenster=hilfe" oder "--fenster=pause": Fenster beim Start öffnen, für Prüfbilder
         switch (_hidden ? null : Switches.Text("--fenster"))
         {

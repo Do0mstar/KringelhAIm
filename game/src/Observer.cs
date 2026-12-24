@@ -145,6 +145,9 @@ public partial class Observer : Node
     /// <summary>Folge um (F-Taste oder Knopf im Infofenster).</summary>
     public void WechsleFollow() { if (_selected != null) _follow = !_follow; }
 
+    /// <summary>Ein bestimmtes Tier oder einen Förmling auswählen (Klick auf eine Person im Infofenster).</summary>
+    public void WaehleTier(Creature tier) { _selected = tier; _field = -1; _follow = false; }
+
     /// <summary>Auswahl aufheben (Knopf „Schließen" im Infofenster oder die Esc-Stufe).</summary>
     public void AuswahlAufheben() { _selected = null; _field = -1; _follow = false; }
 

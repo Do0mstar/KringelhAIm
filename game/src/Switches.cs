@@ -23,7 +23,7 @@ public static class Switches
         // Probeaufbauten
         ["--aecker"] = Kind.Flag, ["--bauen"] = Kind.Flag, ["--bautage"] = Kind.Number, ["--boote"] = Kind.Flag,
         ["--haus"] = Kind.Flag, ["--haus-nr"] = Kind.Number, ["--dachprobe"] = Kind.Flag, ["--wandprobe"] = Kind.Flag,
-        ["--tierschau"] = Kind.Flag, ["--lichtung"] = Kind.Flag, ["--runde"] = Kind.Flag, ["--ohne-tiere"] = Kind.Flag, ["--formen"] = Kind.Flag, ["--feuerstelle"] = Kind.Flag, ["--kochen"] = Kind.Flag, ["--treffpunkt"] = Kind.Flag, ["--glut"] = Kind.Flag, ["--bauablauf"] = Kind.Text, ["--bauphysik"] = Kind.Text, ["--vorschau"] = Kind.Flag, ["--werkzeug"] = Kind.Text, ["--auswahl"] = Kind.Text,
+        ["--tierschau"] = Kind.Flag, ["--lichtung"] = Kind.Flag, ["--runde"] = Kind.Flag, ["--ohne-tiere"] = Kind.Flag, ["--formen"] = Kind.Flag, ["--feuerstelle"] = Kind.Flag, ["--kochen"] = Kind.Flag, ["--treffpunkt"] = Kind.Flag, ["--glut"] = Kind.Flag, ["--bauablauf"] = Kind.Text, ["--bauphysik"] = Kind.Text, ["--vorschau"] = Kind.Flag, ["--werkzeug"] = Kind.Text, ["--auswahl"] = Kind.Text, ["--stern"] = Kind.Text,
         // Kamera und Darstellung
         ["--nah"] = Kind.Flag, ["--koerpergroesse"] = Kind.Number, ["--zoom"] = Kind.Number, ["--nebel"] = Kind.Flag, ["--fps"] = Kind.Flag, ["--ohne-hud"] = Kind.Flag, ["--fenster"] = Kind.Text,
         ["--ohne-schnitt"] = Kind.Flag, ["--ohne-baeume"] = Kind.Flag, ["--ohne-dach"] = Kind.Flag, ["--ohne-modelle"] = Kind.Flag,

@@ -23,7 +23,11 @@ public partial class InfoWindow : PanelContainer
     private SimulationHost _host = null!;
     private Label _titel = null!, _tierText = null!, _feldText = null!;
     private TabContainer _reiter = null!;
-    private Button _folgen = null!;
+    private Button _folgen = null!, _sicht = null!;
+    private VBoxContainer _leute = null!;
+    private Label _leuteTitel = null!, _sternText = null!;
+    private StarView _stern = null!;
+    private const int SternReiter = 2;
 
     private Creature? _gezeigtesTier;
     private int _gezeigtesFeld = -2;
@@ -42,6 +46,20 @@ public partial class InfoWindow : PanelContainer
         _tierText = GetNode<Label>("%TierText");
         _feldText = GetNode<Label>("%FeldText");
         _folgen = GetNode<Button>("%FolgenKnopf");
+        _sicht = GetNode<Button>("%SichtKnopf");
+        _sicht.Pressed += () => _vermutung = !_vermutung;
+        _leute = GetNode<VBoxContainer>("%Leute");
+        _leuteTitel = GetNode<Label>("%LeuteTitel");
+        _stern = GetNode<StarView>("%Stern");
+        _sternText = GetNode<Label>("%SternText");
+        for (int i = 0; i < MaxLeute; i++)
+        {
+            int k = i;
+            var knopf = new Button { Visible = false, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left, TooltipText = "Beziehung ansehen", TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+            knopf.Pressed += () => WaehlePerson(k);
+            _leute.AddChild(knopf);
+            _leuteKnoepfe.Add(knopf);
+        }
         _folgen.Pressed += () => _observer.WechsleFollow();
         GetNode<Button>("%SchliessenKnopf").Pressed += () => _observer.AuswahlAufheben();
     }
@@ -66,6 +84,17 @@ public partial class InfoWindow : PanelContainer
             _gezeigtesFeld = feld;
             _reiter.CurrentTab = tier != null ? 0 : 1;
         }
+
+        // Stern nur zwischen der Spielfigur und einem anderen lebenden Förmling
+        var ich = _host.Sim.World.Village.Player;
+        bool stern = tier is Foermling { Alive: true } && ich != null && tier != ich;
+        if (_reiter.IsTabHidden(SternReiter) == stern)
+        {
+            if (!stern && _reiter.CurrentTab == SternReiter) _reiter.CurrentTab = 0;
+            _reiter.SetTabHidden(SternReiter, !stern);
+        }
+        ZeigeLeute(tier as Foermling);
+        if (stern && _reiter.CurrentTab == SternReiter) ZeigeStern((Foermling)tier!, ich!);
 
         if (tier != null)
         {
@@ -103,13 +132,13 @@ public partial class InfoWindow : PanelContainer
             AppendNeeds(sb, f.Hunger, f.Thirst, f.Tiredness, f.Health);
             sb.AppendLine();
             sb.AppendLine($"Mut: {Words.Mut(f.Courage)}, Fleiß: {Words.Fleiss(f.Diligence)}, Geselligkeit: {Words.Gesellig(f.Sociability)}");
+            if (f.Likings.Count > 0) sb.AppendLine(BondWords.Likings(f.Likings));
             if (Thoughts.JoyText(f) is { Length: > 0 } joy) sb.AppendLine(joy);
             sb.AppendLine();
             sb.AppendLine(f.Carried != null ? $"Trägt: {f.CarriedAmount:0} {f.Carried.Name}" : "Trägt nichts");
             sb.AppendLine("Zuhause: noch keins");
-            sb.AppendLine("Beziehungen: noch keine");
             sb.AppendLine($"Temperatur: {Words.Temperature(EcologyState.ToCelsius(w.Ecology.Temperature[f.Field]))}");
-            return sb.ToString();
+            return sb.ToString().TrimEnd();
         }
         sb.AppendLine($"{(c.Female ? "weiblich" : "männlich")}, {(c.Age >= w.Calendar.DaysPerYear ? $"{c.Age / w.Calendar.DaysPerYear:0.0} Jahre" : $"{c.Age:0} Tage")}{(c.IsAdult ? "" : ", Jungtier")}");
         if (!c.Alive) { sb.AppendLine(); sb.AppendLine($"ist {DeathNames.GetValueOrDefault(c.Cause, "gestorben")}"); return sb.ToString(); }
@@ -124,6 +153,77 @@ public partial class InfoWindow : PanelContainer
         sb.Append(_observer.SinnenInfo(c));
         return sb.ToString();
     }
+
+    // ---------- Beziehungen (Plan Beziehungen, 2.10) ----------
+
+    private readonly List<Button> _leuteKnoepfe = new();
+    private readonly List<int> _leuteIds = new();
+    private bool _vermutung;
+    private string _sternGezeigt = "", _leuteGezeigt = "";
+
+    /// <summary>
+    /// Bis zu fünf Personen unter den Angaben zu einem Förmling: bei der Spielfigur ihre eigenen Beziehungen, bei anderen nur,
+    /// was die Spielfigur gesehen hat. Ein Klick wählt die Person und zeigt den Stern.
+    /// </summary>
+    private void ZeigeLeute(Foermling? f)
+    {
+        var w = _host.Sim.World;
+        var ich = w.Village.Player;
+        _leute.Visible = f is { Alive: true };
+        if (!_leute.Visible) return;
+        IEnumerable<(int Id, Bond Bond)> alle = f == ich ? f!.Bonds.Select(b => (b.Key, b.Value))
+            : ich == null ? System.Array.Empty<(int, Bond)>() : ich.Guesses.Where(g => g.Key.From == f!.Id).Select(g => (g.Key.To, g.Value));
+        var liste = alle.Where(b => b.Bond.Experiences.Count > 0)
+            .OrderByDescending(b => b.Bond.Experiences.Max(e => e.Tick)).ThenBy(b => b.Id).Take(MaxLeute).ToList();
+        string titel = f == ich ? liste.Count > 0 ? "Beziehungen:" : "Beziehungen: noch keine"
+            : liste.Count > 0 ? $"Was du von {f!.Name} und anderen weißt:" : $"Beziehungen: Du hast {f!.Name} noch mit niemandem erlebt";
+        if (titel != _leuteGezeigt) _leuteTitel.Text = _leuteGezeigt = titel;
+        _leuteIds.Clear();
+        for (int i = 0; i < MaxLeute; i++)
+        {
+            var knopf = _leuteKnoepfe[i];
+            knopf.Visible = i < liste.Count;
+            if (i >= liste.Count) continue;
+            var (id, bond) = liste[i];
+            _leuteIds.Add(id);
+            string text = $"{(id == ich?.Id ? "du" : bond.Name)}: {BondWords.Reason(bond, w.Tick, w.Calendar)}";
+            if (knopf.Text != text) knopf.Text = text;
+        }
+    }
+
+    private const int MaxLeute = 5;
+
+    private void WaehlePerson(int k)
+    {
+        if (k >= _leuteIds.Count) return;
+        var dorf = _host.Sim.World.Village;
+        // „du“ in der Liste eines anderen meint den Stern zwischen beiden, also bei ihm bleiben
+        if (dorf.Player?.Id != _leuteIds[k])
+        {
+            if (dorf.Members.Find(m => m.Id == _leuteIds[k] && m.Alive) is not { } person) return;
+            _observer.WaehleTier(person);
+            _gezeigtesTier = person;
+            _gezeigtesFeld = _observer.Feldauswahl;
+        }
+        _reiter.CurrentTab = SternReiter;
+    }
+
+    /// <summary>Der Stern zwischen der Spielfigur und dem gewählten Förmling, in einer der beiden Blickrichtungen.</summary>
+    private void ZeigeStern(Foermling f, Foermling ich)
+    {
+        var w = _host.Sim.World;
+        var bond = _vermutung ? ich.Guesses.GetValueOrDefault((f.Id, ich.Id)) : ich.Bonds.GetValueOrDefault(f.Id);
+        _stern.Show(bond, _vermutung, w.Tick, w.Calendar);
+        var sb = new StringBuilder(string.Join("\n", BondWords.Sentences(bond, f.Name, _vermutung, w.Tick, w.Calendar)));
+        if (bond?.Strongest(w.Tick, w.Calendar) != null) sb.Append($"\n\nErinnerung: {BondWords.Reason(bond, w.Tick, w.Calendar)}");
+        string knopf = _vermutung ? $"Wie {f.Name} dich vermutlich sieht" : $"Was du für {f.Name} empfindest";
+        if (_sicht.Text != knopf) _sicht.Text = knopf;
+        var text = sb.ToString();
+        if (text != _sternGezeigt) _sternText.Text = _sternGezeigt = text;
+    }
+
+    /// <summary>Für Prüfbilder: den Stern öffnen, wahlweise mit der vermuteten Sicht des anderen.</summary>
+    public void OeffneStern(bool vermutung) => (_vermutung, _reiter.CurrentTab) = (vermutung, SternReiter);
 
     private static void AppendNeeds(StringBuilder sb, float hunger, float durst, float muede, float gesund)
     {

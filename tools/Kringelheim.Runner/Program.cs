@@ -40,6 +40,7 @@ string report = mode switch
     "lichtung" => Clearing(opts),
     "feuerstelle" => Fireplace(opts),
     "runde" => FireRound(opts),
+    "beziehungen" => Bonds(opts),
     "jaeger" => Hunters(opts),
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
@@ -47,7 +48,7 @@ string report = mode switch
     "startwelt" => WriteStartWorld(opts),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -55,6 +56,20 @@ if (opts.TryGetValue("ausgabe", out var path))
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     File.WriteAllText(path, report);
     Console.Error.WriteLine($"Bericht gespeichert: {path}");
+}
+
+static string Bonds(Dictionary<string, string> o)
+{
+    int days = Args.Int(o, "tage", 60), runs = Args.Int(o, "laeufe", 200);
+    var sb = new StringBuilder();
+    sb.AppendLine($"Rechenprobe Beziehungsstern, {days} Tage, {runs} Durchläufe; Anteile an allen Richtungen");
+    sb.AppendLine("Förmlinge | Zuneigung ab 60 | unter 15 | mit Groll | Zuneigung | Verbundenheit | Vertrauen (Mittel)");
+    foreach (int people in new[] { 5, 12, 30 })
+    {
+        var r = Enumerable.Range(1, runs).AsParallel().Select(s => BeziehungsProbe.Run((ulong)s, people, days)).ToList();
+        sb.AppendLine($"{people} | {r.Average(x => x.Friends):P0} | {r.Average(x => x.Dislikes):P0} | {r.Average(x => x.Grudges):P0} | {r.Average(x => x.Affection):0} | {r.Average(x => x.Attachment):0} | {r.Average(x => x.Trust):0}");
+    }
+    return sb.ToString();
 }
 
 static string FireRound(Dictionary<string, string> o)

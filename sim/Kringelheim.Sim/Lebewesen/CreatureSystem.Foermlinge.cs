@@ -36,6 +36,7 @@ public sealed partial class CreatureSystem
         };
         f.Senses = Senses.Draw(s, _rng, SenseSpread);
         f.Capacity = f.Capacity.Draw(_rng, SenseSpread);
+        f.Likings = LikingCatalog.Draw(world.Seed, f.Id);
         world.Creatures.All.Add(f);
         world.Village.Members.Add(f);
         if (player) world.Village.Player = f;

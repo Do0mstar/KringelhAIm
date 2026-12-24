@@ -22,6 +22,36 @@ public static class Runde
         new("Tilda", 0.6f, 0.8f, 0.5f), new("Vera", 0.4f, 0.6f, 0.3f),
     };
 
+    /// <summary>
+    /// Adrians Vergleichsprofile (docs/beziehungsstern.md, 5), Reihenfolge wie <see cref="Feeling"/>: Romantik, Zuneigung,
+    /// Vertrauen, Verbundenheit, Fürsorge, Respekt.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, float[] Star)> Profiles = new (string, float[])[]
+    {
+        ("Bester Freund", new float[] { 0, 95, 95, 90, 80, 65 }), ("Frisch verliebt", new float[] { 95, 75, 30, 10, 40, 60 }),
+        ("Langjährige Partnerschaft", new float[] { 65, 85, 95, 100, 95, 80 }), ("Elternteil auf eigene Tochter", new float[] { 0, 95, 60, 100, 100, 40 }),
+        ("Lehrling auf Mentor", new float[] { 0, 60, 85, 55, 20, 100 }), ("Respektierter Rivale", new float[] { 0, 15, 30, 35, 5, 95 }),
+        ("Bruder nach schwerem Streit", new float[] { 0, 5, 15, 95, 70, 30 }), ("Entfremdeter Partner", new float[] { 10, 20, 5, 95, 60, 45 }),
+    };
+
+    /// <summary>
+    /// Zum Ansehen des Sterns: Die Spielfigur empfindet für jeden Förmling eines der <see cref="Profiles"/>, hat mit ihm
+    /// schon gegessen und geredet und ahnt nur einen Teil davon, wie er sie sieht.
+    /// </summary>
+    public static void GiveProfiles(World w)
+    {
+        if (w.Village.Player is not { } me) return;
+        var others = w.Village.Members.Where(m => m != me).ToList();
+        for (int i = 0; i < others.Count; i++)
+        {
+            SocialSystem.BondTo(w, me, others[i]).Set(w.Tick, Profiles[i % Profiles.Count].Star);
+            w.Village.Social.Report(w, EncounterKind.Meal, me, others[i]);
+            if (i % 2 == 0) w.Village.Social.Report(w, EncounterKind.Gift, me, others[i]);
+            else w.Village.Social.Report(w, EncounterKind.SkillShown, me, others[i], Skill.Fire);
+        }
+        if (others.Count > 1) w.Village.Social.Report(w, EncounterKind.Quarrel, others[0], others[1]);
+    }
+
     public static (Simulation Sim, Fire Fire) Create(ulong seed, double ticksPerSecond = 10, IReadOnlyList<Person>? people = null)
     {
         people ??= Standard;

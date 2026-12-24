@@ -37,6 +37,18 @@ public sealed class Foermling : Creature
     /// <summary>Geselligkeit: zieht beim Umherziehen zu anderen Förmlingen.</summary>
     public float Sociability { get; internal set; }
 
+    /// <summary>Drei bis vier Vorlieben, geliebt oder gehasst; sie färben, was er mit anderen erlebt (ADR 0029).</summary>
+    public IReadOnlyList<Liking> Likings { get; internal set; } = Array.Empty<Liking>();
+    /// <summary>Seine Beziehungen, je Nummer des anderen. Bleiben, auch wenn der andere stirbt.</summary>
+    public IReadOnlyDictionary<int, Bond> Bonds => BondsById;
+    internal readonly Dictionary<int, Bond> BondsById = new();
+    /// <summary>Was er über die Gefühle anderer vermutet, aus dem, was er gesehen hat: von wem, zu wem. Kann falsch sein.</summary>
+    public IReadOnlyDictionary<(int From, int To), Bond> Guesses => GuessesByPair;
+    internal readonly Dictionary<(int From, int To), Bond> GuessesByPair = new();
+    /// <summary>Wann er zuletzt aus Vorräten gegessen hat (Tick) und was (Vorliebe <c>fisch</c>, <c>beeren</c> oder null).</summary>
+    internal long MealTick = long.MinValue / 2;
+    internal string? MealFood;
+
     /// <summary>Was der Förmling gerade trägt, oder null.</summary>
     public Good? Carried { get; internal set; }
     public float CarriedAmount { get; internal set; }

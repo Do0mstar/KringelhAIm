@@ -235,6 +235,9 @@ public sealed partial class CreatureSystem
     /// <summary>Gegartes und Getrocknetes schmeckt.</summary>
     private static void Taste(World world, Foermling f, Good good, float amount)
     {
+        // für die gemeinsame Mahlzeit (SocialSystem): wann und was
+        f.MealTick = world.Tick;
+        f.MealFood = good.Id.StartsWith("fisch", StringComparison.Ordinal) ? "fisch" : good.Id == "beeren" ? "beeren" : null;
         if (good.Cooked || good.Id == CraftSystem.DriedFish) Enjoy(world, f, FunKind.Taste, 0.05f * amount);
     }
 

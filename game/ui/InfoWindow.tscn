@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://ui/InfoWindow.cs" id="script"]
+[ext_resource type="Script" path="res://ui/StarView.cs" id="stern"]
 
 [node name="InfoWindow" type="PanelContainer"]
 visible = false
@@ -27,10 +28,36 @@ unique_name_in_owner = true
 theme_type_variation = &"PaperLabel"
 autowrap_mode = 3
 
+[node name="Leute" type="VBoxContainer" parent="Box/Reiter/Tier"]
+unique_name_in_owner = true
+theme_override_constants/separation = 4
+
+[node name="LeuteTitel" type="Label" parent="Box/Reiter/Tier/Leute"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+autowrap_mode = 3
+
 [node name="Feld" type="VBoxContainer" parent="Box/Reiter"]
 theme_override_constants/separation = 4
 
 [node name="FeldText" type="Label" parent="Box/Reiter/Feld"]
+unique_name_in_owner = true
+theme_type_variation = &"PaperLabel"
+autowrap_mode = 3
+
+[node name="Beziehung" type="VBoxContainer" parent="Box/Reiter"]
+theme_override_constants/separation = 6
+
+[node name="SichtKnopf" type="Button" parent="Box/Reiter/Beziehung"]
+unique_name_in_owner = true
+focus_mode = 0
+tooltip_text = "Andere Blickrichtung zeigen"
+
+[node name="Stern" type="Control" parent="Box/Reiter/Beziehung"]
+unique_name_in_owner = true
+script = ExtResource("stern")
+
+[node name="SternText" type="Label" parent="Box/Reiter/Beziehung"]
 unique_name_in_owner = true
 theme_type_variation = &"PaperLabel"
 autowrap_mode = 3

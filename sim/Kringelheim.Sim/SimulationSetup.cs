@@ -60,6 +60,7 @@ public static class SimulationSetup
             .Add(new VegetationSystem(rng.Fork(30)))
             .Add(new ScentSystem())
             .Add(creatures)
+            .Add(new SocialSystem(creatures))
             .Add(village)
             .Add(new CampSystem(creatures))
             .Add(new FarmSystem())

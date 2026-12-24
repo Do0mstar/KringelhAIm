@@ -29,6 +29,8 @@ public sealed class VillageState
     public bool HasArrived { get; internal set; }
     public Foermling? Player { get; internal set; }
     public List<Foermling> Members { get; } = new();
+    /// <summary>Begegnungen zwischen Förmlingen (ADR 0029).</summary>
+    public SocialState Social { get; } = new();
 
     /// <summary>Bekanntes Gebiet: Felder, die die Spielfigur schon gesehen hat.</summary>
     public bool[] Known { get; }
