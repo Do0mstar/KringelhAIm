@@ -53,6 +53,7 @@ public partial class Observer
         public string Kind = "";   // Teilart aus dem Baukasten ("ast", "stock" …), für die Reihe
         public bool IsLump;         // Lehmklumpen oder -brocken
         public Clay? Clay;          // gestrichene Lehmfläche (Observer.Bauphysik.Lehm.cs)
+        public Thatch? Thatch;      // Dachfläche oder Bett aus Blätterbündeln (Observer.Bauphysik.Dach.cs)
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -326,6 +327,8 @@ public partial class Observer
         Prof("bindungen");
         ProcessClay(dt);
         Prof("lehm");
+        ProcessThatch();
+        Prof("dach");
         ProcessRain(dt);
         Prof("regen");
         ProcessWind(dt);

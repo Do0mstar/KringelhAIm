@@ -273,6 +273,7 @@ public partial class Observer
         Unstick(p, false);
         _pieces.Remove(p);
         _seeThrough.Remove(p);
+        if (p.Thatch != null) foreach (var s in p.Thatch.Shingles) { s.P.Body.QueueFree(); s.P.View.QueueFree(); }
         if (_hovered == p) _hovered = null;
         foreach (var b in BodiesOf(p)) b.QueueFree();
         if (p.Chain != null) foreach (var j in p.Chain.Pins) j.QueueFree();

@@ -143,8 +143,8 @@ public partial class Observer
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
                 // Umschalt + Klick auf ein Teil: Reihe weiterziehen (das Teil bleibt stehen); Lehmflächen greift man nicht
-                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { Piece.Clay: null } rowHit) StartRow(rowHit.Piece, mb.Position);
-                else if (PieceHit(mb.Position) is { Piece.Clay: null } hit) Grab(hit.Piece, hit.Point);
+                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { Piece.Clay: null } rowHit) StartRow(PullShingle(rowHit.Piece, rowHit.Point) ?? rowHit.Piece, mb.Position);
+                else if (PieceHit(mb.Position) is { Piece.Clay: null } hit) Grab(PullShingle(hit.Piece, hit.Point) ?? hit.Piece, hit.Point); // auf einer Dachfläche: das Bündel
                 else AreaClick();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:

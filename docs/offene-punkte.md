@@ -499,3 +499,11 @@ Je Idee der kleinste sinnvolle Versuch.
   - Beginnt ein Strich in einer Lücke, entsteht dort zuerst eine kleine Fläche auf dem Boden dahinter.
   - Klecks beim Tropfen ist nur Bild. Kein Trocknen, keine Risse, kein Aufweichen, kein Verbrauch aus dem Lager.
   - Das Aussehen (Lehmfarbe, Strohhalme, Unebenheit) ist nur kopflos geprüft, nicht im Bild.
+- Dachdecken (Observer.Bauphysik.Dach.cs, Ablauf `dach`), offen:
+  - Eine Dachfläche bekommt selbst keinen Wind (sie hält als Ganzes); der Sturm reißt nur Bündel am Rand ab. Steine und
+    Querstangen halten Bündel bis 50 cm um sich; dabei hält ein Stein auch das Nachbarbündel (Ablauf `beschweren`: das
+    „freie“ Bündel liegt jetzt neben dem beschwerten in einer Fläche und bleibt).
+  - Ein Bett am Boden ist im Sturm unbeschwert und fliegt ganz davon.
+  - Reißt eine Fläche in der Mitte auseinander (Bündel herausgenommen), bleibt sie ein Körper.
+  - Umschalt + ziehen auf einer Fläche löst das gepackte Bündel als Muster heraus; es schließt danach wieder an. Ohne
+    Muster-Nachbarn gilt der Abstand „eine Teilbreite“.
