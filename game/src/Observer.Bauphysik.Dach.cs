@@ -375,14 +375,29 @@ public partial class Observer
     {
         var space = _cam.GetWorld3D().DirectSpaceState;
         float reach = Dach.WeightReach;
-        _weightBox ??= new BoxShape3D { Size = new Vector3(reach * 2f, 0.16f, reach * 2f) };
+        using var box = new BoxShape3D { Size = new Vector3(reach * 2f, 0.16f, reach * 2f) };
         var at = roof.Body.GlobalTransform * new Transform3D(Basis.Identity, s.Local.Origin + Vector3.Up * (Laub.Thickness * 0.4f + 0.08f));
-        foreach (var o in space.TouchingObjects(_weightBox, at, PieceLayer, 8, 0f, new[] { roof.Body.GetRid() }))
-            if (o is RigidBody3D b && b.Mass >= Dach.WeightMass) return true;
+        foreach (var hit in space.TouchingObjects(box, at, PieceLayer, 8, exclude: new[] { roof.Body.GetRid() }))
+            if (hit is RigidBody3D b && b.Mass >= Dach.WeightMass) return true;
         return false;
     }
 
-    private BoxShape3D? _weightBox;
+    /// <summary>Was oben auf der Fläche liegt und schwer genug ist (Stein, Querstange): die Berührpunkte (Welt).</summary>
+    private List<Vector3> WeightsOn(Piece roof)
+    {
+        var list = new List<Vector3>();
+        var state = PhysicsServer3D.BodyGetDirectState(roof.Body.GetRid());
+        if (state == null) return list;
+        var tf = roof.Body.GlobalTransform;
+        for (int i = 0; i < state.GetContactCount(); i++)
+        {
+            if (state.GetContactColliderObject(i) is not RigidBody3D other || other.Mass < Dach.WeightMass) continue;
+            var at = state.GetContactColliderPosition(i);
+            if ((tf.AffineInverse() * at).Y < -0.005f) continue; // drunter: trägt, beschwert nicht
+            list.Add(at);
+        }
+        return list;
+    }
 
     /// <summary>Wind auf eine Fläche: Sie hält zusammen; was der Wind schafft, reißt Bündel am Rand ab (<see cref="TearInWind"/>).</summary>
     private static (Vector3 Force, Vector3 At)? ThatchWind(Piece p, RigidBody3D b) =>

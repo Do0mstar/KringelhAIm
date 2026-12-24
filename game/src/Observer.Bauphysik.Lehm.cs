@@ -398,7 +398,7 @@ public partial class Observer
         foreach (var k in fresh)
         {
             // nicht in die Erde: Zellen unter dem Boden bleiben weg (der Boden stieße die Fläche sonst weg)
-            if (space.Inside(tf * new Vector3(k.X * Lehm.Cell, 0f, k.Y * Lehm.Cell), FloorLayer)) continue;
+            if (space.IntersectPoint(new PhysicsPointQueryParameters3D { Position = tf * new Vector3(k.X * Lehm.Cell, 0f, k.Y * Lehm.Cell), CollisionMask = FloorLayer }, 1).Count > 0) continue;
             var cell = CarrierAt(target, tf, k);
             if (cell.Carried) carried[k] = cell; else loose.Add(k);
         }
@@ -426,17 +426,15 @@ public partial class Observer
     private ClayCell CarrierAt(Piece clay, Transform3D tf, Vector2I k)
     {
         var back = tf * new Vector3(k.X * Lehm.Cell, -Lehm.Thick / 2f - Lehm.Reach * 0.5f, k.Y * Lehm.Cell);
-        _reachShape ??= new SphereShape3D { Radius = Lehm.Reach };
+        using var ball = new SphereShape3D { Radius = Lehm.Reach };
         ClayCell best = default;
-        foreach (var col in _cam.GetWorld3D().DirectSpaceState.TouchingObjects(_reachShape, new Transform3D(Basis.Identity, back), FloorLayer | PieceLayer, 8, 0f, ClayRids()))
+        foreach (var col in _cam.GetWorld3D().DirectSpaceState.TouchingObjects(ball, new Transform3D(Basis.Identity, back), FloorLayer | PieceLayer, 8, exclude: ClayRids()))
         {
             if (col is RigidBody3D b && PieceOfBody(b) is { } p && p.Clay == null) return new ClayCell(p, b, false);
             if (col is StaticBody3D) best = new ClayCell(null, null, true);
         }
         return best;
     }
-
-    private SphereShape3D? _reachShape;
 
     private List<Rid> ClayRids()
     {
@@ -487,8 +485,8 @@ public partial class Observer
         var others = new HashSet<RigidBody3D>(clay.Clay!.Cells.Values.Where(c => c.Body != null).Select(c => c.Body!));
         foreach (var shape in clay.Body.GetChildren().OfType<CollisionShape3D>())
         {
-            foreach (var o in space.TouchingObjects(shape.Shape, shape.GlobalTransform, PieceLayer, 32, 0.01f))
-                if (o is RigidBody3D b && b != clay.Body) others.Add(b);
+            foreach (var hit in space.TouchingObjects(shape.Shape, shape.GlobalTransform, PieceLayer, 32, 0.01f))
+                if (hit is RigidBody3D b && b != clay.Body) others.Add(b);
         }
         foreach (var b in others)
             if (IsInstanceValid(b) && clay.Clay.Excepted.Add(b)) { clay.Body.AddCollisionExceptionWith(b); b.AddCollisionExceptionWith(clay.Body); }
@@ -694,7 +692,7 @@ public partial class Observer
     {
         if (_bpView == null) return;
         var space = _cam.GetWorld3D().DirectSpaceState;
-        var to = space.Ray(world, world + Vector3.Down * 20f, FloorLayer | PieceLayer, ClayRids()) is { } hit ? hit.Position : world + Vector3.Down;
+        var to = space.Ray(world, world + Vector3.Down * 20f, FloorLayer | PieceLayer, ClayRids())?.Position ?? world + Vector3.Down;
         var blob = new MeshInstance3D
         {
             Mesh = new SphereMesh { Radius = 0.025f, Height = 0.05f, RadialSegments = 6, Rings = 3 },
