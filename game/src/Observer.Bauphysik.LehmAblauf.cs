@@ -69,9 +69,8 @@ public partial class Observer
                 for (float y = 0.1f; y <= 0.55f; y += 0.05f)
                 {
                     var p = PhysOrigin + At(s, y, WallD);
-                    var q = PhysicsRayQueryParameters3D.Create(p + toCam * 0.4f, p - toCam * 0.4f, PieceLayer);
                     all++;
-                    if (space.IntersectRay(q).Count == 0) open++;
+                    if (space.Ray(p + toCam * 0.4f, p - toCam * 0.4f, PieceLayer) == null) open++;
                 }
             return (float)open / all;
         }
