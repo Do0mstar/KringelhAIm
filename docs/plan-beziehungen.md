@@ -182,8 +182,7 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
   zwischen Dörfern trennen.
 - [x] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
   `--runde`, im Runner Modus `runde`. Die normale Lichtung bleibt, wie sie ist.
-- [ ] 0.4 Teststand kann Persönlichkeit, Vorlieben und Chemie fest vorgeben, damit jede Szene gezielt auslösbar ist.
-  Persönlichkeit geht schon, Vorlieben und Chemie kommen mit Schritt 2.
+- [x] 0.4 Teststand kann Persönlichkeit, Vorlieben und Chemie fest vorgeben, damit jede Szene gezielt auslösbar ist.
 - [x] 0.5 Log-Thema `Beziehung` anlegen.
 
 **Fertig, wenn** der Teststand zweimal bitgleich läuft und bestehende Läufe unverändert sind.
@@ -208,26 +207,26 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 
 ### Schritt 2: Die Werte darunter
 
-- [ ] 2.1 `Bond` je Förmling und Gegenüber: sechs Empfindungen, Vertrautheit, Zustände (zuerst nur Groll) und Liste der Erlebnisse. Entsteht erst beim ersten bedeutsamen Kontakt.
-- [ ] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
-- [ ] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
-- [ ] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
+- [x] 2.1 `Bond` je Förmling und Gegenüber: sechs Empfindungen, Vertrautheit, Zustände (zuerst nur Groll) und Liste der Erlebnisse. Entsteht erst beim ersten bedeutsamen Kontakt.
+- [x] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
+- [x] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
+- [x] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
   ohne Sicht. Schlafende sehen nichts und hören nur sehr Lautes. Wer träumt, verpasst alles, was nicht laut ist oder ihn
   selbst betrifft. Die übrige Wahrnehmung bleibt vorerst gleich.
-- [ ] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
+- [x] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
   trifft, und verschiebt keinen anderen Zufall.
-- [ ] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
-- [ ] 2.7 Erlebnisarten mit ihrer Wirkung auf die sechs Empfindungen als Daten in `erlebnisse.json`, damit man ohne Programmieren daran drehen kann.
-- [ ] 2.8 Verblassen, Wiederholung und Summe rechnen. Höchstens zwölf Erlebnisse je Person merken, die schwächsten zuerst
+- [x] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
+- [x] 2.7 Erlebnisarten mit ihrer Wirkung auf die sechs Empfindungen als Daten in `erlebnisse.json`, damit man ohne Programmieren daran drehen kann.
+- [x] 2.8 Verblassen, Wiederholung und Summe rechnen. Höchstens zwölf Erlebnisse je Person merken, die schwächsten zuerst
   vergessen.
-- [ ] 2.9 Stirbt jemand, bleiben die Erinnerungen der anderen. Der Tote selbst rechnet nicht weiter.
-- [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen ersetzen. Ein Klick öffnet den Stern mit beiden Ansichten, F3 zeigt die Zahlen. Form und Beschriftung funktionieren auch ohne Farbe.
-- [ ] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
+- [x] 2.9 Stirbt jemand, bleiben die Erinnerungen der anderen. Der Tote selbst rechnet nicht weiter.
+- [x] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen ersetzen. Ein Klick öffnet den Stern mit beiden Ansichten, F3 zeigt die Zahlen. Form und Beschriftung funktionieren auch ohne Farbe.
+- [x] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
   doppelt. Gleicher Seed ergibt gleiche Chemie. Ein Träumender verpasst die Szene, ein Aufmerksamer daneben nicht.
-- [ ] 2.12 „Wie sie mich vermutlich sieht“ entsteht nur aus dem, was die eigene Figur beobachtet hat, und kann falsch
+- [x] 2.12 „Wie sie mich vermutlich sieht“ entsteht nur aus dem, was die eigene Figur beobachtet hat, und kann falsch
   sein. Dazu die acht Vergleichsprofile aus dem Entwurf als Testdaten.
-- [ ] 2.13 Rechenprobe für die sechs Empfindungen: 60 Tage, viele Durchläufe. Weder alle Freunde noch alle Fremde.
-- [ ] 2.14 Adrians Lagerfeuer-Test als Testfall: Hat Fenja den misslungenen Knoten gesehen, besteht sie auf dem
+- [x] 2.13 Rechenprobe für die sechs Empfindungen: 60 Tage, viele Durchläufe. Weder alle Freunde noch alle Fremde.
+- [x] 2.14 Adrians Lagerfeuer-Test als Testfall: Hat Fenja den misslungenen Knoten gesehen, besteht sie auf dem
   Binden, sonst nicht. Beros Vertrauenswürdigkeit leidet darunter nicht.
 
 **Fertig, wenn** ein im Teststand ausgelöstes Ereignis bei Beteiligten und Zeugen richtig ankommt und im Infofenster steht.

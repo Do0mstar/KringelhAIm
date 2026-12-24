@@ -51,11 +51,14 @@ public partial class InfoWindow : PanelContainer
         _leute = GetNode<VBoxContainer>("%Leute");
         _leuteTitel = GetNode<Label>("%LeuteTitel");
         _stern = GetNode<StarView>("%Stern");
+        // Das Fenster wächst mit dem Inhalt, schrumpft aber nicht von selbst
+        _reiter.TabChanged += _ => SetDeferred(Control.PropertyName.Size, new Vector2(Size.X, 0));
         _sternText = GetNode<Label>("%SternText");
         for (int i = 0; i < MaxLeute; i++)
         {
             int k = i;
             var knopf = new Button { Visible = false, FocusMode = FocusModeEnum.None, Alignment = HorizontalAlignment.Left, TooltipText = "Beziehung ansehen", TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
+            knopf.AddThemeFontSizeOverride("font_size", 16); // Anlass und Zeit sollen in eine Zeile passen
             knopf.Pressed += () => WaehlePerson(k);
             _leute.AddChild(knopf);
             _leuteKnoepfe.Add(knopf);

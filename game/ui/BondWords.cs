@@ -72,7 +72,7 @@ public static class BondWords
     public static string Ago(long ticks, Calendar cal)
     {
         float days = ticks / (float)cal.TicksPerDay;
-        return days < 0.75f ? "gerade erst" : days < 1.5f ? "gestern" : days < 10f ? $"vor {days:0} Tagen" : "schon länger her";
+        return days < 0.75f ? "eben" : days < 1.5f ? "gestern" : days < 10f ? $"vor {days:0} Tagen" : "länger her";
     }
 
     /// <summary>Vorlieben in einer Zeile: „Liebt Feuer, Fisch, hasst Regen“.</summary>

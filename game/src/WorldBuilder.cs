@@ -189,7 +189,11 @@ public static class WorldBuilder
         AttachLog(sim);
         float until = Switches.Number("--uhr") ?? 0f;
         while (sim.World.TimeOfDay * 24f < until) sim.Step();
-        if (StarProbe != null) Sim.Auswertung.Runde.GiveProfiles(sim.World);
+        if (StarProbe != null)
+        {
+            Sim.Auswertung.Runde.GiveProfiles(sim.World);
+            sim.Step(); // gemeldete Begegnungen kommen erst im nächsten Tick an
+        }
         Progress = 1;
         return sim;
     }

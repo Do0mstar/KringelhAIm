@@ -205,3 +205,6 @@ Stand 23.12.2026, Cloud ohne Bild (`--headless`, dort höchstens 145 Bilder je S
 --treffpunkt --tag=2 --uhr=20 --nah`: vorher und nachher 145 FPS, langsamstes Prozent 144. Die Bildblasen wurden zuerst im
 laufenden Bild gerechnet, das drückte das langsamste Prozent auf 96 bis 109; sie entstehen jetzt im Hintergrund. Auf einer
 echten Grafikkarte ist die Runde noch nicht gemessen.
+
+Stand 24.12.2026, Beziehungen Schritt 2 mit offenem Beziehungsstern (`--runde --stern=gefuehl --auswahl=foermling`, ebenfalls
+`--headless`): vorher und nachher 145 FPS, langsamstes Prozent 144. Mit echter Grafikkarte noch nicht gemessen.

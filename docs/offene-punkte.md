@@ -9,6 +9,11 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
 nicht behoben:
 - Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
+  Für das Miterleben von Begegnungen zählen Blick, Licht, Deckung und Wände schon (`CreatureSystem.Miterleben.cs`).
+- Schritt 2: Erlebnisse entstehen bisher nur beim gemeinsamen Essen am Feuer und beim gemeinsamen Arbeiten. Geschenk, Streit,
+  Versprechen und gezeigtes Können kennt die Rechnung schon, im Spiel löst sie noch nichts aus (ab Schritt 3).
+- Rechenprobe über 60 Tage (Runner `beziehungen`): Bei 5 Förmlingen sind 10 % der Paare befreundet, bei 12 nur 2 %, bei 30
+  keine. In großen Dörfern trifft man sich zu selten; mit den Schritten 3 und 4 neu messen.
 - Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.
 
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)

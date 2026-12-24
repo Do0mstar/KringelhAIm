@@ -49,6 +49,7 @@ public static class Runde
     public static void GiveProfiles(World w)
     {
         if (w.Village.Player is not { } me) return;
+        if (me.Action == Lebewesen.ActionKind.Sleep) me.Action = Lebewesen.ActionKind.Wander; // im Schlaf bekäme sie nichts mit
         var others = w.Village.Members.Where(m => m != me).ToList();
         for (int i = 0; i < others.Count; i++)
         {

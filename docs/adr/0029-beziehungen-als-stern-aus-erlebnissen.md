@@ -2,7 +2,7 @@
 
 Entschieden am 23.12.2026 nach Adrians Beziehungsstern ([docs/beziehungsstern.md](../beziehungsstern.md)). Die Schritte
 stehen in [docs/plan-beziehungen.md](../plan-beziehungen.md). Baut auf ADR 0020 und 0028 auf; umgesetzt sind bisher die
-Schritte 0 und 1, sie gelten mit Adrians Test-OK.
+Schritte 0 bis 2, sie gelten mit Adrians Test-OK.
 
 ## Entscheidung
 
@@ -22,6 +22,16 @@ Schritte 0 und 1, sie gelten mit Adrians Test-OK.
 - **Das Blickziel steht in der Simulation** (`Foermling.Gaze`), weil es später entscheidet, wer etwas mitbekommt. Augen und
   Drehung macht die Darstellung.
 - **Eigener Zufallsstrom.** Sitzen und Schauen ändern noch keine Entscheidung, bestehende Läufe bleiben bitgleich.
+
+## Erlebnisse und Vermutungen (Schritt 2)
+
+- **Melden und verteilen:** Wer etwas geschehen lässt, meldet einmal eine Begegnung (`SocialState.Report`). Das `SocialSystem`
+  verteilt sie direkt nach den Lebewesen an alle, die sie mitbekommen.
+- **Wirkung als Daten:** `erlebnisse.json` und `vorlieben.json` enthalten alle Stärken, Halbwertszeiten und Vorlieben.
+- **Wiederholung zählt weniger,** solange Gleiches noch nachwirkt. Höchstens zwölf Erlebnisse je Person bleiben im Gedächtnis.
+- **Vermutung ist ein eigener Stern** (`Foermling.Guesses`), gespeist nur aus Gesehenem. Ohne Anhaltspunkt ist eine
+  Empfindung unbekannt, nicht null.
+- **Noch keine Folgen:** Die Beziehungen ändern keine Entscheidung, bestehende Läufe bleiben bitgleich.
 
 ## Verworfen
 
