@@ -45,9 +45,10 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Catch => f != null && !player ? CatchScore(f, p) : 0f,
             ActionKind.Tend => f != null && !player ? TendScore(f, p) : 0f,
             ActionKind.Adorn => f != null && !player && p.AdornSpot >= 0 && f.Hunger <= 0.6f ? AdornWeight * (1f + f.Joy) * p.Wakefulness : 0f,
+            ActionKind.Potter => f != null && !player ? PotteryScore(f, p) : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
-            ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
+            ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : f != null && p.VesselWaterField >= 0 ? 0.9f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
                 + (f == null && c.Thirst >= CriticalThirst ? CriticalThirstWeight : 0f),
             ActionKind.Eat when f != null => s.Diet.Grazes
                 ? Urgency(c.Hunger) * (p.FoodField >= 0 ? 0.6f + Math.Min(0.4f, p.FoodScore) : 0.3f)
@@ -248,6 +249,16 @@ public sealed class UtilityEvaluator : IActionEvaluator
         if (p.DrySpot < 0 || f.Hunger > 0.6f) return 0f;
         bool inHand = f.Carried?.Id == Bauen.CraftSystem.RawFish;
         return (inHand ? 0.55f : DryWeight) * (0.6f + 0.8f * f.Diligence) * (0.5f + 0.5f * p.Wakefulness) * (1f + FunAgain * p.DryFun);
+    }
+
+    /// <summary>Töpfern: Grundlust, ohne Auftrag; Füllen ein wenig lieber, weil Wasser fehlt, wenn die Schalen leer sind.</summary>
+    public float PotteryWeight { get; set; } = 0.3f;
+
+    private float PotteryScore(Dorf.Foermling f, in Perception p)
+    {
+        if (p.PotteryStep == PotteryStep.None || f.Hunger > 0.6f || f.Thirst > 0.6f) return 0f;
+        float w = p.PotteryStep == PotteryStep.Fill ? PotteryWeight + 0.1f : PotteryWeight;
+        return w * (0.6f + 0.8f * f.Diligence) * (0.3f + 0.7f * p.Wakefulness) * (1f + JoyWorkBoost * f.Joy);
     }
 
     /// <summary>Tiere fangen: am Tag, wenn ein Gehege Platz hat; mit einem Tier am Strick geht es erst nach Hause.</summary>

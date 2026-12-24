@@ -51,6 +51,13 @@ public sealed class Spot
     internal readonly HashSet<int> Enclosed = new();
     internal bool Encloses(int field) => Enclosed.Contains(field);
 
+    // ---------- Lehmplatz ----------
+
+    /// <summary>Lehmplatz: so viel Lehm (Einheiten) ist schon gestochen; die Grube wird damit tiefer.</summary>
+    public float Dug { get; internal set; }
+    /// <summary>Lehmplatz: Liegt davor eine Trittfläche? Ohne sie stecken die Förmlinge ab und zu fest.</summary>
+    public bool Footing => Kind == SpotKind.ClayPit && Shape.Inside.Count >= BuildingState.MinFooting;
+
     /// <summary>Wie viel Regen hier ankommt (0..1).</summary>
     public float Wet(World w) => RainAt(w) * (1f - Shape.Cover);
 
@@ -72,7 +79,7 @@ public sealed class Spot
 
     /// <summary>Name für Anzeige und Chronik.</summary>
     public string Name => NameOf(Kind);
-    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", SpotKind.Jetty => "Angelsteg", _ => "Trockengestell" };
+    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", SpotKind.Jetty => "Angelsteg", SpotKind.ClayPit => "Lehmplatz", SpotKind.PotteryTable => "Töpfertisch", _ => "Trockengestell" };
 }
 
 /// <summary>Eine Partie Fisch am Trockengestell; Progress 0..1.</summary>

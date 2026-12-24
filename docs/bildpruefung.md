@@ -64,6 +64,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
 | `--stern=gefuehl\|vermutung\|liste` | die Runde am Feuer mit vorgegebenen Beziehungen (Vergleichsprofile aus dem Beziehungsstern), dazu `--auswahl=foermling` (Stern oder Liste) oder `--auswahl=tier` (Liste der Spielfigur) |
 | `--gespraech` | die Runde am Feuer in dem Moment, in dem zwei miteinander reden, mit dem Thema in der Bildblase |
+| `--toepferei` | nur mit `--lichtung`: Lehmplatz am Teich (rotbraunes Ufer), Töpfertisch und Feuerstelle neben dem Lager, 60 Äste im Lager; mit `--tag=N` stechen, formen, brennen und füllen die Förmlinge N Tage lang Schalen |
 | `--treffpunkt` | nur mit `--lichtung --feuerstelle`: Das Feuer wird im Vorlauf aus dem Lager versorgt (Teststand füllt notfalls Äste nach), damit es abends brennt und die Förmlinge sich daran treffen (M1 Schritt 6); dazu `--auswahl=foermling` |
 | `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
 | `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |

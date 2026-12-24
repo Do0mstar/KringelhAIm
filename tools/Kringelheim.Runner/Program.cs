@@ -47,10 +47,11 @@ string report = mode switch
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
+    "toepfern" => Pottery(opts),
     "startwelt" => WriteStartWorld(opts),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, gespraeche, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, gespraeche, jaeger, jagdbefund, fluchtbefund, durst, toepfern, startwelt, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -362,6 +363,31 @@ static string Fish(Dictionary<string, string> o)
     return sb.ToString();
 }
 
+/// <summary>Töpfern: ein Dorfjahr ab der Ankunft mit und ohne Lehmplatz (Schalen); Durst-Tode und Durst in der Chronik.</summary>
+static string Pottery(Dictionary<string, string> o)
+{
+    int size = Args.Int(o, "groesse", 96);
+    int days = Args.Int(o, "tage", 60);
+    var seeds = Args.Seeds(o.GetValueOrDefault("seeds", "1-3"));
+    var runs = seeds.SelectMany(s => new[] { (s, false), (s, true) }).ToList();
+    var results = new Kringelheim.Sim.Auswertung.ToepferLauf[runs.Count];
+    Console.Error.WriteLine($"Töpfern: {runs.Count} Läufe à {days} Tage auf {size}×{size} …");
+    Parallel.For(0, runs.Count, i => results[i] = Kringelheim.Sim.Auswertung.ToepferVergleich.Run(size, size, runs[i].Item1, days, runs[i].Item2));
+    var sb = new StringBuilder();
+    sb.AppendLine($"# Töpfern: {days} Tage ab der Ankunft, Welt {size}×{size}, ohne Zuwanderung; Tisch und Feuerstelle immer, Lehmplatz nur „mit“");
+    sb.AppendLine();
+    sb.AppendLine("| Seed | Töpferei | Lehmplatz | Förmlinge Anfang → Ende | verdurstet | anders gestorben | Tage mit großem Durst | „hat großen Durst“ | Gefäße | am Ende gefüllt | Schlucke daraus | bester Töpfer |");
+    sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
+    foreach (var r in results)
+        sb.AppendLine($"| {r.Seed} | {(r.Pottery ? "mit" : "ohne")} | {(r.PitField >= 0 ? $"{r.PitDistance} Felder weg" : "–")}{(r.Workshop < 0 ? ", kein Platz für den Tisch" : "")} | {r.Start} → {r.End} | {r.ThirstDeaths} | {r.OtherDeaths} | {r.ThirstyDays:0.0} | {r.ThirstNotes} | {r.Vessels} | {r.FilledAtEnd} | {r.Sips:0} | {r.Best} (Können {r.BestSkill:0.00}) |");
+    foreach (bool p in new[] { false, true })
+    {
+        var x = results.Where(r => r.Pottery == p).ToList();
+        sb.AppendLine($"| **Summe** | {(p ? "mit" : "ohne")} | | {x.Sum(r => r.Start)} → {x.Sum(r => r.End)} | {x.Sum(r => r.ThirstDeaths)} | {x.Sum(r => r.OtherDeaths)} | {x.Sum(r => r.ThirstyDays):0.0} | {x.Sum(r => r.ThirstNotes)} | {x.Sum(r => r.Vessels)} | {x.Sum(r => r.FilledAtEnd)} | {x.Sum(r => r.Sips):0} | |");
+    }
+    return sb.ToString();
+}
+
 static class Args
 {
     public static Dictionary<string, string> Parse(string[] args)
@@ -388,3 +414,4 @@ static class Args
         ? Enumerable.Range(int.Parse(s.Split('-')[0]), int.Parse(s.Split('-')[1]) - int.Parse(s.Split('-')[0]) + 1).Select(x => (ulong)x).ToList()
         : s.Split(',').Select(ulong.Parse).ToList();
 }
+
