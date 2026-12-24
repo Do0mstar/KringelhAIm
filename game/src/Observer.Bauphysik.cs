@@ -284,19 +284,15 @@ public partial class Observer
         return (o, _cam.ProjectRayNormal(screen));
     }
 
-    private Godot.Collections.Dictionary Cast(Vector3 from, Vector3 to, Rid? exclude = null)
-    {
-        var q = PhysicsRayQueryParameters3D.Create(from, to);
-        if (exclude is { } rid) q.Exclude = new Godot.Collections.Array<Rid> { rid };
-        return _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
-    }
+    private RayHit? Cast(Vector3 from, Vector3 to) => _cam.GetWorld3D().DirectSpaceState.Ray(from, to);
+
+    private static IEnumerable<Rid> RidsOf(IEnumerable<PhysicsBody3D> bodies) => bodies.Select(b => b.GetRid());
 
     private Piece? PieceUnder(Vector2 screen)
     {
         var (o, d) = PhysRay(screen);
-        var hit = Cast(o, o + d * 400f);
-        if (hit.Count == 0) return null;
-        var col = hit["collider"].AsGodotObject();
+        if (Cast(o, o + d * 400f) is not { } hit) return null;
+        var col = hit.Collider;
         return _pieces.FirstOrDefault(p => p.Body == col || p.Chain != null && p.Chain.Bodies.Contains(col));
     }
 

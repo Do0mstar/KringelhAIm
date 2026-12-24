@@ -122,7 +122,7 @@ public sealed partial class CreatureSystem
                 if (c.TargetField < 0) c.TargetField = p.CarrionScentField; // Aas gerochen: dorthin (Phase 4)
                 if (c.TargetField < 0) c.TargetField = BestPlace(world, c, PlaceKind.Food); // nichts in Sicht: zum besten gemerkten Futterort
                 break;
-            case ActionKind.Gather: c.TargetField = p.FoodField; break;
+            case ActionKind.Gather: c.TargetField = p.AngleSpot >= 0 ? p.AngleField : p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
             case ActionKind.Fish:
@@ -172,7 +172,7 @@ public sealed partial class CreatureSystem
                     if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
                 }
                 else if (c.TargetField >= 0) { c.Heading = -1; Step(world, c, c.TargetField, false); }
-                else SeekWater(world, c);
+                else if (c is not Dorf.Foermling asking || !GoHomeToAsk(world, asking)) SeekWater(world, c);
                 break;
 
             case ActionKind.Eat:

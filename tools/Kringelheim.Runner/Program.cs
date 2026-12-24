@@ -10,12 +10,14 @@ using Kringelheim.Sim.Bauen;
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
 //   lichtung  Teststand „Lichtung“ (M1): Förmlinge sammeln Äste und Feldsteine ins Lager, je Seed zweimal (bitgleich?) (--tage 3 --seeds 1-3)
+//   runde     Teststand „Runde am Feuer“: wer sitzt wo, wohin schauen sie, was zeigen die Blasen, je Seed zweimal (bitgleich?) (--stunden 5 --seeds 1-3)
 //   jaeger    Zähler je Jägerart und Jahreszeit: sehen, verfolgen, fangen, satt werden (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   jagdbefund Warum eine Jägerart nicht satt wird: Entscheidungen mit Beute in Sicht, Verfolgungen, Zugriffe, Energie,
 //             Tagesgang (--art eule --jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   fluchtbefund Flucht der Beutetiere: Gründe, Schritte, Müdigkeit, Deckung, Ducken, Wachsamkeit, Gefahrenorte, Marken
 //             (--jahre 2 --seeds 1-3, ohne Zuwanderung)
 //   durst     Wasser in der Landschaft, Wissen und Verhalten durstiger Tiere, Lage beim Durst-Tod (--jahre 2 --seeds 1-3, ohne Zuwanderung)
+//   startwelt rechnet die Startwelt des Spiels (Seed 1337, zwei Jahre Vorlauf) und schreibt sie als Datei (--datei game/startwelt.bin)
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
 //             ohne Optionen, nach jeder größeren Änderung der Mechanik laufen lassen (siehe README dort)
 //   vergleich zwei Archiv-CSVs nebeneinander, absolute Zahlen und Raten je 1.000 Tiertage (--vorher <…-arten.csv> --nachher <…-arten.csv>)
@@ -37,13 +39,15 @@ string report = mode switch
     "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
     "lichtung" => Clearing(opts),
     "feuerstelle" => Fireplace(opts),
+    "runde" => FireRound(opts),
     "jaeger" => Hunters(opts),
     "jagdbefund" => HuntFindings(opts),
     "fluchtbefund" => FlightFindings(opts),
     "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
+    "startwelt" => WriteStartWorld(opts),
     "referenz" => ReferenceArchive.Run(),
     "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, jaeger, jagdbefund, fluchtbefund, durst, referenz, vergleich."),
+    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, jaeger, jagdbefund, fluchtbefund, durst, startwelt, referenz, vergleich."),
 };
 Console.WriteLine(report);
 if (opts.TryGetValue("ausgabe", out var path))
@@ -51,6 +55,60 @@ if (opts.TryGetValue("ausgabe", out var path))
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
     File.WriteAllText(path, report);
     Console.Error.WriteLine($"Bericht gespeichert: {path}");
+}
+
+static string FireRound(Dictionary<string, string> o)
+{
+    int hours = Args.Int(o, "stunden", 5);
+    var sb = new StringBuilder();
+    sb.AppendLine($"Runde am Feuer, {hours} Stunden ab {Runde.StartHour:0} Uhr; Anteile an der Sitzzeit");
+    sb.AppendLine("Seed | höchstens gleichzeitig | Sitzzeit je Kopf (h) | Feuer | Person | Traum | geradeaus | mit Blase | zu spät bemerkt | 2. Lauf gleich");
+    foreach (ulong seed in Args.Seeds(o.GetValueOrDefault("seeds", "1-3")))
+    {
+        (string Row, ulong Sum) One()
+        {
+            var (sim, _) = Runde.Create(seed);
+            var w = sim.World;
+            var gaze = new int[4];
+            int most = 0, seated = 0, pictures = 0, late = 0;
+            var asked = new HashSet<int>();
+            for (long i = (long)(hours / 24f * w.Calendar.TicksPerDay); i > 0; i--)
+            {
+                sim.Step();
+                int now = 0;
+                foreach (var m in w.Village.Members)
+                {
+                    bool wonders = m.Picture is { Sign: Kringelheim.Sim.Dorf.Sign.Question };
+                    if (wonders ? asked.Add(m.Id) : asked.Remove(m.Id) && false) late++;
+                    if (m.Seat < 0) continue;
+                    now++; seated++; gaze[(int)m.Gaze.Kind]++;
+                    if (m.Picture != null) pictures++;
+                }
+                most = Math.Max(most, now);
+            }
+            string Share(int n) => $"{100f * n / Math.Max(1, seated):0} %";
+            return ($"{seed} | {most} | {seated * 24f / w.Calendar.TicksPerDay / Runde.Standard.Count:0.0} | {Share(gaze[1])} | {Share(gaze[2])} | {Share(gaze[3])} | {Share(gaze[0])} | {Share(pictures)} | {late}", Lichtung.Checksum(w));
+        }
+        var a = One();
+        var b = One();
+        sb.AppendLine($"{a.Row} | {(a == b ? "ja" : "NEIN")}");
+    }
+    return sb.ToString();
+}
+
+static string WriteStartWorld(Dictionary<string, string> o)
+{
+    string path = o.GetValueOrDefault("datei", "game/startwelt.bin");
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    var sim = Kringelheim.Sim.StartWorld.Write(path);
+    double computed = watch.Elapsed.TotalSeconds;
+    // Gleich wieder laden: Eine unbrauchbare Datei soll hier auffallen und nicht erst beim Spieler
+    watch.Restart();
+    var loaded = Kringelheim.Sim.StartWorld.Create();
+    using (var file = File.OpenRead(path)) Kringelheim.Sim.Core.WorldSnapshot.Load(loaded, file);
+    if (loaded.World.Checksum() != sim.World.Checksum()) throw new InvalidOperationException("Geladene Startwelt weicht ab.");
+    return $"Startwelt {path}: Tick {sim.World.Tick}, {sim.World.Creatures.All.Count} Tiere, {new FileInfo(path).Length / 1e6:0.0} MB; " +
+           $"gerechnet in {computed:0} s, geladen in {watch.Elapsed.TotalSeconds:0.0} s, Prüfsumme {sim.World.Checksum():X16}";
 }
 
 static string Clearing(Dictionary<string, string> o)

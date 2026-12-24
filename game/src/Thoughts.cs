@@ -9,15 +9,20 @@ namespace Kringelheim.Game;
 /// <summary>Was ein Förmling gerade denkt und tut, in Worten: für Gedankenblasen und das Infofenster.</summary>
 public static class Thoughts
 {
+    /// <summary>Not geht vor Gefühl: Durst, Hunger, Kälte und Gefahr stehen immer als Text da.</summary>
+    public static bool Urgent(Foermling f, World w) =>
+        f.Thirst > 0.75f || f.Hunger > 0.75f || f.Action is ActionKind.Flee or ActionKind.Alert || w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance;
+
     /// <summary>Kurzer Text für die Gedankenblase, oder null, wenn es nichts zu sagen gibt.</summary>
     public static string? Bubble(Foermling f, World w)
     {
         if (!f.Alive) return null;
+        if (f.Seat >= 0 && !Urgent(f, w) && w.Tick >= f.FunUntil) return null; // in der Runde sprechen Blick und Bildblase
         if (f.Thirst > 0.75f) return "Durst!";
         if (f.Hunger > 0.75f) return "Hunger!";
         if (w.Ecology.Temperature[f.Field] < f.Species.ColdTolerance) return "Kalt!";
         if (f.NoticedSpot is { } seen && w.Tick < f.NoticedUntil && f.Action != ActionKind.Sleep && !f.IsPlayer)
-            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", _ => "Oh, da kann Fisch trocknen!" };
+            return seen switch { SpotKind.Bed => "Oh, ein Bett!", SpotKind.Fireplace => "Oh, eine Feuerstelle!", SpotKind.Pen => "Oh, ein Gehege!", SpotKind.Jetty => "Oh, ein Angelsteg!", _ => "Oh, da kann Fisch trocknen!" };
         if (w.Tick < f.FunUntil && f.Action != ActionKind.Sleep && FunWords(f) is { } fun) return fun;
         return f.Action switch
         {
@@ -27,10 +32,12 @@ public static class Thoughts
             ActionKind.Dry => "Fisch trocknen",
             ActionKind.Catch => f.Leading != null ? "Komm mit!" : f.TargetCreature != null ? "Bleib stehen!" : "Wo sind Tiere?",
             ActionKind.Tend => "Futterzeit!",
+            ActionKind.Adorn => f.AtSpot ? "Noch schöner!" : "Ich hab da eine Idee",
             ActionKind.Flee => "Hilfe!",
             ActionKind.Alert => "Vorsicht!",
             ActionKind.Warm => "Feuer!",
             ActionKind.Hunt => "Jagd!",
+            ActionKind.Gather when f.UseSpot >= 0 => f.AtSpot ? "Pst, es beißt gleich …" : "Angeln!",
             ActionKind.Gather => f.CarriedAmount > 0 ? null : "Beeren!",
             ActionKind.Fish => f.Boat != null ? null : "Fischen!",
             ActionKind.Haul when f.Carried != null => $"{f.Carried.Name} → Lager",
@@ -55,15 +62,17 @@ public static class Thoughts
             ActionKind.Eat when f.TargetField >= 0 && v.Storage[f.TargetField] => $"isst aus dem Lager, weil {p} Hunger hat",
             ActionKind.Eat => $"isst Beeren vom Strauch, weil {p} Hunger hat",
             ActionKind.Drink => $"trinkt, weil {p} Durst hat",
-            ActionKind.Sleep when BedOf(f, w) is { } bed => $"schläft im Bett, weil {p} müde ist" + (bed.Wet(w) > 0.1f ? ", aber es tropft herein" : bed.Draft(w) > 0.4f ? ", aber es zieht" : " und es dort weich ist"),
+            ActionKind.Sleep when BedOf(f, w) is { } bed => $"schläft im {(bed.Owner == f.Id ? "eigenen " : "")}Bett, weil {p} müde ist" + (bed.Wet(w) > 0.1f ? ", aber es tropft herein" : bed.Draft(w) > 0.4f ? ", aber es zieht" : " und es dort weich ist"),
             ActionKind.Sleep when f.UseSpot >= 0 => $"geht zum Bett, weil {p} müde ist",
             ActionKind.Kindle when f.Carried != null => $"bringt {f.Carried.Name}{carried} zur Feuerstelle",
             ActionKind.Kindle => f.WarmBecauseCold ? $"macht Feuer, weil {p} friert" : "macht Feuer, weil es Abend wird",
             ActionKind.Catch when f.Leading is { } led => $"führt ein Tier ({led.Species.Name}) ins Gehege",
             ActionKind.Catch => f.TargetCreature is { } wild ? $"will ein Tier fangen ({wild.Species.Name}), weil im Gehege Platz ist" : "sucht Tiere fürs Gehege",
+            ActionKind.Adorn => $"macht das eigene Bett gemütlicher, weil {p} dort gut schläft",
             ActionKind.Tend => "bringt den Tieren im Gehege Wasser und Futter",
             ActionKind.Dry => f.Carried != null ? $"bringt {f.Carried.Name}{carried} zum Trockengestell, damit er sich hält" : "holt Fisch zum Trocknen",
             ActionKind.Sleep => f.Tiredness > 0.3f ? $"schläft, weil {p} müde ist" : "ruht sich aus",
+            ActionKind.Gather when f.UseSpot >= 0 => (f.AtSpot ? $"angelt am Steg{carried}" : "geht zum Angelsteg") + ", weil dort mehr beißt als am Ufer",
             ActionKind.Gather when f.Carried?.Id == "fisch" => $"angelt{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Fish when f.Boat != null => $"fischt mit dem Boot{carried}",
             ActionKind.Fish => "geht zum Boot, um zu fischen",
@@ -97,7 +106,8 @@ public static class Thoughts
     {
         FunKind.Bed => "Herrlich geschlafen!", FunKind.BadBed => "Was für eine Nacht …", FunKind.Fire => "Juhu, es brennt!",
         FunKind.Rack => "Das wird lecker!", FunKind.Taste => "Mmh!",
-        FunKind.Caught => "Hab dich!", FunKind.Penned => "Willkommen zu Hause!", FunKind.Tended => "Lasst es euch schmecken!", _ => null,
+        FunKind.Caught => "Hab dich!", FunKind.Penned => "Willkommen zu Hause!", FunKind.Angled => "Was für ein Fang!", FunKind.OwnBed => "Das ist jetzt mein Bett!",
+        FunKind.Cozy => "So ist es gemütlich!", FunKind.LostBed => "Mein Bett ist weg …", FunKind.Tended => "Lasst es euch schmecken!", _ => null,
     };
 
     /// <summary>Wie groß die Freude ist, woher sie kommt und was sie bewirkt, fürs Infofenster; leer ohne Freude.</summary>

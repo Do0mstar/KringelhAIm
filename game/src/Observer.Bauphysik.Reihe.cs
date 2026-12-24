@@ -112,10 +112,8 @@ public partial class Observer
         foreach (var b in BodiesOf(p))
             foreach (var cs in b.GetChildren().OfType<CollisionShape3D>())
             {
-                var q = new PhysicsShapeQueryParameters3D { Shape = cs.Shape, CollisionMask = PieceLayer, Margin = 0.01f, Transform = b.GlobalTransform * cs.Transform };
-                foreach (var hit in space.IntersectShape(q, 8))
+                foreach (var rid in space.Touching(cs.Shape, b.GlobalTransform * cs.Transform, PieceLayer, 8, margin: 0.01f))
                 {
-                    var rid = (Rid)hit["rid"];
                     if (own.Contains(rid)) continue;
                     var o = _pieces.FirstOrDefault(x => BodiesOf(x).Any(y => y.GetRid() == rid));
                     if (o != null) found.Add(o);
@@ -255,19 +253,12 @@ public partial class Observer
             if (p.Points.Any(pt => !OnArea(Flat(t * pt + off - PhysOrigin), 0.05f))) return false;
         }
         // frei: die Formen des Musters dort, gegen alle anderen Teile außer dem Muster und seinen Bindepartnern
-        var exclude = new Godot.Collections.Array<Rid>(BodiesOf(p).Concat(pat.Touching.Where(_pieces.Contains).SelectMany(BodiesOf)).Select(b => b.GetRid()));
+        var exclude = RidsOf(BodiesOf(p).Concat(pat.Touching.Where(_pieces.Contains).SelectMany(BodiesOf))).ToList();
         var lift = pat.Stuck ? Vector3.Zero : Vector3.Up * Reihe.Lift;
         var space = _cam.GetWorld3D().DirectSpaceState;
         foreach (var b in BodiesOf(p))
             foreach (var cs in b.GetChildren().OfType<CollisionShape3D>())
-            {
-                var q = new PhysicsShapeQueryParameters3D
-                {
-                    Shape = cs.Shape, CollisionMask = PieceLayer, Exclude = exclude,
-                    Transform = new Transform3D(b.GlobalBasis, b.GlobalPosition + off + lift) * cs.Transform,
-                };
-                if (space.IntersectShape(q, 1).Count > 0) return false;
-            }
+                if (space.Touching(cs.Shape, new Transform3D(b.GlobalBasis, b.GlobalPosition + off + lift) * cs.Transform, PieceLayer, 1, exclude: exclude).Count > 0) return false;
         return true;
     }
 
@@ -395,14 +386,11 @@ public partial class Observer
     /// <summary>Passt das (noch nicht gesetzte) Teil dort hin, ohne andere Teile zu berühren (außer den Bindepartnern)?</summary>
     private bool Fits(Piece p, Transform3D tf, List<Piece> partners)
     {
-        var exclude = new Godot.Collections.Array<Rid>(partners.SelectMany(BodiesOf).Select(b => b.GetRid()));
+        var exclude = RidsOf(partners.SelectMany(BodiesOf)).ToList();
         var space = _cam.GetWorld3D().DirectSpaceState;
         foreach (var b in BodiesOf(p))
             foreach (var cs in b.GetChildren().OfType<CollisionShape3D>())
-            {
-                var q = new PhysicsShapeQueryParameters3D { Shape = cs.Shape, CollisionMask = PieceLayer, Exclude = exclude, Transform = tf * cs.Transform };
-                if (space.IntersectShape(q, 1).Count > 0) return false;
-            }
+                if (space.Touching(cs.Shape, tf * cs.Transform, PieceLayer, 1, exclude: exclude).Count > 0) return false;
         return true;
     }
 

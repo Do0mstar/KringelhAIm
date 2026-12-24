@@ -223,8 +223,44 @@ Jedes andere Dorf; seine Förmlinge entscheiden selbst, ob sie handeln, sich anf
 _Vermeiden_: Feinde, Räuber, KI-Dorf
 
 **Beziehung**:
-Die Zuneigung oder Abneigung zwischen zwei Förmlingen oder zwei Dörfern, aus der Freundschaft, Handel oder Raub entstehen.
-_Vermeiden_: Ansehen, Reputation, Diplomatie
+Was ein Förmling für einen anderen empfindet, als Beziehungsstern, je Richtung für sich (ADR 0029). Zwischen Dörfern heißt es Dorfbeziehung.
+_Vermeiden_: Ansehen, Reputation, Beziehungswert
+
+**Dorfbeziehung**:
+Die Haltung zweier Dörfer zueinander, aus der Handel, Freundschaft oder Raub entstehen.
+_Vermeiden_: Diplomatie, Fraktionsruf
+
+**Beziehungsstern**:
+Die sechs Empfindungen Romantik, Zuneigung, Vertrauen, Verbundenheit, Fürsorge und Respekt eines Förmlings zu einem anderen.
+_Vermeiden_: Beziehungswert, Sympathiepunkte
+
+**Begegnung**:
+Etwas, das zwischen Förmlingen passiert, mit Ort, Zeit, Beteiligten und Ausgang; sie geschieht genau einmal.
+_Vermeiden_: Interaktion, Event
+
+**Erlebnis**:
+Was einem Förmling von einer Begegnung bleibt: Person, Grund, Stärke und Zeitpunkt. Es verblasst und ändert die Empfindungen; zwei können dieselbe Begegnung verschieden erleben.
+_Vermeiden_: Erinnerungspunkt, Modifikator, Buff
+
+**Chemie**:
+Eine feste Neigung je Paar, die den Start der Zuneigung verschiebt; man sieht sie nie als Wert.
+_Vermeiden_: Kompatibilität
+
+**Vertrautheit**:
+Wie gut ein Förmling einen anderen einschätzen kann, unabhängig davon, ob er ihn mag.
+_Vermeiden_: Bekanntheit
+
+**Vorliebe**:
+Etwas, das ein Förmling liebt oder hasst, etwa Feuer, Fisch oder Regen.
+_Vermeiden_: Trait, Geschmack
+
+**Tagtraum**:
+Ein Förmling schaut ins Leere und bekommt wenig mit; man erkennt es an Blick und Traumblase.
+_Vermeiden_: Idle, abwesend
+
+**Bildblase**:
+Eine Blase mit einem Gesicht und einem Zeichen für Gefühle und Träume; Not wie Hunger steht weiter als Text in der Gedankenblase.
+_Vermeiden_: Emote, Icon-Bubble
 
 **Förmling**:
 Ein Lebewesen, das zu einem Dorf gehört und zusätzlich bauen, Beziehungen pflegen und Ämter tragen kann; sichtbar als einfache Form (Kreis, Dreieck, Quadrat), die rein optisch ist.
@@ -236,6 +272,7 @@ _Vermeiden_: Ressource, Item, Inventar, Vorrat
 
 **Lager**:
 Ein Raum oder Feld, das der Architekt zum Ablegen von Stapeln bestimmt.
+Steht es unter Wasser, zieht das Dorf mit ihm um; ein Lager ohne Feuerstelle in der Nähe ist dann ein **Notlager** (ADR 0030).
 _Vermeiden_: Speicher, Depot, Lagerhaus
 
 **Sammelziel**:
@@ -339,6 +376,14 @@ _Vermeiden_: Produktion, Recipe, Kette (das ist die Folge mehrerer Rezepte)
 **Warenkette**:
 Mehrere Rezepte hintereinander vom Vorkommen bis zum Bedürfnis, etwa Fisch → geräuchert → Wintervorrat.
 _Vermeiden_: Produktionskette, Wirtschaftskreislauf
+
+**Eigenes Bett**:
+Ein Bett, das sich ein Förmling nach einer guten Nacht genommen hat; er kehrt dorthin zurück und schmückt es (`Spot.Owner`, ADR 0028).
+_Vermeiden_: zugewiesenes Bett, Bettenbelegung
+
+**Angelsteg**:
+Frei Gebautes, auf dem man vom Ufer trocken bis über mindestens 30 cm tiefes Wasser kommt, automatisch erkannt (`SpotKind.Jetty`); am Ende angelt ein Förmling (ADR 0027).
+_Vermeiden_: Pier, Anlegestelle (das ist der Liegeplatz der Boote)
 
 **Zaun**:
 Frei Gebautes in Kniehöhe ohne Lücke über 45 cm: Pfosten, Stangen oder aufgeschichtete Steine. Kein eigenes Bauteil.

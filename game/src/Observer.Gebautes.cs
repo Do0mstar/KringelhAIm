@@ -97,7 +97,8 @@ public partial class Observer
             bool warm = s.Site.Spots.Any(x => x.Kind == SpotKind.Fireplace && w.Building.Fires.Any(f => f.SpotId == x.Id && f.Warm));
             var pens = s.Site.Spots.Where(x => x.Kind == SpotKind.Pen).ToList();
             var fish = s.Site.Spots.Where(x => x.Kind == SpotKind.DryingRack).ToList();
-            string now = $"{s.Site.Version} {warm} {string.Join(",", pens.Select(x => $"{x.Id}:{Mathf.CeilToInt(x.Trough * 2f)}:{x.Herd.Count > 0}"))} {string.Join(" ", fish.Select(x => string.Join(",", x.Hanging.Select(h => $"{h.Amount:0}/{h.Progress * 4:0}"))))}";
+            var beds = s.Site.Spots.Where(x => x.Kind == SpotKind.Bed && x.Decor.Count > 0).ToList();
+            string now = $"{s.Site.Version} {warm} {string.Join(",", beds.Select(x => $"{x.Id}:{x.Owner}:{x.Decor.Count}"))} {string.Join(",", pens.Select(x => $"{x.Id}:{Mathf.CeilToInt(x.Trough * 2f)}:{x.Herd.Count > 0}"))} {string.Join(" ", fish.Select(x => string.Join(",", x.Hanging.Select(h => $"{h.Amount:0}/{h.Progress * 4:0}"))))}";
             if (now == s.Shown) continue;
             s.Shown = now;
             foreach (var p in s.Pieces.Where(p => s.Site.Burnt.Contains(p.Id)))
@@ -108,6 +109,7 @@ public partial class Observer
             foreach (var f in s.Fish) f.QueueFree();
             s.Fish.Clear();
             foreach (var x in fish) HangFish(s, x);
+            foreach (var x in beds) if (x.OwnerIn(w) is { } owner) AddDecor(s, x, VillagerView.ColorOf(owner));
             foreach (var x in pens.Where(x => x.Herd.Count > 0)) AddTrough(s, x);
         }
     }

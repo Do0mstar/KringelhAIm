@@ -295,6 +295,11 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Räuber und Beute gleichen sich nicht aus.** Erst alle Tier-Mechaniken bauen, dann ein gemeinsames Balancing in
   Phasen: [plan-jaeger.md](plan-jaeger.md). Woran die Jäger scheitern: [Diagnose](messungen/2026-12-15-jaeger-diagnose.md).
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
+- **Durst der Förmlinge** (Adrian, 23.12.2026: „haben oft großen Durst“): Im Sommer und Herbst trocknen alle Trinkstellen
+  aus, die einer kennt. Er vergaß sie und irrte allein bis zu 50 Felder weg. Jetzt fragt er andere in Hörweite und geht dafür
+  zum Lager zurück. Ein Dorfjahr vorher und nachher, je ein Lauf: Welt 1337 mit 1 → 0 und 0 → 0 Durst-Toten, Welt 5 mit
+  3 → 2. Offen: Trocknet die ganze Gegend aus, hilft Fragen nicht. Dafür ist der Startplatz an tiefem Wasser da (ADR 0030),
+  dazu kommen Töpfe mit Wasser am Lager. Weniger Durst je Tag (0,6 statt 1,0) half in den Läufen kaum.
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
   Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
@@ -441,13 +446,17 @@ Je Idee der kleinste sinnvolle Versuch.
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
 ## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
-- **Wartet auf Adrians Test:** Erkennen mit Schildern, ein Knopf „Bauen“, „Fertig“ lässt alles stehen, Förmlinge 0,8 m und Knete.
+- **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027), eigenes Bett (ADR 0028).
+- Bettschmuck kostet noch nichts; die Spielfigur hat kein eigenes Bett.
+- Schwimmendes und fest Stehendes gelten beim Laufen gleich. Oben werden bisher nur Betten benutzt.
+- Plätze suchen dauert bei 36 Stöcken 60 bis 80 ms (Debug, Cloud), das meiste in `SpotFinder`. Im Baumodus läuft es im
+  Hintergrund, bei „Fertig“ (`CommitCraft`) weiter in einem Zug.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
 - Frei Gebautes versperrt Förmlingen keinen Weg und verdrängt kein Gras. Tiere hält nur ein geschlossener Zaun auf.
 - Gehege: Nutztiere bringen noch nichts (Eier, Milch, Fleisch, Wolle?), und Schafe, Ziegen und Rinder gibt es nicht. Beides
-  entscheidet Adrian. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
+  entscheidet Adrian; Vorschlag: zuerst Enteneier. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
 - Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
   haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
 
@@ -507,3 +516,34 @@ Je Idee der kleinste sinnvolle Versuch.
   - Reißt eine Fläche in der Mitte auseinander (Bündel herausgenommen), bleibt sie ein Körper.
   - Umschalt + ziehen auf einer Fläche löst das gepackte Bündel als Muster heraus; es schließt danach wieder an. Ohne
     Muster-Nachbarn gilt der Abstand „eine Teilbreite“.
+
+## Runde am Feuer (Plan Beziehungen, Schritt 1, 23.12.2026)
+- Adrian testet: `--runde` oder im normalen Spiel abends am Feuer. Fragen: Sieht es nach einer Runde aus? Versteht man die
+  Bildblasen ohne Erklärung? Gefallen die neuen Augen mit Weiß und Pupille?
+- Noch ohne Wirkung: Wer träumt, verpasst bisher nur, wer sich dazusetzt. Herz, Blitz und Träne sind gezeichnet, kommen aber
+  erst mit den Empfindungen (Schritt 2 und später). Außerhalb der Runde träumt noch niemand sichtbar.
+- Die Spielfigur setzt sich noch nicht selbst dazu.
+- Sitzt ein Bündel auf dem Kopf, bleibt es auch in der Runde dort.
+
+## Hochwasser am Startplatz (23.12.2026, ADR 0030)
+- Seed 1337, voller Vorlauf, 45 Tage nach der Ankunft: vorher Lager 16 Tage nass und ein Toter (verdurstet), jetzt trocken und
+  alle sechs leben. Mit erzwungenem altem Startplatz ziehen sie zweimal um und überleben, leiden im Sommer aber oft Durst.
+- Schnellstart (8 Tage Vorlauf): vorher verdurstete Vera an Tag 18, jetzt leben nach 48 Tagen alle.
+- Offen: Durstige Förmlinge fragen einander nicht nach Wasser.
+
+## Absturz beim freien Bauen (24.12.2026)
+- Adrians Testrechner, `ERROR: Condition "!success" is true. at: _ref (core/variant/array.cpp:61)`, kurz nach „Erkannt: Bett“.
+  Ursache: Godot 4.4 hält Listen, Wörterbücher und Abfragen, die man einem Aufruf übergibt, unter Windows nicht fest (unter
+  Linux trat es nicht auf). Löst ein anderer Thread in dem Augenblick das Aufräumen von .NET aus, hier die Suche nach
+  Plätzen im Hintergrund, greift Godot auf Freigegebenes zu. Unter Wine nachgewiesen. Abhilfe: `SpaceQuery`, alle Strahlen
+  und Formabfragen gehen dort durch; Netze aus Listen mit `using` bis zum Ende festhalten.
+- Offen: Neu angelegte Materialien und Netze, die man direkt zuweist (`x.Mesh = new …`), haben dieselbe Lücke, aber nur
+  beim Anlegen und nicht je Bild. Godot-Version mit Korrektur abwarten oder prüfen.
+
+## Beim Bauen eingemauert (24.12.2026)
+
+- Behoben: Lief eine Wand genau durch die Feldmitte (schon beim 2×2-Haus) oder schlossen sich Wände um einen Förmling,
+  kam er nicht mehr heraus und verdurstete. Jetzt klettert er hinaus (`BuildingState.WalledIn`). Gemessen mit einem
+  2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
+- Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
+- Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.

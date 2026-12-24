@@ -193,10 +193,8 @@ public partial class Observer
     /// <summary>Boden unter einem Punkt (nur das Feld, nicht Brett oder Teile): Höhe, oder null.</summary>
     private float? GroundBelow(Vector3 at)
     {
-        var q = PhysicsRayQueryParameters3D.Create(at + Vector3.Up * 0.3f, at + Vector3.Down * 6f, FloorLayer);
-        var hit = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
-        if (hit.Count == 0) return null;
-        var hp = (Vector3)hit["position"] - PhysOrigin;
+        if (_cam.GetWorld3D().DirectSpaceState.Ray(at + Vector3.Up * 0.3f, at + Vector3.Down * 6f, FloorLayer) is not { } hit) return null;
+        var hp = hit.Position - PhysOrigin;
         if (!OnArea(hp, 0.02f)) return null; // nur die Baufläche (auf jeder Höhe, auch unter Wasser)
         return hp.Y + PhysOrigin.Y;
     }
@@ -249,9 +247,7 @@ public partial class Observer
         if (GroundBelow(lower) is not { } g) return "Nur auf der Baufläche";
         ground = g;
         if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit dem Rad tiefer halten";
-        var q = PhysicsRayQueryParameters3D.Create(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer);
-        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(p).Select(x => x.GetRid()));
-        if (_cam.GetWorld3D().DirectSpaceState.IntersectRay(q).Count > 0) return "Da liegt etwas darunter";
+        if (_cam.GetWorld3D().DirectSpaceState.Ray(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer, RidsOf(BodiesOf(p))) != null) return "Da liegt etwas darunter";
         return null;
     }
 
@@ -597,15 +593,12 @@ public partial class Observer
         {
             var off = n == 0 ? Vector3.Zero : (side * Mathf.Cos(n * Mathf.Tau / 6f) + lift * Mathf.Sin(n * Mathf.Tau / 6f)) * Gerüst.SeeRadius;
             var from = target + off + toCam * 0.04f;
-            var exclude = new Godot.Collections.Array<Rid>();
+            var exclude = new List<Rid>();
             if (self != null) foreach (var b in BodiesOf(self)) exclude.Add(b.GetRid());
             for (int k = 0; k < 6; k++)
             {
-                var q = PhysicsRayQueryParameters3D.Create(from, from + toCam * 30f, PieceLayer);
-                q.Exclude = exclude;
-                var h = space.IntersectRay(q);
-                if (h.Count == 0) break;
-                var col = h["collider"].AsGodotObject();
+                if (space.Ray(from, from + toCam * 30f, PieceLayer, exclude) is not { } h) break;
+                var col = h.Collider;
                 var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
                 if (p == null) break;
                 _seeThrough.Add(p);

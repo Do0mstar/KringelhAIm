@@ -95,7 +95,7 @@ public partial class Observer
 
     /// <summary>
     /// "--bauphysik=dorf:N": wie oben bis Schritt 4, dann läuft die Zeit und die Förmlinge benutzen es: Feuer brennt, Fisch
-    /// hängt, jemand schläft im Bett. "=dorf:feuer", ":fisch" oder ":bett" hält an, sobald das passiert; dann steht die Zeit.
+    /// hängt, jemand schläft im Bett. "=dorf:feuer", ":fisch", ":bett" oder ":schmuck" (eigenes Bett fertig geschmückt, ADR 0028) hält an, sobald das passiert; dann steht die Zeit.
     /// </summary>
     private IEnumerable<double> DorfScript()
     {
@@ -105,12 +105,13 @@ public partial class Observer
         w.Stacks.Put(store, Sim.Dorf.GoodsCatalog.Get("fisch"), 12);
         _cam.Size = 3.4f;
         var done = new HashSet<string>();
-        while (done.Count < 3)
+        while (done.Count < (_bpScriptUntil == "schmuck" ? 4 : 3))
         {
             string? now =
                 w.Building.Fires.Any(f => f.Lit) && done.Add("feuer brennt") ? "feuer brennt"
                 : w.Building.Spots.Any(s => s.HangingAmount > 0) && done.Add("fisch hängt") ? "fisch hängt"
-                : w.Village.Members.Any(m => m.AtSpot && m.Action == Sim.Lebewesen.ActionKind.Sleep) && done.Add("schläft im bett") ? "schläft im bett" : null;
+                : w.Village.Members.Any(m => m.AtSpot && m.Action == Sim.Lebewesen.ActionKind.Sleep) && done.Add("schläft im bett") ? "schläft im bett"
+                : w.Building.Spots.Any(s => s.Decor.Count == 4) && done.Add("schmuck fertig") ? "schmuck fertig" : null;
             if (now != null)
             {
                 yield return 1.0; // die Figuren sind angekommen

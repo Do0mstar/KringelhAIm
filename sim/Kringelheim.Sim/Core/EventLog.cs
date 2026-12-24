@@ -23,6 +23,8 @@ public enum LogTopic
     Acker,
     /// <summary>Feuer auf Feuerstellen: Entzündung, Erlöschen, Nachlegen.</summary>
     Feuer,
+    /// <summary>Förmlinge untereinander: zusammensitzen, später Gefühle und Erlebnisse.</summary>
+    Beziehung,
 }
 
 /// <summary>Ziel der Log-Zeilen, z. B. rollende Dateien (<see cref="RollingFileLog"/>) oder eine Liste im Test.</summary>

@@ -44,6 +44,7 @@ public sealed class UtilityEvaluator : IActionEvaluator
             ActionKind.Dry => f != null && !player ? DryScore(f, p) : 0f,
             ActionKind.Catch => f != null && !player ? CatchScore(f, p) : 0f,
             ActionKind.Tend => f != null && !player ? TendScore(f, p) : 0f,
+            ActionKind.Adorn => f != null && !player && p.AdornSpot >= 0 && f.Hunger <= 0.6f ? AdornWeight * (1f + f.Joy) * p.Wakefulness : 0f,
             ActionKind.Walk => f is { MoveOrder: >= 0 } ? 5f : 0f,
             ActionKind.Idle => player ? 0.45f : 0f, // die Spielfigur kümmert sich erst um sich, wenn es drängt
             ActionKind.Drink => Urgency(c.Thirst) * (p.WaterField >= 0 ? 1f : c.KnownWater >= 0 ? 0.8f : f != null ? 0.4f : SearchWaterWeight)
@@ -169,14 +170,22 @@ public sealed class UtilityEvaluator : IActionEvaluator
     /// <summary>So viele Einheiten Essbares je Förmling soll im Lager liegen; darunter wird gesammelt.</summary>
     public float StorageFoodTarget { get; set; } = 100f;
 
+    /// <summary>Lust, das eigene Bett zu schmücken (ADR 0028); mit Freude mehr.</summary>
+    public float AdornWeight { get; set; } = 0.4f;
+
+    /// <summary>So viel lieber sammelt er, wenn er dafür am Angelsteg sitzen kann (ADR 0027).</summary>
+    public float JettyFun { get; set; } = 0.2f;
+
     /// <summary>Beeren sammeln: lohnt sich, wenn das Lager knapp ist; fleißige Förmlinge sammeln eher.</summary>
     private float GatherScore(Dorf.Foermling f, in Perception p)
     {
-        if (p.StorageField < 0 || p.FoodField < 0) return 0f;
+        if (p.StorageField < 0 || p.FoodField < 0 && p.AngleSpot < 0) return 0f;
         if (f.Carried != null && (f.Action != ActionKind.Gather || f.CarriedAmount >= f.Carried.Carry)) return 0f;
         float shortage = Math.Clamp(1f - p.StorageFoodPerHead / StorageFoodTarget, 0f, 1f);
         float keepGoing = f.Action == ActionKind.Gather ? 0.1f : 0f;
-        return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) + keepGoing) * p.Wakefulness;
+        // am Steg angeln macht Spaß: dafür geht er auch hin, wenn das Lager voll ist
+        float jetty = p.AngleSpot >= 0 && f.Hunger <= 0.6f ? JettyFun * (1f + FunAgain * p.AngleFun) : 0f;
+        return ((0.12f + 0.35f * shortage) * (0.6f + 0.8f * f.Diligence) + jetty + keepGoing) * p.Wakefulness;
     }
 
     /// <summary>

@@ -288,9 +288,7 @@ public partial class Observer
     {
         // etwas über dem Glied: flach daneben liegende Bündel geben keinen Windschatten, eine Wand oder ein Stein schon
         var from = b.GlobalPosition + Vector3.Up * 0.15f;
-        var q = PhysicsRayQueryParameters3D.Create(from, from - _windDir * Wind.ShelterReach, PieceLayer);
-        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(p).Select(x => x.GetRid()));
-        return space.IntersectRay(q).Count > 0 ? Wind.ShelterShare : 1f;
+        return space.Ray(from, from - _windDir * Wind.ShelterReach, PieceLayer, RidsOf(BodiesOf(p))) != null ? Wind.ShelterShare : 1f;
     }
 
     private void StopWind()

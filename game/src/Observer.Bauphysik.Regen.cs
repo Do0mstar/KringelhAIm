@@ -161,17 +161,14 @@ public partial class Observer
         {
             int rays = Mathf.Clamp(_wetCells.Length / Regen.CellsPerRay, Regen.RaysMin, Regen.RaysMax);
             var space = _cam.GetWorld3D().DirectSpaceState;
-            var q = new PhysicsRayQueryParameters3D { CollisionMask = FloorLayer | PieceLayer };
             for (int r = 0; r < rays; r++)
             {
                 int cell = _wetCells[_rainRng.Next(_wetCells.Length)];
                 float x = _wetMin.X + (cell % _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
                 float z = _wetMin.Y + (cell / _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
-                q.From = PhysOrigin + new Vector3(x, Regen.Height, z);
-                q.To = PhysOrigin + new Vector3(x, MinFieldY - 0.5f, z);
-                var hit = space.IntersectRay(q);
-                if (hit.Count == 0 || hit["collider"].AsGodotObject() != _floor) continue; // ein Teil fängt den Tropfen
-                var at = (Vector3)hit["position"] - PhysOrigin;
+                var hit = space.Ray(PhysOrigin + new Vector3(x, Regen.Height, z), PhysOrigin + new Vector3(x, MinFieldY - 0.5f, z), FloorLayer | PieceLayer);
+                if (hit is not { } drop || drop.Collider != _floor) continue; // ein Teil fängt den Tropfen
+                var at = drop.Position - PhysOrigin;
                 int i = (int)((at.X - _wetMin.X) / Regen.Cell), j = (int)((at.Z - _wetMin.Y) / Regen.Cell);
                 if (i < 0 || j < 0 || i >= _wetW || j >= _wetH || !_wetMask[j * _wetW + i]) continue;
                 ref float w = ref _wet[j * _wetW + i];

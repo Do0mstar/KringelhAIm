@@ -339,9 +339,53 @@ public sealed partial class BuildingState
         return _crossing[field * 6 + dir];
     }
 
+    /// <summary>
+    /// Liegt das Feld ringsum hinter Wänden ohne Tür? Das passiert beim Bauen: Wände wachsen um einen Förmling herum, oder
+    /// eine Wand läuft genau durch die Feldmitte und versperrt so alle sechs Richtungen. Er darf dann hinausklettern.
+    /// </summary>
+    public bool WalledIn(int field)
+    {
+        Refresh();
+        return _walledIn.Contains(field);
+    }
+
     public const byte WallBit = 1, DoorBit = 2;
+    /// <summary>Ein Gebiet ab so vielen Feldern gilt als offen, auch wenn Mauern es ganz umschließen.</summary>
+    public const int WalledInLimit = 200;
     /// <summary>So nah an einer Tür darf ein Weg eine Wand kreuzen: der Förmling nimmt die Tür.</summary>
     public const float DoorReach = 0.6f;
+
+    private readonly HashSet<int> _walledIn = new();
+
+    /// <summary>Sucht von allen Feldern an Wänden aus Gebiete, aus denen kein Weg und keine Tür hinausführt.</summary>
+    private void FindWalledIn()
+    {
+        _walledIn.Clear();
+        var nb = _t.NeighborIndices;
+        var done = new HashSet<int>();
+        for (int start = 0; start < _t.FieldCount; start++)
+        {
+            bool atWall = false;
+            for (int d = 0; d < 6 && !atWall; d++) atWall = _crossing[start * 6 + d] != 0;
+            if (!atWall || done.Contains(start) || _walledIn.Contains(start)) continue;
+            var area = new HashSet<int> { start };
+            var open = new Queue<int>();
+            open.Enqueue(start);
+            bool closed = true;
+            while (closed && open.TryDequeue(out int i))
+                for (int d = 0; d < 6; d++)
+                {
+                    int j = nb[i * 6 + d];
+                    byte cross = _crossing[i * 6 + d];
+                    if (cross != 0 && (cross & DoorBit) == 0) continue; // Wand
+                    // Tür, Kartenrand, schon als offen bekannt oder zu groß: hier geht es hinaus
+                    if (cross != 0 || j < 0 || done.Contains(j) || area.Count >= WalledInLimit) { closed = false; break; }
+                    if (area.Add(j)) open.Enqueue(j);
+                }
+            if (closed) _walledIn.UnionWith(area);
+            else done.UnionWith(area);
+        }
+    }
 
     private void Refresh()
     {
@@ -403,6 +447,7 @@ public sealed partial class BuildingState
                 }
             }
         }
+        FindWalledIn();
     }
 
     private static float Dist((float X, float Y) a, (float X, float Y) b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));

@@ -17,17 +17,22 @@ public sealed partial class CreatureSystem
         var t = world.Terrain;
         if (c.Species.Flies) // Fliegen (ADR 0022): über Wasser, Steilstufen und Wände; nur der Höhenbereich zählt. Auf Häusern landet es nicht
             return to >= 0 && !world.Building.IsBlocked(t, to) && (t.Layers[to] <= TerrainGrid.WaterLayer || InRange(c, t.Elevation(to)));
-        if (to < 0 || t.Layers[to] <= TerrainGrid.WaterLayer) return false;
+        if (to < 0) return false;
         var b = world.Building;
         bool villager = c is Dorf.Foermling;
+        if (villager && b.DeckBetween(from, to) != null) return true; // Steg oder Brücke (ADR 0027)
+        // Der Steg unter ihm ist weg: Er schwimmt ans Ufer
+        bool swimsOut = villager && OverWater(world, c, from) && b.DeckOn(from) == null;
+        if (swimsOut && OverWater(world, c, to)) return true;
+        if (t.Layers[to] <= TerrainGrid.WaterLayer) return false;
         if (!villager && (b.IsBlocked(t, to) || b.FenceBlocks(from, to))) return false; // Tiere: um Häuser und Zäune herum
         if (b.Sites.Count > 0)
             for (int d = 0; d < 6; d++)
             {
                 if (t.NeighborIndices[from * 6 + d] != to) continue;
                 byte cross = b.Crossing(from, d);
-                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht
-                if (cross != 0 && !(villager && (cross & Bauen.BuildingState.DoorBit) != 0)) return false;
+                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht. Wer eingemauert ist, klettert hinaus
+                if (cross != 0 && !(villager && ((cross & Bauen.BuildingState.DoorBit) != 0 || b.WalledIn(from)))) return false;
                 break;
             }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;
@@ -38,8 +43,10 @@ public sealed partial class CreatureSystem
     private static bool InRange(Creature c, float e) => e >= c.Species.Elevation[0] - 0.1f && e <= c.Species.Elevation[1] + 0.1f;
 
     /// <summary>Steht ein Tier über Wasser (See, Meer oder tiefes Wasser), auf dem es nicht landen kann?</summary>
-    internal bool OverWater(World world, Creature c) =>
-        !c.Species.Swims && (world.Terrain.Layers[c.Field] <= TerrainGrid.WaterLayer || world.Ecology.WaterDepth[c.Field] > WadeDepth);
+    internal bool OverWater(World world, Creature c) => OverWater(world, c, c.Field);
+
+    private bool OverWater(World world, Creature c, int field) =>
+        !c.Species.Swims && (world.Terrain.Layers[field] <= TerrainGrid.WaterLayer || world.Ecology.WaterDepth[field] > WadeDepth);
 
     /// <summary>Ein Flieger über Wasser fliegt zum nächsten Landfeld, bevor er schläft (ADR 0022).</summary>
     private void FlyToLand(World world, Creature c)

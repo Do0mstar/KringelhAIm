@@ -126,12 +126,11 @@ public partial class Observer
     private (Piece Piece, Vector3 Point)? PieceHit(Vector2 screen)
     {
         var (o, d) = PhysRay(screen);
-        var hit = Cast(o, o + d * 400f);
-        if (hit.Count == 0) return null;
-        var col = hit["collider"].AsGodotObject();
+        if (Cast(o, o + d * 400f) is not { } hit) return null;
+        var col = hit.Collider;
         // biegsamer Ast: jedes Glied gehört zum Ast (vorher nur das erste, darum ließ sich ein liegender Ast oben nicht greifen)
         var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
-        return p == null ? null : (p, (Vector3)hit["position"]);
+        return p == null ? null : (p, hit.Position);
     }
 
     /// <returns>true, wenn das Ereignis zum Versuch gehörte.</returns>
@@ -261,13 +260,9 @@ public partial class Observer
     {
         var cs = h.Body.GetChild<CollisionShape3D>(0);
         const float top = 4f, fall = 8f;
-        var q = new PhysicsShapeQueryParameters3D
-        {
-            Shape = cs.Shape, Transform = new Transform3D(h.Body.GlobalBasis.Orthonormalized(), at with { Y = PhysOrigin.Y + top }) * cs.Transform,
-            Motion = Vector3.Down * fall, Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid())),
-        };
-        var r = _cam.GetWorld3D().DirectSpaceState.CastMotion(q);
-        return r[0] >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * r[0];
+        float free = _cam.GetWorld3D().DirectSpaceState.FreeShare(cs.Shape,
+            new Transform3D(h.Body.GlobalBasis.Orthonormalized(), at with { Y = PhysOrigin.Y + top }) * cs.Transform, Vector3.Down * fall, RidsOf(BodiesOf(h)));
+        return free >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * free;
     }
 
     /// <summary>Feder vom Packpunkt zur Hand, jeden Physikschritt.</summary>
@@ -333,12 +328,9 @@ public partial class Observer
         _handMark.Position = hand;
         _handMark.Visible = true;
         var gw = grab + PhysOrigin;
-        var q = PhysicsRayQueryParameters3D.Create(gw, gw + Vector3.Down * 6f);
-        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid()));
-        var below = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
-        if (below.Count > 0)
+        if (_cam.GetWorld3D().DirectSpaceState.Ray(gw, gw + Vector3.Down * 6f, exclude: RidsOf(BodiesOf(h))) is { } below)
         {
-            var hp = (Vector3)below["position"] - PhysOrigin;
+            var hp = below.Position - PhysOrigin;
             // Lot vom Griff: wie hoch die Hand über dem hängt, was darunter liegt; am Fuß ein Kreuz in die Mausrichtungen
             Span(_plumb, grab, hp);
             UpdateWaterMark(grab, hp, true);

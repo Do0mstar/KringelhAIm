@@ -30,8 +30,13 @@ public partial class HelpWindow : PanelContainer
             {
                 ("B", "Bauen"), ("G", "Äcker"), ("L", "Lager"), ("N", "Boote"),
                 ("Ziehen", "planen"), ("Umschalt+Ziehen", "entfernen"), ("Strg+Klick", "Dringlichkeit ändern"),
-                ("Tab", "Bauteil oder Pflanze wechseln"), ("M / U", "Material / Dringlichkeit (Bauen)"),
-                ("Rücktaste", "Ziehen abbrechen"),
+                ("Tab", "Pflanze wechseln (Äcker)"), ("Rücktaste", "Ziehen abbrechen"),
+            }),
+            ("Beim Bauen", new[]
+            {
+                ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("Mausrad", "gehaltenes Teil heben und senken"),
+                ("Umschalt+Mausrad", "gehaltenes Teil drehen"), ("Leertaste", "Ast eingraben oder festbinden"),
+                ("Knopf Fertig", "Förmlinge dürfen es benutzen"),
             }),
             ("Fenster", new[]
             {

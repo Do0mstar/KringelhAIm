@@ -43,7 +43,7 @@ public partial class Observer
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
             if (!w.Building.CanCraftOn(w, f)) continue;
-            StartBauPhysik(f);
+            StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
             break;
         }
         if (_bp == null) return;
@@ -70,6 +70,8 @@ public partial class Observer
             "dach" => DachScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "gehege" => GehegeScript(),
+            "steg" => StegScript(),
+            "oben" => ObenScript(),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
@@ -164,8 +166,7 @@ public partial class Observer
         var b = p.Body.GlobalBasis;
         var c = LocalOf(p) + b.X * along;
         var (o, d) = (c + Vector3.Up * 3f + PhysOrigin, Vector3.Down);
-        var hit = Cast(o, o + d * 6f);
-        return hit.Count > 0 ? (Vector3)hit["position"] - PhysOrigin : c;
+        return Cast(o, o + d * 6f) is { } hit ? hit.Position - PhysOrigin : c;
     }
 
     /// <summary>Hebt oder senkt die Hand stufenlos auf <paramref name="height"/> m (nur für Abläufe).</summary>

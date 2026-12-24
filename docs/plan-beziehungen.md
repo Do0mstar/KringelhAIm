@@ -6,9 +6,10 @@ jetzt hier als Schritt 3 und 6. Noch ist nichts davon gebaut. Alle Zahlen sind S
 
 ## Kurz gesagt
 
-Jeder Förmling hat zu jedem, den er kennt, eine eigene **Zuneigung** von -100 bis +100. Sie ist keine Zahl, die einfach
-hoch- oder runterzählt, sondern die Summe aus **Chemie** und **Erlebnissen**, und jedes Erlebnis behält seinen Grund.
-Es zählt nur, was er selbst erlebt, gesehen oder gehört hat.
+Jeder Förmling hat zu jedem, den er kennt, einen eigenen **Beziehungsstern** mit sechs Empfindungen von 0 bis 100:
+Romantik, Zuneigung, Vertrauen, Verbundenheit, Fürsorge und Respekt. Grundlage ist Adrians Entwurf „Der
+Beziehungsstern“ (`docs/beziehungsstern.md`). Jede Empfindung wächst und sinkt durch **Erlebnisse**, und jedes
+Erlebnis behält seinen Grund. Es zählt nur, was er selbst erlebt, gesehen oder gehört hat.
 
 Gebaut wird in dreizehn Schritten nach einer kurzen Vorbereitung (Schritt 0). Zuerst kommt das Sichtbare am Feuer, dann die Werte darunter, danach Freundschaft und Streit,
 dann Liebe und Eifersucht, zuletzt Kinder. Beginn ist nach den eigenen Schlafplätzen.
@@ -46,59 +47,66 @@ bekommen nur mit, was sie sehen oder hören, und manchmal träumen sie vor sich 
 5. **Es verblasst** mit den Tagen und fällt dann weg.
 6. **Es wirkt** auf Entscheidungen: neben wen er sich setzt, wem er hilft, wo er schläft.
 
-### Woraus die Zuneigung besteht
+### Der Beziehungsstern
 
-`Zuneigung von A zu B = Chemie + Summe der Erlebnisse von A mit B`, begrenzt auf -100 bis +100.
+| Empfindung | Frage dahinter | Verblasst |
+|---|---|---|
+| Romantik | Bin ich in dich verliebt? | ohne Echo in etwa 20 Tagen |
+| Zuneigung | Mag ich dich gerade? | in etwa 20 Tagen |
+| Vertrauen | Hältst du dein Wort? | langsam, in etwa einem Jahr |
+| Verbundenheit | Gehörst du zu meinem Leben? | fast nie, wächst aber auch langsam |
+| Fürsorge | Soll es dir gut gehen? | langsam, in etwa einem Jahr |
+| Respekt | Traue ich dir das zu? | langsam, gilt je Fertigkeit |
 
-- **Chemie (-20 bis +20):** fest je Paar, für beide gleich, aus Zufall und Ähnlichkeit. Der Spieler sieht sie nie als Wert,
-  er liest höchstens „Die beiden haben einfach einen Draht zueinander“.
-- **Erlebnisse:** bei jedem einzeln, deshalb kann A den B mögen und B den A nicht.
-- **Bekanntheit (0 bis 1)** steht daneben und zählt nur gemeinsame Zeit. Sie sagt, ob jemand ein Fremder ist, nicht ob man
-  ihn mag. Bloßes Nebeneinandersitzen erhöht nur die Bekanntheit.
-- **Vertrauen** aus dem Plan Begegnungen wird kein eigener Wert. Dafür stehen Zuneigung und Bekanntheit zusammen.
+- **Jede Richtung für sich:** A kann B mögen und B den A nicht.
+- **Zuneigung ist heute, Verbundenheit ist die Geschichte.** Nach einem Streit sinkt die Zuneigung, die Verbundenheit
+  bleibt. So hilft ein Bruder dem anderen gegen den Wolf, obwohl er ihn nicht ausstehen kann.
+- **Vertrautheit (0 bis 1)** steht daneben. Sie sagt nicht, ob man jemanden mag, sondern wie gut man ihn einschätzen
+  kann.
+- **Zustände** kommen bei Bedarf dazu und haben immer einen Anlass: zuerst Groll, später Liebeskummer, Eifersucht,
+  Angst, Rivalität, Trauer und Schuldgefühl. Ein Feind ist also jemand mit Groll, ein Fremder jemand ohne
+  Vorgeschichte.
+- **Chemie (-15 bis +15)** ist fest je Paar und für beide gleich. Sie verschiebt nur den Startwert der Zuneigung, 20
+  bei Fremden. Man sieht sie nie als Wert.
+- **Unbekannt ist nicht null.** Was ein Förmling über die Gefühle des anderen nicht weiß, bleibt ausdrücklich
+  unbekannt.
+- **Verwandtschaft, Partnerschaft und Zusagen** sind Tatsachen und keine Empfindungen.
 
 ### Startwerte der Erlebnisse
 
-| Erlebnis | Wert | Verblasst nach | Schritt |
-|---|---|---|---|
-| Plausch | +1 | 5 Tagen | 3 |
-| Gutes Gespräch | +6 | 20 Tagen | 3 |
-| Gemeinsam gegessen (höchstens einmal am Tag) | +8 | 20 Tagen | 3 |
-| Zusammen gearbeitet (höchstens einmal am Tag) | +2 | 5 Tagen | 4 |
-| „Hat mein Bett genommen“ | -15 | 20 Tagen | 5 |
-| Nachts geweckt | -4 | 5 Tagen | 5 |
-| Etwas geschenkt | +8 | 20 Tagen | 6 |
-| Zugesagt und nicht gekommen | -6 | 20 Tagen | 6 |
-| Etwas beigebracht | +5 | 20 Tagen | 7 |
-| Gestichelt | -5 | 20 Tagen | 8 |
-| Gestritten | -10 | 20 Tagen | 8 |
-| Versöhnt | +10, alter Groll halbiert | 20 Tagen | 8 |
-| Korb bekommen | -8 | 20 Tagen | 9 |
-| „Hab sie zusammen gesehen“ | -15 | 20 Tagen | 10 |
+| Erlebnis | Wirkung | Schritt |
+|---|---|---|
+| Plausch | Zuneigung +1 | 3 |
+| Gutes Gespräch | Zuneigung +6 | 3 |
+| Gemeinsam gegessen und genossen (einmal je Mahlzeit) | Zuneigung +8, Verbundenheit +1 | 3 |
+| Zusammen gearbeitet (höchstens einmal am Tag) | Verbundenheit +1 | 4 |
+| Schwierigen Handgriff gelingen sehen | Respekt +5 für diese Fertigkeit | 4 |
+| „Hat mein Bett genommen“ | Zuneigung -8, Groll | 5 |
+| Nachts geweckt | Zuneigung -3 | 5 |
+| Beschenkt oder versorgt worden | Zuneigung +6, Vertrauen +3; beim Helfer Fürsorge +3 | 6 |
+| Zusage gehalten | Vertrauen +8 | 6 |
+| Zugesagt und nicht gekommen | Vertrauen -12, Groll | 6 |
+| Ehrlich abgesagt | nichts | 6 |
+| Etwas beigebracht bekommen | Respekt +5, Vertrauen +2 | 7 |
+| Gestichelt | Zuneigung -4 | 8 |
+| Gestritten | Zuneigung -10, Groll | 8 |
+| Versöhnt | Groll halbiert, Vertrauen +3 | 8 |
+| Korb bekommen | Liebeskummer | 9 |
+| „Hab sie zusammen gesehen“ | Eifersucht | 10 |
 
 Ein Jahr hat 60 Tage. 20 Tage sind also etwas mehr als eine Jahreszeit.
 
 **Vier Regeln gegen lauter beste Freunde:**
 
 1. **Wiederholung zählt weniger:** Das zweite gleiche Erlebnis mit derselben Person zählt 70 %, das dritte 49 % und so
-   weiter. Zusammen arbeiten bringt so höchstens knapp +7.
+   weiter. Bloße Nähe am Feuer zählt gar nicht.
 2. **Alles verblasst.** Eine Freundschaft, die niemand pflegt, kühlt ab.
 3. **Gespräche können schiefgehen.** Siehe nächster Abschnitt.
 4. **Chemie bleibt.** Manche werden nie dicke Freunde.
 
-Eine grobe Rechenprobe mit diesen Werten (5 Förmlinge, 60 Tage, 300 Durchläufe, mit Sticheln,
-aber ohne Schlafplatz, Streit und Liebe) ergab:
-
-| Zuneigung | Anteil der Beziehungen |
-|---|---|
-| unter -15, mag ihn nicht | 13 % |
-| -15 bis 15, neutral | 30 % |
-| 15 bis 40, mag ihn | 39 % |
-| ab 40, Freund | 18 % |
-
-Ohne Regel 1 wären 43 % Freunde. Ohne Chemie gäbe es gar keine Abneigung. Beide Regeln sind also nötig. Die Probe kennt nur
-angenommene Häufigkeiten. Die Schritte 3 und 8
-messen mit echten Abläufen nach.
+Eine frühere Rechenprobe mit nur einem Wert zeigte: Ohne Regel 1 wären 43 % der Paare Freunde, und ohne Chemie gäbe es
+keine Abneigung. Beide Regeln bleiben deshalb. Für die sechs Empfindungen muss die Probe neu gerechnet werden, das ist
+Punkt 2.13.
 
 ### Warum ein Gespräch gut oder schlecht läuft
 
@@ -124,10 +132,11 @@ Adrian, 23.12.2026: Förmlinge sollen „nicht immer volle Wahrnehmung haben“ 
 ### Was du siehst
 
 - **In der Welt:** Blick, Abstand, Körperhaltung und Bildblase. Das reicht im Normalfall.
-- **Im Infofenster:** Worte und Gründe, zum Beispiel „Bero mag Ada nicht. Hat sein Bett genommen (wiegt schwer). Haben
-  zusammen gegessen (wiegt etwas).“
-- **Auf F3:** die Zahlen dazu. Im Projektchat war „-15“ im normalen Fenster vorgeschlagen, aber ADR 0017 legt „Worte statt
-  Zahlen“ fest.
+- **Im Charakterfenster:** der Stern mit sechs Symbolen, kurzen Sätzen und einem gemeinsamen Erlebnis. Er hat zwei
+  Ansichten. „Was ich für Fenja empfinde“ ist eine gefüllte Fläche. „Wie Fenja mich vermutlich sieht“ ist gestrichelt,
+  Unbekanntes trägt ein Fragezeichen.
+- **Auf F3:** die Zahlen und Gründe dazu.
+- **Nie verraten** werden Gefühle, die deine Figur nicht kennen kann, auch nicht durch Wörter wie „heimlich verliebt“.
 
 Ein Tag dauert bei x1 etwa vier Minuten, der Abend am Feuer also nur rund 50 Sekunden. Darum dauert eine Szene mindestens
 8 Ticks (bei x1 etwa 4 Sekunden), und an einem Abend laufen höchstens zwei bis drei je Förmling. Ab x20 zählen die Folgen,
@@ -166,30 +175,31 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 
 ### Schritt 0: Grundlagen
 
-- [ ] 0.1 ADR schreiben: Zuneigung als Summe, Erlebnisse nur nach Wahrnehmung, Chemie, Worte statt Zahlen. Nummer erst
+- [x] 0.1 ADR schreiben: Zuneigung als Summe, Erlebnisse nur nach Wahrnehmung, Chemie, Worte statt Zahlen. Nummer erst
   direkt vorher aus `origin/main` nehmen.
-- [ ] 0.2 `CONTEXT.md`: Begriffe Zuneigung (`Affection`), Erlebnis (`Experience`), Begegnung (`Encounter`), Chemie
-  (`Chemistry`), Bekanntheit (`Familiarity`), Vorliebe (`Liking`). „Beziehung“ (`Bond`) zwischen Förmlingen von der
+- [x] 0.2 `CONTEXT.md`: Begriffe Zuneigung (`Affection`), Erlebnis (`Experience`), Begegnung (`Encounter`), Chemie
+  (`Chemistry`), Vertrautheit (`Familiarity`), Vorliebe (`Liking`). „Beziehung“ (`Bond`) zwischen Förmlingen von der
   zwischen Dörfern trennen.
-- [ ] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
+- [x] 0.3 Teststand „Runde am Feuer“: Lichtung mit fünf Förmlingen, brennendem Feuer, Essen und Beginn um 17 Uhr. Schalter
   `--runde`, im Runner Modus `runde`. Die normale Lichtung bleibt, wie sie ist.
 - [ ] 0.4 Teststand kann Persönlichkeit, Vorlieben und Chemie fest vorgeben, damit jede Szene gezielt auslösbar ist.
-- [ ] 0.5 Log-Thema `Beziehung` anlegen.
+  Persönlichkeit geht schon, Vorlieben und Chemie kommen mit Schritt 2.
+- [x] 0.5 Log-Thema `Beziehung` anlegen.
 
 **Fertig, wenn** der Teststand zweimal bitgleich läuft und bestehende Läufe unverändert sind.
 
 ### Schritt 1: Zusammensitzen, Blick und Bildblase
 
-- [ ] 1.1 Sitzplätze rings um die Feuerstelle berechnen, mit Abstand zur Glut und zu Gebautem. Etwa sechs Plätze je Feuer,
+- [x] 1.1 Sitzplätze rings um die Feuerstelle berechnen, mit Abstand zur Glut und zu Gebautem. Etwa sechs Plätze je Feuer,
   der Rest sitzt in zweiter Reihe.
-- [ ] 1.2 Jeder belegt einen Platz und behält ihn, bis er geht. Vorerst nimmt er den nächsten freien.
-- [ ] 1.3 Sitzhaltung: unten breiter, etwas niedriger, zum Feuer gedreht.
-- [ ] 1.4 Blickziel in der Simulation: Feuer, Person oder Ort. Wer neu dazukommt, wird kurz angeschaut.
-- [ ] 1.5 Darstellung: Augen wandern zuerst, dann dreht sich der Körper nach. Dazu Blinzeln.
-- [ ] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
+- [x] 1.2 Jeder belegt einen Platz und behält ihn, bis er geht. Vorerst nimmt er den nächsten freien.
+- [x] 1.3 Sitzhaltung: unten breiter, etwas niedriger, zum Feuer gedreht.
+- [x] 1.4 Blickziel in der Simulation: Feuer, Person oder Ort. Wer neu dazukommt, wird kurz angeschaut.
+- [x] 1.5 Darstellung: Augen wandern zuerst, dann dreht sich der Körper nach. Dazu Blinzeln.
+- [x] 1.6 Bildblase: Gesicht in Form und Farbe des Gemeinten, daneben ein Zeichen (Herz, Blitz, Fragezeichen, Träne, Note).
   Text bleibt für Durst, Hunger und Gefahr.
-- [ ] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
-- [ ] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
+- [x] 1.7 Reihenfolge der Blasen: Not vor Gefühl vor Alltag, höchstens drei Gefühlsblasen gleichzeitig im Bild.
+- [x] 1.8 Träumen: Wer nichts Dringendes tut, schaut ab und zu ins Leere, wiegt sich langsam und hat eine Traumblase. Hier
   ist es nur zu sehen, die Wirkung kommt in 2.4.
 - [ ] 1.9 Bildrate vorher und nachher messen, Bilder bei Tag und Nacht.
 
@@ -198,7 +208,7 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 
 ### Schritt 2: Die Werte darunter
 
-- [ ] 2.1 `Bond` je Förmling und Gegenüber: Bekanntheit und Liste der Erlebnisse. Entsteht erst bei der ersten Begegnung.
+- [ ] 2.1 `Bond` je Förmling und Gegenüber: sechs Empfindungen, Vertrautheit, Zustände (zuerst nur Groll) und Liste der Erlebnisse. Entsteht erst beim ersten bedeutsamen Kontakt.
 - [ ] 2.2 `Encounter`: Nummer, Zeit, Ort, Art, Beteiligte, Ergebnis. Jede Begegnung wird genau einmal verarbeitet.
 - [ ] 2.3 Neues System `SocialSystem` direkt nach den Lebewesen. Es verteilt Begegnungen an Beteiligte und Zeugen.
 - [ ] 2.4 Wahrnehmung für Begegnungen: Blickrichtung, Dunkelheit, Deckung und Wände von frei Gebautem. Lautes hört man auch
@@ -207,14 +217,18 @@ zu Adrian zum Testen und erst nach dem OK auf `main`.
 - [ ] 2.5 Chemie je Paar aus Weltseed und beiden Nummern mit `SimRandom.Derive`. So hängt sie nicht davon ab, wer wen zuerst
   trifft, und verschiebt keinen anderen Zufall.
 - [ ] 2.6 Vorlieben aus einer Datendatei `vorlieben.json` ziehen, ebenfalls mit eigenem Zufallsstrom.
-- [ ] 2.7 Erlebnisarten mit Wert und Dauer als Daten in `erlebnisse.json`, damit man ohne Programmieren daran drehen kann.
+- [ ] 2.7 Erlebnisarten mit ihrer Wirkung auf die sechs Empfindungen als Daten in `erlebnisse.json`, damit man ohne Programmieren daran drehen kann.
 - [ ] 2.8 Verblassen, Wiederholung und Summe rechnen. Höchstens zwölf Erlebnisse je Person merken, die schwächsten zuerst
   vergessen.
 - [ ] 2.9 Stirbt jemand, bleiben die Erinnerungen der anderen. Der Tote selbst rechnet nicht weiter.
-- [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen mit Wort und stärksten Gründen ersetzen.
-  F3 zeigt die Zahlen.
+- [ ] 2.10 Infofenster: Zeile „Beziehungen: noch keine“ durch bis zu fünf Personen ersetzen. Ein Klick öffnet den Stern mit beiden Ansichten, F3 zeigt die Zahlen. Form und Beschriftung funktionieren auch ohne Farbe.
 - [ ] 2.11 Tests: Beide Seiten haben eigene Werte. Ein Unbeteiligter ohne Sicht weiß nichts. Dasselbe Ereignis wirkt nie
   doppelt. Gleicher Seed ergibt gleiche Chemie. Ein Träumender verpasst die Szene, ein Aufmerksamer daneben nicht.
+- [ ] 2.12 „Wie sie mich vermutlich sieht“ entsteht nur aus dem, was die eigene Figur beobachtet hat, und kann falsch
+  sein. Dazu die acht Vergleichsprofile aus dem Entwurf als Testdaten.
+- [ ] 2.13 Rechenprobe für die sechs Empfindungen: 60 Tage, viele Durchläufe. Weder alle Freunde noch alle Fremde.
+- [ ] 2.14 Adrians Lagerfeuer-Test als Testfall: Hat Fenja den misslungenen Knoten gesehen, besteht sie auf dem
+  Binden, sonst nicht. Beros Vertrauenswürdigkeit leidet darunter nicht.
 
 **Fertig, wenn** ein im Teststand ausgelöstes Ereignis bei Beteiligten und Zeugen richtig ankommt und im Infofenster steht.
 Das ist reine Technik und braucht nur beim Text im Infofenster Adrians Blick.
@@ -301,8 +315,8 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 
 ### Schritt 8: Streit und Versöhnung
 
-- [ ] 8.1 Danebengegangene Gespräche werden bei schlechter Zuneigung zu Sticheleien.
-- [ ] 8.2 Aus Sticheln wird Streit, wenn die Zuneigung unter -15 liegt und einer müde, hungrig oder mutig genug ist.
+- [ ] 8.1 Danebengegangene Gespräche werden bei Groll oder sehr wenig Zuneigung zu Sticheleien.
+- [ ] 8.2 Aus Sticheln wird Streit, wenn Groll da ist und einer müde, hungrig oder mutig genug ist.
 - [ ] 8.3 Darstellung: Beide blähen sich auf und schubsen sich wie Knetkugeln, einer kullert weg. Niemand wird verletzt.
 - [ ] 8.4 Streit ist laut. Wer ihn hört, schaut hin. Freunde stellen sich dazu, Zaghafte rücken ab.
 - [ ] 8.5 Danach schmollen beide: Abstand, Rücken, dunkle Blase. Nach einer Nacht ist die Wut kleiner.
@@ -315,10 +329,10 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 
 ### Schritt 9: Verliebt
 
-- [ ] 9.1 Verliebtheit ist ein eigener Zustand für eine Person, kein höherer Zuneigungswert. Nur Erwachsene.
+- [ ] 9.1 Verliebtheit ist die Empfindung Romantik und unabhängig von der Zuneigung. Auch dickste Freunde können platonisch bleiben. Nur Erwachsene.
   Jeder hat eine feste Neigung: 90 % verlieben sich ins andere Geschlecht, 10 % ins eigene. Sie wird mit eigenem
   Zufallsstrom gezogen. Freundschaft hängt nicht davon ab.
-- [ ] 9.2 Entstehen: gute Chemie, Zuneigung ab 40, genug Bekanntheit und ein besonderer gemeinsamer Moment. Das braucht Zeit
+- [ ] 9.2 Entstehen: gute Chemie, etwas Vertrautheit und ein besonderer gemeinsamer Moment. Vertrauen darf noch fehlen. Das braucht Zeit
   und passiert nie bei der ersten Begegnung. Es kann einseitig sein, auch weil die Neigung nicht passt.
 - [ ] 9.3 Umwege: Er läuft „zufällig“ dort vorbei, wo er die Person zuletzt gesehen hat, und schaut immer wieder hin.
 - [ ] 9.4 Er sucht etwas Hübsches, zuerst eine Muschel am Ufer oder eine Blume, und trägt es sichtbar bei sich.
@@ -327,7 +341,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
   Zuneigung und eigenem Verliebtsein.
 - [ ] 9.7 Paar: Sie sitzen und schlafen nebeneinander, begrüßen sich länger und teilen Essen.
 - [ ] 9.8 Korb: Er sackt zusammen, meidet die Person einige Tage, danach verblasst es.
-- [ ] 9.9 Verliebtheit ohne Echo vergeht nach etwa 20 Tagen. Paare trennen sich, wenn die Zuneigung lange unter null liegt.
+- [ ] 9.9 Verliebtheit ohne Echo vergeht nach etwa 20 Tagen. Paare trennen sich, wenn Zuneigung und Vertrauen lange sehr niedrig sind. Die Verbundenheit bleibt.
 
 **Fertig, wenn** Verliebtheit selten genug bleibt, um aufzufallen. Startziel: ein bis zwei Paare unter zwölf Förmlingen im Jahr.
 **Adrian prüft:** Erkennst du, in wen er verliebt ist?
@@ -337,7 +351,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - [ ] 10.1 Auslöser: Er ist verliebt oder in einer Partnerschaft und **sieht** die Person mit einem anderen bei etwas Vertrautem:
   Geschenk, Umarmung, eng nebeneinander sitzen, zusammen schlafen.
 - [ ] 10.2 Er deutet nur, was er sieht. Träumt er gerade, merkt er nichts. Er darf sich irren. Eine Umarmung nach einem Streit kann er falsch verstehen.
-- [ ] 10.3 Wie stark es trifft, hängt an Verliebtheit und Mut. Es gibt keinen eigenen Eifersuchtswert.
+- [ ] 10.3 Wie stark es trifft, hängt an Verliebtheit und Mut. Eifersucht ist ein Zustand mit Anlass und klingt wieder ab.
 - [ ] 10.4 Darstellung: Er erstarrt, die Muschel fällt herunter und bleibt als Gegenstand liegen, er zerfließt langsam zur Pfütze.
 - [ ] 10.5 Danach je nach Persönlichkeit: Der Zaghafte zieht sich zurück, der Mutige spricht die Person an. Wer den
   anderen ohnehin nicht mag, stichelt gegen ihn.
@@ -357,7 +371,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - [ ] 11.3 Ein Paar ohne Doppelbett wünscht sich eins. Die Blase zeigt es, bauen musst du es nicht.
 - [ ] 11.4 Kinderwunsch: Beide sind erwachsen, seit einigen Tagen ein Paar im Doppelbett, satt, gesund und nicht in
   Gefahr. Das Lager reicht für einen Esser mehr. Fehlt etwas, nennt das Infofenster den Grund.
-- [ ] 11.5 Entstehen: Beide zwicken abends ein Stück Teig von sich ab und rollen es gemeinsam zu einer kleinen Kugel.
+- [ ] 11.5 Entstehen: Beide Eltern geben abends ein bisschen Knete von sich ab, daraus wird eine kleine Kugel.
   So kann jedes Paar ein Kind bekommen. Der Farbton mischt sich aus beiden.
 - [ ] 11.6 Das Baby ist eine Kugel mit Augen. Es kullert, quietscht, schläft viel und wird getragen. Dafür bekommt
   jeder Förmling eine eigene Körpergröße, heute teilen sich alle eine.
@@ -365,15 +379,22 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
   Hunger, weint es laut, auch nachts, und weckt die Nachbarn (5.7).
 - [ ] 11.8 Bremse: ein Baby je Paar zur gleichen Zeit, danach eine Pause. Bei knappem Essen kommt keines.
 - [ ] 11.9 Tests: Ohne Doppelbett, ohne Liebe oder mit Hunger entsteht kein Kind. Jedes Kind kennt seine Eltern als
-  Nummern.
+  Nummern. Ein unversorgtes Baby stirbt, ein versorgtes nicht.
+- [ ] 11.10 Babys können sterben, an denselben Ursachen wie Erwachsene: Hunger, Durst, Kälte und Raubtiere, wenn es
+  allein ist. Es hält weniger aus. Vorher sieht und hört man es rechtzeitig: Es weint, wird blass, dann matt und still.
+  Das Infofenster und die Chronik nennen den Grund.
+- [ ] 11.11 Trauer der Eltern: Beide werden zur Pfütze, essen und arbeiten wenig und suchen die Stelle auf. Freunde
+  trösten sie. Je nach Vorgeschichte rücken sie zusammen, oder einer gibt dem anderen die Schuld. Das klingt über viele
+  Tage ab, die Erinnerung bleibt. Einen neuen Kinderwunsch gibt es erst danach.
 
 **Fertig, wenn** ein sattes Paar im Doppelbett ein Baby bekommt und ein hungriges nicht.
 **Adrian prüft:** Ist die Kugel niedlich, und siehst du, zu wem sie gehört?
 
 ### Schritt 12: Aufwachsen
 
-- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Jugendlicher, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
-  15, Jugend 30. Nach einem Spieljahr ist es erwachsen.
+- [ ] 12.1 Vier Lebensabschnitte: Baby, Kind, Teenager, Erwachsener. Startwerte in Kalendertagen: Baby 15, Kind
+  15, Teenager 30. Nach einem Spieljahr ist es erwachsen. Jeder Abschnitt soll eine spürbare Weile dauern, in der die
+  Eltern es aufziehen: das Baby tragen und füttern, dem Kind Dinge zeigen, den Teenager loslassen.
 - [ ] 12.2 Das Kind ist weiter eine Kugel, aber größer. Es läuft den Eltern nach, schaut zu, spielt mit anderen
   Kindern und träumt viel öfter als Erwachsene.
 - [ ] 12.3 Form finden: Als Jugendlicher drückt sich nach und nach eine Form heraus. Meist ist es die eines
@@ -381,7 +402,7 @@ persönlich machen. Hier geht es nur um das, was dadurch zwischen zweien passier
 - [ ] 12.4 Persönlichkeit: Mut, Fleiß und Geselligkeit liegen zwischen den Eltern, mit etwas Zufall. Können wird nicht
   vererbt, das lernt er beim Zuschauen (Schritt 7).
 - [ ] 12.5 Mithelfen: Kinder arbeiten nicht. Jugendliche tragen Kleines und bekommen ein eigenes Bett.
-- [ ] 12.6 Familie: Eltern, Kinder und Geschwister starten mit hoher Zuneigung und können sich trotzdem streiten. Sie
+- [ ] 12.6 Familie: Eltern, Kinder und Geschwister starten mit hoher Verbundenheit, Eltern dazu mit hoher Fürsorge. Streiten können sie sich trotzdem. Sie
   verlieben sich nie ineinander. Verlieben können sich nur Erwachsene.
 - [ ] 12.7 Das Infofenster zeigt Eltern und Kinder. Die Chronik nennt Geburt, gefundene Form und Erwachsenwerden.
 - [ ] 12.8 Tests: Lebensabschnitte, Vererbung, keine Liebe in der Familie oder vor dem Erwachsenwerden.
@@ -416,20 +437,21 @@ Von Adrian am 23.12.2026 entschieden. Alles lässt sich bis zum genannten Schrit
 
 | Frage | Entschieden | Bis Schritt |
 |---|---|---|
-| Sollen Zahlen im normalen Infofenster stehen? | Nein, Worte und Gründe. Zahlen nur auf F3. | 2 |
+| Sollen Zahlen im normalen Infofenster stehen? | Nein, der Stern mit Symbolen und kurzen Sätzen. Zahlen nur auf F3. | 2 |
 | Bekommen Förmlinge alles mit? | Nein, nur was sie sehen oder hören, und manchmal träumen sie. | 2 |
 | Dürfen Streitende sich verletzen? | Nein, nur schubsen und kullern. | 8 |
 | Wer kann sich in wen verlieben? | 90 % ins andere Geschlecht, 10 % ins eigene. Nur Erwachsene, und nicht sofort. | 9 |
 | Kann sich jemand in deine Spielfigur verlieben? | Ja, wenn die Neigung passt. Du entscheidest selbst über Ja oder Korb. | 9 |
 | Bekommen Paare Kinder? | Ja, wenn sie sich lieben, ein Doppelbett haben und satt sind. Das Baby ist eine Kugel, die Form kommt in der Jugend. | 11 |
+| Wie entsteht das Baby? | Beide Eltern geben ein bisschen Knete ab, daraus wird ein kleines Kügelchen. | 11 |
+| Kann ein Baby sterben? | Ja, realistisch: an Hunger, Durst, Kälte und Raubtieren, mit sichtbarer Vorwarnung. Die Eltern trauern. | 11 |
+| Wachsen Kinder sofort heran? | Nein, sie werden eine Weile aufgezogen: Baby, Kind, Teenager. | 12 |
 
 Noch offen, mit Vorschlag:
 
 | Frage | Vorschlag | Bis Schritt |
 |---|---|---|
-| Wie entsteht das Baby? | Beide rollen es gemeinsam aus einem Stück von sich. Das passt zu Teigwesen und geht bei jedem Paar. | 11 |
 | Wie lange dauert das Aufwachsen? | Ein Spieljahr, bei x1 etwa vier Stunden. Mit den heutigen Werten wären es 16 Spieljahre, also 64 Stunden. | 12 |
-| Kann ein Baby sterben? | Vorerst nicht. Bei Hunger weint es und wächst nicht weiter. | 11 |
 
 ## Risiken
 
@@ -444,7 +466,7 @@ Noch offen, mit Vorschlag:
 
 - **Hörensagen:** Förmlinge erzählen weiter, was sie gesehen haben, auch falsch. Das Thema im Gespräch ist dafür schon
   vorbereitet.
-- **Trauer** um Verstorbene und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
+- **Trauer** um andere Verstorbene als das eigene Baby (11.11) und das Weiterspielen mit einem Nachkommen (Spielvision, Abschnitt 11).
 - **Abwahl und Herausforderer:** Die Abwahl des Architekten liest später die Zuneigung aller zur Spielfigur. Sie braucht keinen
   zweiten Wert.
 - **Nachbardörfer:** eigene Beziehung zwischen Dörfern.
