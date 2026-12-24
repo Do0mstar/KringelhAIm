@@ -4,6 +4,12 @@ Neues hier eintragen, Erledigtes streichen. Stand: 22.12.2026.
 
 Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.md](feedback-testsession-2026-12-06.md). Erledigt: Bauen per Ziehen mit Vorschau, FPS-Anzeige (F3). Hochwasser (ADR 0013), Decken automatisch (ADR 0016). Offen: Flüsse, Pfützen-Krankheit.
 
+## Einmaliger Abbruch im Ring-Ablauf (24.12.2026)
+
+Der gescriptete Ring-Ablauf (`--bauphysik=ring:14`) endete auf Stand `7b485af` einmal mit Exit-Code 1 bei Schritt ~13
+(Stock 3), ohne Bild; der Wiederlauf lief regulär bis „Erkannt“. Einmalig, noch nicht nachvollzogen; tritt es erneut auf,
+Log mit `--log=aus` sichern und den Schritt markieren.
+
 ## Beziehungen zwischen Förmlingen (23.12.2026)
 
 Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
