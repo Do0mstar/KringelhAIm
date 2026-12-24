@@ -51,6 +51,9 @@ public partial class Observer
         public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
         public Chain? Chain;        // biegsamer Ast: Glieder (sonst null, starr)
         public string Kind = "";   // Teilart aus dem Baukasten ("ast", "stock" …), für die Reihe
+        public bool IsLump;         // Lehmklumpen oder -brocken
+        public Clay? Clay;          // gestrichene Lehmfläche (Observer.Bauphysik.Lehm.cs)
+        public Thatch? Thatch;      // Dachfläche oder Bett aus Blätterbündeln (Observer.Bauphysik.Dach.cs)
     }
 
     private Node3D? _bp;            // Physik (Körper) unter PhysOrigin
@@ -136,7 +139,8 @@ public partial class Observer
         // Boden: Feld (Sechseck-Prisma), auf eigener Ebene ohne eigene Maske (steckende Stöcke lassen ihn per Maske aus)
         var floor = new StaticBody3D { PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0f }, CollisionLayer = FloorLayer, CollisionMask = 0 };
         // Gelände rundherum etwas tiefer: Weggeschleudertes rollt dort aus und verschwindet
-        floor.AddChild(new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, -0.05f) } });
+        _floorEdge = new CollisionShape3D { Shape = new WorldBoundaryShape3D { Plane = new Plane(Vector3.Up, 0f) }, Position = new Vector3(0, FloorLift, 0) };
+        floor.AddChild(_floorEdge);
         _bp.AddChild(floor);
         _floor = floor; // je Feld der Baufläche ein Prisma (AddField)
 
@@ -170,6 +174,7 @@ public partial class Observer
     {
         if (_bp == null) return;
         ReleasePiece();
+        PutBrushAway();
         _dig = null;
         _finishAt = -1;
         Keep();
@@ -184,6 +189,8 @@ public partial class Observer
         _lastRow.Clear();
         StopRain();
         StopWind();
+        StopWater();
+        _floorEdge = null;
         StopSpots();
         _bpFields.Clear();
         _fieldAt.Clear();
@@ -277,19 +284,15 @@ public partial class Observer
         return (o, _cam.ProjectRayNormal(screen));
     }
 
-    private Godot.Collections.Dictionary Cast(Vector3 from, Vector3 to, Rid? exclude = null)
-    {
-        var q = PhysicsRayQueryParameters3D.Create(from, to);
-        if (exclude is { } rid) q.Exclude = new Godot.Collections.Array<Rid> { rid };
-        return _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
-    }
+    private RayHit? Cast(Vector3 from, Vector3 to) => _cam.GetWorld3D().DirectSpaceState.Ray(from, to);
+
+    private static IEnumerable<Rid> RidsOf(IEnumerable<PhysicsBody3D> bodies) => bodies.Select(b => b.GetRid());
 
     private Piece? PieceUnder(Vector2 screen)
     {
         var (o, d) = PhysRay(screen);
-        var hit = Cast(o, o + d * 400f);
-        if (hit.Count == 0) return null;
-        var col = hit["collider"].AsGodotObject();
+        if (Cast(o, o + d * 400f) is not { } hit) return null;
+        var col = hit.Collider;
         return _pieces.FirstOrDefault(p => p.Body == col || p.Chain != null && p.Chain.Bodies.Contains(col));
     }
 
@@ -318,10 +321,16 @@ public partial class Observer
         Prof("fassungen");
         ProcessLashings(dt);
         Prof("bindungen");
+        ProcessClay(dt);
+        Prof("lehm");
+        ProcessThatch();
+        Prof("dach");
         ProcessRain(dt);
         Prof("regen");
         ProcessWind(dt);
         Prof("wind");
+        ProcessWater(dt);
+        Prof("wasser");
         MeasureZitter();
         SettleAll();
         Prof("einschlafen");
@@ -335,9 +344,9 @@ public partial class Observer
         {
             if (p == _held || p == _dig?.Piece) continue;
             var lp = p.Body.GlobalPosition - PhysOrigin;
-            if (lp.Y < -8f) { RemovePiece(p); continue; }
+            if (lp.Y < MinFieldY - 8f) { RemovePiece(p); continue; }
             if (p.Stuck) continue;
-            bool off = lp.Y < -0.6f || OffField(p);
+            bool off = lp.Y < MinFieldY - 0.6f || OffField(p);
             bool resting = p.Body.LinearVelocity.Length() < 0.1f;
             if (!off || !resting) { p.OffSince = -1; continue; }
             if (p.OffSince < 0) p.OffSince = Now;
@@ -374,7 +383,7 @@ public partial class Observer
             OneShot = true, Emitting = true, Amount = 12, Lifetime = 0.5f, Explosiveness = 0.9f,
             Mesh = new SphereMesh { Radius = 0.03f, Height = 0.06f, RadialSegments = 4, Rings = 2 },
             Direction = Vector3.Up, Spread = 80f, InitialVelocityMin = 0.4f, InitialVelocityMax = 0.9f, Gravity = new Vector3(0, -1.5f, 0),
-            ScaleAmountMin = 0.6f, ScaleAmountMax = 1.4f, Position = lp with { Y = Mathf.Max(0.02f, lp.Y - 0.08f) },
+            ScaleAmountMin = 0.6f, ScaleAmountMax = 1.4f, Position = lp with { Y = Mathf.Max(MinFieldY + 0.02f, lp.Y - 0.08f) },
             MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.75f, 0.68f, 0.55f, 0.7f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
         };
         _bpView.AddChild(dust);
@@ -416,7 +425,7 @@ public partial class Observer
         UpdateSpotMarks();
         if (_finishAt >= 0 && FinishReady()) { StopBauPhysik(); return; }
 
-        string text = SchlafplatzText() + SpotText() + KitNote();
+        string text = LehmText(_brush) + SchlafplatzText() + SpotText() + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;

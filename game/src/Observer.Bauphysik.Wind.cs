@@ -183,7 +183,8 @@ public partial class Observer
                 var com = PhysicsServer3D.BodyGetDirectState(b.GetRid()).CenterOfMass; // Schwerpunkt, relativ zur Lage, Weltachsen
                 float phase = (b.GetInstanceId() % 97) * 0.13f;
                 float gust = 1f + Wind.Gust * (0.6f * Mathf.Sin(1.3f * time + phase) + 0.4f * Mathf.Sin(3.7f * time + 2f * phase));
-                var wind = _windDir * (baseV * gust * share);
+                // im Wasser greift der Wind nicht: nur der Teil über der Oberfläche zählt
+                var wind = _windDir * (baseV * gust * share * (1f - SubmergedShare(p, b)));
                 var (force, at) = WindForce(p, b, wind);
                 if (force.LengthSquared() < 1e-6f) continue;
                 // Liegt etwas Schweres auf dem Bündel (ein Stein), trägt das die Windlast: die Blätter sind eingeklemmt und
@@ -209,6 +210,8 @@ public partial class Observer
     /// <summary>Kraft des Winds auf ein Glied und wo sie angreift (Welt).</summary>
     private (Vector3 Force, Vector3 At) WindForce(Piece p, RigidBody3D b, Vector3 wind)
     {
+        if (ClayWind(p, b, wind) is { } plate) return plate;
+        if (ThatchWind(p, b) is { } roof) return roof;
         var tf = b.GlobalTransform;
         float q = 0.5f * Wind.Air;
         if (p.IsLeaves)
@@ -285,9 +288,7 @@ public partial class Observer
     {
         // etwas über dem Glied: flach daneben liegende Bündel geben keinen Windschatten, eine Wand oder ein Stein schon
         var from = b.GlobalPosition + Vector3.Up * 0.15f;
-        var q = PhysicsRayQueryParameters3D.Create(from, from - _windDir * Wind.ShelterReach, PieceLayer);
-        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(p).Select(x => x.GetRid()));
-        return space.IntersectRay(q).Count > 0 ? Wind.ShelterShare : 1f;
+        return space.Ray(from, from - _windDir * Wind.ShelterReach, PieceLayer, RidsOf(BodiesOf(p))) != null ? Wind.ShelterShare : 1f;
     }
 
     private void StopWind()

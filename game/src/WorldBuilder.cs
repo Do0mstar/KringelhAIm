@@ -11,13 +11,13 @@ namespace Kringelheim.Game;
 /// </summary>
 public static class WorldBuilder
 {
-    public const ulong Seed = 1337;
+    public const ulong Seed = StartWorld.Seed;
     /// <summary>Weltgröße in Feldern: Breite entlang der Küste, Tiefe vom Gebirge (Norden) zum Meer (Süden).</summary>
-    public const int Width = 192, Depth = 128;
+    public const int Width = StartWorld.Width, Depth = StartWorld.Depth;
     /// <summary>Ein Tag (500 Ticks) dauert bei Tempo x1 etwa 4 Minuten.</summary>
-    public const double TicksPerSecond = 500.0 / 240.0;
+    public const double TicksPerSecond = StartWorld.TicksPerSecond;
     /// <summary>So viele Jahre läuft die Welt vor der Ankunft.</summary>
-    public const int WarmupYears = 2;
+    public const int WarmupYears = StartWorld.WarmupYears;
 
     /// <summary>Vom Ladebildschirm fertig gebaute Simulation; SimulationHost übernimmt sie.</summary>
     public static Simulation? Prepared { get; set; }
@@ -45,7 +45,7 @@ public static class WorldBuilder
     public static bool DemoBoat => Switches.Has("--boote");
 
     /// <summary>Uhrzeit der Ankunft; "-- --uhr=6" für Bildprüfungen bei Sonnenaufgang.</summary>
-    public static double StartHour => Switches.Number("--uhr") ?? 9.0;
+    public static double StartHour => Switches.Number("--uhr") ?? StartWorld.StartHour;
 
     /// <summary>"-- --tag=30": so viele Tage länger Vorlauf, z. B. um Herbst (Tag 30–44) oder Winter (45–59) zu sehen.</summary>
     public static float ExtraDays => Switches.Number("--tag") ?? 0f;
@@ -70,24 +70,39 @@ public static class WorldBuilder
     }
 
     /// <summary>"-- --lichtung": statt der Insel der Teststand „Lichtung“ (M1): kleine Waldlichtung, Spielfigur, ein Förmling, Vorrat an Ästen und Feldsteinen.</summary>
-    public static bool Clearing => Switches.Has("--lichtung");
+    public static bool Clearing => Switches.Has("--lichtung") || Round;
+    /// <summary>"-- --runde": die Lichtung um 17 Uhr mit fünf Förmlingen und brennendem Feuer (Plan Beziehungen, Schritt 1).</summary>
+    public static bool Round => Switches.Has("--runde") || StarProbe != null || TalkProbe;
+    /// <summary>"-- --gespraech": die Runde in dem Moment, in dem zwei am Feuer miteinander reden (Plan Beziehungen, Schritt 3).</summary>
+    public static bool TalkProbe => Switches.Has("--gespraech");
+    /// <summary>"-- --stern=gefuehl|vermutung|liste": die Runde mit vorgegebenen Beziehungen, zum Ansehen des Sterns im Infofenster.</summary>
+    public static string? StarProbe => Switches.Text("--stern");
 
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
+        if (Round) return BuildRound();
         if (Clearing) return BuildClearing();
-        var sim = SimulationSetup.CreateStandard(Width, Depth, Seed, TicksPerSecond, demoBuildings: Houses);
+        var sim = StartWorld.Create(demoBuildings: Houses);
+        // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
+        long ticks = StartWorld.WarmupTicks(sim.World.Calendar, (warmupDays ?? WarmupDays(sim)) + ExtraDays, StartHour);
+        if (!Houses && !RoofProbe && !WallProbe) sim = LoadPrepared(sim, ticks);
         AttachLog(sim);
         if (RoofProbe) Sim.Bauen.DemoBuildings.BuildShapes(sim.World, new Sim.Core.SimRandom(Seed + 81));
         if (WallProbe) Sim.Bauen.DemoBuildings.BuildWallSample(sim.World, new Sim.Core.SimRandom(Seed + 82));
-        // Vorlauf bis zum Morgen (9 Uhr) des Ankunftstags
-        long ticks = (long)(((warmupDays ?? WarmupDays(sim)) + ExtraDays + StartHour / 24.0) * sim.World.Calendar.TicksPerDay);
-        for (long i = 0; i < ticks; i++)
+        for (long i = sim.World.Tick; i < ticks; i++)
         {
             sim.Step();
             if (i % 500 == 0) Progress = (float)i / ticks;
         }
-        if (!ObserverOnly) SimulationSetup.Arrive(sim);
+        if (!ObserverOnly)
+        {
+            SimulationSetup.Arrive(sim);
+            // Wie auf der Lichtung: Das Dorf sammelt Äste und Feldsteine, sonst hat eine frei gebaute Feuerstelle nichts zu brennen
+            var w = sim.World;
+            w.Village.SetGatherGoal(w, "aeste", Sim.Auswertung.Lichtung.BranchTarget);
+            w.Village.SetGatherGoal(w, "feldstein", Sim.Auswertung.Lichtung.StoneTarget);
+        }
         if (DemoFarms && sim.World.Village.HasArrived)
         {
             // ein paar Äcker nah am Lager, dann zwei Tage arbeiten lassen
@@ -143,6 +158,50 @@ public static class WorldBuilder
         return sim;
     }
 
+    /// <summary>Fertig gerechnete Startwelt; liegt nur in der exportierten Datei (tools/export-windows.sh), nicht im Repo.</summary>
+    private const string PreparedPath = "res://startwelt.bin";
+
+    /// <summary>
+    /// Setzt die beigelegte Startwelt ein, wenn sie nicht hinter dem gewünschten Zeitpunkt liegt. Fehlt sie (im Editor) oder
+    /// passt sie nicht, kommt eine frische Welt zurück und der Vorlauf wird gerechnet. "-- --vorlauf-rechnen" erzwingt das.
+    /// </summary>
+    private static Simulation LoadPrepared(Simulation fresh, long ticks)
+    {
+        long prepared = StartWorld.WarmupTicks(fresh.World.Calendar, WarmupYears * fresh.World.Calendar.DaysPerYear, StartWorld.StartHour);
+        if (ticks < prepared || Switches.Has("--vorlauf-rechnen") || !FileAccess.FileExists(PreparedPath)) return fresh;
+        try
+        {
+            using var file = new System.IO.MemoryStream(FileAccess.GetFileAsBytes(PreparedPath));
+            WorldSnapshot.Load(fresh, file);
+            GD.Print($"Startwelt geladen: Tick {fresh.World.Tick}");
+            return fresh;
+        }
+        catch (System.Exception e)
+        {
+            // Ein halb geladener Stand ist unbrauchbar: neu anlegen und rechnen
+            GD.PushWarning($"Startwelt passt nicht, der Vorlauf wird gerechnet: {e.Message}");
+            return StartWorld.Create();
+        }
+    }
+
+    /// <summary>Teststand „Runde am Feuer“; "--uhr=H" lässt sie bis dahin laufen (Vorgabe 17 Uhr).</summary>
+    private static Simulation BuildRound()
+    {
+        var (sim, _) = Sim.Auswertung.Runde.Create(Seed, TicksPerSecond);
+        AttachLog(sim);
+        float until = Switches.Number("--uhr") ?? 0f;
+        while (sim.World.TimeOfDay * 24f < until) sim.Step();
+        if (TalkProbe)
+            for (int i = 0; i < sim.World.Calendar.TicksPerDay && !sim.World.Village.Members.Exists(m => m.Seat >= 0 && m.Talk is { } t && sim.World.Tick < t.Until - 10); i++) sim.Step();
+        if (StarProbe != null)
+        {
+            Sim.Auswertung.Runde.GiveProfiles(sim.World);
+            sim.Step(); // gemeldete Begegnungen kommen erst im nächsten Tick an
+        }
+        Progress = 1;
+        return sim;
+    }
+
     /// <summary>Teststand „Lichtung“ ohne Vorlauf; "--tag=N" lässt die Förmlinge vorher N Tage sammeln, "--uhr=H" setzt die Uhrzeit.</summary>
     private static Simulation BuildClearing()
     {
@@ -150,6 +209,12 @@ public static class WorldBuilder
         if (!Switches.Has("--ohne-tiere")) Sim.Auswertung.Lichtung.AddAnimals(sim, Seed);
         // "-- --feuerstelle": Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit --tag=N bauen die Förmlinge N Tage
         if (Switches.Has("--feuerstelle")) Sim.Auswertung.Lichtung.PlanFireplace(sim.World);
+        // "-- --toepferei": Lehmplatz am Teich, Töpfertisch und Feuerstelle neben dem Lager, Äste im Lager; mit --tag=N töpfern die Förmlinge N Tage
+        if (Switches.Has("--toepferei"))
+        {
+            sim.World.Stacks.Put(sim.World.Village.StorageFields[0], Sim.Dorf.GoodsCatalog.Get("aeste"), 60f);
+            Sim.Auswertung.Toepferei.Build(sim.World, forceClay: true);
+        }
         AttachLog(sim);
         // "-- --kochen" (mit --feuerstelle): 10 Fisch ins Lager; sobald das Feuer brennt, geht die Spielfigur hin und
         // legt 5 davon zum Braten ans Feuer (M1 Schritt 5)

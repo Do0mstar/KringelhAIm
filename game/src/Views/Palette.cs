@@ -16,6 +16,8 @@ public static class Palette
     public static readonly Color SeaBed = new("8f8466");
     public static readonly Color Water = new(0.22f, 0.40f, 0.48f, 0.78f);
     public static readonly Color Trunk = new("5a4632");
+    /// <summary>Lehmufer: rotbraun, schimmert auch durchs Gras (Töpfern).</summary>
+    public static readonly Color Clay = new("7a3d27");
 
     /// <summary>Bodenfarbe nach relativer Höhe.</summary>
     public static Color Soil(float elevation) => elevation switch

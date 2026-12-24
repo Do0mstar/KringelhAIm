@@ -10,7 +10,7 @@ public sealed record StatSample(long Tick, float Day, float[] Values);
 /// </summary>
 public sealed class Statistics : ISimSystem
 {
-    private readonly List<(string Name, string Group, Func<World, float> Read)> _series = new();
+    [NotInSnapshot] private readonly List<(string Name, string Group, Func<World, float> Read)> _series = new();
 
     public Statistics(int sampleTicks = 125, int capacity = 512)
     {

@@ -44,7 +44,7 @@ public partial class Observer
         /// <summary>So weit über dem Packpunkt beginnt die Hand (m): das Teil hebt sich beim Packen ein wenig.</summary>
         public static float StartLift = 0.12f;
         /// <summary>Höchste und tiefste Handhöhe (m über der Fläche).</summary>
-        public static float MinHand = 0.02f, MaxHand = 3.6f; // hoch genug, um einen First über eingegrabene Äste zu heben
+        public static float MinHand = 0.02f, MaxHand = 5f; // hoch genug für einen First über eingegrabene Äste, auch auf einer zweiten Ebene
         /// <summary>Automatisch heben: so weit über dem, was unter der Hand liegt, hält die Hand das Teil (m).</summary>
         public static float AutoGap = 0.08f;
         /// <summary>Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
@@ -126,24 +126,24 @@ public partial class Observer
     private (Piece Piece, Vector3 Point)? PieceHit(Vector2 screen)
     {
         var (o, d) = PhysRay(screen);
-        var hit = Cast(o, o + d * 400f);
-        if (hit.Count == 0) return null;
-        var col = hit["collider"].AsGodotObject();
+        if (Cast(o, o + d * 400f) is not { } hit) return null;
+        var col = hit.Collider;
         // biegsamer Ast: jedes Glied gehört zum Ast (vorher nur das erste, darum ließ sich ein liegender Ast oben nicht greifen)
         var p = _pieces.FirstOrDefault(x => x.Body == col || x.Chain != null && x.Chain.Bodies.Contains(col));
-        return p == null ? null : (p, (Vector3)hit["position"]);
+        return p == null ? null : (p, hit.Position);
     }
 
     /// <returns>true, wenn das Ereignis zum Versuch gehörte.</returns>
     private bool HandleBauPhysik(InputEvent e)
     {
         if (_bp == null) return false;
+        if (HandleBrush(e)) return true;
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
-                // Umschalt + Klick auf ein Teil: Reihe weiterziehen (das Teil bleibt stehen)
-                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { } rowHit) StartRow(rowHit.Piece, mb.Position);
-                else if (PieceHit(mb.Position) is { } hit) Grab(hit.Piece, hit.Point);
+                // Umschalt + Klick auf ein Teil: Reihe weiterziehen (das Teil bleibt stehen); Lehmflächen greift man nicht
+                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { Piece.Clay: null } rowHit) StartRow(PullShingle(rowHit.Piece, rowHit.Point) ?? rowHit.Piece, mb.Position);
+                else if (PieceHit(mb.Position) is { Piece.Clay: null } hit) Grab(PullShingle(hit.Piece, hit.Point) ?? hit.Piece, hit.Point); // auf einer Dachfläche: das Bündel
                 else AreaClick();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
@@ -165,7 +165,7 @@ public partial class Observer
                 else if (!WheelInsert(_held, sign))
                 {
                     if (_autoLift) _autoExtra = Mathf.Clamp(_autoExtra + sign * Griff.WheelLift, 0f, Griff.MaxHand);
-                    else _handY = Mathf.Clamp(_handY + sign * Griff.WheelLift, Griff.MinHand, Griff.MaxHand);
+                    else _handY = Mathf.Clamp(_handY + sign * Griff.WheelLift, HandMin, Griff.MaxHand);
                     _heightShownUntil = Now + 1.5;
                 }
                 return true;
@@ -260,13 +260,9 @@ public partial class Observer
     {
         var cs = h.Body.GetChild<CollisionShape3D>(0);
         const float top = 4f, fall = 8f;
-        var q = new PhysicsShapeQueryParameters3D
-        {
-            Shape = cs.Shape, Transform = new Transform3D(h.Body.GlobalBasis.Orthonormalized(), at with { Y = PhysOrigin.Y + top }) * cs.Transform,
-            Motion = Vector3.Down * fall, Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid())),
-        };
-        var r = _cam.GetWorld3D().DirectSpaceState.CastMotion(q);
-        return r[0] >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * r[0];
+        float free = _cam.GetWorld3D().DirectSpaceState.FreeShare(cs.Shape,
+            new Transform3D(h.Body.GlobalBasis.Orthonormalized(), at with { Y = PhysOrigin.Y + top }) * cs.Transform, Vector3.Down * fall, RidsOf(BodiesOf(h)));
+        return free >= 1f ? PhysOrigin.Y : PhysOrigin.Y + top - fall * free;
     }
 
     /// <summary>Feder vom Packpunkt zur Hand, jeden Physikschritt.</summary>
@@ -292,7 +288,7 @@ public partial class Observer
             // weich über das heben, was unter der Hand liegt: Teil in jetziger Drehung dort absetzen, Packpunkt darüber
             float rest = LandingY(h, _hand) + (grab.Y - body.GlobalPosition.Y);
             float want = rest + Griff.AutoGap + _autoExtra - PhysOrigin.Y;
-            _handY = Mathf.Lerp(_handY, Mathf.Clamp(want, Griff.MinHand, Griff.MaxHand), 1f - Mathf.Exp(-6f * dt));
+            _handY = Mathf.Lerp(_handY, Mathf.Clamp(want, HandMin, Griff.MaxHand), 1f - Mathf.Exp(-6f * dt));
             _hand.Y = PhysOrigin.Y + _handY;
         }
 
@@ -321,6 +317,7 @@ public partial class Observer
         if (_held is not { } h)
         {
             _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = _crossX.Visible = _crossZ.Visible = false;
+            UpdateWaterMark(default, default, false);
             _heightLabel.Visible = ShowDepth();
             return;
         }
@@ -331,14 +328,12 @@ public partial class Observer
         _handMark.Position = hand;
         _handMark.Visible = true;
         var gw = grab + PhysOrigin;
-        var q = PhysicsRayQueryParameters3D.Create(gw, gw + Vector3.Down * 6f);
-        q.Exclude = new Godot.Collections.Array<Rid>(BodiesOf(h).Select(b => b.GetRid()));
-        var below = _cam.GetWorld3D().DirectSpaceState.IntersectRay(q);
-        if (below.Count > 0)
+        if (_cam.GetWorld3D().DirectSpaceState.Ray(gw, gw + Vector3.Down * 6f, exclude: RidsOf(BodiesOf(h))) is { } below)
         {
-            var hp = (Vector3)below["position"] - PhysOrigin;
+            var hp = below.Position - PhysOrigin;
             // Lot vom Griff: wie hoch die Hand über dem hängt, was darunter liegt; am Fuß ein Kreuz in die Mausrichtungen
             Span(_plumb, grab, hp);
+            UpdateWaterMark(grab, hp, true);
             var (right, away, _, _) = MouseAxes();
             var foot = hp + new Vector3(0, 0.008f, 0);
             Span(_crossX, foot - right * Griff.CrossHalf, foot + right * Griff.CrossHalf);
@@ -354,7 +349,7 @@ public partial class Observer
             _landing.Scale = new Vector3(size, 1, size);
             _landing.Visible = !h.Stuck;
         }
-        else _landing.Visible = _plumb.Visible = _heightLabel.Visible = _crossX.Visible = _crossZ.Visible = false;
+        else { _landing.Visible = _plumb.Visible = _heightLabel.Visible = _crossX.Visible = _crossZ.Visible = false; UpdateWaterMark(grab, grab, false); }
         if (ShowDepth()) _plumb.Visible = _landing.Visible = _crossX.Visible = _crossZ.Visible = false;
     }
 }

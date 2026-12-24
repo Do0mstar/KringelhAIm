@@ -36,7 +36,7 @@ public sealed class World
     /// <summary>Geruchsfeld (Phase 4, ADR 0021); ohne angemeldete Arten leer.</summary>
     public ScentField Scent { get; internal set; } = new();
     /// <summary>Ereignis-Log (Tode, Aussterben, Fluten, Entscheidungen …); ohne Ziel abgeschaltet.</summary>
-    public EventLog Log { get; } = new();
+    [field: NotInSnapshot] public EventLog Log { get; } = new();
 
     /// <summary>Datum zum aktuellen Tick.</summary>
     public CalendarDate Date

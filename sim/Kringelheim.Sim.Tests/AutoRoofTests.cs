@@ -48,6 +48,29 @@ public class AutoRoofTests
         Assert.Empty(site.EnclosedCells(false));
     }
 
+    /// <summary>Eine Wandecke genau in der Feldmitte versperrte alle sechs Richtungen; drei Förmlinge verdursteten darin.</summary>
+    [Fact]
+    public void Eingemauert_FoermlingKlettertHinaus_AberNiemandHinein()
+    {
+        var sim = Arrived();
+        var w = sim.World;
+        var site = Site(w);
+        foreach (var k in Walls(2, 2)) site.Build(k, "holz");
+        int storage = w.Village.StorageFields[0];
+        var c = w.Terrain.CoordOf(storage);
+        var (col, row) = new Welt.HexCoord(c.Q + 3, c.R).ToOffset();
+        int inside = row * w.Terrain.Width + col;
+        var f = w.Village.Members[0];
+
+        Assert.True(w.Building.WalledIn(inside));
+        Assert.False(w.Building.WalledIn(storage));
+        var path = new List<int>();
+        sim.Creatures!.FindPath(w, f, inside, storage, path);
+        Assert.Equal(storage, path.LastOrDefault());
+        sim.Creatures.FindPath(w, f, storage, inside, path);
+        Assert.DoesNotContain(inside, path);
+    }
+
     [Fact]
     public void Trennwand_BeideHaelftenBleibenUmschlossen()
     {

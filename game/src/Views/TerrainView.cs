@@ -48,10 +48,10 @@ public partial class TerrainView : Node3D
         {
             Mesh = new PlaneMesh { Size = size },
             Position = new Vector3(size.X / 2f - 0.5f, EcologyState.SeaLevel * HexMetrics.LayerStep, size.Y / 2f - HexMetrics.Radius),
-            MaterialOverride = WaterMaterial(),
+            MaterialOverride = _seaMat,
         });
         _waterMesh = new ArrayMesh();
-        AddChild(new MeshInstance3D { Mesh = _waterMesh, MaterialOverride = WaterMaterial() });
+        AddChild(new MeshInstance3D { Mesh = _waterMesh, MaterialOverride = _pondMat });
 
         _groundLook = new Color[_host.Sim.World.Ecology.Plants.Count];
         _canopyLook = new Color[_groundLook.Length];
@@ -79,6 +79,16 @@ public partial class TerrainView : Node3D
 
     // Gelände wird nicht geschnitten, aber vom Nebel verschleiert
     private static Material Matte() => Cutaway.Material(Colors.White, vertexColor: true, roughness: 0.92f, cuttable: false);
+
+    private readonly StandardMaterial3D _seaMat = WaterMaterial(), _pondMat = WaterMaterial();
+
+    /// <summary>Deckkraft des Wassers (Bauen im Wasser: Grund und Pfähle sichtbar); null stellt die gewohnte wieder her.</summary>
+    public void SetWaterAlpha(float? alpha)
+    {
+        var c = Palette.Water with { A = alpha ?? Palette.Water.A };
+        _seaMat.AlbedoColor = c;
+        _pondMat.AlbedoColor = c;
+    }
 
     private static StandardMaterial3D WaterMaterial() => new()
     {
@@ -158,6 +168,8 @@ public partial class TerrainView : Node3D
         for (int p = 0; p < plants.Count; p++) ground[p] = plants[p].Species.Stratum == Stratum.Ground;
         bool first = _topMesh.GetSurfaceCount() == 0;
         _topPacked ??= new uint[_t.FieldCount * 18];
+        var building = w.Building;
+        building.IsClay(w, 0); // Lehmkarte einmal vorab, nicht in den parallelen Schleifen
 
         // jedes Feld unabhängig: auf alle Kerne verteilt (auf 192×128 sonst rund 10 ms je Auffrischung)
         System.Threading.Tasks.Parallel.For(0, _t.FieldCount, i =>
@@ -180,6 +192,7 @@ public partial class TerrainView : Node3D
             }
             if (autumn) col = col.Lerp(Palette.Dry, 0.15f);
             if (elev > 0) col = col.Lerp(Palette.Dry, Mathf.Clamp((0.3f - eco.Moisture[i]) / 0.3f, 0, 1) * 0.5f);
+            if (building.IsClay(w, i)) col = col.Lerp(Palette.Clay, 0.75f);
             col = col.Darkened(Mathf.Clamp(canopyTotal, 0, 1) * 0.12f);
             col = col.Lerp(Palette.Snow, Mathf.Clamp(eco.Snow[i] * 2.5f, 0, 1));
 
@@ -230,7 +243,7 @@ public partial class TerrainView : Node3D
         }
         _waterMesh.ClearSurfaces();
         if (verts.Count == 0) return;
-        var arrays = new Godot.Collections.Array();
+        using var arrays = new Godot.Collections.Array(); // bis zum Ende festhalten, siehe SpaceQuery
         arrays.Resize((int)Mesh.ArrayType.Max);
         arrays[(int)Mesh.ArrayType.Vertex] = verts.ToArray();
         var normals = new Vector3[verts.Count];

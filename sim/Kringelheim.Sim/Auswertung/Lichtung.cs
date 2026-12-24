@@ -99,8 +99,9 @@ public static class Lichtung
         stats.Track("Äste im Lager", "Dorf", x => x.Stacks.Total(x.Village.StorageFields, g => g.Id == "aeste"));
         stats.Track("Feldsteine im Lager", "Dorf", x => x.Stacks.Total(x.Village.StorageFields, g => g.Id == "feldstein"));
         var fires = creatures.Fires = new Bauen.FireSystem();
-        var sim = new Simulation(w, ticksPerSecond).Add(weather).Add(fires).Add(temperature).Add(scent).Add(creatures)
-            .Add(new VillageSystem()).Add(new Bauen.CraftSystem()).Add(stats).Add(new LogSystem());
+        var pottery = creatures.Pottery = new Bauen.PotterySystem(seed);
+        var sim = new Simulation(w, ticksPerSecond).Add(weather).Add(fires).Add(temperature).Add(scent).Add(creatures).Add(new SocialSystem(creatures))
+            .Add(new VillageSystem()).Add(new CampSystem(creatures)).Add(new Bauen.CraftSystem()).Add(pottery).Add(stats).Add(new LogSystem());
         sim.Creatures = creatures;
         sim.Statistics = stats;
 

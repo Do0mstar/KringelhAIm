@@ -25,6 +25,16 @@ public sealed class Spot
     public float Capacity => CapacityOf(Shape);
     public static float CapacityOf(SpotShape s) => s.Kind == SpotKind.DryingRack ? MathF.Max(2f, MathF.Floor(s.Size / 0.1f)) : 0f;
 
+    // ---------- Bett ----------
+
+    /// <summary>Bett: Nummer des Förmlings, dem es gehört (ADR 0028), sonst -1. Die einzige Stelle, an der das steht.</summary>
+    public int Owner { get; internal set; } = -1;
+    /// <summary>Der Besitzer, solange er lebt, sonst null.</summary>
+    public Foermling? OwnerIn(World w) => Owner < 0 ? null : w.Village.Members.Find(m => m.Id == Owner && m.Alive);
+    /// <summary>Bett: womit es der Besitzer geschmückt hat, in dieser Reihenfolge.</summary>
+    public IReadOnlyList<Decor> Decor => DecorList;
+    internal readonly List<Decor> DecorList = new();
+
     // ---------- Gehege ----------
 
     /// <summary>Gehege: die Tiere darin.</summary>
@@ -40,6 +50,13 @@ public sealed class Spot
     /// <summary>Gehege: Felder, deren Mitte im Zaun liegt. Dort kommt kein Tier von außen hinein.</summary>
     internal readonly HashSet<int> Enclosed = new();
     internal bool Encloses(int field) => Enclosed.Contains(field);
+
+    // ---------- Lehmplatz ----------
+
+    /// <summary>Lehmplatz: so viel Lehm (Einheiten) ist schon gestochen; die Grube wird damit tiefer.</summary>
+    public float Dug { get; internal set; }
+    /// <summary>Lehmplatz: Liegt davor eine Trittfläche? Ohne sie stecken die Förmlinge ab und zu fest.</summary>
+    public bool Footing => Kind == SpotKind.ClayPit && Shape.Inside.Count >= BuildingState.MinFooting;
 
     /// <summary>Wie viel Regen hier ankommt (0..1).</summary>
     public float Wet(World w) => RainAt(w) * (1f - Shape.Cover);
@@ -62,7 +79,7 @@ public sealed class Spot
 
     /// <summary>Name für Anzeige und Chronik.</summary>
     public string Name => NameOf(Kind);
-    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", _ => "Trockengestell" };
+    public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", SpotKind.Jetty => "Angelsteg", SpotKind.ClayPit => "Lehmplatz", SpotKind.PotteryTable => "Töpfertisch", _ => "Trockengestell" };
 }
 
 /// <summary>Eine Partie Fisch am Trockengestell; Progress 0..1.</summary>
@@ -86,6 +103,8 @@ public sealed class CraftSite
     /// <summary>Stöcke, die schon verbrannt sind (Teil-Ids).</summary>
     public IReadOnlySet<int> Burnt => BurntParts;
     internal readonly HashSet<int> BurntParts = new();
+    /// <summary>Felder, die bei der letzten Wegsuche unter Wasser standen.</summary>
+    internal HashSet<int> WetFields = new();
     /// <summary>Steigt bei jeder Änderung.</summary>
     public int Version { get; internal set; }
 }
@@ -140,6 +159,8 @@ public sealed partial class BuildingState
         site.Version++;
         foreach (int f in fields) _craftAt[f] = site;
 
+        FindWays(world, site);
+
         var left = old.ToList();
         var spots = new List<Spot>();
         foreach (var shape in FindSpots(world, origin, site.Fields, site.Parts.Where(p => !site.BurntParts.Contains(p.Id)).ToList(), ties).Spots)
@@ -181,7 +202,7 @@ public sealed partial class BuildingState
             foreach (var c in s.Herd) c.Field = c.PreviousField = s.Field;
         }
 
-        void Clear(CraftSite s) { foreach (int f in s.Fields) _craftAt.Remove(f); }
+        void Clear(CraftSite s) { ClearWays(s); foreach (int f in s.Fields) _craftAt.Remove(f); }
     }
 
     /// <summary>Ein Platz ist weg: Was noch hing, liegt nun als Stapel da.</summary>
@@ -217,7 +238,7 @@ public sealed partial class BuildingState
         return new Vector3(x1 - x0, 0, y1 - y0) * FieldMeters;
     }
 
-    private static int FieldOf(TerrainGrid t, int origin, Vector3 at)
+    internal static int FieldOf(TerrainGrid t, int origin, Vector3 at)
     {
         var (x, y) = t.CoordOf(origin).Center();
         var (col, row) = HexCoord.FromPoint(x + at.X / FieldMeters, y + at.Z / FieldMeters).ToOffset();
@@ -238,6 +259,7 @@ public sealed class CraftSystem : ISimSystem
     public void Tick(World world)
     {
         float dt = world.Calendar.DayFraction;
+        world.Building.RefreshWays(world);
         foreach (var site in world.Building.Crafts)
             foreach (var s in site.Spots)
             {

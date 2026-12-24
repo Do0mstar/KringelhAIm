@@ -16,8 +16,8 @@ public static class Namen
     {
         [ActionKind.Wander] = "zieht umher", [ActionKind.Eat] = "frisst", [ActionKind.Drink] = "trinkt",
         [ActionKind.Sleep] = "schläft", [ActionKind.Flee] = "flieht", [ActionKind.Hunt] = "jagt", [ActionKind.Mate] = "sucht Partner",
-        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet", [ActionKind.Warm] = "wärmt sich am Feuer", [ActionKind.Kindle] = "macht Feuer", [ActionKind.Dry] = "hängt Fisch auf",
-        [ActionKind.Catch] = "fängt Tiere", [ActionKind.Tend] = "versorgt die Tiere",
+        [ActionKind.Gather] = "sammelt", [ActionKind.Haul] = "trägt", [ActionKind.Walk] = "geht", [ActionKind.Idle] = "wartet", [ActionKind.Work] = "arbeitet", [ActionKind.Warm] = "wärmt sich am Feuer", [ActionKind.Kindle] = "macht Feuer", [ActionKind.Dry] = "hängt Fisch auf", [ActionKind.Potter] = "töpfert",
+        [ActionKind.Catch] = "fängt Tiere", [ActionKind.Tend] = "versorgt die Tiere", [ActionKind.Adorn] = "schmückt das eigene Bett",
         [ActionKind.Fish] = "fischt mit dem Boot",
         [ActionKind.Alert] = "ist wachsam",
     };

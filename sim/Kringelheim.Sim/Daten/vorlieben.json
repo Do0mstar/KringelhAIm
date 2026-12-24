@@ -1,0 +1,13 @@
+{
+  "_hinweis": "Vorlieben (Plan Beziehungen 2.6): Jeder Förmling bekommt drei bis vier davon, geliebt oder gehasst. Nur, was es im Spiel wirklich gibt. Neue Einträge hinten anfügen, sonst bekommen alle andere Vorlieben.",
+  "likings": [
+    { "id": "feuer", "name": "Feuer" },
+    { "id": "fisch", "name": "Fisch" },
+    { "id": "beeren", "name": "Beeren" },
+    { "id": "tiere", "name": "Tiere" },
+    { "id": "regen", "name": "Regen" },
+    { "id": "ruhe", "name": "Ruhe" },
+    { "id": "bauen", "name": "Bauen" },
+    { "id": "wasser", "name": "Wasser" }
+  ]
+}

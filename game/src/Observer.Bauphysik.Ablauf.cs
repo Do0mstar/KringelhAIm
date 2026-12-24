@@ -23,22 +23,27 @@ public partial class Observer
     private bool _bpFreeze;
     private double _bpShotAt = -1;
 
+    private string _bpScriptArg = "";
+
     private void SetupBauPhysikScript(string spec)
     {
         var parts = spec.Split(':');
         if (parts.Length > 1 && int.TryParse(parts[1], out int n)) _bpScriptStop = n;
         else if (parts.Length > 1) _bpScriptUntil = parts[1];
+        _bpScriptArg = parts.Length > 2 ? parts[2] : "";
         var w = _host.Sim.World;
         if (w.Village.Player is not { } player) return;
         var start = w.Terrain.CoordOf(player.Field);
+        // Wasserbau: am Ufer anfangen
+        if (parts[0] == "wasser" && ShoreField(start) is var shore && shore >= 0) start = w.Terrain.CoordOf(shore);
         foreach (var (o, _) in HexCoord.SpiralOffsets(6))
         {
-            if (start.DistanceTo(start + o) < 2) continue;
+            if (start.DistanceTo(start + o) < 2 && parts[0] != "wasser") continue;
             var (col, row) = (start + o).ToOffset();
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
-            if (!w.Building.CanPlanForms(w, f)) continue;
-            StartBauPhysik(f);
+            if (!w.Building.CanCraftOn(w, f)) continue;
+            StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
             break;
         }
         if (_bp == null) return;
@@ -60,8 +65,13 @@ public partial class Observer
             "greifen" => GreifenScript(),
             "maus" => MausScript(),
             "reihe" => ReiheScript(),
+            "wasser" => WasserScript(),
+            "lehm" => LehmScript(),
+            "dach" => DachScript(),
             "gabelzug" => GabelzugScript(!(parts.Length > 2 && parts[2] == "aus"), parts.Length > 2 && float.TryParse(parts[2], System.Globalization.CultureInfo.InvariantCulture, out float gf) ? gf : null),
             "gehege" => GehegeScript(),
+            "steg" => StegScript(),
+            "oben" => ObenScript(),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),
@@ -156,8 +166,7 @@ public partial class Observer
         var b = p.Body.GlobalBasis;
         var c = LocalOf(p) + b.X * along;
         var (o, d) = (c + Vector3.Up * 3f + PhysOrigin, Vector3.Down);
-        var hit = Cast(o, o + d * 6f);
-        return hit.Count > 0 ? (Vector3)hit["position"] - PhysOrigin : c;
+        return Cast(o, o + d * 6f) is { } hit ? hit.Position - PhysOrigin : c;
     }
 
     /// <summary>Hebt oder senkt die Hand stufenlos auf <paramref name="height"/> m (nur für Abläufe).</summary>
@@ -168,7 +177,7 @@ public partial class Observer
         float perStep = (height - _handY) / steps;
         for (int s = 0; s < steps; s++)
         {
-            _handY = Mathf.Clamp(_handY + perStep, Griff.MinHand, Griff.MaxHand);
+            _handY = Mathf.Clamp(_handY + perStep, HandMin, Griff.MaxHand);
             yield return 1.0 / 60.0;
         }
         yield return 0.1;

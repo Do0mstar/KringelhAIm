@@ -35,7 +35,7 @@ public sealed partial class BuildingState
     }
 
     /// <summary>Bekannt und noch von nichts anderem belegt.</summary>
-    private bool IsFree(World world, int field)
+    public bool IsFree(World world, int field)
     {
         var t = world.Terrain;
         var v = world.Village;

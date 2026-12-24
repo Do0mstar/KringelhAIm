@@ -6,6 +6,18 @@ namespace Kringelheim.Sim.Tests;
 /// <summary>Worauf Förmlinge laufen können: Brücken, Rampen, Stockwerke aus frei gelegten Teilen.</summary>
 public class WalkFinderTests
 {
+    [Fact]
+    public void EineEinzelneStange_TraegtNiemanden_WieAuchImmerSieLiegt()
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            float a = i * 0.13f, x = i * 0.017f;
+            var way = new Vector3(MathF.Cos(a), 0, MathF.Sin(a)) * 0.8f;
+            var at = new Vector3(x, 0.9f, x * 0.7f);
+            Assert.DoesNotContain(WalkFinder.Find(new[] { CraftPart.Stick(1, at - way, at + way) }, (_, _) => 0f).Nodes, n => n.Deck);
+        }
+    }
+
     /// <summary>Belag aus Querstöcken entlang x von <paramref name="from"/> bis <paramref name="to"/>.</summary>
     public static List<CraftPart> Deck(int firstId, Vector3 from, Vector3 to, float spacing = 0.12f, float width = 0.6f)
     {

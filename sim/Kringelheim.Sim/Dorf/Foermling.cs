@@ -37,6 +37,18 @@ public sealed class Foermling : Creature
     /// <summary>Geselligkeit: zieht beim Umherziehen zu anderen Förmlingen.</summary>
     public float Sociability { get; internal set; }
 
+    /// <summary>Drei bis vier Vorlieben, geliebt oder gehasst; sie färben, was er mit anderen erlebt (ADR 0029).</summary>
+    public IReadOnlyList<Liking> Likings { get; internal set; } = Array.Empty<Liking>();
+    /// <summary>Seine Beziehungen, je Nummer des anderen. Bleiben, auch wenn der andere stirbt.</summary>
+    public IReadOnlyDictionary<int, Bond> Bonds => BondsById;
+    internal readonly Dictionary<int, Bond> BondsById = new();
+    /// <summary>Was er über die Gefühle anderer vermutet, aus dem, was er gesehen hat: von wem, zu wem. Kann falsch sein.</summary>
+    public IReadOnlyDictionary<(int From, int To), Bond> Guesses => GuessesByPair;
+    internal readonly Dictionary<(int From, int To), Bond> GuessesByPair = new();
+    /// <summary>Wann er zuletzt aus Vorräten gegessen hat (Tick) und was (Vorliebe <c>fisch</c>, <c>beeren</c> oder null).</summary>
+    internal long MealTick = long.MinValue / 2;
+    internal string? MealFood;
+
     /// <summary>Was der Förmling gerade trägt, oder null.</summary>
     public Good? Carried { get; internal set; }
     public float CarriedAmount { get; internal set; }
@@ -68,10 +80,29 @@ public sealed class Foermling : Creature
 
     /// <summary>Gedächtnis: Feld der zuletzt brennend gesehenen Feuerstelle, sonst -1 (M1 Schritt 6). Darf veraltet sein.</summary>
     public int KnownFire { get; internal set; } = -1;
+
+    /// <summary>Gedächtnis: Trinkstellen, die der Förmling selbst trocken gesehen hat, mit dem Tick. Davon lässt er sich nichts erzählen.</summary>
+    internal Dictionary<int, long> DryWater { get; } = new();
+    /// <summary>Tick, zu dem er zuletzt am Lager nach Wasser gefragt hat, sonst -1.</summary>
+    internal long AskedAtHome { get; set; } = -1;
     /// <summary>Freude 0..1: wächst am brennenden Feuer und beim Benutzen von Plätzen (ADR 0026), klingt über Tage ab. Wer Freude hat, packt lieber an, arbeitet schneller und ermüdet langsamer.</summary>
     public float Joy { get; internal set; }
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
     public bool WarmBecauseCold { get; internal set; }
+
+    /// <summary>Sitzplatz am Feuer (<see cref="FireSeats"/>), sonst -1; <see cref="SeatFire"/> ist die Nummer des Feuers (<see cref="Bauen.Fire.PlotId"/>).</summary>
+    public int Seat { get; internal set; } = -1;
+    public int SeatFire { get; internal set; }
+    /// <summary>Wohin er gerade schaut.</summary>
+    public Gaze Gaze { get; internal set; }
+    internal long GazeUntil;
+    /// <summary>Was seine Bildblase zeigt, sonst null.</summary>
+    public Picture? Picture { get; internal set; }
+    internal long PictureUntil;
+    /// <summary>Das Gespräch, das er gerade führt, sonst null (Plan Beziehungen, Schritt 3).</summary>
+    public Talk? Talk { get; internal set; }
+    /// <summary>Wer sich dazugesetzt hat, während er träumte, sonst -1.</summary>
+    internal int MissedArrival = -1;
 
     /// <summary>Gedächtnis: Plätze, die er gesehen hat (ADR 0026), wie er sie zuletzt sah. Darf veraltet sein.</summary>
     public IReadOnlyList<KnownSpot> KnownSpots => Spots;
@@ -80,6 +111,12 @@ public sealed class Foermling : Creature
     public int UseSpot { get; internal set; } = -1;
     /// <summary>Liegt oder steht er gerade an <see cref="UseSpot"/>?</summary>
     public bool AtSpot { get; internal set; }
+    /// <summary>Gedächtnis: sein eigenes Bett (Platz-Id), sonst -1 (ADR 0028). Darf veraltet sein.</summary>
+    public int OwnBed { get; internal set; } = -1;
+    /// <summary>Wann er zuletzt gut geschlafen aufgestanden ist (Tick).</summary>
+    internal long GoodSleepTick = long.MinValue / 2;
+    /// <summary>Gute Nächte im eigenen Bett; je Nacht ein Schmuckstück.</summary>
+    public int GoodNights { get; internal set; }
     /// <summary>Zuletzt neu entdeckter Platz und bis wann er darüber staunt (Tick), für die Gedankenblase.</summary>
     public Bauen.SpotKind? NoticedSpot { get; internal set; }
     public long NoticedUntil { get; internal set; } = -1;
@@ -87,6 +124,17 @@ public sealed class Foermling : Creature
     /// <summary>Was ihm zuletzt Spaß (oder Verdruss) gemacht hat und bis wann man es ihm ansieht (Tick).</summary>
     public FunKind LastFun { get; internal set; }
     public long FunUntil { get; internal set; } = -1;
+
+    /// <summary>Töpfern: Können 0..1; wächst mit jeder Schale, die er formt.</summary>
+    public float PotterySkill { get; internal set; }
+    /// <summary>So viele Gefäße hat er geformt.</summary>
+    public int PotsMade { get; internal set; }
+    /// <summary>Töpfern: der Schritt, den er gerade tut, und wohin er dafür geht (Gefäße holen, Wasser).</summary>
+    public Lebewesen.PotteryStep PotteryStep { get; internal set; }
+    internal int PotteryField = -1, PotteryWater = -1;
+    internal float PotteryProgress;
+    /// <summary>Bis wann er nach dem Steckenbleiben im Lehm verdreckt ist (Tick).</summary>
+    public long MuddyUntil { get; internal set; } = -1;
 
     /// <summary>Das Tier, das er gerade zum Gehege führt, sonst null.</summary>
     public Creature? Leading { get; internal set; }
@@ -103,7 +151,10 @@ public sealed class Foermling : Creature
 }
 
 /// <summary>Was einem Förmling Spaß macht (ADR 0026).</summary>
-public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended }
+public enum FunKind { None, Found, Fire, Bed, BadBed, Rack, Taste, Caught, Penned, Tended, Angled, OwnBed, Cozy, LostBed, Potted, Stuck }
+
+/// <summary>Womit ein Förmling sein Bett persönlich macht (ADR 0028).</summary>
+public enum Decor { Pillow, Flowers, Pennant, Pebbles }
 
 /// <summary>Ein gemerkter Platz (ADR 0026): so, wie der Förmling ihn zuletzt gesehen hat.</summary>
 public sealed class KnownSpot
@@ -126,10 +177,14 @@ public sealed class KnownSpot
     /// <summary>Gehege: Vorrat im Trog (Tage), wie er ihn jetzt vermutet: zuletzt gesehen, minus die Zeit seither.</summary>
     public float TroughAt(Core.World w) => MathF.Max(0f, Trough - (w.Tick - SeenTick) / (float)w.Calendar.TicksPerDay);
 
-    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²).</summary>
+    /// <summary>Trockengestell: freie Plätze für Fisch; Gehege: freie Fläche (m²); Angelsteg: Fisch in Reichweite der Angel.</summary>
     public float Free { get; internal set; }
     /// <summary>Wie gern er dort ist (-1..1), gelernt aus dem, was er dort erlebt hat; 0, solange er es nicht ausprobiert hat.</summary>
     public float Fun { get; internal set; }
     /// <summary>Bett: lag ein anderer darin?</summary>
     public bool Taken { get; internal set; }
+    /// <summary>Bett: gehört es einem anderen? Er weiß es, wenn er dort Schmuck oder den Besitzer gesehen hat.</summary>
+    public bool Foreign { get; internal set; }
+    /// <summary>Bett: so viele Schmuckstücke lagen daran.</summary>
+    public int Decor { get; internal set; }
 }

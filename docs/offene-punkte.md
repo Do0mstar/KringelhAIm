@@ -9,6 +9,13 @@ Feedback der Testsession vom 06.12.2026: siehe [feedback-testsession-2026-12-06.
 Plan in dreizehn Schritten: [plan-beziehungen.md](plan-beziehungen.md), Beginn nach den eigenen Schlafplätzen. Dabei im Code gefunden, noch
 nicht behoben:
 - Förmlinge sehen rundum, nachts so weit wie am Tag und durch Deckung und Wände, hören aber nichts (`ViewOf`). Plan Schritt 2.4.
+  Für das Miterleben von Begegnungen zählen Blick, Licht, Deckung und Wände schon (`CreatureSystem.Miterleben.cs`).
+- Erlebnisse entstehen beim Essen am Feuer, beim Arbeiten und beim Reden. Geschenk, Streit, Versprechen und gezeigtes Können
+  kennt die Rechnung schon, im Spiel löst sie noch nichts aus.
+- Reden (Schritt 3) im Runner `gespraeche` über 60 Tage, je 6 Welten: Mit 5 Gästen am Feuer haben sich 20 bis 47 % der
+  Richtungen gern (Zuneigung ab 60), mit 12 Gästen 24 bis 36 %. Kaum jemand mag einen anderen nicht (meist 0 bis 3 %),
+  weil ein danebengegangenes Gespräch bis Schritt 8 ohne Folgen bleibt. Mit dem Sticheln neu messen.
+- Die Spielfigur wird angesprochen, spricht aber selbst niemanden an; dafür fehlt noch eine Bedienung.
 - Gesellige Förmlinge kennen beim Umherziehen den Standort aller anderen (`WanderNearVillage`), gegen ADR 0020. Plan Schritt 4.6.
 
 ## Gebäude nach Bauregeln (ADR 0023) und Spielvision (21.12.2026)
@@ -295,6 +302,11 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
 - **Räuber und Beute gleichen sich nicht aus.** Erst alle Tier-Mechaniken bauen, dann ein gemeinsames Balancing in
   Phasen: [plan-jaeger.md](plan-jaeger.md). Woran die Jäger scheitern: [Diagnose](messungen/2026-12-15-jaeger-diagnose.md).
   Ziel bleibt: ohne Zuwanderung über 20 Jahre die meisten Arten erhalten.
+- **Durst der Förmlinge** (Adrian, 23.12.2026: „haben oft großen Durst“): Im Sommer und Herbst trocknen alle Trinkstellen
+  aus, die einer kennt. Er vergaß sie und irrte allein bis zu 50 Felder weg. Jetzt fragt er andere in Hörweite und geht dafür
+  zum Lager zurück. Ein Dorfjahr vorher und nachher, je ein Lauf: Welt 1337 mit 1 → 0 und 0 → 0 Durst-Toten, Welt 5 mit
+  3 → 2. Offen: Trocknet die ganze Gegend aus, hilft Fragen nicht. Dafür ist der Startplatz an tiefem Wasser da (ADR 0030),
+  dazu kommen Töpfe mit Wasser am Lager. Weniger Durst je Tag (0,6 statt 1,0) half in den Läufen kaum.
 - **Durst im ersten Sommer** (15.12.2026, [Messung](messungen/2026-12-15-durst-sommer.md)): Gedächtnis für 4 Trinkstellen,
   gerichtete Suche und Vorrang bei großem Durst senken die Durst-Tode im Referenzlauf von 12006 auf 3056. Offen: erster
   Sommer 801 Tode (2 Jahre, Seeds 1–3), danach Start nahe Teichufern (Entscheidung Adrian): 327, meist zugleich verhungernd. Hitze erhöht
@@ -441,13 +453,17 @@ Je Idee der kleinste sinnvolle Versuch.
   (5–6 Bindungen), mit neuer Steuerung 8–12.
 
 ## Frei Gebautes (claude/project-thread-d4bbat, 23.12.2026, ADR 0026)
-- **Wartet auf Adrians Test:** Erkennen mit Schildern, ein Knopf „Bauen“, „Fertig“ lässt alles stehen, Förmlinge 0,8 m und Knete.
+- **Wartet auf Adrians Test:** über Stege und Brücken laufen, Angelsteg (ADR 0027), eigenes Bett (ADR 0028).
+- Bettschmuck kostet noch nichts; die Spielfigur hat kein eigenes Bett.
+- Schwimmendes und fest Stehendes gelten beim Laufen gleich. Oben werden bisher nur Betten benutzt.
+- Plätze suchen dauert bei 36 Stöcken 60 bis 80 ms (Debug, Cloud), das meiste in `SpotFinder`. Im Baumodus läuft es im
+  Hintergrund, bei „Fertig“ (`CommitCraft`) weiter in einem Zug.
 - Roher Fisch verdirbt noch nicht. Getrockneter macht bisher nur satter, haltbar ist beides.
 - Teile aus dem Baukasten kosten noch nichts. Wind wirft Fertiges nicht um, die Windprobe gibt es nur im Baumodus.
 - Förmlinge garen noch nicht von selbst am Feuer, das tut weiter die Spielfigur.
 - Frei Gebautes versperrt Förmlingen keinen Weg und verdrängt kein Gras. Tiere hält nur ein geschlossener Zaun auf.
 - Gehege: Nutztiere bringen noch nichts (Eier, Milch, Fleisch, Wolle?), und Schafe, Ziegen und Rinder gibt es nicht. Beides
-  entscheidet Adrian. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
+  entscheidet Adrian; Vorschlag: zuerst Enteneier. Der Trog verbraucht noch keine Ware. Die Spielfigur fängt und füttert nicht selbst.
 - Nach Adrians OK entfernen: Werkzeuge `Bauen` (Wände, Türen, Böden) und `Formen` samt Unterleisten, die keinen Knopf mehr
   haben, und in der Hilfe die Tasten „Bauteil wechseln“ und „Material / Dringlichkeit“.
 
@@ -469,3 +485,89 @@ Je Idee der kleinste sinnvolle Versuch.
   an Ort und schlafend; 36 Teile 2,6 ms je Physikschritt.
 - Offen: Das ganze Gerüst schläft immer wieder ein und wird wieder geweckt (rund 50-mal in 20 s), vermutlich durch die
   Bindungen; kostet nichts Sichtbares, aber Rechenzeit. Lehm und Stroh für Lücken kommen als eigener Schritt.
+
+## Bauen im flachen Wasser (claude/m1-wasserbau, 23.12.2026)
+- Wasserfelder bis `BuildingState.MaxWaterDepth` (1,2 m) gehören zur Baufläche, auch als Weg von Ufer zu Ufer (Brücke);
+  Nachbarfelder dürfen eine Schicht auseinanderliegen. Jedes Feld liegt auf seiner Höhe (`BuildingState.GroundOf`), die
+  Stufe ist fest. Eingraben, Lot, Landefleck, Regen, Hand (bis 5 m), Rand und Wegräumen rechnen mit dem Boden am Ort.
+- Wasser (Observer.Bauphysik.Wasser.cs): Oberfläche der Welt beim Bauen durchscheinender, Auftrieb an Stichproben je Stück,
+  Widerstand als Abklingen (auf und ab stärker). Holz und Blätter schwimmen, Steine sinken, Eingegrabene halten. Wind greift
+  nur über Wasser.
+- Unter Jolt zählt der Abstand einer WorldBoundary-Ebene verkehrt herum: Die Rand-Ebene auf -0,05 lag auf +0,05. Der
+  Boden trägt deshalb weiter 5 cm über dem Feld (`FloorLift`), die Ebene wird über die Lage gesetzt.
+- Offen: Zwei aneinander gebundene lose Äste (Steg-Balken) zeigen dauernd ~16 cm/s Tempo, ohne sich zu bewegen; der Bau
+  schläft dann nicht ein. Reihen setzen jetzt wirklich frei fallend (vorher schliefen neue Teile sofort in der Luft ein):
+  Im Ablauf `reihe` rutschen lehnende Stangen auf 45 cm, beim Belag passt einer nicht.
+- Einschlafen: Gebundene und steckende Teile zeigen im gelesenen Tempo den Schwerkraftanteil eines Schritts, den die
+  Bindung gleich wieder aufhebt (Stegbalken bis 16 cm/s, ohne dass sie sich bewegen); deshalb schläft so ein Bau nie ein.
+  Versucht: Motion() aus der Lage im letzten Schritt. Dann schläft alles ein, aber beim Wiederöffnen (Ablauf erkennen)
+  fällt das Dach 89 cm und im Ablauf wasser rutscht der Belag ab: Bindungen und Fassungen überspringen schlafende Körper
+  (`if (A.Sleeping && B.Sleeping) continue`) und halten danach nicht mehr. Erst das Wecken sauber machen, dann umstellen.
+- Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
+  Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
+  (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
+- Lehm (Observer.Bauphysik.Lehm.cs, Ablauf `lehm`), offen:
+  - Die Simulation kennt `CraftKind.Clay` und `CraftKind.ClayLayer` (mit Umriss), wertet sie aber noch nirgends aus:
+    WalkFinder, SpotFinder und Gehege übergehen sie (Förmlinge laufen noch nicht auf Lehmböden). `Knete` sieht einen
+    Lehmboden wie ein Dach (über `HeightAt`).
+  - Ein Boden liegt mit Kontakt auf seinen Teilen, eine Wand hängt an weichen Haftstellen (Punktfedern, je Teil bis zu 3).
+    Die Wand steift über die starre Fläche aus; eigene Winkelfedern zwischen den Teilen gibt es nicht.
+  - Beginnt ein Strich in einer Lücke, entsteht dort zuerst eine kleine Fläche auf dem Boden dahinter.
+  - Klecks beim Tropfen ist nur Bild. Kein Trocknen, keine Risse, kein Aufweichen, kein Verbrauch aus dem Lager.
+  - Das Aussehen (Lehmfarbe, Strohhalme, Unebenheit) ist nur kopflos geprüft, nicht im Bild.
+- Dachdecken (Observer.Bauphysik.Dach.cs, Ablauf `dach`), offen:
+  - Eine Dachfläche bekommt selbst keinen Wind (sie hält als Ganzes); der Sturm reißt nur Bündel am Rand ab. Steine und
+    Querstangen halten Bündel bis 50 cm um sich; dabei hält ein Stein auch das Nachbarbündel (Ablauf `beschweren`: das
+    „freie“ Bündel liegt jetzt neben dem beschwerten in einer Fläche und bleibt).
+  - Ein Bett am Boden ist im Sturm unbeschwert und fliegt ganz davon.
+  - Reißt eine Fläche in der Mitte auseinander (Bündel herausgenommen), bleibt sie ein Körper.
+  - Umschalt + ziehen auf einer Fläche löst das gepackte Bündel als Muster heraus; es schließt danach wieder an. Ohne
+    Muster-Nachbarn gilt der Abstand „eine Teilbreite“.
+
+## Runde am Feuer (Plan Beziehungen, Schritt 1, 23.12.2026)
+- Adrian testet: `--runde` oder im normalen Spiel abends am Feuer. Fragen: Sieht es nach einer Runde aus? Versteht man die
+  Bildblasen ohne Erklärung? Gefallen die neuen Augen mit Weiß und Pupille?
+- Noch ohne Wirkung: Wer träumt, verpasst bisher nur, wer sich dazusetzt. Herz, Blitz und Träne sind gezeichnet, kommen aber
+  erst mit den Empfindungen (Schritt 2 und später). Außerhalb der Runde träumt noch niemand sichtbar.
+- Die Spielfigur setzt sich noch nicht selbst dazu.
+- Sitzt ein Bündel auf dem Kopf, bleibt es auch in der Runde dort.
+
+## Hochwasser am Startplatz (23.12.2026, ADR 0030)
+- Seed 1337, voller Vorlauf, 45 Tage nach der Ankunft: vorher Lager 16 Tage nass und ein Toter (verdurstet), jetzt trocken und
+  alle sechs leben. Mit erzwungenem altem Startplatz ziehen sie zweimal um und überleben, leiden im Sommer aber oft Durst.
+- Schnellstart (8 Tage Vorlauf): vorher verdurstete Vera an Tag 18, jetzt leben nach 48 Tagen alle.
+- Offen: Durstige Förmlinge fragen einander nicht nach Wasser.
+
+## Absturz beim freien Bauen (24.12.2026)
+- Adrians Testrechner, `ERROR: Condition "!success" is true. at: _ref (core/variant/array.cpp:61)`, kurz nach „Erkannt: Bett“.
+  Ursache: Godot 4.4 hält Listen, Wörterbücher und Abfragen, die man einem Aufruf übergibt, unter Windows nicht fest (unter
+  Linux trat es nicht auf). Löst ein anderer Thread in dem Augenblick das Aufräumen von .NET aus, hier die Suche nach
+  Plätzen im Hintergrund, greift Godot auf Freigegebenes zu. Unter Wine nachgewiesen. Abhilfe: `SpaceQuery`, alle Strahlen
+  und Formabfragen gehen dort durch; Netze aus Listen mit `using` bis zum Ende festhalten.
+- Offen: Neu angelegte Materialien und Netze, die man direkt zuweist (`x.Mesh = new …`), haben dieselbe Lücke, aber nur
+  beim Anlegen und nicht je Bild. Godot-Version mit Korrektur abwarten oder prüfen.
+
+## Beim Bauen eingemauert (24.12.2026)
+
+- Behoben: Lief eine Wand genau durch die Feldmitte (schon beim 2×2-Haus) oder schlossen sich Wände um einen Förmling,
+  kam er nicht mehr heraus und verdurstete. Jetzt klettert er hinaus (`BuildingState.WalledIn`). Gemessen mit einem
+  2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
+- Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
+- Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.
+
+## Töpfern (claude/m1-toepfern, 24.12.2026)
+
+Erster Schnitt aus `docs/plan-freies-basteln.md`: Lehmufer (rotbraun), Lehmplatz (3–4 Stöcke in einer Reihe am Wasser,
+Trittfläche aus flachen Stöcken), Töpfertisch (Lehmklumpen auf einem waagrechten Tisch), Förmlinge stechen, formen, brennen
+und füllen Schalen von selbst; Durstige trinken daraus. Prüfstand: `--lichtung --toepferei`, Runner `toepfern`.
+
+- [ ] Trocknen vor dem Brennen fehlt noch (frische Schalen gehen gleich ins Feuer); Milch, Ziegen, Suppe kommen später.
+- [ ] Der Lehmplatz zeigt nicht, wie viel gestochen ist (nur im Infofenster „N Lehm gestochen“); keine Grube im Boden.
+- [ ] Getragene Schalen zeigt der Träger nicht; Schalen am Lager sind zur Sichtbarkeit etwas größer als echt gezeichnet.
+- [ ] Runner `toepfern` (3 Seeds, 60 Tage, 96×96): Durst in der Chronik 30 → 25, Tage mit großem Durst 201 → 196, verdurstet
+  0 → 0; Seed 2 stirbt in beiden Läufen fast aus (Hunger/Kälte, nicht Durst). Der Effekt ist klein, weil nur ein Förmling
+  töpfert und 1 Gefäß je Kopf vorgesehen ist; Menge und Fassung nach Adrians Spieltest einstellen.
+- [ ] Vorgefundener Fehler, nicht behoben: Trinken und Essen behalten auch bei gestilltem Bedürfnis den Bonus fürs
+  Weitermachen (Commitment 0,2), Förmlinge „trinken“ so noch stundenlang ohne Durst weiter. Ein Fix (kein Bonus unter 0,05)
+  verschob das Abendverhalten und brach `PlaetzeTests.Abends_MachtErFeuerImSteinkreis_UndHoltHolzDafuer`; deshalb nur
+  das Töpfergewicht auf 0,3 angehoben. Eigener Schritt mit Blick auf alle Tagesabläufe.

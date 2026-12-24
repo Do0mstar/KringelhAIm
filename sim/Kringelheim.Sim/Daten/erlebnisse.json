@@ -1,0 +1,25 @@
+{
+  "_hinweis": "Erlebnisarten (Plan Beziehungen 2.7). actor = wer etwas tut, target = wem es gilt, witness = wer es nur mitbekommt (wirkt auf sein Bild vom actor). Wirkung je Empfindung in Punkten 0..100; grudge = Groll, topic = passende Vorliebe, social = Gesellige empfinden es stärker. loud: 0 leise, 1 laut (hört man), 2 weckt auf. respect gilt der Fertigkeit, um die es ging.",
+  "halfLifeDays": { "romance": 7, "affection": 7, "trust": 20, "attachment": 600, "care": 20, "respect": 20 },
+  "start": { "romance": 0, "affection": 20, "trust": 30, "attachment": 0, "care": 10, "respect": 30 },
+  "grudgeHalfLifeDays": 5,
+  "repeat": 0.7,
+  "kinds": [
+    { "kind": "Chat", "title": "kurz geplaudert", "social": true, "actor": { "affection": 1 }, "target": { "affection": 1 } },
+    { "kind": "GoodTalk", "title": "ein gutes Gespräch gehabt", "social": true, "actor": { "affection": 6 }, "target": { "affection": 6 } },
+    { "kind": "Meal", "title": "zusammen gegessen", "social": true, "actor": { "affection": 8, "attachment": 1 }, "target": { "affection": 8, "attachment": 1 } },
+    { "kind": "Worked", "title": "zusammen gearbeitet", "topic": "bauen", "actor": { "attachment": 1 }, "target": { "attachment": 1 } },
+    { "kind": "SkillShown", "title": "etwas Schwieriges geschafft", "target": { "respect": 5 }, "witness": { "respect": 5 } },
+    { "kind": "SkillFailed", "title": "etwas ist misslungen", "target": { "respect": -8 }, "witness": { "respect": -8 } },
+    { "kind": "BedTaken", "title": "ein fremdes Bett genommen", "target": { "affection": -8, "grudge": 25, "text": "hat mein Bett genommen" } },
+    { "kind": "Woken", "title": "nachts geweckt", "loud": 2, "topic": "ruhe", "target": { "affection": -3, "text": "hat mich nachts geweckt" } },
+    { "kind": "Gift", "title": "etwas geschenkt", "actor": { "care": 3, "text": "von mir beschenkt" }, "target": { "affection": 6, "trust": 3, "text": "hat mir etwas geschenkt" } },
+    { "kind": "PromiseKept", "title": "Wort gehalten", "target": { "trust": 8, "text": "hat Wort gehalten" } },
+    { "kind": "PromiseBroken", "title": "versprochen und nicht gekommen", "target": { "trust": -12, "grudge": 20, "text": "hat zugesagt und kam nicht" } },
+    { "kind": "Declined", "title": "ehrlich abgesagt" },
+    { "kind": "Taught", "title": "etwas beigebracht", "target": { "respect": 5, "trust": 2, "text": "hat mir etwas beigebracht" } },
+    { "kind": "Teased", "title": "gestichelt", "loud": 0, "target": { "affection": -4, "text": "hat gestichelt" } },
+    { "kind": "Quarrel", "title": "gestritten", "loud": 1, "actor": { "affection": -10, "grudge": 30 }, "target": { "affection": -10, "grudge": 30 } },
+    { "kind": "Reconciled", "title": "sich vertragen", "actor": { "trust": 3, "calms": 0.5 }, "target": { "trust": 3, "calms": 0.5 } }
+  ]
+}

@@ -108,9 +108,9 @@ public class BuildPlanTests
     {
         var sim = Arrived();
         var w = sim.World;
-        // Stein gibt es nur in der Höhe; ohne bekannte Felsen und ohne Stapel wartet der Plan
+        // Kein Feld ist so feucht: ohne Fundort und ohne Stapel wartet der Plan (Felsstufen gäbe es je nach Startplatz)
         foreach (var s in w.Stacks.All.Where(s => s.Good.Id == "stein").ToList()) w.Stacks.Take(s.Field, s.Good, s.Amount);
-        var mat = MaterialCatalog.Get("stein")! with { Source = MaterialCatalog.Get("stein")!.Source with { MinElevation = 2f } };
+        var mat = MaterialCatalog.Get("stein")! with { Source = MaterialCatalog.Get("stein")!.Source with { Kind = SourceKind.Wet, MinMoisture = 2f } };
         var a = NearStorage(w);
         var plans = w.Building.PlanWall(w, a, (a.X + 0.5f, a.Y), mat, 3);
         Assert.NotEmpty(plans);

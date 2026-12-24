@@ -3,11 +3,11 @@ using System.Numerics;
 namespace Kringelheim.Sim.Bauen;
 
 /// <summary>Aufgabe eines Platzes: was ein Förmling dort tun kann.</summary>
-public enum SpotKind { Fireplace, Bed, DryingRack, Pen }
+public enum SpotKind { Fireplace, Bed, DryingRack, Pen, Jetty, ClayPit, PotteryTable }
 
 /// <summary>Ein erkannter Platz, reine Geometrie (ADR 0026). Maße in Metern relativ zur Mitte des Startfelds.</summary>
-/// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange (Bogenmaß in der x-z-Ebene).</param>
-/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange; Gehege: Fläche in m².</param>
+/// <param name="Angle">Bett: Richtung der Liegefläche; Trockengestell: Richtung der Stange; Angelsteg: hinaus aufs Wasser (Bogenmaß in der x-z-Ebene).</param>
+/// <param name="Size">Feuerstelle: Halbmesser des Rings; Bett: Länge der Liegefläche; Trockengestell: freie Länge der Stange; Gehege: Fläche in m²; Angelsteg: Wassertiefe.</param>
 /// <param name="Cover">0..1: wie viel davon überdacht ist.</param>
 /// <param name="Shelter">Windschutz ringsum in <see cref="SpotFinder.Directions"/> Richtungen, je 0..1 (1 = dicht).</param>
 /// <param name="Problem">Warum der Platz so nicht benutzt werden sollte, sonst null.</param>
@@ -18,6 +18,8 @@ public sealed record SpotShape(SpotKind Kind, Vector3 Center, float Angle, float
 {
     /// <summary>Gehege: Stellen im Inneren (x, z), alle halben Meter eine, mit Abstand zum Zaun; sonst leer.</summary>
     public IReadOnlyList<Vector2> Floor { get; init; } = Array.Empty<Vector2>();
+    /// <summary>Platz in einem oberen Stockwerk: der Weg vom Boden hinauf, sonst leer.</summary>
+    public IReadOnlyList<Vector3> Way { get; init; } = Array.Empty<Vector3>();
 }
 
 /// <summary>Fast ein Platz: was noch fehlt.</summary>
@@ -139,6 +141,14 @@ public static partial class SpotFinder
     }
 
     // ---------- Bett ----------
+
+    /// <summary>Nur Betten; der Boden liegt auf Höhe 0.</summary>
+    internal static (List<SpotShape> Spots, List<SpotHint> Hints) FindBeds(List<CraftPart> parts)
+    {
+        var (spots, hints) = (new List<SpotShape>(), new List<SpotHint>());
+        Beds(parts.OrderBy(p => p.Id).ToList(), spots, hints);
+        return (spots, hints);
+    }
 
     private const int BedLong = 9, BedWide = 4, BedAngles = 12;
 

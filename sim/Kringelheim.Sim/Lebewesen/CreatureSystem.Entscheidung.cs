@@ -122,7 +122,7 @@ public sealed partial class CreatureSystem
                 if (c.TargetField < 0) c.TargetField = p.CarrionScentField; // Aas gerochen: dorthin (Phase 4)
                 if (c.TargetField < 0) c.TargetField = BestPlace(world, c, PlaceKind.Food); // nichts in Sicht: zum besten gemerkten Futterort
                 break;
-            case ActionKind.Gather: c.TargetField = p.FoodField; break;
+            case ActionKind.Gather: c.TargetField = p.AngleSpot >= 0 ? p.AngleField : p.FoodField; break;
             case ActionKind.Haul: c.TargetField = villager!.CarriedAmount > 0f ? p.StorageField : p.LooseStackField; break;
             case ActionKind.Walk: c.TargetField = villager!.MoveOrder; break;
             case ActionKind.Fish:
@@ -137,7 +137,11 @@ public sealed partial class CreatureSystem
                 villager.WorkForm = p.WorkForm;
                 villager.WorkPlot = c.TargetField = p.WorkField;
                 break;
-            case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : c.KnownWater; break;
+            case ActionKind.Drink: c.TargetField = p.WaterField >= 0 ? p.WaterField : villager != null && PreferVessels(world, villager, p) ? p.VesselWaterField : c.KnownWater; break;
+            case ActionKind.Potter:
+                if (villager!.PotteryStep != p.PotteryStep) villager.PotteryProgress = 0f;
+                (villager.PotteryStep, villager.PotteryField, villager.PotteryWater) = (p.PotteryStep, p.PotteryField, p.PotteryWater);
+                break;
             case ActionKind.Warm:
                 c.TargetField = p.FireField >= 0 ? p.FireField : villager!.KnownFire;
                 villager!.WarmBecauseCold = Evaluator is UtilityEvaluator u && u.WarmForCold(p);
@@ -171,8 +175,10 @@ public sealed partial class CreatureSystem
                     c.Thirst = Math.Max(0f, c.Thirst - 6f * dt);
                     if (c.Thirst <= 0.02f) c.DecisionCooldown = 0;
                 }
+                else if (c is Dorf.Foermling sip && DrinkFromVessels(world, sip, dt)) { }
+                else if (c is Dorf.Foermling && c.TargetField == c.Field && world.Village.Storage[c.Field]) c.TargetField = -1; // dort ist nichts mehr (Schalen leer)
                 else if (c.TargetField >= 0) { c.Heading = -1; Step(world, c, c.TargetField, false); }
-                else SeekWater(world, c);
+                else if (c is not Dorf.Foermling asking || !GoHomeToAsk(world, asking)) SeekWater(world, c);
                 break;
 
             case ActionKind.Eat:

@@ -186,3 +186,30 @@ Stand 23.12.2026, 36 Teile, alles schläft: Vorher kamen die Schritte zwar pünk
 wenn sich Stelle, Blick oder ein Teil bewegt): eigener Code 0,17 ms im Mittel, 1,9 ms höchstens; Godots Wert 0,8 ms im
 Mittel, 2,2 ms höchstens; der Müllsammler lief dreimal (nur Stufe 0, 14 ms zusammen). Offen: Im Wasserbau-Stand braucht die
 Erkennung (`FindSpots`) einmal 82 ms in einem Schritt.
+
+## Laden (Vorlauf)
+
+Stand 23.12.2026, Cloud mit 4 Kernen, Release, Welt 192×128: Der Vorlauf rechnet 60.187 Ticks mit rund 3 ms je Tick, davon
+1,9 ms Tiere, die nacheinander rechnen, weil jedes auf die anderen reagiert. Mehr Kerne helfen deshalb kaum (rund 2 sind
+ausgelastet). Das Ereignis-Log kostet etwa 6 %.
+
+Weil jedes neue Spiel mit derselben Welt beginnt (`StartWorld`), rechnet `tools/export-windows.sh` sie einmal vorab
+(Runner-Modus `startwelt`) und legt sie als `startwelt.bin` in die Datei; der Ladebildschirm lädt sie nur noch
+(`WorldSnapshot`). Einmal 235 s rechnen, danach lädt sie in 0,2 s (6 MB). Die exportierte Datei war unter Wine 14 s nach dem Start im Spiel, samt erstem Entpacken von .NET. Geladen und gerechnet laufen bitgleich weiter, auch nach der Ankunft
+(`WorldSnapshotTests`, vergleicht jedes Feld). Im Editor liegt keine Startwelt bei, dort wird weiter gerechnet
+(`--schnell` für 8 Tage). Das ist kein Spielstand: Die Datei gilt nur für den Programmstand, der sie geschrieben hat.
+
+## Runde am Feuer (Darstellung)
+
+Stand 23.12.2026, Cloud ohne Bild (`--headless`, dort höchstens 145 Bilder je Sekunde), `--lichtung --feuerstelle
+--treffpunkt --tag=2 --uhr=20 --nah`: vorher und nachher 145 FPS, langsamstes Prozent 144. Die Bildblasen wurden zuerst im
+laufenden Bild gerechnet, das drückte das langsamste Prozent auf 96 bis 109; sie entstehen jetzt im Hintergrund. Auf einer
+echten Grafikkarte ist die Runde noch nicht gemessen.
+
+Stand 24.12.2026, Beziehungen Schritt 2 mit offenem Beziehungsstern (`--runde --stern=gefuehl --auswahl=foermling`, ebenfalls
+`--headless`): vorher und nachher 145 FPS, langsamstes Prozent 144. Mit echter Grafikkarte noch nicht gemessen.
+
+Stand 24.12.2026, Beziehungen Schritt 3, ebenfalls `--headless`: `--runde` wie zuvor 145 FPS, langsamstes Prozent 144. Mitten im
+Gespräch (`--gespraech`) im Mittel 145, langsamstes Prozent 121 (dreimal gemessen). Woher die einzelnen langsameren Bilder
+kommen, ist nicht untersucht; ein Vergleichswert ohne Gespräche zum selben Zeitpunkt fehlt. Auf einer echten Grafikkarte
+noch nicht gemessen.

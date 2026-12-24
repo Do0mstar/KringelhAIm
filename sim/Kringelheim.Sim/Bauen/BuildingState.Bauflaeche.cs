@@ -62,6 +62,18 @@ public sealed partial class BuildingState
             bool Here(SpotKind kind, Vector3 at) => GroundAt(world, origin, at.X, at.Z) == level
                 && (kind == SpotKind.DryingRack || WaterAt(world, origin, at.X, at.Z) <= DryDepth);
         }
+        // Worauf man läuft, ist ein Steg oder Boden und kein Gestell
+        if (spots.Any(s => s.Kind == SpotKind.DryingRack))
+        {
+            var decks = WalkMapOf(world, origin, parts).Nodes.Where(n => n.Deck).Select(n => n.At).ToList();
+            bool Walked(SpotKind kind, Vector3 at) => kind == SpotKind.DryingRack && decks.Any(d => Vector3.DistanceSquared(d, at) < 0.2f * 0.2f);
+            spots.RemoveAll(s => Walked(s.Kind, s.Center));
+            hints.RemoveAll(h => Walked(h.Kind, h.Center));
+        }
+        FindUpperBeds(world, origin, parts, spots, hints);
+        FindJetties(world, origin, fields, parts, spots, hints);
+        FindClayPits(world, origin, parts, spots, hints);
+        FindPotteryTables(world, origin, parts, spots, hints);
         return (spots, hints);
     }
 }

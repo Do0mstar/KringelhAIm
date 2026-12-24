@@ -100,7 +100,9 @@ public static class WalkFinder
             for (int dz = -foot; dz <= foot; dz++)
                 foreach (float y in ys) AddHeight(decks, (x + dx, z + dz), y);
         // schmaler als MinWidth trägt nicht: nur Stellen, die zu einem ausgefüllten Quadrat dieser Breite gehören
-        int width = (int)MathF.Ceiling(MinWidth / Cell) + 1;
+        // (zwei Zellen mehr: der halbe Fuß auf jeder Seite; eine einzelne Stange zwischen zwei Zellen ist schon vier breit)
+        int width = (int)MathF.Ceiling(MinWidth / Cell) + 2;
+        float rise = MathF.Tan(MaxSlope * MathF.PI / 180f) * Cell * 1.1f; // so viel steigt eine Rampe je Zelle
         var wide = new HashSet<((int, int), float)>();
         foreach (var ((x, z), ys) in decks)
             foreach (float y in ys)
@@ -109,7 +111,7 @@ public static class WalkFinder
                 for (int dx = 0; dx < width && square != null; dx++)
                     for (int dz = 0; dz < width; dz++)
                     {
-                        if (HeightNear(decks, (x + dx, z + dz), y) is not { } h) { square = null; break; }
+                        if (HeightNear(decks, (x + dx, z + dz), y, MathF.Max(Step, 0.1f + rise * Math.Max(dx, dz))) is not { } h) { square = null; break; }
                         square!.Add(((x + dx, z + dz), h));
                     }
                 if (square != null) wide.UnionWith(square);
@@ -194,11 +196,11 @@ public static class WalkFinder
         ys.Add(y);
     }
 
-    private static float? HeightNear(Dictionary<(int, int), List<float>> map, (int, int) cell, float y)
+    private static float? HeightNear(Dictionary<(int, int), List<float>> map, (int, int) cell, float y, float within)
     {
         if (!map.TryGetValue(cell, out var ys)) return null;
         float best = float.MaxValue;
         foreach (float h in ys) if (MathF.Abs(h - y) < MathF.Abs(best - y)) best = h;
-        return MathF.Abs(best - y) <= Step ? best : null;
+        return MathF.Abs(best - y) <= within ? best : null;
     }
 }

@@ -1,6 +1,7 @@
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Welt;
+using Kringelheim.Sim.Bauen;
 
 namespace Kringelheim.Sim.Lebewesen;
 
@@ -35,6 +36,7 @@ public sealed partial class CreatureSystem
         };
         f.Senses = Senses.Draw(s, _rng, SenseSpread);
         f.Capacity = f.Capacity.Draw(_rng, SenseSpread);
+        f.Likings = LikingCatalog.Draw(world.Seed, f.Id);
         world.Creatures.All.Add(f);
         world.Village.Members.Add(f);
         if (player) world.Village.Player = f;
@@ -102,9 +104,31 @@ public sealed partial class CreatureSystem
                 if (d < bestD) { bestD = d; p.StackFoodField = s; }
             }
         }
+        RecallLeftCamps(world, f, ref p);
         PerceiveFire(world, f, ref p);
         PerceiveSpots(world, f, ref p);
+        PerceivePottery(world, f, ref p);
         PerceivePens(world, f, ref p);
+    }
+
+    /// <summary>Was im überfluteten Lager zurückblieb, weiß jeder: Er holt es nach, sobald das Wasser flach genug sein könnte.</summary>
+    private static void RecallLeftCamps(World world, Foermling f, ref Perception p)
+    {
+        if (p.StackFoodField >= 0 && p.LooseStackField >= 0) return;
+        var t = world.Terrain;
+        int best = int.MaxValue;
+        bool needsFood = p.StackFoodField < 0;
+        bool needsLoad = p.LooseStackField < 0;
+        foreach (var camp in world.Village.LeftCamps)
+        {
+            // zu tief: erst nach einem Tag wieder nachsehen
+            if (camp.Deep && world.Tick - camp.SeenTick < world.Calendar.TicksPerDay) continue;
+            int d = t.CoordOf(f.Field).DistanceTo(t.CoordOf(camp.Field));
+            if (d >= best) continue;
+            best = d;
+            if (needsLoad) p.LooseStackField = camp.Field;
+            if (needsFood && world.Stacks.On(camp.Field).Any(s => s.Good.IsFood && s.Amount >= 0.5f)) p.StackFoodField = camp.Field;
+        }
     }
 
     // ---------- Treffpunkt am Feuer (M1 Schritt 6) ----------
@@ -150,10 +174,11 @@ public sealed partial class CreatureSystem
         if (f.TargetField < 0) { f.DecisionCooldown = 0; return; }
         var t = world.Terrain;
         if (t.CoordOf(f.Field).DistanceTo(t.CoordOf(f.TargetField)) > 1) { Step(world, f, f.TargetField, false); return; }
-        bool burning = false;
+        Fire? burning = null;
         foreach (var fire in world.Building.Fires)
-            if (fire.Field == f.TargetField && fire.Lit) { burning = true; break; }
-        if (!burning) { f.KnownFire = -1; f.DecisionCooldown = 0; return; } // erinnert, aber aus
+            if (fire.Field == f.TargetField && fire.Lit && (burning == null || fire.PlotId == f.SeatFire)) burning = fire;
+        if (burning == null) { f.KnownFire = -1; f.DecisionCooldown = 0; return; } // erinnert, aber aus
+        TakeSeat(world, f, burning);
         f.Joy = MathF.Min(1f, f.Joy + dt * JoyPerDay);
         f.Tiredness = MathF.Max(0f, f.Tiredness - RestAtFirePerDay * dt); // am Feuer sitzen ist auch ausruhen
     }
@@ -161,6 +186,7 @@ public sealed partial class CreatureSystem
     private bool ActVillager(World world, Foermling f, float dt)
     {
         if (f.Joy > 0f) f.Joy = MathF.Max(0f, f.Joy - dt * JoyDecayPerDay); // Freude klingt ab
+        if (f.Talk != null && f.Action == ActionKind.Wander) return true; // bleibt zum Reden stehen
         switch (f.Action)
         {
             case ActionKind.Eat: return EatFromStacks(world, f, dt);
@@ -179,6 +205,8 @@ public sealed partial class CreatureSystem
             case ActionKind.Dry: HangFish(world, f); return true;
             case ActionKind.Catch: Catch(world, f, dt); return true;
             case ActionKind.Tend: Tend(world, f, dt); return true;
+            case ActionKind.Adorn: Adorn(world, f, dt); return true;
+            case ActionKind.Potter: Potter(world, f, dt); return true;
             default: return false;
         }
     }
@@ -227,11 +255,11 @@ public sealed partial class CreatureSystem
     /// <summary>So viel Fisch-Dichte fängt ein Förmling je Tag mit der Angel (ADR 0015); langsamer als Beeren pflücken.</summary>
     public float FishRate { get; set; } = 0.6f;
 
-    private Harvestable? HarvestAt(World world, int field)
+    private Harvestable? HarvestAt(World world, int field, bool fishOnly = false)
     {
         if (Villagers == null) return null;
         foreach (var pop in world.Ecology.Plants)
-            if (Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
+            if (!fishOnly && Villagers.Harvest.TryGetValue(pop.Species.Id, out var rule) && pop.Density[field] - pop.Species.GrazeFloor > 0.02f)
                 return new Harvestable(pop.Density, field, pop.Species.GrazeFloor, rule, false);
         // Angeln: im eigenen Feld oder vom Ufer aus im Nachbarfeld, der beste Fang
         var nb = world.Terrain.NeighborIndices;
@@ -260,6 +288,7 @@ public sealed partial class CreatureSystem
     private void Gather(World world, Foermling f, float dt)
     {
         if (f.Carried != null && !IsHarvestGood(f.Carried)) { Haul(world, f); return; }
+        if (AngleFromJetty(world, f, dt)) return;
         var here = HarvestAt(world, f.Field);
         // nur ein Gut auf einmal tragen: wer schon Beeren trägt, angelt nicht nebenbei
         if (here is { } other && f.Carried != null && f.CarriedAmount > 0f && GoodsCatalog.Get(other.Rule.Good) != f.Carried) here = null;

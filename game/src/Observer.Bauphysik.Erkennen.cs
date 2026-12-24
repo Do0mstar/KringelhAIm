@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using Kringelheim.Sim.Bauen;
 using NVec = System.Numerics.Vector3;
@@ -39,16 +40,21 @@ public partial class Observer
     private readonly List<SpotMark> _marks = new();
     private double _spotsAt;
     private long _spotsKey;
+    /// <summary>Laufende Suche im Hintergrund und die Lage der Teile, für die sie gilt.</summary>
+    private Task<(List<SpotShape> Spots, List<SpotHint> Hints)>? _spotSearch;
+    private long _spotSearchKey;
     private double _finishAt = -1;
 
     private void StartSpots()
     {
         _spotsAt = 0;
         _spotsKey = 0;
+        _spotSearch = null;
     }
 
     private void StopSpots()
     {
+        _spotSearch = null; // ein spätes Ergebnis verfällt
         _marks.Clear(); // die Knoten verschwinden mit der Ansicht
         _spots = new();
         _spotHints = new();
@@ -72,10 +78,19 @@ public partial class Observer
 
     private bool AllStill() => _pieces.All(p => Asleep(p) || p.Body.Freeze || Motion(p) is var m && m.V < Gerüst.StillSpeed && m.W < Gerüst.StillSpin);
 
-    /// <summary>Ruht alles und hat sich etwas geändert, wird neu gesucht.</summary>
+    /// <summary>
+    /// Ruht alles und hat sich etwas geändert, wird neu gesucht. Bei vielen Teilen dauert das länger als ein Bild, deshalb
+    /// rechnet es im Hintergrund auf einer Kopie der Teile; aus der Welt liest es nur Höhen und Wassertiefen.
+    /// </summary>
     private void LookForSpots()
     {
-        if (Now < _spotsAt || _held != null || _dig != null) return;
+        if (_spotSearch is { IsCompleted: true } done)
+        {
+            _spotSearch = null;
+            if (done.IsFaulted) GD.PushError($"Plätze suchen: {done.Exception}");
+            else if (_spotSearchKey == _spotsKey) { (_spots, _spotHints) = done.Result; ShowSpots(); }
+        }
+        if (Now < _spotsAt || _held != null || _dig != null || _spotSearch != null) return;
         _spotsAt = Now + Erkennen.Every;
         if (!AllStill()) return;
         // auf 2 cm gerundete Lage aller Teile: leises Kriechen zählt nicht als Änderung
@@ -89,20 +104,22 @@ public partial class Observer
             }
         if (key == _spotsKey) return;
         _spotsKey = key;
-        (_spots, _spotHints) = BuildingState.FindSpots(_host.Sim.World, _bpField, _bpFields.ToList(), CraftParts(), CraftTies());
-        ShowSpots();
+        _spotSearchKey = key;
+        var (world, origin, fields, parts, ties) = (_host.Sim.World, _bpField, _bpFields.ToList(), CraftParts(), CraftTies());
+        _spotSearch = Task.Run(() => BuildingState.FindSpots(world, origin, fields, parts, ties));
     }
 
     // ---------------- Teile für die Simulation ----------------
 
     private static NVec N(Vector3 v) => new(v.X, v.Y, v.Z);
 
-    private List<CraftPart> CraftParts() => _pieces.Select(ToCraftPart).ToList();
+    private List<CraftPart> CraftParts() => _pieces.SelectMany(PartsOf).ToList(); // Dachflächen als einzelne Bündel (Dach.cs)
 
     private List<(int A, int B)> CraftTies() => _lashings.Select(l => (l.A.Id, l.B.Id)).ToList();
 
     private CraftPart ToCraftPart(Piece p)
     {
+        if (ClayPart(p) is { } clay) return clay; // Lehm (Observer.Bauphysik.Lehm.cs)
         if (p.IsStick)
         {
             var segs = new List<CraftSegment>();
@@ -145,8 +162,8 @@ public partial class Observer
     {
         var color = s.Problem == null ? Erkennen.Good : Erkennen.Bad;
         var mat = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
-        var view = new Node3D { Name = "Platz", Position = new Vector3(s.Center.X, 0.02f, s.Center.Z) };
-        var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * 0.45f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
+        var view = new Node3D { Name = "Platz", Position = new Vector3(s.Center.X, s.Kind == SpotKind.Jetty || s.Way.Count > 0 ? s.Center.Y + 0.03f : 0.02f, s.Center.Z) };
+        var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * 0.45f), SpotKind.Jetty => (0.4f, 0.3f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
         view.AddChild(new MeshInstance3D
         {
             Mesh = s.Kind == SpotKind.Pen ? FloorDots(s) : OvalBand(along, across, 0.05f), MaterialOverride = mat, Rotation = new Vector3(0, -s.Angle, 0),
