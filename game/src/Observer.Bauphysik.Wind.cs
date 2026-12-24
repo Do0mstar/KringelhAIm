@@ -210,6 +210,8 @@ public partial class Observer
     /// <summary>Kraft des Winds auf ein Glied und wo sie angreift (Welt).</summary>
     private (Vector3 Force, Vector3 At) WindForce(Piece p, RigidBody3D b, Vector3 wind)
     {
+        if (ClayWind(p, b, wind) is { } plate) return plate;
+        if (ThatchWind(p, b) is { } roof) return roof;
         var tf = b.GlobalTransform;
         float q = 0.5f * Wind.Air;
         if (p.IsLeaves)

@@ -61,10 +61,10 @@ public partial class Observer
                 GD.Print($"MESSUNG-BESCHWEREN {Wind.Stages[stage].Name}: {State()}");
             }
         }
-        GD.Print($"MESSUNG-BESCHWEREN nach dem sturm: {State()}; auf dem dach {string.Join("/", bundles.Select(b => _pieces.Contains(b) && LocalOf(b).Y > 0.5f))}");
+        GD.Print($"MESSUNG-BESCHWEREN nach dem sturm: {State()}; auf dem dach {string.Join("/", bundles.Select(b => InPlay(b) && PlaceOf(b).Y > 0.5f))}");
         StepDone("sturm", true);
     }
 
     /// <summary>Wie weit das Teil von seinem Platz weg ist (99, wenn es ganz weg ist).</summary>
-    private float Away(Piece p, Vector3 from) => _pieces.Contains(p) ? LocalOf(p).DistanceTo(from) : 99f;
+    private float Away(Piece p, Vector3 from) => InPlay(p) ? PlaceOf(p).DistanceTo(from) : 99f;
 }

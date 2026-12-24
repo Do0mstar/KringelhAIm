@@ -52,7 +52,7 @@ public partial class Observer
             AddFixed(b, new Transform3D(new Basis(Vector3.Up, 0.3f * i), new Vector3(-0.4f + 0.42f * (i % 3), 0.15f, -0.2f + 0.36f * (i / 3))), freeze: false);
         }
         yield return 4.0;
-        GD.Print($"MESSUNG-BLAETTER laubbett: {_pieces.Count} bündel, höchstes {(_pieces.Max(p => LocalOf(p).Y)):0.00} m, schlafen {_pieces.Count(Asleep)}");
+        GD.Print($"MESSUNG-BLAETTER laubbett: {LeafCount()} bündel in {_pieces.Count} körpern, höchstes {(_pieces.Max(p => LocalOf(p).Y)):0.00} m, schlafen {_pieces.Count(Asleep)}");
         StepDone("laubbett", true);
         // (4) 30 Bündel auf ein festes Gerüst (zwei schräge Äste mit First)
         ResetPieces();
@@ -83,9 +83,9 @@ public partial class Observer
             sum += ms; most = System.Math.Max(most, ms); frames++;
         }
         var leaves = _pieces.Where(p => p.IsLeaves).ToList();
-        GD.Print($"MESSUNG-BLAETTER 30 bündel auf gerüst: physik mittel {sum / frames:0.00} ms, größte {most:0.00} ms, auf dem gerüst {leaves.Count(p => LocalOf(p).Y > 0.3f)}, am boden {leaves.Count(p => LocalOf(p).Y <= 0.3f)}");
+        GD.Print($"MESSUNG-BLAETTER 30 bündel auf gerüst: physik mittel {sum / frames:0.00} ms, größte {most:0.00} ms, auf dem gerüst {leaves.Count(p => PlaceOf(p).Y > 0.3f)}, am boden {leaves.Count(p => PlaceOf(p).Y <= 0.3f)}");
         yield return 15.0;
-        GD.Print($"MESSUNG-BLAETTER nach 20 s: schlafen {leaves.Count(Asleep)}/{leaves.Count}, noch da {leaves.Count(p => _pieces.Contains(p))}");
+        GD.Print($"MESSUNG-BLAETTER nach 20 s: schlafen {leaves.Count(Asleep)}/{leaves.Count}, noch da {leaves.Count(InPlay)}, flächen {_pieces.Count(p => p.Thatch != null)}");
         StepDone("30 bündel");
     }
 

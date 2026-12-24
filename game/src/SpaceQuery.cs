@@ -4,7 +4,7 @@ using Godot;
 namespace Kringelheim.Game;
 
 /// <summary>Treffer eines Strahls im Physikraum.</summary>
-public readonly record struct RayHit(GodotObject? Collider, Vector3 Position);
+public readonly record struct RayHit(GodotObject? Collider, Vector3 Position, Vector3 Normal);
 
 /// <summary>
 /// Alle Abfragen an den Physikraum gehen hier durch, nie direkt. Grund ist ein Absturz auf Adrians Testrechner
@@ -15,7 +15,7 @@ public readonly record struct RayHit(GodotObject? Collider, Vector3 Position);
 public static class SpaceQuery
 {
     // einmal angelegt: Auch ein Schlüssel aus Text wäre sonst ein Wegwerfobjekt je Zugriff
-    private static readonly Variant Collider = "collider", Position = "position", RidKey = "rid";
+    private static readonly Variant Collider = "collider", Position = "position", Normal = "normal", RidKey = "rid";
 
     /// <summary>Erster Treffer zwischen zwei Punkten, oder null.</summary>
     public static RayHit? Ray(this PhysicsDirectSpaceState3D space, Vector3 from, Vector3 to, uint mask = uint.MaxValue, IEnumerable<Rid>? exclude = null)
@@ -27,7 +27,7 @@ public static class SpaceQuery
         using var without = ListOf(exclude);
         if (without != null) q.Exclude = new Godot.Collections.Array<Rid>(without);
         using var hit = space.IntersectRay(q);
-        return hit.Count == 0 ? null : new RayHit(hit[Collider].AsGodotObject(), hit[Position].AsVector3());
+        return hit.Count == 0 ? null : new RayHit(hit[Collider].AsGodotObject(), hit[Position].AsVector3(), hit[Normal].AsVector3());
     }
 
     /// <summary>Körper, die eine Form an dieser Stelle berührt, höchstens <paramref name="max"/>.</summary>
@@ -47,6 +47,15 @@ public static class SpaceQuery
             using var hit = hits[i].AsGodotDictionary();
             found.Add(hit[RidKey].AsRid());
         }
+        return found;
+    }
+
+    /// <summary>Wie <see cref="Touching"/>, aber die Objekte selbst statt ihrer Kennung.</summary>
+    public static List<GodotObject> TouchingObjects(this PhysicsDirectSpaceState3D space, Shape3D shape, Transform3D at, uint mask, int max, float margin = 0f, IEnumerable<Rid>? exclude = null)
+    {
+        var found = new List<GodotObject>();
+        foreach (var rid in space.Touching(shape, at, mask, max, margin, exclude))
+            if (GodotObject.InstanceFromId(PhysicsServer3D.BodyGetObjectInstanceId(rid)) is { } o) found.Add(o);
         return found;
     }
 

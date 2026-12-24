@@ -52,7 +52,7 @@ public partial class Observer
         AddFixed(MakeStone(new System.Random(12), new Color(StoneColors[1])), new Transform3D(Basis.Identity, LocalOf(mid) + new Vector3(0, 0.25f, 0)), freeze: false);
         AddFixed(MakeStick(new System.Random(13)), new Transform3D(Basis.Identity, new Vector3(0.2f, 0.06f, -0.9f)), freeze: false);
         yield return 2.0;
-        int roofLeft0 = roof.Count(p => _pieces.Contains(p) && LocalOf(p).Y > 0.5f);
+        int roofLeft0 = roof.Count(p => InPlay(p) && PlaceOf(p).Y > 0.5f);
         _windBtn.ButtonPressed = true; // wie ein Klick auf „Windprobe“
         double wsum = 0, wmost = 0, wphys = 0;
         int wn = 0, stage = -1;
@@ -64,11 +64,11 @@ public partial class Observer
             if (_windStage != stage && _windStage >= 0)
             {
                 stage = _windStage;
-                GD.Print($"MESSUNG-WETTER stufe {Wind.Stages[stage].Name}: teile {_pieces.Count}, blätter auf dem dach {roof.Count(p => _pieces.Contains(p) && LocalOf(p).Y > 0.5f)}");
+                GD.Print($"MESSUNG-WETTER stufe {Wind.Stages[stage].Name}: teile {_pieces.Count}, blätter auf dem dach {roof.Count(p => InPlay(p) && PlaceOf(p).Y > 0.5f)}");
             }
         }
         var (gone, moved, tilted, of) = LastWindResult;
-        GD.Print($"MESSUNG-WETTER wind bis sturm: weggeweht {gone}, verschoben {moved}, gekippt {tilted} von {of}; dach vorher {roofLeft0}, nachher {roof.Count(p => _pieces.Contains(p) && LocalOf(p).Y > 0.5f)}, beschwertes noch oben {_pieces.Contains(mid) && LocalOf(mid).Y > 0.5f}; wind mittel {wsum / wn:0.00} ms, größte {wmost:0.00} ms, physik mittel {wphys / wn:0.00} ms; tafel „{_weatherLabel.Text}“");
+        GD.Print($"MESSUNG-WETTER wind bis sturm: weggeweht {gone}, verschoben {moved}, gekippt {tilted} von {of}; dach vorher {roofLeft0}, nachher {roof.Count(p => InPlay(p) && PlaceOf(p).Y > 0.5f)}, beschwertes noch oben {InPlay(mid) && PlaceOf(mid).Y > 0.5f}; wind mittel {wsum / wn:0.00} ms, größte {wmost:0.00} ms, physik mittel {wphys / wn:0.00} ms; tafel „{_weatherLabel.Text}“");
         StepDone("wind", true);
         yield return 10.0;
         GD.Print($"MESSUNG-WETTER 10 s nach dem wind: schlafen {_pieces.Count(Asleep)}/{_pieces.Count}");
