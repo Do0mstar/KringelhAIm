@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 
 namespace Kringelheim.Sim.Core;
 
@@ -61,11 +62,48 @@ public static class FieldParallel
     private static readonly object PoolLock = new();
     [ThreadStatic] private static bool _inside;
 
+    /// <summary>
+    /// Beschreibung des Systems und des Arbeitsbereichs für Fehlermeldungen. Wird als Wert übergeben und erst im
+    /// Fehlerfall formatiert, damit im normalen Tick keine Zeichenketten dafür entstehen.
+    /// </summary>
+    private readonly struct AreaInfo
+    {
+        public AreaInfo(string operation, string sourceFile, int count, int size, int items, bool perItem)
+        {
+            Operation = operation;
+            SourceFile = sourceFile;
+            Count = count;
+            Size = size;
+            Items = items;
+            PerItem = perItem;
+        }
+
+        public string Operation { get; }
+        private string SourceFile { get; }
+        private int Count { get; }
+        private int Size { get; }
+        private int Items { get; }
+        private bool PerItem { get; }
+
+        public string SystemName =>
+            string.IsNullOrEmpty(SourceFile) ? "Unbekannt" : Path.GetFileNameWithoutExtension(SourceFile);
+
+        public string Describe(int item) => PerItem
+            ? $"Index {item} von {Count}"
+            : $"Felder {Math.Min(item * Size, Count)}..{Math.Min(Count, (item + 1) * Size)} (Stück {item + 1} von {Items})";
+    }
+
     /// <summary>Ruft <paramref name="body"/> mit Teilbereichen [start, end) von 0..<paramref name="count"/> auf.</summary>
-    public static void For(int count, Action<int, int> body)
+    public static void For(int count, Action<int, int> body,
+        [CallerMemberName] string operation = "", [CallerFilePath] string sourceFile = "")
     {
         int threads = Math.Min(MaxThreads, count / MinChunk);
-        if (threads <= 1) { body(0, count); return; }
+        if (threads <= 1)
+        {
+            try { body(0, count); }
+            catch (Exception ex) { throw Failure(ex, SourceName(sourceFile), operation, $"Felder 0..{count}", 0); }
+            return;
+        }
         // Etwas mehr Stücke als Kerne, damit ungleich teure Bereiche (Meer, Land) sich ausgleichen
         int chunks = threads * 3;
         int size = (count + chunks - 1) / chunks;
@@ -73,34 +111,63 @@ public static class FieldParallel
         {
             int start = k * size;
             if (start < count) body(start, Math.Min(count, start + size));
-        });
+        }, new AreaInfo(operation, sourceFile, count, size, chunks, perItem: false));
     }
 
     /// <summary>Ruft <paramref name="body"/> für 0..<paramref name="count"/>-1 auf (z. B. je Pflanzenart).</summary>
-    public static void ForEach(int count, Action<int> body)
+    public static void ForEach(int count, Action<int> body,
+        [CallerMemberName] string operation = "", [CallerFilePath] string sourceFile = "")
     {
         int threads = Math.Min(MaxThreads, count);
-        if (threads <= 1) { for (int i = 0; i < count; i++) body(i); return; }
-        Run(threads, count, body);
+        if (threads <= 1)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                try { body(i); }
+                catch (Exception ex) { throw Failure(ex, SourceName(sourceFile), operation, $"Index {i} von {count}", i); }
+            }
+            return;
+        }
+        Run(threads, count, body, new AreaInfo(operation, sourceFile, count, 0, count, perItem: true));
     }
 
-    private static void Run(int threads, int items, Action<int> body)
+    private static string SourceName(string path) =>
+        string.IsNullOrEmpty(path) ? "Unbekannt" : Path.GetFileNameWithoutExtension(path);
+
+    /// <summary>Wrappt eine Ausnahme mit System und Arbeitsbereich; eine schon umhüllte bleibt unverändert.</summary>
+    private static Exception Failure(Exception ex, string system, string operation, string area, int item) =>
+        ex is FieldParallelException ? ex : new FieldParallelException(system, operation, area, item, ex);
+
+    private static Exception Failure(Exception ex, AreaInfo area, int item) =>
+        Failure(ex, area.SystemName, area.Operation, area.Describe(item), item);
+
+    /// <summary>Notfall ohne Pool (schon im Pool, Pool belegt): Fehler kommen trotzdem mit Kontext zurück.</summary>
+    private static void RunSequential(int items, Action<int> body, AreaInfo area)
+    {
+        for (int i = 0; i < items; i++)
+        {
+            try { body(i); }
+            catch (Exception ex) { throw Failure(ex, area, i); }
+        }
+    }
+
+    private static void Run(int threads, int items, Action<int> body, AreaInfo area)
     {
         // Mehrere Simulationen gleichzeitig (z. B. Langzeitläufe im Runner) teilen sich den Pool nicht:
         // wer ihn gerade nicht bekommt, rechnet selbst nacheinander.
         // Ebenso, wer schon mitten in einer verteilten Arbeit steckt (verschachtelter Aufruf).
-        if (_inside) { for (int i = 0; i < items; i++) body(i); return; }
+        if (_inside) { RunSequential(items, body, area); return; }
         bool diagnostic = DiagnosticMode;
         // Im Diagnosemodus wird gewartet statt ausgewichen, damit die Aufzeichnung vollständig ist.
         if (diagnostic) Monitor.Enter(PoolLock);
-        else if (!Monitor.TryEnter(PoolLock)) { for (int i = 0; i < items; i++) body(i); return; }
+        else if (!Monitor.TryEnter(PoolLock)) { RunSequential(items, body, area); return; }
         _inside = true;
         try
         {
             var pool = _pool;
             if (pool == null || pool.Workers < threads - 1) _pool = pool = new WorkerPool(threads - 1, pool);
             // Auch ein größerer Pool rechnet nur mit so vielen Teilnehmern, wie diese Runde anfordert.
-            pool.Run(threads, items, body, diagnostic);
+            pool.Run(threads, items, body, diagnostic, area);
         }
         finally { _inside = false; Monitor.Exit(PoolLock); }
     }
@@ -129,17 +196,36 @@ public static class FieldParallel
             private readonly Action<int> _body;
             private readonly int _maxParticipants;
             private readonly HashSet<int>? _threads;
-            private int _next, _pending;
+            private readonly AreaInfo _area;
+            private int _next, _pending, _working;
+            private Exception? _error;
 
-            public Round(int items, Action<int> body, int maxParticipants, bool diagnostic)
+            public Round(int items, Action<int> body, int maxParticipants, bool diagnostic, AreaInfo area)
             {
                 _items = _pending = items;
                 _body = body;
                 _maxParticipants = maxParticipants;
+                _area = area;
                 if (diagnostic) _threads = new HashSet<int>();
             }
 
-            public bool Done => Volatile.Read(ref _pending) <= 0;
+            /// <summary>Erste im Lauf aufgetretene Ausnahme, schon mit System und Arbeitsbereich versehen.</summary>
+            public Exception? Error => Volatile.Read(ref _error);
+
+            public bool Failed => Error != null;
+
+            /// <summary>
+            /// Fertig, wenn kein Worker mehr rechnet und entweder alle Stücke erledigt sind oder ein Fehler abgebrochen hat.
+            /// Die Barriere über <c>_working</c> stellt sicher, dass vor der Rückgabe kein Helfer mehr in dieser Runde läuft.
+            /// </summary>
+            public bool Done
+            {
+                get
+                {
+                    if (Volatile.Read(ref _working) != 0) return false;
+                    return Volatile.Read(ref _error) != null || Volatile.Read(ref _pending) == 0;
+                }
+            }
 
             /// <summary>Darf dieser Helfer (0-basiert) in dieser Runde mitrechnen? Der Aufrufer zählt mit.</summary>
             public bool Allows(int workerIndex) => workerIndex < _maxParticipants - 1;
@@ -155,15 +241,40 @@ public static class FieldParallel
 
             public void Work(int threadId)
             {
-                while (true)
+                Interlocked.Increment(ref _working);
+                try
                 {
-                    int k = Interlocked.Increment(ref _next) - 1;
-                    if (k >= _items) return;
-                    if (_threads != null) lock (_threads) _threads.Add(threadId);
-                    _body(k);
-                    Interlocked.Decrement(ref _pending);
+                    while (Volatile.Read(ref _error) == null)
+                    {
+                        int k = Interlocked.Increment(ref _next) - 1;
+                        if (k >= _items) return;
+                        try
+                        {
+                            // Ein schon abgebrochenes Stück nicht mehr starten; die Schleife holt danach keins mehr.
+                            if (Volatile.Read(ref _error) != null) return;
+                            if (_threads != null) lock (_threads) _threads.Add(threadId);
+                            _body(k);
+                        }
+                        catch (Exception ex)
+                        {
+                            // Die erste Ausnahme gewinnt; alle Threads brechen danach kontrolliert ab.
+                            Interlocked.CompareExchange(ref _error, Failure(ex, _area, k), null);
+                        }
+                        finally
+                        {
+                            // Abschlusszähler auch im Fehlerfall zurückgeben, sonst wartet der Aufrufer ewig.
+                            Interlocked.Decrement(ref _pending);
+                        }
+                    }
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _working);
                 }
             }
+
+            /// <summary>Nach der Worker-Barriere: die nie geholten Stücke als abgebrochen verbuchen.</summary>
+            public void FinishFailed() => Volatile.Write(ref _pending, 0);
         }
 
         public WorkerPool(int workers, WorkerPool? previous)
@@ -187,9 +298,9 @@ public static class FieldParallel
             lock (_sleepLock) Monitor.PulseAll(_sleepLock);
         }
 
-        public void Run(int threads, int items, Action<int> body, bool diagnostic)
+        public void Run(int threads, int items, Action<int> body, bool diagnostic, AreaInfo area)
         {
-            var round = new Round(items, body, threads, diagnostic);
+            var round = new Round(items, body, threads, diagnostic, area);
             Volatile.Write(ref _round, round);
             Interlocked.Increment(ref _generation);
             if (Volatile.Read(ref _sleeping) > 0) lock (_sleepLock) Monitor.PulseAll(_sleepLock);
@@ -198,8 +309,13 @@ public static class FieldParallel
             var spin = new SpinWait();
             while (!round.Done) spin.SpinOnce(-1);
 
+            // Alle Helfer sind jetzt aus der Runde heraus; offene, nie geholte Stücke als abgebrochen zählen.
+            if (round.Failed) round.FinishFailed();
+
             if (diagnostic)
                 (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(threads, round.Participants));
+
+            if (round.Error is { } error) throw error;
         }
 
         private void Loop(int index)

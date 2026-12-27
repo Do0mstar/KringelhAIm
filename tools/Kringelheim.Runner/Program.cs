@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
+using Kringelheim.Runner;
 using Kringelheim.Sim.Auswertung;
 using Kringelheim.Sim.Bauen;
+using Kringelheim.Sim.Core;
 
 // Kringelheim ohne Bildschirm.
 //   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
@@ -22,6 +24,7 @@ using Kringelheim.Sim.Bauen;
 //   referenz  fester Referenzlauf (lauf 5 Jahre, teststand, jaeger 2 Jahre, je Seeds 1-3) ins Archiv docs/messungen/referenz;
 //             ohne Optionen, nach jeder größeren Änderung der Mechanik laufen lassen (siehe README dort)
 //   vergleich zwei Archiv-CSVs nebeneinander, absolute Zahlen und Raten je 1.000 Tiertage (--vorher <…-arten.csv> --nachher <…-arten.csv>)
+//   fehlerprobe löst absichtlich einen Fehler in einer parallelen Feldschleife aus (Abnahme Workerpool)
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
@@ -29,36 +32,60 @@ using Kringelheim.Sim.Bauen;
 //   --log <ordner> schreibt bei "lauf" je Lauf ein Ereignis-Log (rollende Dateien)
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-var opts = Args.Parse(args);
-string mode = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "lauf";
-string report = mode switch
+try
 {
-    "lauf" => Balance(opts),
-    "leistung" => Performance(opts),
-    "wasser" => Water(opts),
-    "fische" => Fish(opts),
-    "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
-    "lichtung" => Clearing(opts),
-    "feuerstelle" => Fireplace(opts),
-    "runde" => FireRound(opts),
-    "beziehungen" => Bonds(opts),
-    "gespraeche" => Talks(opts),
-    "jaeger" => Hunters(opts),
-    "jagdbefund" => HuntFindings(opts),
-    "fluchtbefund" => FlightFindings(opts),
-    "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
-    "toepfern" => Pottery(opts),
-    "startwelt" => WriteStartWorld(opts),
-    "referenz" => ReferenceArchive.Run(),
-    "vergleich" => RateComparison.Run(opts),
-    _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, gespraeche, jaeger, jagdbefund, fluchtbefund, durst, toepfern, startwelt, referenz, vergleich."),
-};
-Console.WriteLine(report);
-if (opts.TryGetValue("ausgabe", out var path))
+    var opts = Args.Parse(args);
+    string mode = args.Length > 0 && !args[0].StartsWith("--") ? args[0] : "lauf";
+    string report = mode switch
+    {
+        "lauf" => Balance(opts),
+        "leistung" => Performance(opts),
+        "wasser" => Water(opts),
+        "fische" => Fish(opts),
+        "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),
+        "lichtung" => Clearing(opts),
+        "feuerstelle" => Fireplace(opts),
+        "runde" => FireRound(opts),
+        "beziehungen" => Bonds(opts),
+        "gespraeche" => Talks(opts),
+        "jaeger" => Hunters(opts),
+        "jagdbefund" => HuntFindings(opts),
+        "fluchtbefund" => FlightFindings(opts),
+        "durst" => ThirstReport.Run(Args.Size(opts).Width, Args.Size(opts).Depth, Args.Seeds(opts.GetValueOrDefault("seeds", "1-3")), Args.Int(opts, "jahre", 2)),
+        "toepfern" => Pottery(opts),
+        "startwelt" => WriteStartWorld(opts),
+        "referenz" => ReferenceArchive.Run(),
+        "vergleich" => RateComparison.Run(opts),
+        "fehlerprobe" => FaultProbe(),
+        _ => throw new ArgumentException($"Unbekannter Modus '{mode}'. Erlaubt: lauf, leistung, wasser, fische, teststand, lichtung, feuerstelle, runde, beziehungen, gespraeche, jaeger, jagdbefund, fluchtbefund, durst, toepfern, startwelt, referenz, vergleich, fehlerprobe."),
+    };
+    Console.WriteLine(report);
+    if (opts.TryGetValue("ausgabe", out var path))
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        File.WriteAllText(path, report);
+        Console.Error.WriteLine($"Bericht gespeichert: {path}");
+    }
+}
+catch (FieldParallelException e)
 {
-    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-    File.WriteAllText(path, report);
-    Console.Error.WriteLine($"Bericht gespeichert: {path}");
+    // Kontrollierte Ausgabe statt Prozessabbruch aus einem Hintergrundthread.
+    Console.Error.WriteLine($"FEHLER: {e.Message}");
+    if (e.InnerException?.StackTrace is { } stack) Console.Error.WriteLine(stack);
+    Environment.ExitCode = 1;
+}
+catch (Exception e)
+{
+    Console.Error.WriteLine($"FEHLER: {e}");
+    Environment.ExitCode = 1;
+}
+
+static string FaultProbe()
+{
+    var sim = new Simulation(new World(8, 8, 1));
+    sim.Add(new FehlerSystem());
+    sim.Step();
+    return "Fehlerprobe: unerwartet kein Fehler ausgelöst.";
 }
 
 static string Bonds(Dictionary<string, string> o)
