@@ -47,6 +47,7 @@ public partial class Observer
         public Node3D? HoleMark;
         public bool FloorPending;   // nach dem Herausziehen: Bodenberührung erst, wenn nichts mehr im Boden steckt
         public double StillSince = -1;
+        public double RestlessSince = -1; // seit wann die Ruhegrenze (IsStill) überschritten ist, für die Diagnose
         public bool SeeThrough;
         public List<(Vector3 From, Vector3 To, float R)> Segs = new(); // Stücke des Stocks (lokal), fürs Binden
         public Chain? Chain;        // biegsamer Ast: Glieder (sonst null, starr)

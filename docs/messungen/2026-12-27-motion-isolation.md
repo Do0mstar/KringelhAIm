@@ -63,3 +63,26 @@ Jeweils eine Hypothese, mit dem vorhandenen Debug-Ablauf messbar:
    auch ausserhalb von Bindung und Lehm — der Sturz spricht für eine Stelle, die der Wake-Fix nicht erreicht.
 2. Die lagebasierte `Motion()` selbst messen, bevor sie wieder eingebaut wird: `DEBUG-ERKENNN-frueh` liefert
    `motion v`/`w` je Teil; `_stepDt` (Physikschrittdelta) gegen die echten Jolt-Teilschritte stellen.
+
+## Diagnose-Hotfix (27.12.2026, nach den Messungen oben)
+
+`SettleAll()` schrieb in `_restless` nur die Geschwindigkeit des Hauptkörpers (`bad.Body`), während die Ruheprüfung
+`IsStill()` über `Motion()` alle Teilkörper eines biegsamen Astes ansieht (größte lineare und Winkelgeschwindigkeit).
+Ein Ast mit ruhigem Hauptkörper und unruhigem Glied konnte so „0,00“ melden, obwohl `IsStill` ihn wegen z. B. 14,3 cm/s
+als unruhig einstuft. Die Werte oben sind noch mit der alten Ausgabe gemessen; die Ruheprüfung selbst blieb unverändert.
+
+Jetzt nutzt die Diagnose dieselbe Messung wie die Entscheidung: `StillLimits()` liefert die Grenzen für `IsStill()`
+und `RestlessReport()` (steckend: doppelte Lineargrenze `StillSpeed·2`, sonst `StillSpeed`; Winkelgrenze `StillSpin`).
+Gemeldet wird das unruhigste Teil (größter Überschuss über die Grenze), mit Bauteil-Id, Index des unruhigsten
+Teilkörpers (0 = Hauptkörper, n = Anzahl), maximaler linearer und Winkelgeschwindigkeit, jeweiliger Grenze und Dauer
+seit Überschreiten (`Piece.RestlessSince`). Neuer Wortlaut:
+
+    unruhig: stein steckt False Id 13 teilkörper 0/1 v 0,06 (Grenze 0,10) w 1,10 (Grenze 0,70) über Grenze seit 0,1 s
+
+Nachgemessen headless im Worktree `Kringelheim-diagnose` (Branch `claude/bauphysik-diagnose`), Build 0/0, Tests 497 + 12:
+
+- `--bauphysik=erkennen`: obige Zeile, dazu weiterhin `MESSUNG-BAU wieder geöffnet: 22 teile, größte bewegung 0,0 cm,
+  erkannt 3` und `schlafend 22/22`.
+- `--bauphysik=binden:4`: `unruhig: gabel steckt False Id 7 teilkörper 2/3 v 0,17 (Grenze 0,10) w 0,68 (Grenze 0,70)
+  über Grenze seit 36,2 s`; Gerüst `größte bewegung 1,0 cm, first auf 2,26 m, bindungen 6, schlafend 0/7` — hier zeigt
+  sich, dass die Lineargrenze im Teilkörper 2 von 3 überschritten wird, nicht im Hauptkörper.

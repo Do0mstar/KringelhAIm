@@ -485,13 +485,25 @@ public partial class Observer
     /// </summary>
     private void SettleAll()
     {
-        if (_held != null || _noSleep) { _allStillSince = -1; return; }
-        bool still = _pieces.All(IsStill);
-        if (!still)
+        if (_held != null || _noSleep)
         {
             _allStillSince = -1;
-            var bad = _pieces.First(p => !IsStill(p));
-            _restless = $"{(bad.IsFork ? "gabel" : bad.IsStick ? $"stock {bad.Length:0.0}" : "stein")} steckt {bad.Stuck} v {bad.Body.LinearVelocity.Length():0.00} w {bad.Body.AngularVelocity.Length():0.00}";
+            foreach (var p in _pieces) p.RestlessSince = -1;
+            return;
+        }
+        Piece? bad = null;
+        float badExcess = -1f;
+        foreach (var p in _pieces)
+        {
+            if (IsStill(p)) { p.RestlessSince = -1; continue; }
+            if (p.RestlessSince < 0) p.RestlessSince = Now;
+            float excess = Excess(p);
+            if (excess > badExcess) { badExcess = excess; bad = p; }
+        }
+        if (bad != null)
+        {
+            _allStillSince = -1;
+            _restless = RestlessReport(bad);
             return;
         }
         if (_pieces.All(Asleep)) return;
@@ -501,8 +513,42 @@ public partial class Observer
         _settleCount++;
     }
 
-    /// <summary>Still genug zum Einschlafen? Steckende zeigen im Tempo die Korrektur des Lochs je Schritt (ein langer Pfahl mehr), darum gilt für sie die doppelte Grenze.</summary>
-    private bool IsStill(Piece p) => Asleep(p) || p.Body.Freeze || (Motion(p).V < Gerüst.StillSpeed * (p.Stuck ? 2f : 1f) && Motion(p).W < Gerüst.StillSpin);
+    /// <summary>Grenzen (m/s, rad/s) der Ruheprüfung. Steckende zeigen im Tempo die Korrektur des Lochs je Schritt (ein langer Pfahl mehr), darum gilt für sie die doppelte Grenze.</summary>
+    private static (float V, float W) StillLimits(Piece p) => (Gerüst.StillSpeed * (p.Stuck ? 2f : 1f), Gerüst.StillSpin);
+
+    /// <summary>Still genug zum Einschlafen?</summary>
+    private bool IsStill(Piece p) => Asleep(p) || p.Body.Freeze || Motion(p) is var m && m.V < StillLimits(p).V && m.W < StillLimits(p).W;
+
+    /// <summary>Wie oft ein Teil die Ruhegrenze überschreitet (1 = genau an der Grenze); Grundlage, das unruhigste Teil zu finden.</summary>
+    private static float Excess(Piece p)
+    {
+        var m = Motion(p);
+        var lim = StillLimits(p);
+        return Mathf.Max(m.V / lim.V, m.W / lim.W);
+    }
+
+    /// <summary>
+    /// Diagnose des unruhigsten Teils mit genau den Größen der Ruheprüfung (<see cref="IsStill"/> → <see cref="Motion"/>
+    /// über alle Teilkörper, nicht nur den Hauptkörper): Bauteil-ID, unruhigster Teilkörper (0 = Hauptkörper), größte
+    /// lineare und Winkelgeschwindigkeit, beide Grenzen und Dauer seit Überschreiten der Grenze.
+    /// </summary>
+    private string RestlessReport(Piece bad)
+    {
+        var (v, w) = Motion(bad);
+        var (vLim, wLim) = StillLimits(bad);
+        var bodies = bad.Chain?.Bodies;
+        int n = bodies?.Length ?? 1;
+        int worst = 0;
+        float worstExcess = -1f;
+        for (int i = 0; i < n; i++)
+        {
+            var b = bodies != null ? bodies[i] : bad.Body;
+            float excess = Mathf.Max(b.LinearVelocity.Length() / vLim, b.AngularVelocity.Length() / wLim);
+            if (excess > worstExcess) { worstExcess = excess; worst = i; }
+        }
+        string what = bad.IsFork ? "gabel" : bad.IsStick ? $"stock {bad.Length:0.0}" : "stein";
+        return $"{what} steckt {bad.Stuck} Id {bad.Id} teilkörper {worst}/{n} v {v:0.00} (Grenze {vLim:0.00}) w {w:0.00} (Grenze {wLim:0.00}) über Grenze seit {Now - bad.RestlessSince:0.0} s";
+    }
 
     private int _settleCount;
     private string _restless = "";

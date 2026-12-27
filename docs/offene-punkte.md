@@ -506,6 +506,9 @@ Je Idee der kleinste sinnvolle Versuch.
   `messungen/2026-12-27-motion-lagebasiert-wecken.patch`: dann schläft alles ein, aber beim Wiederöffnen fällt das
   Dach 89 cm und im Ablauf wasser rutscht der Belag ab. Messungen und nächste Versuche:
   [2026-12-27-motion-isolation.md](messungen/2026-12-27-motion-isolation.md).
+- Diagnose `_restless` (27.12.2026 behoben): meldete nur den Hauptkörper, während `IsStill()` über `Motion()` alle
+  Teilkörper prüft. Jetzt dieselbe Messung wie die Ruheprüfung, mit Bauteil-Id, unruhigstem Teilkörper (0 = Hauptkörper),
+  Maximalgeschwindigkeiten, Grenzen und Dauer seit Überschreiten (`über Grenze seit … s`).
 - Weiche Landung der Reihe (`Reihe.SettleDamp`): Die Abläufe reihe und wasser reagieren auf kleine Änderungen chaotisch.
   Dämpfung 10: Reihe 10/8/6/10, aber der Steg kriecht 3,6 cm; 4: Steg 0,3 cm, Belag der Reihe 9/10; 3 und 6 schlechter
   (6: Steg 8 cm). Gewählt 4. Ein einzelner Lauf ist eine Stichprobe: Für Entscheidungen mehrere Muster oder Startwerte messen.
