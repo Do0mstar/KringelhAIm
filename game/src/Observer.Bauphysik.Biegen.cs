@@ -89,7 +89,12 @@ public partial class Observer
 
     private static void SetSleeping(Piece p, bool sleeping) { foreach (var b in BodiesOf(p)) b.Sleeping = sleeping; }
 
-    /// <summary>Schnellste Geschwindigkeit (linear, Drehung) über alle Glieder.</summary>
+    /// <summary>
+    /// Schnellste Geschwindigkeit (linear, Drehung) über alle Glieder. Bisherige Fassung (Vergleichstest): die
+    /// lagebasierte Variante (<see cref="Piece.Prev"/>/<see cref="Piece.Curr"/>) ließ den Bau zwar einschlafen,
+    /// machte aber beim Wiedererwachen das Dach fallen; der Versuch liegt als Patch in
+    /// docs/messungen/2026-12-27-motion-lagebasiert-wecken.patch.
+    /// </summary>
     private static (float V, float W) Motion(Piece p) =>
         (BodiesOf(p).Max(b => b.LinearVelocity.Length()), BodiesOf(p).Max(b => b.AngularVelocity.Length()));
 

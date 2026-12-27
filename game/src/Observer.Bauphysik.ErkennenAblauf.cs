@@ -78,7 +78,18 @@ public partial class Observer
         StartBauPhysik(field);
         yield return 0.2;
         var before = _pieces.ToDictionary(p => p, p => p.Body.GlobalPosition);
+        foreach (var p in _pieces)
+        {
+            var m = Motion(p);
+            GD.Print($"DEBUG-ERKENNN-frueh leng {p.Length:0.0} stecken {p.Stuck} gefroren {p.Body.Freeze} schlaeft {Asleep(p)} lv {p.Body.LinearVelocity.Length() * 100:0.0} cm/s av {p.Body.AngularVelocity.Length():0.00} motion v {m.V * 100:0.0} w {m.W:0.00}");
+        }
         yield return 3.0;
+        foreach (var x in before.Where(x => _pieces.Contains(x.Key) && (x.Key.Body.GlobalPosition - x.Value).Length() > 0.05f))
+        {
+            var p = x.Key; var m = Motion(p);
+            GD.Print($"DEBUG-ERKENNN bewegt {p.Kind} leng {p.Length:0.0} stecken {p.Stuck} gefroren {p.Body.Freeze} schläft {Asleep(p)} Kette {p.Chain != null} v {m.V * 100:0.0} cm/s w {m.W:0.00} von {x.Value} nach {p.Body.GlobalPosition}");
+        }
+        GD.Print($"DEBUG-ERKENNN schlafend {_pieces.Count(Asleep)}/{_pieces.Count}, unruhig: {_restless}");
         GD.Print($"MESSUNG-BAU wieder geöffnet: {_pieces.Count} teile, größte bewegung {before.Where(x => _pieces.Contains(x.Key)).Max(x => (x.Key.Body.GlobalPosition - x.Value).Length()) * 100:0.0} cm, erkannt {_spots.Count}");
         StepDone("wieder geöffnet");
         FinishBauPhysik();

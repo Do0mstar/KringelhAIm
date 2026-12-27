@@ -568,6 +568,9 @@ public partial class Observer
                     var a = c.Anchors[i];
                     if (!IsInstanceValid(a.B) || !_pieces.Contains(a.P)) { c.Anchors.RemoveAt(i); continue; }
                     if (p.Body.Sleeping && (a.B.Sleeping || a.B.Freeze)) continue;
+                    // Die schlafende Seite wecken, sonst schreibt die Haftstelle in einen Körper, der nicht reagiert
+                    if (p.Body.Sleeping) SetSleeping(p, false);
+                    if (a.B.Sleeping) a.B.Sleeping = false;
                     var wa = p.Body.GlobalTransform * a.OnClay;
                     var wb = a.B.GlobalTransform * a.OnCarrier;
                     if (it == 0)

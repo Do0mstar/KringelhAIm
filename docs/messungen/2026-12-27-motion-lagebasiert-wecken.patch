@@ -1,0 +1,134 @@
+diff --git a/game/src/Observer.Bauphysik.Biegen.cs b/game/src/Observer.Bauphysik.Biegen.cs
+index cb2ae1e..db7ced7 100644
+--- a/game/src/Observer.Bauphysik.Biegen.cs
++++ b/game/src/Observer.Bauphysik.Biegen.cs
+@@ -89,9 +89,36 @@ public partial class Observer
+ 
+     private static void SetSleeping(Piece p, bool sleeping) { foreach (var b in BodiesOf(p)) b.Sleeping = sleeping; }
+ 
+-    /// <summary>Schnellste Geschwindigkeit (linear, Drehung) über alle Glieder.</summary>
+-    private static (float V, float W) Motion(Piece p) =>
+-        (BodiesOf(p).Max(b => b.LinearVelocity.Length()), BodiesOf(p).Max(b => b.AngularVelocity.Length()));
++    /// <summary>
++    /// Schnellste Geschwindigkeit (linear, Drehung) über alle Glieder, aus der Lage im letzten Schritt
++    /// (<see cref="Piece.Prev"/>/<see cref="Piece.Curr"/>, jeden Schritt gesetzt). Die gelesene Körpergeschwindigkeit
++    /// zeigt sonst den Schwerkraftanteil eines Schritts, den Bindung und Fassung gleich wieder aufheben: gebundene
++    /// und steckende Teile zeigen dann dauernd Tempo, ohne sich zu bewegen, und der Bau schläft nie ein.
++    /// </summary>
++    private (float V, float W) Motion(Piece p)
++    {
++        float dt = _stepDt;
++        if (dt <= 0f) return (0f, 0f);
++        if (p.Chain is { } c)
++        {
++            float v = 0f, w = 0f;
++            for (int k = 0; k < c.Bodies.Length; k++)
++            {
++                v = Mathf.Max(v, (c.Curr[k].Origin - c.Prev[k].Origin).Length() / dt);
++                w = Mathf.Max(w, Turn(c.Prev[k], c.Curr[k]) / dt);
++            }
++            return (v, w);
++        }
++        return ((p.Curr.Origin - p.Prev.Origin).Length() / dt, Turn(p.Prev, p.Curr) / dt);
++    }
++
++    /// <summary>Drehung (Bogenmaß) zwischen zwei Lagen.</summary>
++    private static float Turn(Transform3D prev, Transform3D curr)
++    {
++        var d = prev.Basis.Transposed() * curr.Basis;
++        float trace = d.Column0.X + d.Column1.Y + d.Column2.Z;
++        return Mathf.Acos(Mathf.Clamp((trace - 1f) * 0.5f, -1f, 1f));
++    }
+ 
+     /// <summary>Verteilt die Stücke eines Asts auf Glieder: neue Körper, Massen nach Volumen, Stöße auf dem Schaft.</summary>
+     private void MakeChain(Piece p, RigidBody3D first, List<(Vector3 From, Vector3 To, float R)> segs, int shaftSegs, float mass)
+diff --git a/game/src/Observer.Bauphysik.Binden.cs b/game/src/Observer.Bauphysik.Binden.cs
+index 0aac837..528ec1d 100644
+--- a/game/src/Observer.Bauphysik.Binden.cs
++++ b/game/src/Observer.Bauphysik.Binden.cs
+@@ -223,6 +223,10 @@ public partial class Observer
+         {
+             var A = BodyAt(l.A, l.La); var B = BodyAt(l.B, l.Lb); // biegsamer Ast: das Glied an der Bindung
+             if (A.Sleeping && B.Sleeping) continue;
++            // Das schlafende Other wecken: Ein schlafender Körper reagiert nicht auf geschriebene Geschwindigkeit,
++            // die Bindung hielte sonst nur eine Seite (der Bau fällt beim Wiedererwachen)
++            if (A.Sleeping) SetSleeping(l.A, false);
++            if (B.Sleeping) SetSleeping(l.B, false);
+             if (_dig is { } dg && (dg.Piece == l.A || dg.Piece == l.B))
+             {
+                 var ta0 = A.GlobalTransform; var tb0 = B.GlobalTransform;
+diff --git a/game/src/Observer.Bauphysik.ErkennenAblauf.cs b/game/src/Observer.Bauphysik.ErkennenAblauf.cs
+index 1af220b..e5a2b9c 100644
+--- a/game/src/Observer.Bauphysik.ErkennenAblauf.cs
++++ b/game/src/Observer.Bauphysik.ErkennenAblauf.cs
+@@ -78,7 +78,18 @@ public partial class Observer
+         StartBauPhysik(field);
+         yield return 0.2;
+         var before = _pieces.ToDictionary(p => p, p => p.Body.GlobalPosition);
++        foreach (var p in _pieces)
++        {
++            var m = Motion(p);
++            GD.Print($"DEBUG-ERKENNN-frueh leng {p.Length:0.0} stecken {p.Stuck} gefroren {p.Body.Freeze} schlaeft {Asleep(p)} lv {p.Body.LinearVelocity.Length() * 100:0.0} cm/s av {p.Body.AngularVelocity.Length():0.00} motion v {m.V * 100:0.0} w {m.W:0.00}");
++        }
+         yield return 3.0;
++        foreach (var x in before.Where(x => _pieces.Contains(x.Key) && (x.Key.Body.GlobalPosition - x.Value).Length() > 0.05f))
++        {
++            var p = x.Key; var m = Motion(p);
++            GD.Print($"DEBUG-ERKENNN bewegt {p.Kind} leng {p.Length:0.0} stecken {p.Stuck} gefroren {p.Body.Freeze} schläft {Asleep(p)} Kette {p.Chain != null} v {m.V * 100:0.0} cm/s w {m.W:0.00} von {x.Value} nach {p.Body.GlobalPosition}");
++        }
++        GD.Print($"DEBUG-ERKENNN schlafend {_pieces.Count(Asleep)}/{_pieces.Count}, unruhig: {_restless}");
+         GD.Print($"MESSUNG-BAU wieder geöffnet: {_pieces.Count} teile, größte bewegung {before.Where(x => _pieces.Contains(x.Key)).Max(x => (x.Key.Body.GlobalPosition - x.Value).Length()) * 100:0.0} cm, erkannt {_spots.Count}");
+         StepDone("wieder geöffnet");
+         FinishBauPhysik();
+diff --git a/game/src/Observer.Bauphysik.Haus.cs b/game/src/Observer.Bauphysik.Haus.cs
+index 6578a15..e77fcc7 100644
+--- a/game/src/Observer.Bauphysik.Haus.cs
++++ b/game/src/Observer.Bauphysik.Haus.cs
+@@ -362,7 +362,12 @@ public partial class Observer
+             if (!p.Stuck || p.Body.Freeze) continue;
+             var body = EndBody(p, p.BuriedSign); // das Glied im Boden (mit der Gabel nach unten das obere Ende der Kette)
+             bool held = p == _held;
+-            if (body.Sleeping && !held) continue;
++            if (body.Sleeping && !held)
++            {
++                // Ganzer Ast schläft: nichts zu tun. Ein Glied wach (eine Bindung zieht daran): Der Boden hält den ganzen Ast
++                if (Asleep(p)) continue;
++                SetSleeping(p, false);
++            }
+ 
+             var tr = body.GlobalTransform;
+             var axis = tr.Basis.X.Normalized();
+diff --git a/game/src/Observer.Bauphysik.Lehm.cs b/game/src/Observer.Bauphysik.Lehm.cs
+index 43b3f94..4688f44 100644
+--- a/game/src/Observer.Bauphysik.Lehm.cs
++++ b/game/src/Observer.Bauphysik.Lehm.cs
+@@ -568,6 +568,9 @@ public partial class Observer
+                     var a = c.Anchors[i];
+                     if (!IsInstanceValid(a.B) || !_pieces.Contains(a.P)) { c.Anchors.RemoveAt(i); continue; }
+                     if (p.Body.Sleeping && (a.B.Sleeping || a.B.Freeze)) continue;
++                    // Die schlafende Seite wecken, sonst schreibt die Haftstelle in einen Körper, der nicht reagiert
++                    if (p.Body.Sleeping) SetSleeping(p, false);
++                    if (a.B.Sleeping) a.B.Sleeping = false;
+                     var wa = p.Body.GlobalTransform * a.OnClay;
+                     var wb = a.B.GlobalTransform * a.OnCarrier;
+                     if (it == 0)
+diff --git a/game/src/Observer.Bauphysik.cs b/game/src/Observer.Bauphysik.cs
+index 5919273..4c0cb3c 100644
+--- a/game/src/Observer.Bauphysik.cs
++++ b/game/src/Observer.Bauphysik.cs
+@@ -297,11 +297,15 @@ public partial class Observer
+     }
+ 
+ 
++    /// <summary>Zeitschritt des laufenden Physikschritts (für die lagebasierte Motion).</summary>
++    private float _stepDt;
++
+     public override void _PhysicsProcess(double delta)
+     {
+         if (_bp == null) return;
+         ProfBegin();
+         float dt = (float)delta;
++        _stepDt = dt;
+         var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+         foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; CaptureChain(p); }
+         Prof("lage");

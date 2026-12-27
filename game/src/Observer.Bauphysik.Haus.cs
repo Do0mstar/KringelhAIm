@@ -362,7 +362,12 @@ public partial class Observer
             if (!p.Stuck || p.Body.Freeze) continue;
             var body = EndBody(p, p.BuriedSign); // das Glied im Boden (mit der Gabel nach unten das obere Ende der Kette)
             bool held = p == _held;
-            if (body.Sleeping && !held) continue;
+            if (body.Sleeping && !held)
+            {
+                // Ganzer Ast schläft: nichts zu tun. Ein Glied wach (eine Bindung zieht daran): Der Boden hält den ganzen Ast
+                if (Asleep(p)) continue;
+                SetSleeping(p, false);
+            }
 
             var tr = body.GlobalTransform;
             var axis = tr.Basis.X.Normalized();

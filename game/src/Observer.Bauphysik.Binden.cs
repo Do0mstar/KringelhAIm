@@ -223,6 +223,10 @@ public partial class Observer
         {
             var A = BodyAt(l.A, l.La); var B = BodyAt(l.B, l.Lb); // biegsamer Ast: das Glied an der Bindung
             if (A.Sleeping && B.Sleeping) continue;
+            // Das schlafende Other wecken: Ein schlafender Körper reagiert nicht auf geschriebene Geschwindigkeit,
+            // die Bindung hielte sonst nur eine Seite (der Bau fällt beim Wiedererwachen)
+            if (A.Sleeping) SetSleeping(l.A, false);
+            if (B.Sleeping) SetSleeping(l.B, false);
             if (_dig is { } dg && (dg.Piece == l.A || dg.Piece == l.B))
             {
                 var ta0 = A.GlobalTransform; var tb0 = B.GlobalTransform;
