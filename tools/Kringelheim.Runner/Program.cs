@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Kringelheim.Runner;
 using Kringelheim.Sim.Auswertung;
@@ -28,7 +30,8 @@ using Kringelheim.Sim.Core;
 // Weltgröße: --breite 192 --tiefe 128 (Standard wie im Spiel), --groesse N für eine quadratische Welt
 // Beispiele:
 //   dotnet run -c Release --project tools/Kringelheim.Runner -- lauf --jahre 20 --seeds 1-5 --zuwanderung beide
-//   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4   (--kerne N begrenzt die Kerne)
+//   dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4   (--kerne N begrenzt die Kerne;
+//              --rohdaten <datei.json> schreibt maschinenlesbare Rohdaten, --diagnose ergänzt Tickzeiten und Thread-Beteiligung)
 //   --log <ordner> schreibt bei "lauf" je Lauf ein Ereignis-Log (rollende Dateien)
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
@@ -276,22 +279,85 @@ static string Performance(Dictionary<string, string> o)
     ulong seed = (ulong)Args.Int(o, "seed", 1337);
     double speed = Args.Int(o, "tempo", 100);
     double budgetShare = 0.6; // Anteil der Bildzeit, den die Simulation höchstens nutzen darf; der Rest gehört der Darstellung
-    if (o.TryGetValue("kerne", out var cores)) Kringelheim.Sim.Core.FieldParallel.MaxThreads = int.Parse(cores);
+    bool diagnostic = o.ContainsKey("diagnose");
+    string? rawPath = o.GetValueOrDefault("rohdaten");
+    if (rawPath == "ja") throw new ArgumentException("--rohdaten braucht einen Dateipfad.");
+    if (rawPath == null && o.TryGetValue("ausgabe", out var reportPath) && reportPath.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+        rawPath = Path.ChangeExtension(reportPath, ".json");
+    int requestedThreads = Args.Int(o, "kerne", Environment.ProcessorCount);
+    FieldParallel.MaxThreads = requestedThreads;
+    int threadLimit = FieldParallel.MaxThreads;
 
+    long setupStart = Stopwatch.GetTimestamp();
     var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seed, demoBuildings: true);
-    long ticks = (long)days * sim.World.Calendar.TicksPerDay;
+    double setupMs = Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;
+    var proc = Process.GetCurrentProcess();
+    proc.Refresh();
+    long peakAfterSetup = proc.PeakWorkingSet64;
+
+    long warmupTicks = sim.World.Calendar.TicksPerDay;
+    long warmupStart = Stopwatch.GetTimestamp();
     // Einen Tag einschwingen (wärmt auch den JIT auf), wie das Spiel mit seinem Vorlauf
-    for (long i = 0; i < sim.World.Calendar.TicksPerDay; i++) sim.Step();
+    for (long i = 0; i < warmupTicks; i++) sim.Step();
+    double warmupMs = Stopwatch.GetElapsedTime(warmupStart).TotalMilliseconds;
+    proc.Refresh();
+    long peakAfterWarmup = proc.PeakWorkingSet64;
+
+    long ticks = (long)days * sim.World.Calendar.TicksPerDay;
+    // Weltzustand an den Grenzen der Messung; Prüfsummen und Speicherabfragen liegen außerhalb der Tickzeit.
+    ulong checksumAfterWarmup = sim.World.Checksum();
+    int populationStart = sim.World.Creatures.All.Count;
     sim.EnableTimings();
-    var watch = System.Diagnostics.Stopwatch.StartNew();
-    for (long i = 0; i < ticks; i++) sim.Step();
-    watch.Stop();
-    double ms = watch.Elapsed.TotalMilliseconds / ticks;
+    // Messspeicher vorab reservieren, damit die Tickzeitmessung im Diagnoselauf nicht dafür allokiert.
+    long[]? tickStamps = diagnostic ? new long[ticks + 1] : null;
+    if (diagnostic)
+    {
+        FieldParallel.ClearDiagnostics();
+        FieldParallel.DiagnosticMode = true;
+    }
+
+    proc.Refresh();
+    long allocStart = GC.GetTotalAllocatedBytes(precise: true);
+    int gc0Start = GC.CollectionCount(0), gc1Start = GC.CollectionCount(1), gc2Start = GC.CollectionCount(2);
+    long heapStart = GC.GetTotalMemory(false);
+    long wsStart = proc.WorkingSet64, peakStart = proc.PeakWorkingSet64;
+
+    FieldParallel.DiagnosticRound[]? rounds = null;
+    var watch = Stopwatch.StartNew();
+    if (tickStamps != null) tickStamps[0] = Stopwatch.GetTimestamp();
+    try
+    {
+        for (long i = 0; i < ticks; i++)
+        {
+            sim.Step();
+            if (tickStamps != null) tickStamps[i + 1] = Stopwatch.GetTimestamp();
+        }
+    }
+    finally
+    {
+        watch.Stop();
+        if (diagnostic)
+        {
+            rounds = FieldParallel.DiagnosticRounds();
+            FieldParallel.DiagnosticMode = false;
+        }
+    }
+    double elapsedMs = watch.Elapsed.TotalMilliseconds;
+
+    proc.Refresh();
+    long allocEnd = GC.GetTotalAllocatedBytes(precise: true);
+    int gc0End = GC.CollectionCount(0), gc1End = GC.CollectionCount(1), gc2End = GC.CollectionCount(2);
+    long heapEnd = GC.GetTotalMemory(false);
+    long wsEnd = proc.WorkingSet64, peakEnd = proc.PeakWorkingSet64;
+    int populationEnd = sim.World.Creatures.All.Count;
+    ulong checksumEnd = sim.World.Checksum();
+
+    double ms = elapsedMs / ticks;
     double ticksPerSecond = sim.TicksPerSecond * speed;
     double budget = 1000.0 / ticksPerSecond * budgetShare;
 
     var sb = new StringBuilder();
-    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende, {Kringelheim.Sim.Core.FieldParallel.MaxThreads} Kerne");
+    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende, {FieldParallel.MaxThreads} Kerne");
     sb.AppendLine();
     sb.AppendLine($"- Zeit je Tick: **{ms:0.000} ms**");
     sb.AppendLine($"- Tempo x{speed:0} braucht {ticksPerSecond:0} Ticks/s. Budget bei {budgetShare:P0} der Bildzeit: **{budget:0.000} ms** je Tick");
@@ -299,11 +365,103 @@ static string Performance(Dictionary<string, string> o)
     sb.AppendLine();
     sb.AppendLine("| System | ms je Tick | Anteil |");
     sb.AppendLine("|---|---|---|");
-    double f = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+    double f = 1000.0 / Stopwatch.Frequency;
     var t = sim.SystemTimings!;
     double sum = t.Sum() * f / ticks;
-    foreach (var (name, v) in sim.Systems.Select((s, i) => (s.GetType().Name, t[i] * f / ticks)).OrderByDescending(x => x.Item2))
+    var systems = sim.Systems.Select((s, i) => (Name: s.GetType().Name, Ms: t[i] * f / ticks))
+        .OrderByDescending(x => x.Ms).ToList();
+    foreach (var (name, v) in systems)
         sb.AppendLine($"| {name} | {v:0.000} | {v / sum:P0} |");
+
+    if (rawPath != null)
+    {
+        double[]? tickMs = null;
+        if (tickStamps != null)
+        {
+            tickMs = new double[ticks];
+            for (long i = 0; i < ticks; i++)
+                tickMs[i] = (tickStamps[i + 1] - tickStamps[i]) * 1000.0 / Stopwatch.Frequency;
+        }
+
+        var raw = new Dictionary<string, object?>
+        {
+            ["schema"] = "kringelheim.leistung/1",
+            ["timestamp_utc"] = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+            ["config"] = new Dictionary<string, object?>
+            {
+                ["mode"] = "leistung",
+                ["width"] = width,
+                ["depth"] = depth,
+                ["fields"] = (long)width * depth,
+                ["seed"] = seed,
+                ["days"] = days,
+                ["warmup_days"] = 1,
+                ["warmup_ticks"] = warmupTicks,
+                ["ticks"] = ticks,
+                ["speed"] = speed,
+                ["budget_share"] = budgetShare,
+                ["budget_ms_per_tick"] = budget,
+                ["ticks_per_second_needed"] = ticksPerSecond,
+                ["thread_limit_requested"] = requestedThreads,
+                ["thread_limit_effective"] = threadLimit,
+                ["diagnostic"] = diagnostic,
+                ["os"] = RuntimeInformation.OSDescription,
+                ["framework"] = RuntimeInformation.FrameworkDescription,
+                ["process_architecture"] = RuntimeInformation.ProcessArchitecture.ToString(),
+                ["processor_count"] = Environment.ProcessorCount,
+            },
+            ["world"] = new Dictionary<string, object?>
+            {
+                ["population_start"] = populationStart,
+                ["population_end"] = populationEnd,
+                ["checksum_after_warmup"] = $"0x{checksumAfterWarmup:X16}",
+                ["checksum_end"] = $"0x{checksumEnd:X16}",
+                ["setup_ms"] = setupMs,
+                ["warmup_ms"] = warmupMs,
+                ["peak_working_set_after_setup_bytes"] = peakAfterSetup,
+                ["peak_working_set_after_warmup_bytes"] = peakAfterWarmup,
+                ["peak_working_set_includes_world_build"] = true,
+            },
+            ["measurement"] = new Dictionary<string, object?>
+            {
+                ["elapsed_ms"] = elapsedMs,
+                ["ms_per_tick"] = ms,
+                ["measured_ticks"] = ticks,
+                ["measured_ticks_per_second"] = elapsedMs > 0 ? ticks / (elapsedMs / 1000.0) : 0,
+                ["budget_ratio"] = budget > 0 ? ms / budget : 0,
+                ["max_smooth_speed"] = ms > 0 ? 1000.0 * budgetShare / ms / sim.TicksPerSecond : 0,
+                ["system_time_sum_ms_per_tick"] = sum,
+                ["tick_ms"] = tickMs != null ? LeistungRohdaten.TickZeiten(tickMs) : null,
+            },
+            ["systems"] = systems.Select(x => new Dictionary<string, object?>
+            {
+                ["name"] = x.Name,
+                ["ms_per_tick"] = x.Ms,
+                ["share_of_system_sum"] = sum > 0 ? x.Ms / sum : 0,
+                ["share_of_tick_time"] = ms > 0 ? x.Ms / ms : 0,
+            }).ToList(),
+            ["memory"] = new Dictionary<string, object?>
+            {
+                ["allocated_bytes_total"] = allocEnd - allocStart,
+                ["allocated_bytes_per_tick"] = ticks > 0 ? (double)(allocEnd - allocStart) / ticks : 0,
+                ["gc_gen0"] = gc0End - gc0Start,
+                ["gc_gen1"] = gc1End - gc1Start,
+                ["gc_gen2"] = gc2End - gc2Start,
+                ["working_set_start_bytes"] = wsStart,
+                ["working_set_end_bytes"] = wsEnd,
+                ["peak_working_set_bytes"] = peakEnd,
+                ["peak_working_set_at_measurement_start_bytes"] = peakStart,
+                ["peak_working_set_includes_world_build"] = true,
+                ["peak_working_set_is_process_wide"] = true,
+                ["managed_heap_start_bytes"] = heapStart,
+                ["managed_heap_end_bytes"] = heapEnd,
+                ["diagnostic_allocation_overhead_included"] = diagnostic,
+            },
+            ["participation"] = rounds != null ? LeistungRohdaten.Beteiligung(rounds) : null,
+        };
+        LeistungRohdaten.Write(rawPath, raw);
+        Console.Error.WriteLine($"Rohdaten gespeichert: {rawPath}");
+    }
     return sb.ToString();
 }
 

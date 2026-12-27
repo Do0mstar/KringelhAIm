@@ -15,9 +15,43 @@ dotnet run -c Release --project tools/Kringelheim.Runner -- leistung --tage 4
 ```
 
 Optionen: `--breite 192 --tiefe 128` (Standard) oder `--groesse 96` für quadratisch, `--seed 1337`, `--tage 4`, `--tempo 100`,
-`--kerne N` (Standard: alle; `1` rechnet alles nacheinander), `--ausgabe <datei.md>`.
+`--kerne N` (Standard: alle; `1` rechnet alles nacheinander), `--ausgabe <datei.md>`,
+`--rohdaten <datei.json>` (maschinenlesbare Rohdaten; ohne Angabe neben `--ausgabe` als gleichnamige `.json`),
+`--diagnose` (Diagnoselauf: einzelne Tickzeiten und Thread-Beteiligung, siehe unten).
 Gemessen wird mit den Demo-Häusern nach einem Tag Vorlauf, Zeit je System über `Simulation.EnableTimings()`.
 Werte schwanken je nach Rechner; vergleichen nur auf derselben Maschine.
+
+### Rohdaten (`--rohdaten`)
+
+Die Markdown-Ausgabe bleibt unverändert. Die JSON-Datei (`schema: kringelheim.leistung/1`) enthält dieselben und
+zusätzliche Größen mit voller Gleitkommagenauigkeit, unabhängig von der deutschen Zahlenformatierung:
+
+- `config`: Weltgröße, Seed, Tage, Ticks, Tempo, Budget, angefordertes und wirksames Threadlimit, `diagnostic`,
+  Betriebssystem, .NET-Version, Prozessorenzahl.
+- `world`: Start- und Endpopulation der Messung, `checksum_after_warmup` und `checksum_end` (hex, 16 Stellen),
+  Dauer von Weltaufbau und Vorlauf, Spitzenspeicher nach Aufbau und nach Vorlauf. Prüfsummen und Speicherabfragen
+  liegen außerhalb der Zeitmessung; `setup_ms`/`warmup_ms` sind nur zur Einordnung.
+- `measurement`: `elapsed_ms` und `ms_per_tick` nur über die Messticks, daneben `budget_ratio` und
+  `max_smooth_speed`. Mit `--diagnose` zusätzlich `tick_ms` (Anzahl, Mittel, Minimum, Median, p95, p99, Maximum;
+  p95/p99 nach Nearest-Rank). Der Messspeicher für die Tickzeiten wird vor dem Lauf reserviert.
+- `systems`: je System `ms_per_tick`, `share_of_system_sum` (wie die alte Prozentangabe) und neu
+  `share_of_tick_time` (Anteil an der gesamten Tickzeit einschließlich Zeit außerhalb der Systeme).
+- `memory`: prozessweit allokierte Bytes gesamt und je Tick (`GC.GetTotalAllocatedBytes`), GC-Läufe je Generation,
+  Arbeitssatz zu Beginn und Ende, maximaler Arbeitssatz (`PeakWorkingSet64`, prozessweit und **einschließlich
+  Weltaufbau und Vorlauf**) sowie die verwaltete Heapgröße. Im Diagnoselauf enthalten die Allokationen auch die
+  Diagnoseaufzeichnung (`diagnostic_allocation_overhead_included`).
+- `participation` (nur mit `--diagnose`): je System und Aufrufer die Arbeitsrunden im Messfenster, angeforderte
+  Threads, Arbeitspakete gesamt und je Runde (min/Median/max), Teilnehmer je Runde samt Histogramm, Pakete des
+  Aufrufers (`caller_packages`) getrennt von den Helfern (`helper_packages`), beteiligte Thread-IDs mit Rolle.
+  Ein Arbeitspaket ist ein Stück einer `For`- oder ein Index einer `ForEach`-Runde; auch nacheinander gerechnete
+  Runden werden erfasst. **Thread-IDs belegen Beteiligung, nicht gleichzeitige Auslastung.** Die innere Feldschleife
+  gibt nichts aus; aufgezeichnet wird nur im Diagnosemodus je Runde am Ende (`FieldParallel.DiagnosticRounds()`).
+
+Messaufwand des Diagnoselaufs gegen den normalen Lauf prüfen: dieselbe Kombination mit und ohne `--diagnose`
+laufen lassen und `measurement.ms_per_tick` vergleichen (der Diagnoselauf ist wegen Reservierung, Zeitstempeln je Tick
+und Aufzeichnung je Runde etwas langsamer; er dient nicht als Zeitreferenz der Matrix).
+Der Serienlauf über die Benchmarkmatrix steht in `tools/leistung/benchmark.ps1`, die Auswertung in
+`tools/leistung/auswerten.py`.
 
 ## Stand 05.12.2026, nach „Tempo x100 flüssiger“ (Cloud-Rechner, 4 Kerne, .NET 8, Release)
 

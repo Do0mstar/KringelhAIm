@@ -53,6 +53,10 @@ public class FieldParallelTests
                     $"Runde {limits[i]}: {rounds[i].RequestedThreads} Threads angefordert");
                 Assert.InRange(rounds[i].ParticipantCount, 1, rounds[i].RequestedThreads);
                 Assert.Equal(rounds[i].ParticipantCount, rounds[i].ThreadIds.Distinct().Count());
+                Assert.Equal("FieldParallelTests", rounds[i].SystemName);
+                Assert.Equal(nameof(KleinereRunde_NachGrossemPool_BleibtUnterThreadlimit), rounds[i].Operation);
+                Assert.NotNull(rounds[i].ItemCounts);
+                Assert.Equal(rounds[i].Items, rounds[i].ItemCounts!.Sum());
             }
         }
         finally
@@ -102,6 +106,41 @@ public class FieldParallelTests
             int sum = 0;
             FieldParallel.ForEach(64, k => Interlocked.Add(ref sum, k));
             Assert.Equal(64 * 63 / 2, sum);
+        }
+        finally
+        {
+            FieldParallel.DiagnosticMode = false;
+            FieldParallel.ClearDiagnostics();
+            FieldParallel.MaxThreads = before;
+        }
+    }
+
+    /// <summary>Im Diagnosemodus werden auch Runden ohne Helfer erfasst; alles zählt als Arbeitspaket des Aufrufers.</summary>
+    [Fact]
+    public void Diagnose_ErfasstAuchNacheinanderGerechneteRunden()
+    {
+        int before = FieldParallel.MaxThreads;
+        try
+        {
+            FieldParallel.MaxThreads = 1;
+            FieldParallel.DiagnosticMode = true;
+            FieldParallel.ClearDiagnostics();
+            FieldParallel.ForEach(3, _ => { });
+            FieldParallel.For(100, (_, _) => { });
+
+            var rounds = FieldParallel.DiagnosticRounds();
+            Assert.Equal(2, rounds.Length);
+            Assert.All(rounds, r =>
+            {
+                Assert.Equal(1, r.ParticipantCount);
+                Assert.Equal(Environment.CurrentManagedThreadId, r.CallerThreadId);
+                Assert.Equal(r.CallerThreadId, r.ThreadIds[0]);
+                Assert.Equal("FieldParallelTests", r.SystemName);
+                Assert.Equal(r.Items, r.ItemCounts!.Sum());
+            });
+            Assert.Equal(3, rounds[0].Items);
+            Assert.Equal(nameof(Diagnose_ErfasstAuchNacheinanderGerechneteRunden), rounds[0].Operation);
+            Assert.Equal(1, rounds[1].Items);
         }
         finally
         {

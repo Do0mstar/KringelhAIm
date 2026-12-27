@@ -51,9 +51,17 @@ public static class FieldParallel
 
     /// <summary>
     /// Eine Arbeitsrunde im Diagnosemodus: wie viele Threads höchstens mitrechnen durften (einschließlich des
-    /// Aufrufers) und die IDs der Threads, die tatsächlich mindestens ein Stück gerechnet haben.
+    /// Aufrufers), die IDs der Threads, die tatsächlich mindestens ein Stück gerechnet haben, und wie viele Stücke
+    /// jeder davon gerechnet hat. <see cref="SystemName"/> und <see cref="Operation"/> nennen Quelle und Aufrufer.
     /// </summary>
-    public sealed record DiagnosticRound(int RequestedThreads, int[] ThreadIds)
+    public sealed record DiagnosticRound(
+        int RequestedThreads,
+        int[] ThreadIds,
+        string SystemName = "",
+        string Operation = "",
+        int Items = 0,
+        int CallerThreadId = 0,
+        int[]? ItemCounts = null)
     {
         public int ParticipantCount => ThreadIds.Length;
     }
@@ -93,6 +101,15 @@ public static class FieldParallel
             : $"Felder {Math.Min(item * Size, Count)}..{Math.Min(Count, (item + 1) * Size)} (Stück {item + 1} von {Items})";
     }
 
+    /// <summary>Im Diagnosemodus: eine nacheinander gerechnete Runde (ein Arbeitspaket je Aufruf).</summary>
+    private static void RecordSequential(string system, string operation, int requestedThreads, int items, int packages)
+    {
+        if (!_diagnosticMode || packages <= 0) return;
+        int me = Environment.CurrentManagedThreadId;
+        (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(
+            Math.Max(1, requestedThreads), new[] { me }, system, operation, items, me, new[] { packages }));
+    }
+
     /// <summary>Ruft <paramref name="body"/> mit Teilbereichen [start, end) von 0..<paramref name="count"/> auf.</summary>
     public static void For(int count, Action<int, int> body,
         [CallerMemberName] string operation = "", [CallerFilePath] string sourceFile = "")
@@ -102,6 +119,7 @@ public static class FieldParallel
         {
             try { body(0, count); }
             catch (Exception ex) { throw Failure(ex, SourceName(sourceFile), operation, $"Felder 0..{count}", 0); }
+            RecordSequential(SourceName(sourceFile), operation, 1, items: 1, packages: 1);
             return;
         }
         // Etwas mehr Stücke als Kerne, damit ungleich teure Bereiche (Meer, Land) sich ausgleichen
@@ -126,6 +144,7 @@ public static class FieldParallel
                 try { body(i); }
                 catch (Exception ex) { throw Failure(ex, SourceName(sourceFile), operation, $"Index {i} von {count}", i); }
             }
+            RecordSequential(SourceName(sourceFile), operation, 1, items: count, packages: count);
             return;
         }
         Run(threads, count, body, new AreaInfo(operation, sourceFile, count, 0, count, perItem: true));
@@ -142,13 +161,14 @@ public static class FieldParallel
         Failure(ex, area.SystemName, area.Operation, area.Describe(item), item);
 
     /// <summary>Notfall ohne Pool (schon im Pool, Pool belegt): Fehler kommen trotzdem mit Kontext zurück.</summary>
-    private static void RunSequential(int items, Action<int> body, AreaInfo area)
+    private static void RunSequential(int threads, int items, Action<int> body, AreaInfo area)
     {
         for (int i = 0; i < items; i++)
         {
             try { body(i); }
             catch (Exception ex) { throw Failure(ex, area, i); }
         }
+        RecordSequential(area.SystemName, area.Operation, threads, items, packages: items);
     }
 
     private static void Run(int threads, int items, Action<int> body, AreaInfo area)
@@ -156,11 +176,11 @@ public static class FieldParallel
         // Mehrere Simulationen gleichzeitig (z. B. Langzeitläufe im Runner) teilen sich den Pool nicht:
         // wer ihn gerade nicht bekommt, rechnet selbst nacheinander.
         // Ebenso, wer schon mitten in einer verteilten Arbeit steckt (verschachtelter Aufruf).
-        if (_inside) { RunSequential(items, body, area); return; }
+        if (_inside) { RunSequential(threads, items, body, area); return; }
         bool diagnostic = DiagnosticMode;
         // Im Diagnosemodus wird gewartet statt ausgewichen, damit die Aufzeichnung vollständig ist.
         if (diagnostic) Monitor.Enter(PoolLock);
-        else if (!Monitor.TryEnter(PoolLock)) { RunSequential(items, body, area); return; }
+        else if (!Monitor.TryEnter(PoolLock)) { RunSequential(threads, items, body, area); return; }
         _inside = true;
         try
         {
@@ -195,7 +215,7 @@ public static class FieldParallel
             private readonly int _items;
             private readonly Action<int> _body;
             private readonly int _maxParticipants;
-            private readonly HashSet<int>? _threads;
+            private readonly Dictionary<int, int>? _worked;
             private readonly AreaInfo _area;
             private int _next, _pending, _working;
             private Exception? _error;
@@ -206,7 +226,7 @@ public static class FieldParallel
                 _body = body;
                 _maxParticipants = maxParticipants;
                 _area = area;
-                if (diagnostic) _threads = new HashSet<int>();
+                if (diagnostic) _worked = new Dictionary<int, int>();
             }
 
             /// <summary>Erste im Lauf aufgetretene Ausnahme, schon mit System und Arbeitsbereich versehen.</summary>
@@ -230,12 +250,17 @@ public static class FieldParallel
             /// <summary>Darf dieser Helfer (0-basiert) in dieser Runde mitrechnen? Der Aufrufer zählt mit.</summary>
             public bool Allows(int workerIndex) => workerIndex < _maxParticipants - 1;
 
-            public int[] Participants
+            /// <summary>Im Diagnosemodus: Thread-IDs mit gearbeiteten Stücken (nach ID sortiert), sonst leer.</summary>
+            public (int[] Ids, int[] Counts) Participation()
             {
-                get
+                if (_worked == null) return (Array.Empty<int>(), Array.Empty<int>());
+                lock (_worked)
                 {
-                    if (_threads == null) return Array.Empty<int>();
-                    lock (_threads) return _threads.ToArray();
+                    var ids = _worked.Keys.ToArray();
+                    Array.Sort(ids);
+                    var counts = new int[ids.Length];
+                    for (int i = 0; i < ids.Length; i++) counts[i] = _worked[ids[i]];
+                    return (ids, counts);
                 }
             }
 
@@ -252,7 +277,7 @@ public static class FieldParallel
                         {
                             // Ein schon abgebrochenes Stück nicht mehr starten; die Schleife holt danach keins mehr.
                             if (Volatile.Read(ref _error) != null) return;
-                            if (_threads != null) lock (_threads) _threads.Add(threadId);
+                            if (_worked != null) lock (_worked) { _worked.TryGetValue(threadId, out int done); _worked[threadId] = done + 1; }
                             _body(k);
                         }
                         catch (Exception ex)
@@ -313,7 +338,11 @@ public static class FieldParallel
             if (round.Failed) round.FinishFailed();
 
             if (diagnostic)
-                (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(threads, round.Participants));
+            {
+                var (ids, counts) = round.Participation();
+                (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(
+                    threads, ids, area.SystemName, area.Operation, items, Environment.CurrentManagedThreadId, counts));
+            }
 
             if (round.Error is { } error) throw error;
         }
