@@ -2,6 +2,7 @@ using Kringelheim.Sim.Core;
 
 namespace Kringelheim.Sim.Tests;
 
+[Collection("FieldParallel")]
 public class DeterminismTests
 {
     private static ulong Run(ulong seed, int ticks)

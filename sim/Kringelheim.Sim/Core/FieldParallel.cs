@@ -24,6 +24,39 @@ public static class FieldParallel
     /// <summary>Kleinere Stücke lohnen den Verteilungsaufwand nicht.</summary>
     private const int MinChunk = 2048;
 
+    /// <summary>
+    /// Diagnosemodus: zeichnet je Runde auf, welche Threads tatsächlich mitgerechnet haben.
+    /// Gilt je aufrufendem Thread (parallele Tests und Läufe verfälschen sich so nicht) und ist im Normalbetrieb aus,
+    /// damit kein zusätzlicher Aufwand entsteht.
+    /// </summary>
+    [ThreadStatic] private static bool _diagnosticMode;
+    [ThreadStatic] private static List<DiagnosticRound>? _diagnosticRounds;
+
+    public static bool DiagnosticMode
+    {
+        get => _diagnosticMode;
+        set => _diagnosticMode = value;
+    }
+
+    /// <summary>Im Diagnosemodus auf diesem Thread aufgezeichnete Arbeitsrunden in ihrer Reihenfolge.</summary>
+    public static DiagnosticRound[] DiagnosticRounds()
+    {
+        var rounds = _diagnosticRounds;
+        return rounds == null ? Array.Empty<DiagnosticRound>() : rounds.ToArray();
+    }
+
+    /// <summary>Leert die Diagnoseaufzeichnung dieses Threads.</summary>
+    public static void ClearDiagnostics() => _diagnosticRounds?.Clear();
+
+    /// <summary>
+    /// Eine Arbeitsrunde im Diagnosemodus: wie viele Threads höchstens mitrechnen durften (einschließlich des
+    /// Aufrufers) und die IDs der Threads, die tatsächlich mindestens ein Stück gerechnet haben.
+    /// </summary>
+    public sealed record DiagnosticRound(int RequestedThreads, int[] ThreadIds)
+    {
+        public int ParticipantCount => ThreadIds.Length;
+    }
+
     private static WorkerPool? _pool;
     private static readonly object PoolLock = new();
     [ThreadStatic] private static bool _inside;
@@ -56,13 +89,18 @@ public static class FieldParallel
         // Mehrere Simulationen gleichzeitig (z. B. Langzeitläufe im Runner) teilen sich den Pool nicht:
         // wer ihn gerade nicht bekommt, rechnet selbst nacheinander.
         // Ebenso, wer schon mitten in einer verteilten Arbeit steckt (verschachtelter Aufruf).
-        if (_inside || !Monitor.TryEnter(PoolLock)) { for (int i = 0; i < items; i++) body(i); return; }
+        if (_inside) { for (int i = 0; i < items; i++) body(i); return; }
+        bool diagnostic = DiagnosticMode;
+        // Im Diagnosemodus wird gewartet statt ausgewichen, damit die Aufzeichnung vollständig ist.
+        if (diagnostic) Monitor.Enter(PoolLock);
+        else if (!Monitor.TryEnter(PoolLock)) { for (int i = 0; i < items; i++) body(i); return; }
         _inside = true;
         try
         {
             var pool = _pool;
             if (pool == null || pool.Workers < threads - 1) _pool = pool = new WorkerPool(threads - 1, pool);
-            pool.Run(items, body);
+            // Auch ein größerer Pool rechnet nur mit so vielen Teilnehmern, wie diese Runde anfordert.
+            pool.Run(threads, items, body, diagnostic);
         }
         finally { _inside = false; Monitor.Exit(PoolLock); }
     }
@@ -89,18 +127,39 @@ public static class FieldParallel
         {
             private readonly int _items;
             private readonly Action<int> _body;
+            private readonly int _maxParticipants;
+            private readonly HashSet<int>? _threads;
             private int _next, _pending;
 
-            public Round(int items, Action<int> body) { _items = _pending = items; _body = body; }
+            public Round(int items, Action<int> body, int maxParticipants, bool diagnostic)
+            {
+                _items = _pending = items;
+                _body = body;
+                _maxParticipants = maxParticipants;
+                if (diagnostic) _threads = new HashSet<int>();
+            }
 
             public bool Done => Volatile.Read(ref _pending) <= 0;
 
-            public void Work()
+            /// <summary>Darf dieser Helfer (0-basiert) in dieser Runde mitrechnen? Der Aufrufer zählt mit.</summary>
+            public bool Allows(int workerIndex) => workerIndex < _maxParticipants - 1;
+
+            public int[] Participants
+            {
+                get
+                {
+                    if (_threads == null) return Array.Empty<int>();
+                    lock (_threads) return _threads.ToArray();
+                }
+            }
+
+            public void Work(int threadId)
             {
                 while (true)
                 {
                     int k = Interlocked.Increment(ref _next) - 1;
                     if (k >= _items) return;
+                    if (_threads != null) lock (_threads) _threads.Add(threadId);
                     _body(k);
                     Interlocked.Decrement(ref _pending);
                 }
@@ -112,7 +171,10 @@ public static class FieldParallel
             previous?.Retire();
             Workers = workers;
             for (int w = 0; w < workers; w++)
-                new Thread(Loop) { IsBackground = true, Name = $"Kringelheim-Sim-{w + 1}" }.Start();
+            {
+                int worker = w;
+                new Thread(() => Loop(worker)) { IsBackground = true, Name = $"Kringelheim-Sim-{w + 1}" }.Start();
+            }
         }
 
         public int Workers { get; }
@@ -125,19 +187,22 @@ public static class FieldParallel
             lock (_sleepLock) Monitor.PulseAll(_sleepLock);
         }
 
-        public void Run(int items, Action<int> body)
+        public void Run(int threads, int items, Action<int> body, bool diagnostic)
         {
-            var round = new Round(items, body);
+            var round = new Round(items, body, threads, diagnostic);
             Volatile.Write(ref _round, round);
             Interlocked.Increment(ref _generation);
             if (Volatile.Read(ref _sleeping) > 0) lock (_sleepLock) Monitor.PulseAll(_sleepLock);
 
-            round.Work(); // der Aufrufer rechnet mit
+            round.Work(Environment.CurrentManagedThreadId); // der Aufrufer rechnet mit
             var spin = new SpinWait();
             while (!round.Done) spin.SpinOnce(-1);
+
+            if (diagnostic)
+                (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(threads, round.Participants));
         }
 
-        private void Loop()
+        private void Loop(int index)
         {
             int seen = Volatile.Read(ref _generation);
             while (!_retired)
@@ -155,7 +220,8 @@ public static class FieldParallel
                 }
                 seen = Volatile.Read(ref _generation);
                 if (_retired) return;
-                Volatile.Read(ref _round)?.Work();
+                var round = Volatile.Read(ref _round);
+                if (round != null && round.Allows(index)) round.Work(Environment.CurrentManagedThreadId);
             }
         }
     }
