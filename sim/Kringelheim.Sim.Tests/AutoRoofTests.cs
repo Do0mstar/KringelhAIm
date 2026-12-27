@@ -1,6 +1,7 @@
 using Kringelheim.Sim;
 using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Core;
+using Kringelheim.Sim.Lebewesen;
 
 namespace Kringelheim.Sim.Tests;
 
@@ -68,6 +69,31 @@ public class AutoRoofTests
         sim.Creatures!.FindPath(w, f, inside, storage, path);
         Assert.Equal(storage, path.LastOrDefault());
         sim.Creatures.FindPath(w, f, storage, inside, path);
+        Assert.DoesNotContain(inside, path);
+    }
+
+    /// <summary>Eingemauerte Tiere kommen ebenfalls hinaus; zuerst kletterten nur die Förmlinge (27.12.).</summary>
+    [Fact]
+    public void Eingemauert_TierKommtHinaus_AberNichtWiederRein()
+    {
+        var sim = Arrived();
+        var w = sim.World;
+        var site = Site(w);
+        foreach (var k in Walls(2, 2)) site.Build(k, "holz");
+        int storage = w.Village.StorageFields[0];
+        var c = w.Terrain.CoordOf(storage);
+        var (col, row) = new Welt.HexCoord(c.Q + 3, c.R).ToOffset();
+        int inside = row * w.Terrain.Width + col;
+
+        var s = CreatureCatalog.DefaultAnimals().First(a => a.Id == "feldhase");
+        var hare = sim.Creatures!.Spawn(w, s, inside, s.Maturity + 5f);
+        w.Creatures.All.Add(hare);
+
+        Assert.True(w.Building.WalledIn(inside));
+        var path = new List<int>();
+        sim.Creatures.FindPath(w, hare, inside, storage, path);
+        Assert.Equal(storage, path.LastOrDefault());
+        sim.Creatures.FindPath(w, hare, storage, inside, path);
         Assert.DoesNotContain(inside, path);
     }
 
