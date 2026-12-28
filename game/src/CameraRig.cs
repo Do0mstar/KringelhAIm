@@ -334,6 +334,16 @@ public partial class CameraRig : Node3D
     /// <summary>Weich zu dieser Sicht fahren; jede eigene Bewegung bricht ab.</summary>
     public void GlideTo(Vector3 focus, float size, float tilt) => _goal = (focus, size, tilt);
 
+    /// <summary>Sofort genau diese Sicht (geladener Spielstand).</summary>
+    public void SetView(Vector3 at, float size, float yaw, float tilt)
+    {
+        _goal = null;
+        (Position, _cam.Size) = (at, size);
+        _yaw = _targetYaw = yaw;
+        _tilt = _targetTilt = tilt;
+        Apply();
+    }
+
     /// <summary>Perspektive aus: parallele Sicht mit gleich großem Bild auf der Höhe <paramref name="groundY"/>.</summary>
     public void LeavePerspective(float groundY)
     {

@@ -71,6 +71,7 @@ public partial class Observer : Node
         (_normalMinSize, _normalMaxSize) = (_rig.MinSize, _rig.MaxSize);
         CreateBuildingTool();
         CreateFireTool(layer);
+        LoadBuilds();
         CreatePlainCrafts();
         CreateBauPhysik(layer);
 
@@ -117,6 +118,9 @@ public partial class Observer : Node
                 CallDeferred(MethodName.UpdatePreview);
             }
         }
+
+        // geladen: die Sicht wie beim Speichern
+        if (_savedView is { } saved) _rig.SetView(saved.At, saved.Size, saved.Yaw, saved.Tilt);
 
         // für Bildprüfungen: "-- --werkzeug=acker" startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste
         switch (Switches.Text("--werkzeug"))

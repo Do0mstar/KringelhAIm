@@ -432,7 +432,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   und Schritt 3 (Infofenster rechts mit Reitern Tier/Feld, Knöpfen Kamera folgt und Schließen, Worte statt Zahlen,
   Rohwerte der Auswahl in der Entwickleransicht F3) sind gebaut; als Nächstes die Dorfleiste links.
   Die Chronik steht vorläufig über der Werkzeugleiste, bis sie Schritt 5 zum Fenster macht.
-- **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
+- **Spielstände** (ADR 0031): Adrians Test steht aus. Offen: automatisches Speichern, eigene Namen.
 - **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
 
 ## Ideen für später (Notizen 14.12.2026)

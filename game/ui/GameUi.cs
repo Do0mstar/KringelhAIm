@@ -31,6 +31,7 @@ public partial class GameUi : CanvasLayer
         _dev.Setup(host, _observer);
         _info.Setup(_observer, host);
         GetNode<ToolBar>("Werkzeugleiste").Setup(_observer, host);
+        _pause.Setup(_observer);
         bar.HelpRequested += ToggleHelp;
         bar.MenuRequested += _pause.Open;
         _pause.HelpRequested += ToggleHelp;
@@ -46,11 +47,12 @@ public partial class GameUi : CanvasLayer
         if (WorldBuilder.StarProbe is "gefuehl" or "vermutung")
             GetTree().CreateTimer(0.1).Timeout += () => _info.OeffneStern(WorldBuilder.StarProbe == "vermutung");
 
-        // "-- --fenster=hilfe" oder "--fenster=pause": Fenster beim Start öffnen, für Prüfbilder
+        // "-- --fenster=hilfe", "=pause" oder "=laden": Fenster beim Start öffnen, für Prüfbilder
         switch (_hidden ? null : Switches.Text("--fenster"))
         {
             case "hilfe": ToggleHelp(); break;
             // kurz warten: im allerersten Bild fehlen Förmlinge und Schnitt-Ansicht noch
+            case "laden": GetTree().CreateTimer(1.0).Timeout += _pause.OpenList; break;
             case "pause": GetTree().CreateTimer(1.0).Timeout += _pause.Open; break;
         }
     }
@@ -71,6 +73,7 @@ public partial class GameUi : CanvasLayer
     private void StepBack()
     {
         if (_help.Visible) _help.Hide();
+        else if (_pause.CloseList()) { }
         else if (_pause.Visible) _pause.Close();
         else if (!_observer.StepBack() && !_hidden) _pause.Open(); // ohne HUD bliebe das Spiel sonst unsichtbar stehen
     }

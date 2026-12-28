@@ -445,6 +445,32 @@ public partial class Observer
         l.View = node;
     }
 
+    /// <summary>Schnur an ihre Stelle setzen, Windung für Windung; liefert die Mitte des Knotens.</summary>
+    private Vector3 PlaceLashView(Lashing l)
+    {
+        var ta = BodyAt(l.A, l.La).GlobalTransform; var tb = BodyAt(l.B, l.Lb).GlobalTransform;
+        var wa = ta * l.La; var wb = tb * l.Lb;
+        var mid = (wa + wb) / 2f - PhysOrigin;
+        l.View.Position = mid;
+        float grow = Mathf.Clamp((float)((Now - l.Made) / Bast.WrapTime), 0f, 1f);
+        for (int s = 0; s < 2; s++)
+        {
+            var side = l.View.GetChild<Node3D>(s);
+            var ax = (s == 0 ? ta.Basis * l.AxisA : tb.Basis * l.AxisB).Normalized();
+            var x = Mathf.Abs(ax.Y) < 0.95f ? ax.Cross(Vector3.Up).Normalized() : ax.Cross(Vector3.Right).Normalized();
+            var z = x.Cross(ax);
+            // die Windungen sitzen um den jeweiligen Ast, der Knoten in der Mitte
+            var center = (s == 0 ? wa - (ta.Basis * l.Na).Normalized() * l.Ra : wb + (tb.Basis * l.Nb).Normalized() * l.Rb) - PhysOrigin - mid;
+            side.Transform = new Transform3D(new Basis(x, ax, z), center);
+            for (int n = 0; n < 3; n++)
+            {
+                float g = Mathf.Clamp(grow * 3f - n - s * 0.5f, 0f, 1f); // Windung für Windung
+                side.GetChild<Node3D>(n).Scale = Vector3.One * Mathf.Max(0.001f, g);
+            }
+        }
+        return mid;
+    }
+
     /// <summary>Bindungen an ihre Stellen setzen, Wickel-Animation, Hervorhebung beim Überfahren.</summary>
     private void UpdateLashViews()
     {
@@ -453,26 +479,7 @@ public partial class Observer
         float bestPx = Bast.PickPixels;
         foreach (var l in _lashings)
         {
-            var ta = BodyAt(l.A, l.La).GlobalTransform; var tb = BodyAt(l.B, l.Lb).GlobalTransform;
-            var wa = ta * l.La; var wb = tb * l.Lb;
-            var mid = (wa + wb) / 2f - PhysOrigin;
-            l.View.Position = mid;
-            float grow = Mathf.Clamp((float)((Now - l.Made) / Bast.WrapTime), 0f, 1f);
-            for (int s = 0; s < 2; s++)
-            {
-                var side = l.View.GetChild<Node3D>(s);
-                var ax = (s == 0 ? ta.Basis * l.AxisA : tb.Basis * l.AxisB).Normalized();
-                var x = Mathf.Abs(ax.Y) < 0.95f ? ax.Cross(Vector3.Up).Normalized() : ax.Cross(Vector3.Right).Normalized();
-                var z = x.Cross(ax);
-                // die Windungen sitzen um den jeweiligen Ast, der Knoten in der Mitte
-                var center = (s == 0 ? wa - (ta.Basis * l.Na).Normalized() * l.Ra : wb + (tb.Basis * l.Nb).Normalized() * l.Rb) - PhysOrigin - mid;
-                side.Transform = new Transform3D(new Basis(x, ax, z), center);
-                for (int n = 0; n < 3; n++)
-                {
-                    float g = Mathf.Clamp(grow * 3f - n - s * 0.5f, 0f, 1f); // Windung für Windung
-                    side.GetChild<Node3D>(n).Scale = Vector3.One * Mathf.Max(0.001f, g);
-                }
-            }
+            var mid = PlaceLashView(l);
             if (_held == null && _span == null && _bpView != null)
             {
                 var screen = _cam.UnprojectPosition(_bpWorld + mid / Meters);

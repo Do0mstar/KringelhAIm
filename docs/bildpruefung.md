@@ -45,6 +45,8 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--beobachter` | ohne Ankunft: nur die Welt, keine Förmlinge |
 | `--alles-sichtbar` | kein Nebel des Unbekannten |
 | `--tempo=X` | Start mit Tempo X |
+| `--laden=neuester`, `=<datei>` | lädt einen Spielstand statt eine Welt zu bauen (ADR 0031) |
+| `--bauphysik=speichern:99` | mit `--lichtung`: baut aus allen Sorten, speichert, lädt und vergleicht (`MESSUNG-SPEICHERN`); `:datei` legt einen Spielstand an, `:wechsel` lädt ihn im Spiel |
 | `--log=aus` | kein Ereignis-Log |
 | **Probeaufbauten** | |
 | `--aecker` | zehn Probeäcker am Lager |
