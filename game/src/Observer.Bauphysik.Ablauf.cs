@@ -36,19 +36,25 @@ public partial class Observer
         var start = w.Terrain.CoordOf(player.Field);
         // Wasserbau: am Ufer anfangen
         if (parts[0] == "wasser" && ShoreField(start) is var shore && shore >= 0) start = w.Terrain.CoordOf(shore);
-        foreach (var (o, _) in HexCoord.SpiralOffsets(6))
+        string place = parts.Length > 3 ? parts[3] : ""; // "ufer", "huegel", "tisch": auf so einem Feld statt gleich neben der Spielfigur
+        foreach (var (o, _) in HexCoord.SpiralOffsets(place == "" ? 6 : 40))
         {
             if (start.DistanceTo(start + o) < 2 && parts[0] != "wasser") continue;
             var (col, row) = (start + o).ToOffset();
             if (!w.Terrain.InBounds(col, row)) continue;
             int f = row * w.Terrain.Width + col;
-            if (!w.Building.CanCraftOn(w, f)) continue;
+            if (place == "tisch" ? !w.Building.Spots.Any(s => s.Field == f && s.Kind == Sim.Bauen.SpotKind.PotteryTable) : !w.Building.CanCraftOn(w, f)) continue;
+            if (place == "ufer" && !w.Building.IsClay(w, f)) continue;
+            if (place == "huegel" && !HexCoord.SpiralOffsets(1).Any(n => w.Terrain.InBounds((start + o + n.Item1).ToOffset().Col, (start + o + n.Item1).ToOffset().Row)
+                && w.Terrain.Layers[(start + o + n.Item1).ToOffset().Row * w.Terrain.Width + (start + o + n.Item1).ToOffset().Col] >= w.Terrain.Layers[f] + 2)) continue;
+            if (place != "") GD.Print($"MESSUNG-BAU platz {place}: feld {f}, {start.DistanceTo(start + o)} felder weg");
             StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
             break;
         }
         // "--bauphysik=frei": gleich im Baumodus, ohne Ablauf, für den Test von Hand
         if (_bp == null || parts[0] == "frei") return;
         _bpLiftMode.ButtonPressed = false; // die Abläufe stellen die Höhe selbst
+        _freeHand = parts[0] != "quer"; // die übrigen prüfen die freie Hand (wie mit Umschalt)
         _bpScript = (parts[0] switch
         {
             "stapel" => StackScript(),
@@ -62,6 +68,7 @@ public partial class Observer
             "flaeche" => FlaecheScript(),
             "kamera" => KameraScript(),
             "klick" => KlickScript(),
+            "quer" => QuerScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),

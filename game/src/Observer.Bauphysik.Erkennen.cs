@@ -64,6 +64,7 @@ public partial class Observer
     private void FinishBauPhysik()
     {
         if (_bp == null) return;
+        CancelSpan();
         ReleasePiece();
         if (_raining) SetRain(false);
         if (_blowing) SetWind(false);
@@ -225,7 +226,7 @@ public partial class Observer
             float pop = 1f + 0.35f * Mathf.Sin(Mathf.Min(1f, t * 2f) * Mathf.Pi);
             m.Label.Scale = Vector3.One * pop;
             m.Ring.AlbedoColor = m.Ring.AlbedoColor with { A = Mathf.Lerp(1f, 0.55f, t) };
-            m.Label.Visible = _held == null;
+            m.Label.Visible = _held == null && _span == null;
         }
         // Schilder, die sich im Bild überdecken, rücken übereinander
         var taken = new List<Vector2>();

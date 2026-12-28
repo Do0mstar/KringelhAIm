@@ -147,6 +147,17 @@ Offen:
 - Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
 - Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
 
+Querverbindung mit Stock und Ast (28.12.2026, Adrian: „wenn man mit einem stock eine querverbindung machen möchte die höhe stimmt
+nicht“; wartet auf Adrians Test): Kommt der Zeiger nahe an stehendes oder gebundenes Holz, rastet der Anfang dort ein;
+Loslassen legt ihn fest, der Zeiger zeigt auf ein zweites Holz (bis 10 cm Höhenunterschied genau waagrecht) oder den Boden
+(Strebe), Klick setzt und bindet. Umschalt: freie Hand. Rechtsklick oder Esc bricht ab, Strg+Z nimmt die letzte zurück. Die
+Vorschau hält die Physik an. Alle Stellgrößen: `Quer` in `Observer.Bauphysik.Quer.cs`. Ursache vorher: Die automatische
+Höhe folgt dem, was unter der Hand liegt, nicht dem Zeiger (Zeiger am Pfosten 1,04 m hoch, Stock 0,16 m).
+Offen:
+- Hängen mehrere Teile zusammen, setzt sich ein Ast in zwei Gabeln in 10 s um 2 bis 5 cm, ein Stock zwischen zwei Pfosten um
+  0,6 bis 2 cm. Der Stock trägt 600 N mit 1 bis 6 cm Nachgeben, bei 6000 N reißt er ab (`--bauphysik=quer`). Härtere Bindungen (auch Jolt-Gelenke) schaukelten sich mit drei verbundenen Teilen auf.
+- Nur Stock und Ast; Steine, Laub und Lehm bleiben bei der freien Hand.
+
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
 Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
 nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,

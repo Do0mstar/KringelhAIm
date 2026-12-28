@@ -38,6 +38,8 @@ public partial class HelpWindow : PanelContainer
                 ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("F", "ganzen Bau zeigen"),
                 ("Alt+Mausrad", "gehaltenes Teil höher oder tiefer"), ("Strg+Mausrad", "gehaltenes Teil kippen"),
                 ("Umschalt+Mausrad", "gehaltenes Teil drehen"), ("Rechtsklick (kurz)", "Ast eingraben oder festbinden (auch Leertaste)"),
+                ("Stock an stehendes Holz halten", "rastet ein: loslassen, aufs zweite Holz oder den Boden zeigen, Klick setzt"),
+                ("Umschalt halten", "frei bewegen, ohne Einrasten"), ("Strg+Z", "letzte Querverbindung zurück"),
                 ("Knopf Fertig", "Förmlinge dürfen es benutzen"),
             }),
             ("Fenster", new[]
