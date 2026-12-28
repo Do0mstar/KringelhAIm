@@ -290,7 +290,15 @@ public partial class Observer
                 // neue Last sie dehnt, höchstens bis sie reißen würde; nicht an Gabel und Strebe: Dort halten zwei Stellen
                 // dagegen und zögen das Gerüst schief.
                 if (Now < _spanCalmUntil) l.Tension = (l.Tension + err * (Quer.Tighten * dt)).LimitLength(Mathf.Max(Quer.MaxTighten, l.Tension.Length()));
-                else if (l.Twin == null && !l.A.Stuck && err.Length() > Quer.Give && l.Load.Length() < Bast.RipForce) l.Tension += err * (Quer.TightenLater * dt);
+                else if (l.Twin == null && !l.A.Stuck && err.Length() > Quer.Give && l.Load.Length() < Bast.RipForce)
+                {
+                    // In Bewegung nur gegen das Gewicht, solange die Stelle sackt oder steigt: Beim Schwingen hinkte das Nachspannen
+                    // hinterher, schob jedes Mal nach und hielt ein Querholz endlos am Pendeln (Adrians Video vom 28.12.2026, Ablauf
+                    // „schaukel“).
+                    var rush = B.LinearVelocity + B.AngularVelocity.Cross(wb - B.GlobalPosition) - A.LinearVelocity - A.AngularVelocity.Cross(wa - A.GlobalPosition);
+                    if (rush.Length() < Quer.StillPull) l.Tension += err * (Quer.TightenLater * dt);
+                    else if (Mathf.Abs(rush.Y) > 0.7f * rush.Length()) l.Tension.Y += err.Y * (Quer.TightenLater * dt);
+                }
                 err += l.Tension;
             }
             // Kraft gegen Rutschen und Reißen: bei der Querverbindung die wirkliche, sonst aus dem Abstand geschätzt
