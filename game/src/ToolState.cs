@@ -7,10 +7,10 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Werkzeuge (ADR 0017, CONTEXT.md): es ist immer genau eins aktiv, sonst Beobachten. Der Knopf „Bauen“ ist
-/// <see cref="Basteln"/>, das freie Bauen (ADR 0026); <see cref="Bauen"/> (Wände, Türen, Böden) und <see cref="Formen"/>
-/// haben keinen Knopf mehr und laufen nur noch in Probeaufbauten (--werkzeug, --bauablauf, --vorschau).
+/// <see cref="Basteln"/>, das freie Bauen (ADR 0026); <see cref="Bauen"/> (Wände, Türen, Böden) hat keinen Knopf mehr und
+/// läuft nur noch in Probeaufbauten (--werkzeug, --vorschau).
 /// </summary>
-public enum Werkzeug { Beobachten, Lager, Acker, Boot, Bauen, Formen, Basteln }
+public enum Werkzeug { Beobachten, Lager, Acker, Boot, Bauen, Basteln }
 
 /// <summary>
 /// Werkzeugzustand (ADR 0017): Werkzeug, Bauteil, Material, Dringlichkeit und Pflanze.
@@ -36,54 +36,6 @@ public sealed class ToolState
 
     /// <summary>Pflanzenart für neue Äcker.</summary>
     public string Pflanze { get; private set; } = "wildgetreide";
-
-    /// <summary>Grundform für neue Formen (ADR 0025).</summary>
-    public ShapeKind Form { get; private set; } = ShapeKind.Box;
-
-    /// <summary>Höhe neuer Formen in Zellen (0,5 m), 1 bis <see cref="FormGrid.MaxHeight"/>.</summary>
-    public int FormHoehe { get; private set; } = 1;
-
-    /// <summary>Material für neue Formen.</summary>
-    public string FormMaterialId { get; private set; } = "feldstein";
-
-    public string FormName => FormNameOf(Form);
-    public string FormMaterialName => MaterialCatalog.Get(FormMaterialId)?.Name ?? FormMaterialId;
-
-    public static string FormNameOf(ShapeKind k) => k switch { ShapeKind.Box => "Quader", ShapeKind.Cylinder => "Zylinder", _ => "Kugel" };
-
-    /// <summary>Nächste Grundform (Quader, Zylinder, Kugel).</summary>
-    public void NaechsteForm() => SetzeForm((ShapeKind)(((int)Form + 1) % 3));
-
-    public void SetzeForm(ShapeKind k)
-    {
-        if (Form == k) return;
-        Form = k;
-        Geaendert?.Invoke();
-    }
-
-    /// <summary>Setzt die Höhe neuer Formen (begrenzt auf 1 bis <see cref="FormGrid.MaxHeight"/>).</summary>
-    public void SetzeFormHoehe(int h)
-    {
-        h = Math.Clamp(h, 1, FormGrid.MaxHeight);
-        if (FormHoehe == h) return;
-        FormHoehe = h;
-        Geaendert?.Invoke();
-    }
-
-    /// <summary>Nächstes Material für Formen; jedes Baumaterial taugt.</summary>
-    public void NaechstesFormMaterial()
-    {
-        var alle = MaterialCatalog.Default;
-        int i = alle.ToList().FindIndex(m => m.Id == FormMaterialId);
-        SetzeFormMaterial(alle[(i + 1) % alle.Count].Id);
-    }
-
-    public void SetzeFormMaterial(string id)
-    {
-        if (FormMaterialId == id) return;
-        FormMaterialId = id;
-        Geaendert?.Invoke();
-    }
 
     /// <summary>Name des gewählten Bauteils, für Anzeige und Hinweise.</summary>
     public string BauteilName => PartName(Bauteil);

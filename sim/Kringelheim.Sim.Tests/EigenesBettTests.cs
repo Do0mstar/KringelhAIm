@@ -11,7 +11,7 @@ namespace Kringelheim.Sim.Tests;
 /// <summary>Der eigene Schlafplatz (ADR 0028).</summary>
 public class EigenesBettTests
 {
-    private static List<int> Free(World w) => Enumerable.Range(0, w.Terrain.FieldCount).Where(i => w.Building.CanPlanForms(w, i))
+    private static List<int> Free(World w) => Enumerable.Range(0, w.Terrain.FieldCount).Where(i => w.Building.IsDryAndFree(w, i))
         .OrderBy(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0]))).ToList();
 
     private static (Simulation Sim, World W, Foermling Bero, Spot Bed) WithBed()

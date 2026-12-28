@@ -1,3 +1,4 @@
+using System.Numerics;
 using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
@@ -154,24 +155,29 @@ public static class Lichtung
         return Measure(w, before);
     }
 
-    /// <summary>Zellen des Steinrings der Beispiel-Feuerstelle: acht Feldsteine um eine freie Mitte von 2×2 Zellen.</summary>
-    public static readonly (int I, int J)[] RingCells = { (-2, -1), (-2, 0), (-1, 1), (0, 1), (1, 0), (1, -1), (0, -2), (-1, -2) };
-
     /// <summary>
-    /// Plant die Beispiel-Feuerstelle (M1 Schritt 3) zwei Felder neben dem Lager: Steinring aus 8 Feldsteinen, darin ein
-    /// Zylinder aus Ästen. Mit <paramref name="finish"/> ist sie fertig geplant, und die Förmlinge beginnen zu bauen;
-    /// <paramref name="field"/> setzt ein anderes Feld.
+    /// Baut eine Feuerstelle, wie sie ein Spieler basteln würde (ADR 0026): sieben Feldsteine im Kreis, drei Stöcke darin,
+    /// zwei Felder neben dem Lager oder auf <paramref name="field"/>. Brennen muss sie noch jemand
+    /// (<see cref="Bauen.FireSystem.Kindle"/>). Null, wenn das Feld nicht taugt.
     /// </summary>
-    public static Bauen.FormPlot? PlanFireplace(World w, bool finish = true, bool withFuel = true, int? field = null)
+    public static Bauen.Spot? BuildFireplace(World w, int? field = null)
     {
-        var type = Bauen.BuildingTypeCatalog.Get("feuerstelle")!;
-        var plot = w.Building.PlanForms(w, field ?? w.Village.StorageFields[0] + 2, type);
-        if (plot == null) return null;
-        var stone = Bauen.MaterialCatalog.Get("feldstein")!;
-        foreach (var (i, j) in RingCells) plot.Add(Bauen.ShapeKind.Box, (i, j), (i, j), 1, stone);
-        if (withFuel) plot.Add(Bauen.ShapeKind.Cylinder, (-1, -1), (0, 0), 2, Bauen.MaterialCatalog.Get("aeste")!);
-        if (finish) plot.FinishPlanning();
-        return plot;
+        int at = field ?? w.Village.StorageFields[0] + 2;
+        return w.Building.CommitCraft(w, at, new[] { at }, FireplaceParts())?.Spots.FirstOrDefault(s => s.Kind == Bauen.SpotKind.Fireplace);
+    }
+
+    /// <summary>Teile der Feuerstelle um die Feldmitte: Steine 1–7, Stöcke 11–13.</summary>
+    public static List<Bauen.CraftPart> FireplaceParts()
+    {
+        var parts = new List<Bauen.CraftPart>();
+        for (int k = 0; k < 7; k++)
+        {
+            float a = k * MathF.Tau / 7f;
+            parts.Add(Bauen.CraftPart.Stone(1 + k, new Vector3(0.6f * MathF.Cos(a), 0.09f, 0.6f * MathF.Sin(a))));
+        }
+        for (int k = 0; k < 3; k++)
+            parts.Add(Bauen.CraftPart.Stick(11 + k, new Vector3(-0.15f, 0.04f, -0.15f + 0.15f * k), new Vector3(0.15f, 0.04f, -0.1f + 0.1f * k)));
+        return parts;
     }
 
     private static int Index(TerrainGrid t, HexCoord c)

@@ -120,14 +120,14 @@ public class RundeTests
         var parts = SpotFinderTests.Ring(1, 0, 0);
         var site = w.Building.CommitCraft(w, field, new[] { field }, parts)!;
         sim.Step();
-        var fire = sim.Creatures!.Fires!.FireOfSpot(site.Spots.Single().Id)!;
+        var fire = sim.Creatures!.Fires!.FireOf(site.Spots.Single().Id)!;
         Assert.All(Enumerable.Range(0, FireSeats.FirstRow), i => Assert.True(FireSeats.Free(w, fire, i), $"Platz {i}"));
 
         var at = FireSeats.Position(w, fire, 2);
         parts.Add(CraftPart.Stick(99, at, at + new Vector3(0, 1f, 0)));
         site = w.Building.CommitCraft(w, field, new[] { field }, parts)!;
         sim.Step();
-        fire = sim.Creatures.Fires.FireOfSpot(site.Spots.Single().Id)!;
+        fire = sim.Creatures.Fires.FireOf(site.Spots.Single().Id)!;
         Assert.False(FireSeats.Free(w, fire, 2));
         Assert.True(FireSeats.Free(w, fire, 5));
     }

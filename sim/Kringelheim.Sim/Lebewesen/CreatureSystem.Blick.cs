@@ -90,15 +90,15 @@ public sealed partial class CreatureSystem
     /// <summary>Am Feuer angekommen: einen Platz nehmen und behalten, bis er geht. Wer schon sitzt und wach dabei ist, schaut kurz hin.</summary>
     private void TakeSeat(World world, Foermling f, Fire fire)
     {
-        if (f.Seat >= 0 && f.SeatFire == fire.PlotId) return;
+        if (f.Seat >= 0 && f.SeatFire == fire.SpotId) return;
         (f.Seat, f.SeatFire) = (-1, 0);
         int seat = FireSeats.Choose(world, fire, f);
         if (seat < 0) return; // alles besetzt oder verbaut: er steht daneben
-        (f.Seat, f.SeatFire) = (seat, fire.PlotId);
+        (f.Seat, f.SeatFire) = (seat, fire.SpotId);
         f.GazeUntil = world.Tick; // gleich umschauen
         foreach (var m in world.Village.Members)
         {
-            if (m == f || !m.Alive || m.Seat < 0 || m.SeatFire != fire.PlotId) continue;
+            if (m == f || !m.Alive || m.Seat < 0 || m.SeatFire != fire.SpotId) continue;
             if (m.Gaze.Kind == GazeKind.Dream) m.MissedArrival = f.Id;
             else LookAt(world, m, new Gaze(GazeKind.Person, f.Id), 3 + m.Id % 4);
         }

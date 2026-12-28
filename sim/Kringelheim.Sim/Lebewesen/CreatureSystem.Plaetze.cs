@@ -44,7 +44,7 @@ public sealed partial class CreatureSystem
         k.Cover = s.Shape.Cover;
         k.Usable = s.Shape.Problem == null;
         k.Sticks = FireSystem.SticksIn(s);
-        k.Fuel = fires?.FireOfSpot(s.Id)?.Fuel ?? 0f;
+        k.Fuel = fires?.FireOf(s.Id)?.Fuel ?? 0f;
         k.Free = s.Kind == SpotKind.Pen ? s.Room : s.Kind == SpotKind.Jetty ? FishAround(world, s.Field) : s.Capacity - s.HangingAmount;
         k.SeenTick = world.Tick;
         if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough) = (s.Herd.Count, s.Trough);
@@ -255,7 +255,7 @@ public sealed partial class CreatureSystem
         float used = Fires.Kindle(world, spot, wood ? f.CarriedAmount : 0f);
         if (wood) Use(f, used);
         See(world, f, spot, Fires);
-        if (Fires.FireOfSpot(spot.Id) is { Lit: true })
+        if (Fires.FireOf(spot.Id) is { Lit: true })
         {
             f.KnownFire = spot.Field;
             Enjoy(world, f, FunKind.Fire, 0.15f, spot.Id, 1f);

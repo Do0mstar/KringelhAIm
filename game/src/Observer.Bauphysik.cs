@@ -256,7 +256,7 @@ public partial class Observer
         body.CollisionLayer = PieceLayer;
         body.CollisionMask = FloorLayer | PieceLayer;
         var view = new Node3D();
-        var line = FormView.OutlineMaterial(new Color(0.1f, 0.08f, 0.06f));
+        var line = OutlineMaterial(new Color(0.1f, 0.08f, 0.06f));
         view.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = mat });
         view.AddChild(new MeshInstance3D { Mesh = outline ?? mesh, MaterialOverride = line, Scale = outline != null ? Vector3.One : new Vector3(1.07f, 1.1f, 1.07f), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
         var piece = new Piece { Id = ++_pieceId, Body = body, View = view, Mat = mat, Line = line, Points = points, IsStick = stick };

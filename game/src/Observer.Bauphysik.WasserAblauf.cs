@@ -20,7 +20,7 @@ public partial class Observer
         foreach (var (o, _) in HexCoord.SpiralOffsets(12))
         {
             int f = FieldIndex(start + o);
-            if (f < 0 || !w.Building.CanPlanForms(w, f)) continue;
+            if (f < 0 || !w.Building.IsDryAndFree(w, f)) continue;
             if (NeighborsOf(f).Any(n => WaterDepthOf(n) != null && _host.Sim.World.Building.CanCraftOn(_host.Sim.World, n))) return f;
         }
         return -1;

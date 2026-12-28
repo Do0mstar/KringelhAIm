@@ -27,7 +27,7 @@ public static class Gespraeche
         {
             if (w.Tick % w.Calendar.TicksPerDay == 0)
             {
-                fires.AddFuel(w, fire.PlotId, fires.MaxFuel);
+                fires.AddFuel(w, fire.SpotId, fires.MaxFuel);
                 w.Stacks.Put(home, GoodsCatalog.Get("beeren"), people * 3f);
             }
             sim.Step();

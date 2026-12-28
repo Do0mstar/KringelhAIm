@@ -10,7 +10,7 @@ namespace Kringelheim.Sim.Tests;
 public class GehegeTests
 {
     private static int Near(World w, int distance = 2) => Enumerable.Range(0, w.Terrain.FieldCount)
-        .Where(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0])) == distance && w.Building.CanPlanForms(w, i)).First();
+        .Where(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0])) == distance && w.Building.IsDryAndFree(w, i)).First();
 
     private static Spot BuildPen(World w, int field, float radius = 1.35f) =>
         Assert.Single(w.Building.CommitCraft(w, field, new[] { field }, SpotFinderTests.Fence(1, 0, 0, radius))!.Spots);
