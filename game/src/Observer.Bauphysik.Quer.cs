@@ -115,6 +115,7 @@ public partial class Observer
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 56, OutlineSize = 18, PixelSize = 0.0035f,
             Modulate = new Color(1f, 0.92f, 0.7f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Visible = false,
         };
+        _spanLabel.Offset = new Vector2(0, -110); // unter dem Punkt, damit er die Vorschau nicht verdeckt
         _bpView!.AddChild(_spanLabel);
     }
 
@@ -796,7 +797,7 @@ public partial class Observer
         _spanLabel.Visible = true;
         _spanLabel.Text = plan.Why ?? (plan.End?.Wood == null ? "Klick: Strebe eingraben" : plan.Level ? "Klick: setzen (waagrecht)" : "Klick: setzen");
         _spanLabel.Modulate = plan.Bad ? new Color(1f, 0.6f, 0.5f) : new Color(1f, 0.92f, 0.7f);
-        _spanLabel.Position = (s.Fixed ? plan.End != null ? plan.Q1 : plan.Q0 : plan.Q0) - PhysOrigin + new Vector3(0, 0.28f, 0);
+        _spanLabel.Position = (s.Fixed ? plan.End != null ? plan.Q1 : plan.Q0 : plan.Q0) - PhysOrigin;
     }
 
     /// <summary>Hinweis in der Tafel, solange die Vorschau offen ist.</summary>

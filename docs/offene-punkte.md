@@ -154,8 +154,8 @@ Loslassen legt ihn fest, der Zeiger zeigt auf ein zweites Holz (bis 10 cm Höhen
 Vorschau hält die Physik an. Alle Stellgrößen: `Quer` in `Observer.Bauphysik.Quer.cs`. Ursache vorher: Die automatische
 Höhe folgt dem, was unter der Hand liegt, nicht dem Zeiger (Zeiger am Pfosten 1,04 m hoch, Stock 0,16 m).
 Offen:
-- Hängen mehrere Teile zusammen, setzt sich ein Ast in zwei Gabeln in 10 s um 2 bis 4 cm, ein Stock zwischen zwei Pfosten um
-  0,6 bis 0,8 cm. Der Stock trägt 600 N mit gut 1 cm Nachgeben, bei 6000 N reißt er ab (`--bauphysik=quer`). Härtere Bindungen (auch Jolt-Gelenke) schaukelten sich mit drei verbundenen Teilen auf.
+- Hängen mehrere Teile zusammen, setzt sich ein Ast in zwei Gabeln in 10 s um 2 bis 5 cm, ein Stock zwischen zwei Pfosten um
+  0,6 bis 2 cm. Der Stock trägt 600 N mit 1 bis 6 cm Nachgeben, bei 6000 N reißt er ab (`--bauphysik=quer`). Härtere Bindungen (auch Jolt-Gelenke) schaukelten sich mit drei verbundenen Teilen auf.
 - Nur Stock und Ast; Steine, Laub und Lehm bleiben bei der freien Hand.
 
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
