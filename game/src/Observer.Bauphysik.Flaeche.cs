@@ -41,7 +41,6 @@ public partial class Observer
     private string _areaMsg = "";
     private double _areaMsgUntil;
     private int _areaMsgField = -1;
-    private float _viewBase;
 
     private Vector3[]? _edgeNormals;
 
@@ -127,7 +126,6 @@ public partial class Observer
         _fieldAt.Clear();
         _fieldShapes.Clear();
         _areaHover = null;
-        _viewBase = _cam.Size;
         _areaHex = new MeshInstance3D
         {
             Mesh = HexFan(Flaeche.Radius, 0.03f),
@@ -146,6 +144,69 @@ public partial class Observer
         _bpView!.AddChild(_areaHex);
         _bpView.AddChild(_areaLabel);
         foreach (int f in StandAt(_bpField)?.Fields ?? new List<int> { _bpField }) AddField(f);
+        FrameArea();
+        _rig.PivotSource = BuildPivot;
+        _rig.Perspective = true;
+    }
+
+    /// <summary>Mitte der Felder relativ zum Startfeld (m) und Abstand des fernsten Felds davon.</summary>
+    private (Vector3 Mid, float Spread) AreaExtent()
+    {
+        var mid = _fieldAt.Values.Aggregate(Vector3.Zero, (s, c) => s + c) / _fieldAt.Count;
+        return (mid, _fieldAt.Values.Max(c => c.DistanceTo(mid)));
+    }
+
+    /// <summary>Gewohnte Sicht auf die Baufläche: groß und etwas rechts der Mitte, links liegt die Tafel mit dem Baukasten.</summary>
+    private (Vector3 Focus, float Size) AreaView()
+    {
+        var (mid, spread) = AreaExtent();
+        float size = Kasten.View * (1f + Flaeche.ViewGrow * spread / (2f * Flaeche.Radius));
+        var right = Flat(_cam.GlobalBasis.X).Normalized();
+        return (_bpWorld + mid / Meters - right * (Kasten.ViewShift * size) + Vector3.Up * (Kasten.ViewLift / Meters), size);
+    }
+
+    /// <summary>Beim Betreten: Sicht auf die Baufläche. Danach bewegt sich die Kamera nie von selbst, auch nicht, wenn Felder dazukommen.</summary>
+    private void FrameArea()
+    {
+        (_rig.Position, _cam.Size) = AreaView();
+        _rig.Apply();
+    }
+
+    /// <summary>Taste F oder „Ganzer Bau“: weich auf Fläche und alle Teile, in gewohnter Neigung, der Winkel bleibt.</summary>
+    private void ShowWholeBuild()
+    {
+        var points = _fieldAt.Values.SelectMany(c => HexCorners(Flaeche.Radius).Select(p => _bpWorld + (p + c) / Meters)).ToList();
+        foreach (var p in _pieces)
+        {
+            if (p == _held) continue;
+            var tr = p.Body.GlobalTransform;
+            points.AddRange(p.Points.Select(pt => WorldOf(tr * pt)));
+        }
+        var screen = GetViewport().GetVisibleRect().Size;
+        // frei ist, was neben der Tafel und zwischen den Leisten liegt
+        float left = (_bpPanel.GetGlobalRect().End.X + 20f) / screen.X * 2f - 1f;
+        var (focus, size) = AreaView();
+        float tilt = -_rig.Pitch;
+        (focus, size) = CameraMath.Fit(points, CameraRig.Look(_rig.Yaw, tilt), focus, size, _rig.FieldOfView, screen.X / screen.Y,
+            new CameraMath.Frame(Mathf.Min(left, 0.3f), 0.95f, -0.75f, 0.85f));
+        _rig.GlideTo(focus, Mathf.Clamp(size, _rig.MinSize, _rig.MaxSize), tilt);
+    }
+
+    /// <summary>
+    /// Worum sich die Sicht dreht: um das Teil in der Hand, sonst um den Bau, und wenn man nah an einer Stelle ist, um das,
+    /// was in der Mitte des freien Bildes liegt.
+    /// </summary>
+    private Vector3 BuildPivot()
+    {
+        if (_held != null) return WorldOf(_hand);
+        var screen = GetViewport().GetVisibleRect().Size;
+        var spot = new Vector2(screen.X / 2f + Kasten.ViewShift * screen.Y, screen.Y / 2f);
+        var center = _bpWorld + AreaExtent().Mid / Meters + Vector3.Up * (Kasten.ViewLift / Meters);
+        if (Depth(center) > 0.1f && _cam.UnprojectPosition(center).DistanceTo(spot) < 0.3f * screen.Y) return center;
+        var p = BuildPointAt(spot);
+        var eye = _cam.GlobalPosition;
+        float far = 1.5f * CameraMath.Distance(_cam.Size, _rig.FieldOfView);
+        return p.DistanceTo(eye) <= far ? p : eye + (p - eye).Normalized() * far;
     }
 
     private void AddField(int f)
@@ -195,7 +256,7 @@ public partial class Observer
         return st.Commit();
     }
 
-    /// <summary>Helle Fläche je Feld, Rand nur außen herum, Abdunklung und Arbeitslicht passend zur Ausdehnung, Sicht.</summary>
+    /// <summary>Helle Fläche je Feld, Rand nur außen herum, Abdunklung, Arbeitslicht und freie Sicht passend zur Ausdehnung.</summary>
     private void RebuildArea()
     {
         var view = _bpView!;
@@ -230,7 +291,7 @@ public partial class Observer
         float extent = _fieldAt.Values.Max(c => c.Length()) + Flaeche.Radius / 0.8660254f;
         var dim = new ImmediateMesh();
         dim.SurfaceBegin(Mesh.PrimitiveType.Triangles);
-        var outer = HexCorners(27f + extent);
+        var outer = HexCorners(90f + extent);
         var inner = HexCorners(extent + Flaeche.Clear);
         for (int n = 0; n < 6; n++)
         {
@@ -248,15 +309,14 @@ public partial class Observer
             lamp.Position = mid + new Vector3(0, 4f + extent * 0.5f, 0);
             lamp.OmniRange = 8f + extent * 1.5f;
         }
-        // Bäume über der ganzen Fläche ausblenden, Sicht auf die Mitte, weiter heraus
-        float spread = _fieldAt.Values.Max(c => c.DistanceTo(mid));
-        if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut) cut.Radius = 0.5f + spread / Meters;
-        _cam.Size = _viewBase * (1f + Flaeche.ViewGrow * spread / (2f * Flaeche.Radius));
-        _rig.MaxSize = Mathf.Max(_rig.MaxSize, _cam.Size);
-        var right = Flat(_cam.GlobalBasis.X).Normalized();
-        _rig.Position = _bpWorld + mid / Meters - right * (Kasten.ViewShift * _cam.Size)
-            + Vector3.Up * (Kasten.ViewLift / Meters);
-        _rig.PivotAt(_bpWorld + mid / Meters); // Sicht dreht um die Mitte der Baufläche (neben der Tafel), nicht um den Rig-Punkt
+        // Bäume, Büsche und Hügel um die Fläche und davor ausblenden, wo auch immer die Kamera steht
+        if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut)
+        {
+            float spread = AreaExtent().Spread;
+            float size = Kasten.View * (1f + Flaeche.ViewGrow * spread / (2f * Flaeche.Radius));
+            cut.Site = new Views.Cutaway.BuildSpot(_bpWorld + mid / Meters, (0.5f + spread / Meters) * size,
+                (spread + Flaeche.Radius / 0.8660254f) / Meters, _bpWorld.Y + _fieldAt.Values.Min(c => c.Y) / Meters, _bpWorld.Y + _fieldAt.Values.Max(c => c.Y) / Meters);
+        }
     }
 
     /// <summary>Jedes Bild: Feld unter der leeren Hand hervorheben („+“ oder warum nicht).</summary>
@@ -264,7 +324,7 @@ public partial class Observer
     {
         if (_areaHex == null || _areaLabel == null) return;
         _areaHover = null;
-        var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+        var mouse = Pointer;
         bool overGui = _scriptMouse == null && GetViewport().GuiGetHoveredControl() != null;
         if (_held == null && _hovered == null && _lashHover == null && !overGui)
         {

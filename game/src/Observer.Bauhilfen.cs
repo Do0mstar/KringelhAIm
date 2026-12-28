@@ -5,8 +5,8 @@ namespace Kringelheim.Game;
 /// <summary>Kleine Hilfen, die mehrere Teile des Baumodus brauchen: Uhr, gespielte Maus, Hinweistext, Zeichnen von Flächen.</summary>
 public partial class Observer
 {
-    /// <summary>Kleinster Bildausschnitt außerhalb des Baumodus.</summary>
-    private float _normalMinSize = 10f;
+    /// <summary>Kleinster und größter Bildausschnitt außerhalb des Baumodus.</summary>
+    private float _normalMinSize = 10f, _normalMaxSize = 130f;
 
     /// <summary>Gespielte Maus der Bauabläufe, sonst null.</summary>
     private Vector2? _scriptMouse;

@@ -157,7 +157,7 @@ public partial class Observer
             HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, ShiftPressed = true, Position = mouse });
             for (int i = 1; i <= 12; i++)
             {
-                _scriptMouse = mouse + PixelsFor(-side * 1.0f * (i / 12f));
+                _scriptMouse = mouse + PixelsFor(-side * 1.0f * (i / 12f), tf * edge.Local.Origin);
                 yield return 1.0 / 30.0;
             }
             yield return 0.1;

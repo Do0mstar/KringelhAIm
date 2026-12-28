@@ -148,6 +148,7 @@ public partial class Observer
         };
         _bpView!.AddChild(r.Count);
         _row = r;
+        _rig.TakePan();
         _bpShown = "";
     }
 
@@ -174,8 +175,9 @@ public partial class Observer
         if (_row is not { } r) return;
         var p = r.Pattern.Source;
         if (!_pieces.Contains(p)) { CancelRow(); return; }
-        var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
-        if (!CameraRig.Turning) r.Drag += Flat(MouseWay(mouse - r.MouseLast));
+        var mouse = Pointer;
+        if (!_rig.Busy) r.Drag += Flat(MouseWay(mouse - r.MouseLast, RowRef(p) + r.Drag));
+        r.Drag += _rig.TakePan() * Meters;
         r.MouseLast = mouse;
         // Schritt und Anzahl
         Vector3 step = r.Step;

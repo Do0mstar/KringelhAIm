@@ -48,6 +48,8 @@ public partial class Observer
         /// <summary>Kamera im Versuch: Bildhöhe (Anzeige-Einheiten, 1 = 3 m) und so viel mal
         /// die Bildhöhe rückt die Sicht nach links, damit die Baufläche rechts neben der Tafel liegt.</summary>
         public static float View = 2.1f, ViewShift = 0.22f;
+        /// <summary>Weiter heraus geht der Zoom im Baumodus nicht (Bildhöhe); dahinter endet die Sichtweite der Perspektive.</summary>
+        public static float MaxView = 40f;
         /// <summary>Blickpunkt so hoch über dem Feld (m), damit auch ein hohes Gerüst ins Bild passt.</summary>
         public static float ViewLift = 1.0f;
     }
@@ -186,13 +188,17 @@ public partial class Observer
                 }
                 break;
             case InputEventMouseButton { Pressed: true } wheel when wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown:
-                if (_held != null) { HandleBauPhysik(e); break; }
+                if (_held != null) { HandleBauPhysik(e); _rig.Wheel(wheel); break; }
                 // über einem Feld blättert das Rad zu einem anderen Teil dieser Art
                 if (slot != null)
                 {
                     slot.Index = Math.Max(0, slot.Index + (wheel.ButtonIndex == MouseButton.WheelDown ? 1 : -1));
                     PrepareNext(slot);
                 }
+                break;
+            // solange die linke Taste vom Herausziehen festgehalten wird, kommen alle Maustasten hier an: weiter an die Kamera
+            case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right or MouseButton.Middle } look when _held != null:
+                _rig.BeginGesture(look);
                 break;
             default:
                 return;
@@ -260,6 +266,7 @@ public partial class Observer
         _bpView!.AddChild(p.View);
         _pieces.Add(p);
         Grab(p, hand);
+        _autoFresh = false; // kommt von oben: gleich über das heben, was darunter liegt
         _handY -= Griff.StartLift; // hängt schon in der Hand: nicht noch zusätzlich anheben
         _bpShown = "";
         return p;

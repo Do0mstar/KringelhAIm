@@ -67,7 +67,6 @@ public partial class Observer
     private RichTextLabel _bpText = null!;
     private Button _bpReset = null!, _bpBack = null!;
     private int _pieceId;
-    private (float, float, float)? _cutWas; // Schnitt vor dem Baumodus
     private string _bpShown = "";
 
     /// <summary>Läuft der Versuch gerade?</summary>
@@ -116,7 +115,7 @@ public partial class Observer
         _selected = null;
         _follow = false;
         _rig.MinSize = 1.5f;
-        _cam.Size = Kasten.View;
+        _rig.MaxSize = Kasten.MaxView;
         Tool.Waehle(Werkzeug.Beobachten);
         Engine.PhysicsTicksPerSecond = 120;
 
@@ -125,16 +124,6 @@ public partial class Observer
         _bpView = new Node3D { Name = "BauphysikAnsicht", Position = _bpWorld, Scale = Vector3.One / Meters };
         GetNode<Node3D>("../Presentation").AddChild(_bpView);
         if (stand == null) AddChild(_bp);
-
-        // Baufläche groß und etwas rechts der Mitte: links liegt die Tafel mit dem Baukasten
-        var right = Flat(_cam.GlobalBasis.X).Normalized();
-        _rig.Position = _bpWorld - right * (Kasten.ViewShift * _cam.Size) + Vector3.Up * (Kasten.ViewLift / Meters);
-        // Bäume und Büsche über dem Feld ausblenden: Schnitt größer und tiefer (zurück beim Beenden)
-        if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut)
-        {
-            _cutWas = (cut.Radius, cut.Widen, cut.EyeLayers);
-            (cut.Radius, cut.Widen, cut.EyeLayers) = (0.5f, 1.8f, 0f);
-        }
 
         // Boden: Feld (Sechseck-Prisma), auf eigener Ebene ohne eigene Maske (steckende Stöcke lassen ihn per Maske aus)
         var floor = new StaticBody3D { PhysicsMaterialOverride = new PhysicsMaterial { Friction = 0.9f, Bounce = 0f }, CollisionLayer = FloorLayer, CollisionMask = 0 };
@@ -204,13 +193,14 @@ public partial class Observer
         _held = _hovered = null;
         _bpField = -1;
         _bpPanel.Visible = false;
+        _rig.LeavePerspective(_bpWorld.Y);
+        _rig.PivotSource = null;
         _rig.MinSize = _normalMinSize;
+        _rig.MaxSize = _normalMaxSize;
         if (_cam.Size < _normalMinSize) _cam.Size = _normalMinSize;
-        CameraRig.WheelLocked = false;
-        _rig.PivotAt(null);
+        CameraRig.HoldsPiece = false;
         Engine.PhysicsTicksPerSecond = 60;
-        if (_cutWas is { } was && GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut) (cut.Radius, cut.Widen, cut.EyeLayers) = was;
-        _cutWas = null;
+        if (GetNodeOrNull<Views.Cutaway>("../Presentation/Cutaway") is { } cut) cut.Site = null;
     }
 
     /// <summary>Arbeitslicht; Fläche, Rand und Abdunklung zeichnet <see cref="RebuildArea"/>.</summary>
@@ -302,7 +292,7 @@ public partial class Observer
         if (_bp == null) return;
         ProfBegin();
         float dt = (float)delta;
-        var mouse = _scriptMouse ?? GetViewport().GetMousePosition();
+        var mouse = Pointer;
         foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; CaptureChain(p); }
         Prof("lage");
 

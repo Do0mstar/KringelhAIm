@@ -126,8 +126,24 @@ public partial class VegetationView : Node3D
         Refresh();
     }
 
+    private bool _shadowless;
+
+    /// <summary>
+    /// Baumodus mit Perspektive: Pflanzen werfen keine Schatten. Aus der Nähe füllt der Wald sonst jede Schattenstufe
+    /// mehrfach (gemessen 24.12.2026: 138 statt 350 Bilder je Sekunde), zu sehen wären sie nur im Hintergrund.
+    /// </summary>
+    private void FitShadows()
+    {
+        bool off = GetViewport().GetCamera3D() is { Projection: Camera3D.ProjectionType.Perspective };
+        if (off == _shadowless) return;
+        _shadowless = off;
+        foreach (var n in GetChildren())
+            if (n is MultiMeshInstance3D m) m.CastShadow = off ? GeometryInstance3D.ShadowCastingSetting.Off : GeometryInstance3D.ShadowCastingSetting.On;
+    }
+
     public override void _Process(double delta)
     {
+        FitShadows();
         if (_pending.Count == 0 && _host.Sim.World.Tick - _lastRefreshTick >= RefreshTicks) Refresh(all: false);
         // Kacheln über mehrere Bilder verteilt auffrischen: alle auf einmal kostete rund 16 ms (ein Ruckler)
         if (_pending.Count > 0) PerfProbe.Time(GetType().Name, () => FillSome(_chunksPerFrame));
