@@ -15,10 +15,55 @@ namespace Kringelheim.Game;
 /// </summary>
 public partial class Observer
 {
+    /// <summary>Schrägdach aus gestreutem Laub auf eingegrabenen, angelehnten Stangen, davor ein gestreutes Bett.</summary>
+    private IEnumerable<double> LeafHut()
+    {
+        var up = new Vector3(0, 1, -1).Normalized();
+        for (int i = 0; i < 4; i++)
+        {
+            var p = MakeStraight(1.9f, 0.04f, 40 + i);
+            var hole = new Vector3(-0.7f + 0.4f * i, FloorLift, -0.1f);
+            AddFixed(p, new Transform3D(new Basis(up, Vector3.Right.Cross(up), Vector3.Right).Orthonormalized(), hole + up * (p.Length / 2f - 0.3f)), freeze: false);
+            (p.Stuck, p.BuriedSign, p.Axis0, p.Hole, p.Depth) = (true, -1, up, PhysOrigin + hole, 0.3f);
+            EndBody(p, -1).CollisionMask = PieceLayer;
+            UpdateHole(p);
+        }
+        yield return 2.0;
+        ToggleLeafBrush();
+        foreach (var d in StrewAlong(Rows(4, i => new Vector3(0, 0.45f + 0.2f * i, -0.55f - 0.2f * i), -0.65f, 0.45f), 9.0)) yield return d;
+        foreach (var d in StrewAlong(Rows(4, i => new Vector3(0, 0, 0.6f + 0.2f * i), -0.5f, 0.7f), 15.0)) yield return d;
+        PutBrushAway();
+        _scriptMouse = ScreenOf(new Vector3(0, 0, 2.2f));
+        yield return 3.0;
+        static Vector3[] Rows(int n, Func<int, Vector3> at, float from, float to) =>
+            Enumerable.Range(0, 2 * n).Select(k => at(k / 2) with { X = (k + k / 2) % 2 == 0 ? from : to }).ToArray();
+    }
+
+    /// <summary>Ein Strich hin und her entlang der Punkte, so viele Sekunden.</summary>
+    private IEnumerable<double> StrewAlong(Vector3[] way, double time)
+    {
+        _scriptMouse = ScreenOf(way[0]);
+        yield return 0.1;
+        HandleLeafBrush(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true });
+        float at = 0;
+        int step = 1;
+        for (double t0 = Now; Now - t0 < time;)
+        {
+            int i = Mathf.Clamp((int)at, 0, way.Length - 2);
+            _scriptMouse = ScreenOf(way[i].Lerp(way[i + 1], at - i));
+            at += step * 0.035f / Mathf.Max(0.1f, way[i].DistanceTo(way[i + 1]));
+            if (at >= way.Length - 1 || at <= 0) { step = -step; at = Mathf.Clamp(at, 0.001f, way.Length - 1.001f); }
+            yield return 0.017;
+        }
+        EndLeafStroke();
+        yield return 0.5;
+    }
+
     private IEnumerable<double> SpeichernScript()
     {
         _scriptMouse = ScreenOf(new Vector3(0, 0, 2.2f));
         yield return 0.3;
+        if (_bpScriptArg == "laub") { foreach (var d in LeafHut()) yield return d; goto Built; }
         // zwei Äste, 30 cm im Boden, darüber gebunden ein dritter
         var posts = new List<Piece>();
         foreach (float x in new[] { -0.8f, 0.8f })
@@ -58,7 +103,9 @@ public partial class Observer
         PutBrushAway();
         _scriptMouse = ScreenOf(new Vector3(0, 0, 2.2f));
         yield return 2.0;
+        Built:
         StepDone("gebaut");
+        string spots0 = string.Join(" | ", _spots.Select(Plaetze.Describe));
         FinishBauPhysik();
         while (_bp != null) yield return 0.1;
         yield return 0.5;
@@ -113,8 +160,25 @@ public partial class Observer
         StartBauPhysik(_stands[0].Field);
         at = _pieces.SelectMany(BodiesOf).Select(b => b.GlobalPosition).ToList();
         yield return 3.0;
+        double reopened = Now - 3.0;
+        while (_spots.Count == 0 && spots0 != "" && Now - reopened < 20.0) yield return 0.1; // sucht erst, wenn alles ruht
         there = _pieces.SelectMany(BodiesOf).Select(b => b.GlobalPosition).ToList();
-        GD.Print($"MESSUNG-SPEICHERN weitergebaut: {_pieces.Count} Teile, {_lashings.Count} Bindungen, größte Bewegung {(at.Count == there.Count ? at.Zip(there).Max(x => x.First.DistanceTo(x.Second)) * 100 : -1):0.0} cm, erkannt {_spots.Count}");
+        GD.Print($"MESSUNG-SPEICHERN weitergebaut: {_pieces.Count} Teile, {_lashings.Count} Bindungen, erkannt vorher „{spots0}“, jetzt „{string.Join(" | ", _spots.Select(Plaetze.Describe))}“, nach {Now - reopened:0.0} s, größte Bewegung {(at.Count == there.Count ? at.Zip(there).Max(x => x.First.DistanceTo(x.Second)) * 100 : -1):0.0} cm, erkannt {_spots.Count}");
+        if (_bpScriptArg == "laub")
+        {
+            // weiterstreuen, zurücknehmen, noch einmal mehr zurück als da ist
+            var ids = _pieces.SelectMany(p => p.Thatch?.Shingles.Select(s => s.Id) ?? Array.Empty<int>()).Concat(_pieces.Select(p => p.Id)).ToList();
+            float laub = Laubmenge();
+            PlayKey(Key.Z, true);
+            ToggleLeafBrush();
+            foreach (var d in StrewAlong(new[] { new Vector3(-0.8f, 0, 0.9f), new Vector3(1.0f, 0, 0.9f) }, 2.0)) yield return d;
+            float more = Laubmenge();
+            ids = _pieces.SelectMany(p => p.Thatch?.Shingles.Select(s => s.Id) ?? Array.Empty<int>()).Concat(_pieces.Select(p => p.Id)).ToList();
+            for (int i = 0; i < 3; i++) { PlayKey(Key.Z, true); yield return 0.3; }
+            PutBrushAway();
+            GD.Print($"MESSUNG-SPEICHERN weitergestreut: Lagen {laub:0.00} → {more:0.00}, zurück {Laubmenge():0.00}, Nummern {(ids.Distinct().Count() == ids.Count ? "eindeutig" : "FEHLER doppelt")}");
+            yield return 1.0;
+        }
         // ein Bündel aus der Fläche ziehen: dafür braucht es sein eigenes Bild
         if (_pieces.FirstOrDefault(p => p.Thatch is { Shingles.Count: > 1 }) is { } roof && PullShingle(roof, roof.Body.GlobalPosition) is { } leaf)
             GD.Print($"MESSUNG-SPEICHERN Bündel herausgezogen: Bild {(IsInstanceValid(leaf.View) && leaf.View.Visible ? "da" : "FEHLER fehlt")}");
@@ -125,10 +189,11 @@ public partial class Observer
         yield return 1.0;
         StepDone("weitergebaut");
 
+        float Laubmenge() => _pieces.Sum(p => p.Thatch?.Shingles.Sum(s => s.Fill) ?? 0f);
         List<Vector3> Places(Stand s) => s.Pieces.SelectMany(BodiesOf).Select(b => b.GlobalPosition - s.Phys).ToList();
         string Look(Stand s) => $"{s.Pieces.Count} Teile, {s.Pieces.Sum(p => BodiesOf(p).Count())} Körper, {s.Pieces.Sum(p => BodiesOf(p).Sum(b => b.GetChildren().OfType<CollisionShape3D>().Count()))} Formen, "
             + $"{s.Pieces.Sum(p => BodiesOf(p).Sum(b => b.Mass)):0.00} kg, {s.Pieces.Count(p => p.Stuck && p.HoleMark != null)} stecken, {s.Lashings.Count} Bindungen, {s.Pieces.Count(p => p.Chain != null)} Ketten, "
-            + $"Lehm {s.Pieces.Sum(p => p.Clay?.Cells.Count ?? 0)} Zellen {s.Pieces.Sum(p => p.Clay?.Anchors.Count ?? 0)} Haftstellen, Laub {s.Pieces.Count(p => p.Thatch != null)} Flächen {s.Pieces.Sum(p => p.Thatch?.Shingles.Count ?? 0)} Bündel {s.Pieces.Sum(p => p.Thatch?.Shingles.Sum(x => x.Fill) ?? 0):0.0} Lagen, "
+            + $"Lehm {s.Pieces.Sum(p => p.Clay?.Cells.Count ?? 0)} Zellen {s.Pieces.Sum(p => p.Clay?.Anchors.Count ?? 0)} Haftstellen, Laub {s.Pieces.Count(p => p.Thatch != null)} Flächen {s.Pieces.Sum(p => p.Thatch?.Shingles.Count ?? 0)} Bündel {s.Pieces.Sum(p => p.Thatch?.Shingles.Sum(x => x.Fill) ?? 0):0.00} Lagen {s.Pieces.Sum(p => p.Thatch?.Look?.Count ?? 0)} Blätter, "
             + $"{s.Pieces.Sum(p => BodiesOf(p).Sum(b => b.GetCollisionExceptions().Count(IsInstanceValid)))} Ausnahmen, {s.View.GetChildCount()} Bilder, {s.Pieces.Sum(p => p.View.GetChildren().OfType<MeshInstance3D>().Sum(m => Enumerable.Range(0, m.Mesh.GetSurfaceCount()).Sum(i => m.Mesh is ArrayMesh a ? a.SurfaceGetArrayLen(i) : 0)))} Ecken";
     }
 }

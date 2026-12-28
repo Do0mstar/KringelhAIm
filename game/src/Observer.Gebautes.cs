@@ -76,7 +76,7 @@ public partial class Observer
         {
             foreach (var b in BodiesOf(p)) b.Freeze = true;
             ApplySeeThrough(p);
-            p.Thatch?.Look?.ShowAll();
+            FinishLeaves(p);
             p.View.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - PhysOrigin);
             p.Line.AlbedoColor = new Color(0.1f, 0.08f, 0.06f);
         }
@@ -87,7 +87,7 @@ public partial class Observer
 
     /// <summary>Alle Knoten, die mit dem Bau zwischen Baumodus und Welt wandern.</summary>
     private static IEnumerable<Node3D> ViewsOf(Stand s) =>
-        s.Pieces.Select(p => p.View).Concat(s.Pieces.SelectMany(p => p.Thatch?.Shingles ?? new()).Select(x => x.P.View)).Concat(s.Pieces.Select(p => p.HoleMark).OfType<Node3D>()).Concat(s.Lashings.Select(l => l.View));
+        s.Pieces.Select(p => p.View).Concat(s.Pieces.SelectMany(p => p.Thatch?.Shingles ?? new()).Where(x => x.P != null).Select(x => x.P.View)).Concat(s.Pieces.Select(p => p.HoleMark).OfType<Node3D>()).Concat(s.Lashings.Select(l => l.View));
 
     /// <summary>Weiterbauen: alles wieder beweglich, Verbranntes ist weg.</summary>
     private void Resume(Stand stand)

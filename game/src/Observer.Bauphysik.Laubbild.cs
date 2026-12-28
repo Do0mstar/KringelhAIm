@@ -144,6 +144,15 @@ public partial class Observer
         roof.View.GetChild<MeshInstance3D>(0).Mesh = MatUnder(t, fills);
     }
 
+    /// <summary>Das ganze Bild sofort: Außerhalb des Baumodus zieht nichts mehr nach.</summary>
+    private void FinishLeaves(Piece p)
+    {
+        if (p.Thatch is not { Strewn: true } t) return;
+        if (t.Look != null) t.Look.NextAt = 0;
+        DrawStrewn(p);
+        t.Look!.ShowAll();
+    }
+
     private static int LeavesOf(Shingle s) => Mathf.CeilToInt(s.Fill * Blatt.PerFill);
 
     /// <summary>Zahlen an die Grafik geben: angehängte Blätter einzeln, ein neuer oder zu kleiner Vorrat als Ganzes.</summary>

@@ -28,9 +28,10 @@ public partial class Observer
         IEnumerable<double> Shot(string label, Vector3 at)
         {
             var (size, pos) = (_cam.Size, _rig.Position);
-            if (_bpScriptArg == "nah") { _rig.MinSize = 0.5f; _cam.Size = 0.8f; _rig.Position = _bpWorld + at / Meters; yield return 0.3; }
+            if (_bpScriptArg == "nah") { _rig.MinSize = 0.5f; _rig.SetView(_bpWorld + at / Meters, 1.1f, _rig.Yaw, _rig.Tilt); yield return 0.3; }
             StepDone(label, true);
-            if (_bpScriptArg == "nah") { _cam.Size = size; _rig.Position = pos; yield return 0.3; }
+            yield return 0.05; // hier hält der Ablauf an, noch in dieser Sicht
+            if (_bpScriptArg == "nah") { _rig.SetView(pos, size, _rig.Yaw, _rig.Tilt); yield return 0.3; }
         }
         foreach (var f in NeighborsOf(_bpField).ToList()) if (AddProblem(f) == null) AddField(f);
         ShowWholeBuild();

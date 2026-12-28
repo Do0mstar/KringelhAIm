@@ -94,13 +94,13 @@ public partial class Observer
 
     private sealed class ThatchSave
     {
-        public float RowLift;
         public bool Strewn;
         public List<ShingleSave> Shingles = new();
         public List<BodyRef> Pierced = new();
     }
 
-    private sealed class ShingleSave { public PieceSave Leaf = null!; public Vector2I Slot; public Transform3D Local; public float Fill = 1f; }
+    /// <summary>Ein gelegtes Bündel mit seinem Teil und seiner Lage, oder ein gestreuter Haufen: Nummer, Platz, Laubmenge (kein Teil).</summary>
+    private sealed class ShingleSave { public PieceSave? Leaf; public int Id; public Vector2I Slot; public Transform3D? Local; public float Fill = 1f; }
 
     private sealed class LashingSave
     {
@@ -186,8 +186,8 @@ public partial class Observer
             else if (p.Thatch is { } t)
                 o.Thatch = new()
                 {
-                    RowLift = t.RowLift, Strewn = t.Strewn, Pierced = t.Pierced.Select(Ref).OfType<BodyRef>().ToList(),
-                    Shingles = t.Shingles.Select(x => new ShingleSave { Leaf = Of(x.P), Slot = x.Slot, Local = x.Local, Fill = x.Fill }).ToList(),
+                    Strewn = t.Strewn, Pierced = t.Pierced.Select(Ref).OfType<BodyRef>().ToList(),
+                    Shingles = t.Shingles.Select(x => t.Strewn ? new ShingleSave { Id = x.Id, Slot = x.Slot, Fill = x.Fill } : new ShingleSave { Leaf = Of(x.P), Slot = x.Slot, Local = x.Local }).ToList(),
                 };
             else (o.Mesh, o.Outline) = Forms.GetValue(p, PackForm);
             return o;
@@ -341,16 +341,25 @@ public partial class Observer
             }
             if (s.Thatch is { } t)
             {
-                p.Thatch = new Thatch { RowLift = t.RowLift, Strewn = t.Strewn };
+                // Spielstände vom 28.12.2026 haben Gestreutes noch aus großen Bündeln: Es bleibt so, als wären sie gelegt
+                p.Thatch = new Thatch { Strewn = t.Strewn && t.Shingles.All(x => x.Leaf == null) };
                 foreach (var x in t.Shingles)
                 {
+                    if (x.Leaf == null)
+                    {
+                        var heap = new Shingle { Id = x.Id, Slot = x.Slot, Local = new Transform3D(Basis.Identity, new Vector3(x.Slot.X, 0, x.Slot.Y) * Streuen.Cell) };
+                        _pieceId = Math.Max(_pieceId, x.Id);
+                        SetFill(p.Thatch, heap, x.Fill);
+                        p.Thatch.Shingles.Add(heap);
+                        continue;
+                    }
                     var leaf = Unpack(x.Leaf);
-                    p.Thatch.Shingles.Add(new Shingle { P = leaf, Slot = x.Slot, Local = x.Local, Fill = x.Fill });
+                    p.Thatch.Shingles.Add(new Shingle { P = leaf, Slot = x.Slot, Local = x.Local!.Value });
                     Park(leaf);
                 }
                 foreach (var b in t.Pierced.Select(Body).OfType<RigidBody3D>()) Except(p, b, true);
                 RebuildThatchShapes(p);
-                RebuildThatch(p);
+                if (p.Thatch.Strewn) FinishLeaves(p); else RebuildThatch(p);
             }
         }
         foreach (var s in save.Lashings)
