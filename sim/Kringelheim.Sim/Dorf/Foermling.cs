@@ -71,8 +71,6 @@ public sealed class Foermling : Creature
     /// <summary>Boot, an dem der Förmling gerade baut (Id), sonst -1.</summary>
     public int WorkBoat { get; internal set; } = -1;
 
-    /// <summary>Bauraum (Id), an dessen Blöcken der Förmling gerade baut, sonst -1 (M1 Schritt 3).</summary>
-    public int WorkForm { get; internal set; } = -1;
     /// <summary>Das Boot, in dem der Förmling sitzt, sonst null (ADR 0015).</summary>
     public Boat? Boat { get; internal set; }
     /// <summary>Liegeplatz des Boots, mit dem der Förmling fischen will, sonst -1.</summary>
@@ -90,7 +88,7 @@ public sealed class Foermling : Creature
     /// <summary>Geht er ans Feuer, weil ihm kalt ist (sonst: weil Abend ist)?</summary>
     public bool WarmBecauseCold { get; internal set; }
 
-    /// <summary>Sitzplatz am Feuer (<see cref="FireSeats"/>), sonst -1; <see cref="SeatFire"/> ist die Nummer des Feuers (<see cref="Bauen.Fire.PlotId"/>).</summary>
+    /// <summary>Sitzplatz am Feuer (<see cref="FireSeats"/>), sonst -1; <see cref="SeatFire"/> ist die Nummer des Feuers (<see cref="Bauen.Fire.SpotId"/>).</summary>
     public int Seat { get; internal set; } = -1;
     public int SeatFire { get; internal set; }
     /// <summary>Wohin er gerade schaut.</summary>

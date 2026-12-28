@@ -22,7 +22,7 @@ nicht behoben:
 
 **Neue Richtung (Adrian, 22.12.2026):** Frei basteln mit gegriffenen Teilen und Physik statt Formraster, das Spiel
 gibt nur Plätze mit einer Aufgabe vor (Feuerstelle, Schlafplatz, Mahlstein), die Konstruktion drumherum ist frei. Plan und offene Fragen: [plan-freies-basteln.md](plan-freies-basteln.md). Der Bauversuch
-liegt auf `claude/m1-bauen-physik`, ADR 0023 und 0025 werden erst nach Adrians Test abgelöst.
+ist seit 24.12.2026 auf `main`, ADR 0023 und 0025 sind durch [ADR 0026](adr/0026-frei-gebautes-erkennen.md) abgelöst.
 
 Entschieden, noch nicht gebaut. Rahmen ist die [Spielvision](spielvision.md): ein eigener Förmling, Steinzeit, zuerst
 Meilenstein 1 „Das erste Lagerfeuer“. Die Spielfigur plant Gebäude und Warenketten, andere helfen freiwillig (21.12.2026). Offen: wie das 0,5-m-Blockraster auf eine Sechseck-Grundstücksform gelegt wird; Blockgewichte je Material;
@@ -38,46 +38,8 @@ Startschalter.
 - Stapel sind im Bild klein (Äste und Feldsteine im Lager kaum zu erkennen).
 - Auf der Lichtung (feste Jahreszeit Sommer) zeigt die Kopfzeile immer „Sommer, Tag 8“, die Chronik „Frühling T1“.
 
-**M1 Schritt 2, Formen ziehen (21.12.2026, Branch `claude/m1-formen`, [ADR 0025](adr/0025-formraster-auf-dem-sechseckfeld.md)):**
-Bauräume (`FormPlot`) je Feld mit Quader, Zylinder und Kugel im 0,5-m-Raster, Statik, Werkzeug Formen (T),
-Schalter `--formen`. Offen:
-- Bauräume werden nicht gespeichert (wie alles, es gibt noch keinen Spielstand); Entf nimmt einen leeren Bauraum zurück.
-- Ein Bauraum ist genau ein Feld; Formen über mehrere Felder und Hänge (Feld unter dem Bauraum ist schief) fehlen.
-- Statik nur als Schwerpunkt über der Auflage, ohne Festigkeit des Materials: Eine lange dünne Säule hält alles,
-  was mittig darauf liegt.
-- ~~Das Raster liegt mit abgeschalteter Tiefenprüfung über allem~~ (erledigt im Baumodus-Umbau 22.12.2026).
-
-**M1 Schritt 3, Gebäudetyp Feuerstelle (21.12.2026, Branch `claude/m1-feuerstelle`):** `gebaeudetypen.json` mit
-Bauregeln (Steinring aus mindestens 5 Feldsteinen um eine freie Mitte, Brennholz im Ring, 0,5 bis 3 m³, alles steht),
-Knopf „Feuerstelle“ in der Werkzeugleiste, Regelliste mit „Fertig planen“ im Baumodus, Förmlinge bauen Block für Block
-mit Material aus Lager und Natur; Schalter `--feuerstelle`, Runner `feuerstelle`. Offen:
-- Die Feuerstelle tut außer brennen und wärmen noch nichts: Treffpunkt kommt mit Schritt 6.
-- Drehen des Grundrisses in 60°-Schritten fehlt (bei einem Feld unnötig); das Ausgrauen rund um den Bauraum gibt es seit dem Baumodus-Umbau.
-- Bauräume haben keine eigene Dringlichkeit im Spiel (immer mittel) und lassen sich nicht über das Infofenster öffnen;
-  wieder öffnen geht mit dem Werkzeug Formen (T) und Klick auf den Bauraum, jede Änderung hält den Bau an.
-- Der Ring wird geometrisch erkannt (Mitte frei, rund, keine Lücke über 135°); ungewöhnliche Ringe aus großen Blöcken
-  gelten womöglich nicht.
-- Bauräume zählen nicht als belegt: Tiere und Förmlinge laufen durch, Pflanzen wachsen darin weiter.
-- Ohne Sammelziel und ohne Material in der Nähe wartet ein Block einen Tag, bevor wieder jemand sucht (wie Baupläne).
-
-**Baumodus überarbeitet (22.12.2026, Branch `claude/m1-baumodus`, nach Adrians Test: „man sieht nicht wirklich was
-man macht bevor man es macht“):** Vorschau hängt schon vor dem Klick an der Maus (Materialfarbe, echte Größe, Umriss
-grün/gelb/rot, Grundfläche), Zielen per Strahl durch das Formraster (`FormPick`, der vorderste Treffer zählt, oben
-drauf, an der Seite daneben), orange markierter Block für Rechtsklick, Grund am Mauszeiger, Zucken bei abgelehntem
-Klick, Setz-/Entfernen-Animation, Strg+Z und Knopf Rückgängig (`FormPlot.Restore`), Umschalt+Mausrad für die Höhe,
-helle Baufläche mit dunklem Raster, abgedunkelte Umgebung, Kanten an allen Blöcken (gebaut dunkel, geplant blau),
-Arbeitslicht bei Nacht, Hilfe für die Feuerstelle (offene Ringzellen, freie Mitte), Bauregeln mit grünem Haken und
-rotem Kreuz, erfüllte Regel blitzt auf. Schalter `--bauablauf=N` spielt den Ablauf mit gespielten Mausereignissen.
-Offen:
-- Adrians Test steht aus; erst danach baut weiteres auf der Bedienung auf.
-- An einer Seitenfläche baut man in der Zelle daneben, die Form fällt dort aber wie bisher auf das, was darunter steht
-  (sie schwebt nicht neben dem getroffenen Block); die Vorschau zeigt das ehrlich.
-- Zylinder und Kugeln werden beim Zielen wie ihre Zellen behandelt (Kästchen), nicht wie ihre runde Form.
-- Rückgängig eines entfernten, schon gebauten Blocks setzt ihn wieder als geplant, das zurückgegebene Material bleibt
-  als Stapel liegen; Rückgängig gilt nur im offenen Bauraum und wird beim Verlassen geleert.
-- Die Umgebung wird nur am Boden abgedunkelt (Ring um das Feld); Bäume und Tiere bleiben hell.
-- `--bauablauf` schickt die Ereignisse direkt an das Werkzeug, nicht durch die Bedienfelder; die Knöpfe Rückgängig
-  und Fertig planen sind in echt geprüft, im Ablauf über dieselben Methoden.
+**Altes Lagerfeuer archiviert (24.12.2026, Adrian: „nicht löschen sondern archivieren“):** Werkzeug Formen, Bauraum,
+Bauregeln und Gebäudetyp Feuerstelle liegen samt ihren offenen Punkten in [archiv/altes-lagerfeuer](../archiv/altes-lagerfeuer/README.md).
 
 **Versuch „Bauen mit Physik“ (22.12.2026, Branch `claude/m1-bauen-physik`, Adrian: „das zweite Grid bockt nicht“, Teile
 greifen, ziehen, fallen lassen):** Der Knopf Feuerstelle startet nach dem Hex-Platzieren statt des Formrasters einen
@@ -95,7 +57,6 @@ Offen:
 - Ein Teil hinter einem anderen ist schwer zu greifen; im Ablauf greift das Skript dann direkt das gewünschte.
 - Stöcke sind ein Sechskant-Prisma (rollen kurz, bleiben liegen); Steine eine abgeschrägte Kiste mit flacher Unterseite.
 - Ob die eingebaute Godot-Physik schlechter stapelt, ist nicht verglichen: Jolt war von Anfang an an und stapelt sauber.
-- Das alte Werkzeug Formen (T) bleibt unverändert erreichbar.
 
 **Greifen mit Gewicht (22.12.2026, nach Adrians Test: „janky Physics“, „dass man das nach oben ziehen muss“):** Teile
 werden am Klickpunkt gepackt; eine gedämpfte Feder mit begrenzter Kraft zieht ihn zur Hand (oranges Seil, Kugel = Hand),

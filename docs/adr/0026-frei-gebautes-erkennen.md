@@ -4,7 +4,7 @@ Entschieden am 23.12.2026 nach Adrians Vorgabe („wenn man Steine in einem Krei
 Feuer machen können, wenn es Sinn macht … und dass es von dem Spiel als das erkannt wurde“; „dass wir nur noch einen
 Bauen-Button haben“). Umgesetzt auf einem eigenen Branch, gültig mit Adrians Test-OK. Löst die Bauregeln aus
 [ADR 0023](0023-gebaeude-nach-bauregeln-aus-bloecken.md) und das Formraster aus
-[ADR 0025](0025-formraster-auf-dem-sechseckfeld.md) für neue Bauten ab; ihr Code bleibt vorerst für die Probeaufbauten.
+[ADR 0025](0025-formraster-auf-dem-sechseckfeld.md) ab; ihr Code liegt seit 24.12.2026 in [archiv/altes-lagerfeuer](../../archiv/altes-lagerfeuer/README.md).
 
 ## Entscheidung
 

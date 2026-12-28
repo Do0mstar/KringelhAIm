@@ -33,6 +33,21 @@ public partial class Observer
     private readonly List<Stand> _stands = new();
     private int _physSlot;
 
+    /// <summary>Was der Teststand gebaut hat, je Bau eine schlichte Darstellung.</summary>
+    private readonly List<(CraftSite Site, PlainCraftView View)> _plain = new();
+
+    /// <summary>Beim Start steht nur, was der Teststand gebaut hat.</summary>
+    private void CreatePlainCrafts()
+    {
+        var w = _host.Sim.World;
+        foreach (var site in w.Building.Crafts)
+        {
+            var view = new PlainCraftView(site, HexMetrics.Center(w.Terrain, site.Origin, w.Terrain.Layers[site.Origin]) + _terrain.Position);
+            GetNode<Node3D>("../Presentation").AddChild(view);
+            _plain.Add((site, view));
+        }
+    }
+
     /// <summary>Plätze im Physikraum, weit genug auseinander, dass sich zwei Bauten nie berühren.</summary>
     private static Vector3 PhysRaum(int slot) => new(slot % 10 * 100f, -600f, slot / 10 * 100f);
 
@@ -92,6 +107,8 @@ public partial class Observer
     private void ProcessStands()
     {
         var w = _host.Sim.World;
+        foreach (var (site, view) in _plain)
+            view.Refresh(w.Building.Crafts.Contains(site) && StandAt(site.Origin) == null && !(BauPhysikAktiv && _bpFields.Contains(site.Origin)));
         foreach (var s in _stands)
         {
             bool warm = s.Site.Spots.Any(x => x.Kind == SpotKind.Fireplace && w.Building.Fires.Any(f => f.SpotId == x.Id && f.Warm));

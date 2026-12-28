@@ -12,18 +12,13 @@ namespace Kringelheim.Sim.Tests;
 /// </summary>
 public class TreffpunktTests
 {
-    /// <summary>Lichtung mit einer sofort fertigen, brennenden Feuerstelle auf <paramref name="field"/> (Vorgabe: neben dem Lager).</summary>
-    private static (Simulation Sim, FormPlot Plot) LitFire(int? field = null, ulong seed = 1)
+    /// <summary>Lichtung mit einer brennenden Feuerstelle auf <paramref name="field"/> (Vorgabe: neben dem Lager).</summary>
+    private static (Simulation Sim, Spot Spot) LitFire(int? field = null, ulong seed = 1)
     {
         var sim = Lichtung.Create(seed);
-        var w = sim.World;
-        var plot = Lichtung.PlanFireplace(w, field: field)!;
-        foreach (var b in plot.Shapes.ToList()) { b.Delivered = b.Cost; w.Building.CompleteForm(w, plot, b); }
-        Assert.True(plot.Complete);
-        var fires = sim.Systems.OfType<FireSystem>().First();
-        sim.Step();
-        fires.AddFuel(w, plot.Id, 30f); // brennt die ganze Nacht
-        return (sim, plot);
+        var spot = Lichtung.BuildFireplace(sim.World, field)!;
+        sim.Creatures!.Fires!.Kindle(sim.World, spot, 30f); // brennt die ganze Nacht
+        return (sim, spot);
     }
 
     private static void RunUntilHour(Simulation sim, float hour)
@@ -45,20 +40,20 @@ public class TreffpunktTests
     [Fact]
     public void Abends_KommenFoermlingeAnsBrennendeFeuer_UndFreuenSich()
     {
-        var (sim, plot) = LitFire();
+        var (sim, spot) = LitFire();
         var w = sim.World;
         RunUntilHour(sim, 17.5f);
         var fires = sim.Systems.OfType<FireSystem>().First();
-        fires.AddFuel(w, plot.Id, 30f);
+        fires.AddFuel(w, spot.Id, 30f);
         bool warmed = false;
         long ticks = (long)(6.5f / 24f * w.Calendar.TicksPerDay); // bis kurz vor Mitternacht
         for (long i = 0; i < ticks && !warmed; i++)
         {
             sim.Step();
-            warmed = Others(w).Any(f => f.Action == ActionKind.Warm && Distance(w, f.Field, plot.Field) <= 1 && f.Joy > 0.2f);
+            warmed = Others(w).Any(f => f.Action == ActionKind.Warm && Distance(w, f.Field, spot.Field) <= 1 && f.Joy > 0.2f);
         }
         Assert.True(warmed, "Abends kommt niemand ans Feuer");
-        Assert.All(Others(w), f => Assert.Equal(plot.Field, f.KnownFire));
+        Assert.All(Others(w), f => Assert.Equal(spot.Field, f.KnownFire));
     }
 
     [Fact]
@@ -80,9 +75,9 @@ public class TreffpunktTests
         var w0 = sim0.World;
         int storage = w0.Village.StorageFields[0];
         int far = Enumerable.Range(0, w0.Terrain.FieldCount)
-            .Where(i => Distance(w0, i, storage) >= 12 && w0.Building.CanPlanForms(w0, i))
+            .Where(i => Distance(w0, i, storage) >= 12 && w0.Building.IsDryAndFree(w0, i))
             .OrderBy(i => Distance(w0, i, storage)).First();
-        var (sim, plot) = LitFire(far);
+        var (sim, spot) = LitFire(far);
         var w = sim.World;
         // die Förmlinge bleiben beim Lager: kein Sammelziel, das sie dorthin führt
         foreach (var goal in w.Village.GatherGoals.ToList()) w.Village.SetGatherGoal(w, goal.Good.Id, 0);
@@ -100,14 +95,14 @@ public class TreffpunktTests
     [Fact]
     public void ErinnertesFeuerIstAus_ErVergisstEs()
     {
-        var (sim, plot) = LitFire();
+        var (sim, spot) = LitFire();
         var w = sim.World;
         var f = Others(w).First();
         // Feuer ausgehen lassen, aber er glaubt, es brennt noch (Erinnerung darf falsch sein)
         sim.Systems.OfType<FireSystem>().First().FuelPerDay = 1000f;
         RunHours(sim, 3f);
-        Assert.False(sim.Systems.OfType<FireSystem>().First().FireOf(plot.Id)!.Warm);
-        f.KnownFire = plot.Field;
+        Assert.False(sim.Systems.OfType<FireSystem>().First().FireOf(spot.Id)!.Warm);
+        f.KnownFire = spot.Field;
         RunUntilHour(sim, 18f);
         RunHours(sim, 4f);
         Assert.Equal(-1, f.KnownFire);

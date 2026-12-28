@@ -157,43 +157,37 @@ static string Clearing(Dictionary<string, string> o)
     return sb.ToString();
 }
 
-/// <summary>M1 Schritt 3/4: Lichtung mit Beispiel-Feuerstelle; wann ist sie gebaut, brennt das Feuer und wann geht es aus, und ist der Lauf bitgleich?</summary>
+/// <summary>M1 Schritt 4/6: Lichtung mit Feuerstelle; wann zünden die Förmlinge sie an, wie lange brennt sie, und ist der Lauf bitgleich?</summary>
 static string Fireplace(Dictionary<string, string> o)
 {
     int days = Args.Int(o, "tage", 3);
     var sb = new StringBuilder();
-    sb.AppendLine($"Teststand „Lichtung“ mit Feuerstelle (8 Feldsteine, 19 Äste), bis {days} Tage; ohne Nachlegen brennt das Feuer gut 6 Stunden, glüht 2 Stunden und geht aus");
-    sb.AppendLine("Seed | Blöcke gebaut | fertig nach Stunden | Feuer am Ende | erloschen nach Stunden | Prüfsumme | 2. Lauf gleich");
+    sb.AppendLine($"Teststand „Lichtung“ mit Feuerstelle (Steinkreis, drei Stöcke), {days} Tage; anzünden und nachlegen müssen die Förmlinge selbst");
+    sb.AppendLine("Seed | zuerst angezündet nach Stunden | brannte Stunden | Feuer am Ende | Prüfsumme | 2. Lauf gleich");
     foreach (ulong seed in Args.Seeds(o.GetValueOrDefault("seeds", "1-3")))
     {
-        (int Built, int Count, double BuiltHours, string Feuer, double OutHours, ulong Sum) Run()
+        (double Lit, double Burnt, string Feuer, ulong Sum) Run()
         {
             var sim = Lichtung.Create(seed);
             var w = sim.World;
-            var plot = Lichtung.PlanFireplace(w)!;
-            var fire = sim.Systems.OfType<FireSystem>().First();
-            long ticks = (long)(days * w.Calendar.TicksPerDay);
-            double builtHours = double.NaN, outHours = double.NaN;
-            bool wasLit = false;
+            var spot = Lichtung.BuildFireplace(w)!;
+            var fires = sim.Creatures!.Fires!;
+            long ticks = (long)days * w.Calendar.TicksPerDay, lit = -1, burnt = 0;
             for (long i = 0; i < ticks; i++)
             {
                 sim.Step();
-                if (double.IsNaN(builtHours) && plot.Complete) builtHours = 24.0 * w.Tick / w.Calendar.TicksPerDay;
-                var f = fire.FireOf(plot.Id);
-                if (f is { Lit: false } && wasLit && double.IsNaN(outHours)) outHours = 24.0 * w.Tick / w.Calendar.TicksPerDay;
-                wasLit = f?.Lit ?? false;
+                if (fires.FireOf(spot.Id) is not { Lit: true }) continue;
+                if (lit < 0) lit = i;
+                burnt++;
             }
-            var last = fire.FireOf(plot.Id);
-            string feuer = last == null ? "kein Feuer"
-                : last.Lit ? $"brennt, Brennstoff {last.Fuel:0.0}"
-                : last.Glow ? "Glut" : "erloschen";
-            ulong sum = Lichtung.Checksum(w) ^ (ulong)plot.Shapes.Count(s => s.Built) * 0x9E3779B97F4A7C15UL;
-            return (plot.Shapes.Count(s => s.Built), plot.Shapes.Count, builtHours, feuer, outHours, sum);
+            double Hours(long t) => 24.0 * t / w.Calendar.TicksPerDay;
+            var last = fires.FireOf(spot.Id)!;
+            string feuer = last.Lit ? $"brennt, Brennstoff {last.Fuel:0.0}" : last.Glow ? "Glut" : "aus";
+            return (lit < 0 ? double.NaN : Hours(lit), Hours(burnt), feuer, Lichtung.Checksum(w));
         }
         var a = Run();
         var b = Run();
-        sb.AppendLine($"{seed} | {a.Built}/{a.Count} | {(double.IsNaN(a.BuiltHours) ? "nicht fertig" : a.BuiltHours.ToString("0.0"))} | {a.Feuer} | " +
-                      $"{(double.IsNaN(a.OutHours) ? "-" : a.OutHours.ToString("0.0"))} | {a.Sum:X16} | {(a.Sum == b.Sum ? "ja" : "NEIN")}");
+        sb.AppendLine($"{seed} | {(double.IsNaN(a.Lit) ? "nie" : a.Lit.ToString("0.0"))} | {a.Burnt:0.0} | {a.Feuer} | {a.Sum:X16} | {(a.Sum == b.Sum ? "ja" : "NEIN")}");
     }
     return sb.ToString();
 }

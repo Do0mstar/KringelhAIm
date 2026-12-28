@@ -1,5 +1,7 @@
 # Plan Meilenstein 1: Das erste Lagerfeuer
 
+> Schritt 2 und 3 (Formen, Bauregeln) sind durch das freie Bauen abgelöst ([ADR 0026](adr/0026-frei-gebautes-erkennen.md)), ihr Code ist [archiviert](../archiv/altes-lagerfeuer/README.md).
+
 Bestandsaufnahme (M0) und Umsetzungsplan für Vertical Slice 01 aus der [Spielvision](spielvision.md), Stand 21.12.2026
 (`main` nach GUI Schritt 1–3). Richtung bestätigt am 21.12.2026: Spielvision; die Spielfigur plant von Anfang an, andere helfen freiwillig.
 

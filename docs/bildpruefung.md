@@ -59,15 +59,13 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--lichtung` | Teststand „Lichtung“ (M1) statt der Insel: Waldlichtung mit Teich, Spielfigur, ein Förmling, der Äste und Feldsteine ins Lager sammelt; ohne Vorlauf, `--tag=N` lässt N Tage sammeln |
 | `--runde` | Teststand „Runde am Feuer“ (Plan Beziehungen, Schritt 1): die Lichtung um 17 Uhr mit fünf Förmlingen von fester Persönlichkeit und brennendem Feuer; `--uhr=20` lässt sie bis dahin laufen |
 | `--ohne-tiere` | mit `--lichtung`: ohne die Wildschweine, Hasen und Enten, die sonst zum Fangen herumlaufen |
-| `--formen` | Baumodus (ADR 0025) mit einer Feuerstelle in Planung neben der Spielfigur: Steinring, Regelliste und eine laufende Vorschau (Zylinder aus Ästen als Brennholz); am besten mit `--lichtung` |
-| `--feuerstelle` | nur mit `--lichtung`: Beispiel-Feuerstelle neben dem Lager, fertig geplant; mit `--tag=N` bauen die Förmlinge N Tage daran; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |
-| `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager; sobald das Feuer brennt, geht die Spielfigur hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
+| `--feuerstelle` | nur mit `--lichtung`: Feuerstelle neben dem Lager, wie frei gebaut (Steinkreis, drei Stöcke); abends zünden die Förmlinge sie an; wählt das Feuerstellenfeld an (Feuer-Panel und Feuerzustand im Infofenster) |
+| `--kochen` | nur mit `--lichtung --feuerstelle`: 10 Fisch im Lager, das Feuer brennt von Anfang an; die Spielfigur geht hin und legt 5 zum Braten ans Feuer (M1 Schritt 5) |
 | `--stern=gefuehl\|vermutung\|liste` | die Runde am Feuer mit vorgegebenen Beziehungen (Vergleichsprofile aus dem Beziehungsstern), dazu `--auswahl=foermling` (Stern oder Liste) oder `--auswahl=tier` (Liste der Spielfigur) |
 | `--gespraech` | die Runde am Feuer in dem Moment, in dem zwei miteinander reden, mit dem Thema in der Bildblase |
 | `--toepferei` | nur mit `--lichtung`: Lehmplatz am Teich (rotbraunes Ufer), Töpfertisch und Feuerstelle neben dem Lager, 60 Äste im Lager; mit `--tag=N` stechen, formen, brennen und füllen die Förmlinge N Tage lang Schalen |
 | `--treffpunkt` | nur mit `--lichtung --feuerstelle`: Das Feuer wird im Vorlauf aus dem Lager versorgt (Teststand füllt notfalls Äste nach), damit es abends brennt und die Förmlinge sich daran treffen (M1 Schritt 6); dazu `--auswahl=foermling` |
 | `--glut` | nur mit `--treffpunkt`: in den letzten 5 Stunden des Vorlaufs kein Nachlegen mehr, damit das Feuer beim Start nur noch glüht |
-| `--bauablauf=N` | mit `--lichtung`: spielt den Bauablauf im Baumodus mit gespielten Mausereignissen bis Schritt N (1 Vorschau vor dem Klick, 2–9 Ring, 10 Brennholz, 11 auf einen Stein zielen, 12 stapeln, 13 zu hoch, 14 Klick abgelehnt, 15 Entfernen-Markierung, 16 Rechtsklick, 17 Strg+Z, 18 Rechtsklick, 19 Fertig planen) |
 | `--bauphysik=frei` | mit `--lichtung`: startet gleich im Baumodus, ohne gespielten Ablauf, zum Testen von Hand |
 | `--bauphysik=kamera:N`, `=klick:N` | mit `--lichtung`: Kamera im Baumodus (drehen, zoomen, verschieben mit Teil in der Hand; 1 flach, 2 steil) und Stecken/Binden mit kurzem Rechtsklick (1 Vorschau eingraben, 2 Vorschau binden, 3 fertig); Messwerte als `MESSUNG-KAMERA` und `MESSUNG-KLICK` im Log |
 | `--bauphysik=geruest:N`, `=wackel:N`, `=schraeg:N` | mit `--lichtung`: Versuch „Schlafplatz“ mit gespielter Maus bis Schritt N; Teile kommen aus dem Baukasten. geruest: 1 Baukasten, 2 Ast mit Leertaste eingegraben (Tiefe angezeigt), 3–4 zwei Äste stecken 30 cm, 5 First über den Gabeln, 6 gesenkt, 7 aufgelegt (danach 10 s Ruhe gemessen), 8–11 vier Äste angelehnt, 12 nach 30 s, 13 Stock unter dem First, 14 Sicht mit Q gedreht, 15 Ast herausgezogen, 16 nach dem Einsturz. wackel: dasselbe 10 cm tief, bis 12. schraeg: Leertaste ohne Teil (keine Pause), waagrecht (Hinweis), schräg eingraben, mit der Maus ausrichten, Tiefe nachstellen, mit dem Rad heraus. Ohne Fenster prüfen (siehe oben), für ein Bild bis 7 etwa `-Sekunden 115` |
@@ -81,7 +79,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--bauphysik=groesse:5` | mit `--lichtung`: alte und neue Größe der Förmlinge neben der Hütte, einer geduckt unterm Dach, einer in einer engen Lücke |
 | `--koerpergroesse=M` | Größe der Förmlinge in Metern (Standard 0,8), zum Vergleichen |
 | `--vorschau` | laufendes Ziehen im Bau-Modus neben der Spielfigur |
-| `--werkzeug=lager\|acker\|boot\|basteln\|bauen\|formen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
+| `--werkzeug=lager\|acker\|boot\|basteln\|bauen` | startet in diesem Werkzeug, die Werkzeugleiste zeigt seine Unterleiste |
 | `--auswahl=tier\|foermling\|feld` | wählt beim Start die Spielfigur, den ersten anderen Förmling bzw. das Feld der Spielfigur, das Infofenster rechts zeigt es |
 | **Kamera und Darstellung** | |
 | `--nah` | Kamera nah am Dorf (Bildhöhe 9 statt 28) |

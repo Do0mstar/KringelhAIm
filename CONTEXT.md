@@ -295,42 +295,6 @@ _Vermeiden_: Log, Ereignisprotokoll, Verlauf
 Ein Anliegen, das ein Förmling von sich aus äußert (etwa ein größeres Haus oder ein Fest) und dessen Erfüllung seine Stimmung hebt.
 _Vermeiden_: Quest, Auftrag, Ziel, Mission
 
-**Gebäude**:
-Ein vom Spieler aus Blöcken gebauter Bau, der alle Bauregeln seines Gebäudetyps erfüllt; erst dann nimmt er seine Arbeit auf ([ADR 0023](docs/adr/0023-gebaeude-nach-bauregeln-aus-bloecken.md)).
-_Vermeiden_: Building, Fertiggebäude, Haus (für jeden Bau)
-
-**Gebäudetyp**:
-Die Vorlage für eine Art Gebäude (etwa Windschutz, Hütte, Räuchergestell) mit Bauraum, Pflichtformen, Mindest- und Höchstvolumen und Rezept; als Daten. Baubar, wenn der Förmling ihn kennt.
-_Vermeiden_: Bauplan (das ist ein einzelner geplanter Block), Blueprint, Gebäudeklasse
-
-**Bauregel**:
-Eine Bedingung eines Gebäudetyps, die der Bau erfüllen muss: Größe in Feldern, Pflichtformen, Mindest- und Höchstvolumen, später etwa Tür oder Dach.
-_Vermeiden_: Anforderung, Constraint, Check
-
-**Bauraum**:
-Der feste Kasten, in dem ein Gebäude gebaut wird: eine Grundstücksform aus ganzen Feldern plus eine Höchsthöhe.
-_Vermeiden_: Baugrenze, Bounding Box, Bauplatz (das alte Bauraster)
-
-**Grundstück**:
-Die Felder unter einem Bauraum; für Wasser, Wege und Tiere gelten sie als belegt.
-_Vermeiden_: Parzelle, Bauplatz, Footprint
-
-**Block**:
-Ein Bauelement aus einer Grundform (Würfel, Halbwürfel, Keil, Zylinder, Kugel, Kegel) und einem Material, im 0,5-m-Raster auf die gewünschte Größe gezogen; das Material gibt Gewicht, Festigkeit, Wärme und Kosten, und der Block kann kippen.
-_Vermeiden_: Voxel, Brick, Bauteil (alt)
-
-**Formraster**:
-Das 0,5-m-Raster, in dem Blöcke gezogen werden: Würfel mit 0,5 m Kante, an der Mitte des Bauraum-Felds aufgehängt und an der Welt ausgerichtet, 32 Zellen je Feld ([ADR 0025](docs/adr/0025-formraster-auf-dem-sechseckfeld.md)).
-_Vermeiden_: Bauraster (das alte, gedrehte Raster der Bauplätze), Voxelgitter
-
-**Pflichtform**:
-Eine Form mit Funktion, die ein Gebäudetyp verlangt, etwa Feuerstelle, Schlafplatz oder Schornstein in der Schmiede.
-_Vermeiden_: Möbel (alt), Funktionsobjekt
-
-**Deko-Block**:
-Ein Block ohne Funktion, der ein Gebäude schmückt.
-_Vermeiden_: Verzierung, Cosmetic
-
 **Frei Gebautes**:
 Was der Spieler aus Steinen, Stöcken, Ästen und Blättern hingelegt und mit „Fertig“ stehen gelassen hat, auf einem oder mehreren Feldern (ADR 0026).
 _Vermeiden_: Konstruktion, Craft, Bauwerk
@@ -352,8 +316,8 @@ Ein Platz aus einer etwa waagrechten Stange auf zwei Stützen, an der Fisch hän
 _Vermeiden_: Räucherofen, Fischständer
 
 **Feuer**:
-Ein Feuer auf einem fertigen Bauraum oder einer frei gebauten Feuerstelle: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
-am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tun die Spielfigur und an frei gebauten Feuerstellen auch die Förmlinge.
+Ein Feuer auf einer frei gebauten Feuerstelle: Brennstoff in Ast-Einheiten (einer hält etwa 20 Minuten), Stärke als Wärmequelle
+am Feld; ohne Brennstoff glüht es kurz und geht aus. Nachlegen tun die Spielfigur und die Förmlinge.
 _Vermeiden_: Flamme, Feuerstelle (das ist der Bau, nicht das Feuer), Lagerfeuer (alter Name aus dem Plan)
 
 **Rezept**:
@@ -402,7 +366,7 @@ Ein Wildtier, das sich fangen und im Gehege halten lässt (`livestock` in tiere.
 _Vermeiden_: Vieh, Haustier
 
 **Bauteil**:
-Das alte Bauelement (Wand, Decke, Boden) des freien Bauens nach ADR 0008/0010; ruht hinter einem Startschalter, abgelöst durch Block und Gebäude (ADR 0023).
+Das alte Bauelement (Wand, Decke, Boden) des freien Bauens nach ADR 0008/0010; ruht hinter einem Startschalter, abgelöst durch frei Gebautes (ADR 0026).
 _Vermeiden_: Gebäude, Modul, Piece
 
 **Material**:

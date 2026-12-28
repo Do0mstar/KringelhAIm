@@ -23,7 +23,7 @@ public partial class Observer
     private float _dragHeight;
     private (int I, int J) _dragAnchor;
     private FormView _formView = null!;
-    private float _normalMinSize = 10f, _normalMaxSize = 130f;
+    private float _normalMinSize = 10f;
 
     // Bauraum-Darstellung: helle Baufläche mit Raster, abgedunkelte Umgebung, Arbeitslicht, Hilfen
     private Node3D? _surface;
@@ -62,7 +62,6 @@ public partial class Observer
         _formView.Position = _terrain.Position;
         GetNode<Node3D>("../Presentation").AddChild(_formView);
         _normalMinSize = _rig.MinSize;
-        _normalMaxSize = _rig.MaxSize;
 
         _cursor = new Label { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         _cursor.AddThemeFontSizeOverride("font_size", 24);
@@ -83,7 +82,7 @@ public partial class Observer
     }
 
     /// <summary>Wo die Maus gerade ist (bei der Bildprüfung die gespielte Maus).</summary>
-    private Vector2 MousePos => Pointer;
+    private Vector2 MousePos => _scriptMouse ?? GetViewport().GetMousePosition();
 
     /// <returns>true, wenn das Ereignis zum Werkzeug Formen gehörte.</returns>
     private bool HandleForms(InputEvent e)

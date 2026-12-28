@@ -15,7 +15,7 @@
 - Fachbegriffe stehen in `CONTEXT.md` (Feld, Schicht, Bewohner, Bauplan, Architekt …), Entscheidungen in `docs/adr/`.
   Im Code: Feld = `HexCoord` im `TerrainGrid`, Schicht = `Layer`, Bauplatz = `BuildSite`, Bauzelle = Zelle im `BuildSite`,
   Förmling = `Foermling`, Stapel = `Stack`, Lager = `Storage`, Spielfigur = `Player`, Bekanntes Gebiet = `Known`,
-  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`, Sammelziel = `GatherGoal`, Bauraum = `FormPlot`, Block = `FormBlock`, Formraster = `FormGrid`, Gebäudetyp = `BuildingType`, Bauregel = `RuleResult` aus `BuildingType.Check`, Feuer = `Fire` im `FireSystem`, Rezept = `Recipe`, Platz = `Spot`, frei Gebautes = `CraftSite`, Sitzplatz am Feuer = `FireSeats`, Blick = `Gaze`, Bildblase = `Picture`.
+  Chronik = `Chronicle`, Ankunft = `Arrival`, Acker = `FarmPlot`, Saatgut = `GoodsCatalog.SeedOf`, Bauplan = `BuildPlan`, Baumaterial = `BuildMaterial`, Sammelziel = `GatherGoal`, Feuer = `Fire` im `FireSystem`, Rezept = `Recipe`, Platz = `Spot`, frei Gebautes = `CraftSite`, Sitzplatz am Feuer = `FireSeats`, Blick = `Gaze`, Bildblase = `Picture`.
 - Spiel starten, Startschalter, Bilder und Bildrate prüfen: `docs/bildpruefung.md` (Skript `tools/bildpruefung/pruefen.ps1`).
   Nach jeder Grafikänderung vorher und nachher messen (`--messen`) und die Bildrate im Bericht nennen.
   Neue Schalter in `game/src/Switches.cs` und in der Tabelle dort eintragen.
@@ -37,6 +37,7 @@
 - Das Git-Repo ist SHA-256 (wie das GitHub-Repo). `Directory.Build.props` schaltet deshalb die Git-Auswertung von MSBuild ab.
 - Balancing und Leistung messen statt schätzen: `tools/Kringelheim.Runner` (`lauf`, `leistung`, `wasser` für Hochwasser, `durst` für Trinken, `lichtung` und `feuerstelle` für M1), Budget in `docs/leistung.md`.
   Nach Änderungen an Tieren, Pflanzen oder Wasser `lauf` vorher und nachher vergleichen.
+- Stillgelegter Code liegt in `archiv/` (wird nicht gebaut), je Thema mit README: woher, warum, wie zurückholen.
 - Offene Punkte stehen in `docs/offene-punkte.md`: Neues dort eintragen, Erledigtes streichen.
 - Entscheidungen gebündelt umsetzen: Erst wenn ein Thema in ADR/`CONTEXT.md` abgeschlossen ist, größer bauen.
   Fehlt eine Grundgröße (Maßstab, Einheit, Raster), zuerst nachfragen und als ADR festhalten.

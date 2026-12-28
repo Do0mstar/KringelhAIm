@@ -202,7 +202,7 @@ public partial class VillagerView : Node3D
     private static Fire? Seat(Sim.Core.World w, Foermling f)
     {
         if (f.Seat < 0) return null;
-        foreach (var fire in w.Building.Fires) if (fire.PlotId == f.SeatFire) return fire;
+        foreach (var fire in w.Building.Fires) if (fire.SpotId == f.SeatFire) return fire;
         return null;
     }
 

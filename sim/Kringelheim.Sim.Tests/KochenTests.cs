@@ -21,18 +21,16 @@ public class KochenTests
             + w.Village.Members.Where(m => m.Carried == g).Sum(m => m.CarriedAmount);
     }
 
-    /// <summary>Lichtung mit fertig gebauter, brennender Feuerstelle; die Förmlinge sind satt.</summary>
-    private static (Simulation Sim, FireSystem Fires, FormPlot Plot) BurningFire(ulong seed = 1)
+    /// <summary>Lichtung mit brennender Feuerstelle; die Förmlinge sind satt und legen nicht nach (kein Holz in Reichweite).</summary>
+    private static (Simulation Sim, FireSystem Fires, Spot Spot) BurningFire(ulong seed = 1)
     {
         var sim = Lichtung.Create(seed);
-        var plot = Lichtung.PlanFireplace(sim.World)!;
-        var fires = sim.Systems.OfType<FireSystem>().First();
-        long max = 10L * sim.World.Calendar.TicksPerDay;
-        for (long i = 0; i < max && !plot.Complete; i++) sim.Step();
-        sim.Step();
-        Assert.True(fires.FireOf(plot.Id)!.Lit);
+        var spot = Lichtung.BuildFireplace(sim.World)!;
+        var fires = sim.Creatures!.Fires!;
+        fires.Kindle(sim.World, spot, 10f);
+        Assert.True(fires.FireOf(spot.Id)!.Lit);
         foreach (var m in sim.World.Village.Members) m.Hunger = 0f;
-        return (sim, fires, plot);
+        return (sim, fires, spot);
     }
 
     private static void RunHours(Simulation sim, float hours)
@@ -58,10 +56,10 @@ public class KochenTests
     [Fact]
     public void Bilanz_ZehnFischWerdenZehnGebrateneUndKostenBrennzeit()
     {
-        var (sim, fires, plot) = BurningFire();
-        var fire = fires.FireOf(plot.Id)!;
+        var (sim, fires, spot) = BurningFire();
+        var fire = fires.FireOf(spot.Id)!;
         float fuelBefore = fire.Fuel;
-        Assert.Equal(10f, fires.StartCooking(sim.World, plot.Id, Braten, 10f));
+        Assert.Equal(10f, fires.StartCooking(sim.World, spot.Id, Braten, 10f));
         Assert.Equal(0f, Total(sim, "fisch_gegart"));
 
         RunHours(sim, 1.1f); // 10 × 6 Minuten
@@ -77,15 +75,15 @@ public class KochenTests
     [Fact]
     public void OhneFlammeGartNichts()
     {
-        var (sim, fires, plot) = BurningFire();
-        var fire = fires.FireOf(plot.Id)!;
+        var (sim, fires, spot) = BurningFire();
+        var fire = fires.FireOf(spot.Id)!;
         while (fire.Warm) sim.Step(); // ausgehen lassen
-        Assert.Equal(5f, fires.StartCooking(sim.World, plot.Id, Braten, 5f));
+        Assert.Equal(5f, fires.StartCooking(sim.World, spot.Id, Braten, 5f));
         RunHours(sim, 2f);
         Assert.Equal(5f, fire.Cooking!.Raw, 3);
         Assert.Equal(0f, Total(sim, "fisch_gegart"));
 
-        fires.AddFuel(sim.World, plot.Id, 5f);
+        fires.AddFuel(sim.World, spot.Id, 5f);
         RunHours(sim, 1f);
         Assert.Equal(0f, fire.Cooking.Raw, 3);
         Assert.Equal(5f, Total(sim, "fisch_gegart"), 2);
@@ -94,23 +92,23 @@ public class KochenTests
     [Fact]
     public void Topf_HatPlatzFuerZehnUndEinRezeptZurZeit()
     {
-        var (sim, fires, plot) = BurningFire();
-        Assert.Equal(10f, fires.StartCooking(sim.World, plot.Id, Braten, 25f));
-        Assert.Equal(0f, fires.StartCooking(sim.World, plot.Id, Braten, 1f));
-        Assert.Equal(0f, fires.StartCooking(sim.World, plot.Id, RecipeCatalog.Get("fladen_backen")!, 3f));
+        var (sim, fires, spot) = BurningFire();
+        Assert.Equal(10f, fires.StartCooking(sim.World, spot.Id, Braten, 25f));
+        Assert.Equal(0f, fires.StartCooking(sim.World, spot.Id, Braten, 1f));
+        Assert.Equal(0f, fires.StartCooking(sim.World, spot.Id, RecipeCatalog.Get("fladen_backen")!, 3f));
         RunHours(sim, 1.1f);
-        Assert.Equal(3f, fires.StartCooking(sim.World, plot.Id, RecipeCatalog.Get("fladen_backen")!, 3f));
+        Assert.Equal(3f, fires.StartCooking(sim.World, spot.Id, RecipeCatalog.Get("fladen_backen")!, 3f));
     }
 
     [Fact]
     public void AbrissLaesstRohesRohLiegen()
     {
-        var (sim, fires, plot) = BurningFire();
-        fires.StartCooking(sim.World, plot.Id, Braten, 10f);
+        var (sim, fires, spot) = BurningFire();
+        fires.StartCooking(sim.World, spot.Id, Braten, 10f);
         RunHours(sim, 0.5f); // etwa 5 gebraten
-        float roh = fires.FireOf(plot.Id)!.Cooking!.Raw;
+        float roh = fires.FireOf(spot.Id)!.Cooking!.Raw;
         Assert.InRange(roh, 3f, 7f);
-        Assert.True(sim.World.Building.RemoveFormPlot(sim.World, plot.Field));
+        Assert.True(sim.World.Building.CommitCraft(sim.World, spot.Field, new[] { spot.Field }, Array.Empty<CraftPart>()) == null);
         sim.Step();
         Assert.Equal(roh, Total(sim, "fisch"), 2);
         Assert.Equal(10f, Total(sim, "fisch") + Total(sim, "fisch_gegart"), 2);

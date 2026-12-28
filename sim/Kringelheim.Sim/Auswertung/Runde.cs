@@ -74,13 +74,12 @@ public static class Runde
             (f.Courage, f.Diligence, f.Sociability) = (p.Courage, p.Diligence, p.Sociability);
         foreach (var goal in w.Village.GatherGoals.ToList()) w.Village.SetGatherGoal(w, goal.Good.Id, 0); // Feierabend
 
-        var plot = Lichtung.PlanFireplace(w, field: home - 2 * Lichtung.Size + 1)!;
-        foreach (var b in plot.Shapes.ToList()) { b.Delivered = b.Cost; w.Building.CompleteForm(w, plot, b); }
+        var spot = Lichtung.BuildFireplace(w, home - 2 * Lichtung.Size + 1)!;
         while (w.TimeOfDay * 24f < StartHour) sim.Step();
         var fires = sim.Creatures!.Fires!;
         fires.FuelPerDay = 30f; // brennt bis spät in die Nacht, ohne dass jemand nachlegt
-        fires.AddFuel(w, plot.Id, fires.MaxFuel);
+        fires.Kindle(w, spot, fires.MaxFuel);
         foreach (var f in w.Village.Members) (f.Hunger, f.Thirst, f.Tiredness, f.Carried, f.CarriedAmount) = (0.1f, 0.1f, 0.2f, null, 0f);
-        return (sim, fires.FireOf(plot.Id)!);
+        return (sim, fires.FireOf(spot.Id)!);
     }
 }

@@ -9,7 +9,7 @@ namespace Kringelheim.Sim.Tests;
 /// <summary>Betten in oberen Stockwerken (ADR 0027).</summary>
 public class StockwerkTests
 {
-    private static (World W, int Field) Site(World w) => (w, Enumerable.Range(0, w.Terrain.FieldCount).Where(i => w.Building.CanPlanForms(w, i))
+    private static (World W, int Field) Site(World w) => (w, Enumerable.Range(0, w.Terrain.FieldCount).Where(i => w.Building.IsDryAndFree(w, i))
         .MinBy(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0]))));
 
     private static List<CraftPart> Upstairs(bool ramp)

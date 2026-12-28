@@ -92,9 +92,6 @@ public static class Thoughts
             ActionKind.Gather => $"sammelt Beeren{carried}, weil das Lager {(v.StorageFood / System.Math.Max(1, v.Members.Count) < 30 ? "fast leer" : "noch nicht voll")} ist",
             ActionKind.Haul when f.Carried != null => $"trägt {f.Carried.Name}{carried} ins Lager",
             ActionKind.Haul => "holt einen herumliegenden Stapel ins Lager",
-            ActionKind.Work when f.WorkForm >= 0 && w.Building.FormPlotById(f.WorkForm) is { } fp && fp.NextBlock(w.Tick) is { } block => block.HasMaterial
-                ? $"baut {An(fp)}: {ToolState.FormNameOf(block.Kind)} aus {block.Material.Name}"
-                : f.Carried != null ? $"bringt {f.Carried.Name}{carried} {Zu(fp)}" : $"holt {block.Material.Name} {Fuer(fp)}",
             ActionKind.Work when f.WorkGoal >= 0 && v.GatherGoalById(f.WorkGoal) is { } goal => f.Carried == goal.Good
                 ? $"bringt {goal.Good.Name}{carried} ins Lager, weil dort erst {goal.Stored(w):0} von {goal.Target:0} liegen"
                 : $"sammelt {goal.Good.Name}, weil im Lager erst {goal.Stored(w):0} von {goal.Target:0} liegen",
@@ -144,8 +141,6 @@ public static class Thoughts
         return $"baut {part} aus {plan.Material.Name} (Dringlichkeit {ToolState.DringlichkeitsName(plan.Urgency)})";
     }
 
-    // Bauräume ohne Gebäudetyp heißen „Bau“ (der), Gebäudetypen wie die Feuerstelle sind weiblich.
-
     /// <summary>Am Feuer (M1 Schritt 6): wohin, warum, und ob er schon da ist.</summary>
     private static string WarmText(Foermling f, World w, string p)
     {
@@ -153,9 +148,6 @@ public static class Thoughts
         bool there = f.TargetField >= 0 && w.Terrain.CoordOf(f.Field).DistanceTo(w.Terrain.CoordOf(f.TargetField)) <= 1;
         return there ? $"wärmt sich am Feuer, {why}, und freut sich darüber" : $"geht ans Feuer, {why}";
     }
-    private static string An(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "am Bau" : $"an der {p.Name}";
-    private static string Zu(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "zum Bau" : $"zur {p.Name}";
-    private static string Fuer(Kringelheim.Sim.Bauen.FormPlot p) => p.Type == null ? "für den Bau" : $"für die {p.Name}";
 
     public static string ShapeName(FormShape s) => s switch
     {
