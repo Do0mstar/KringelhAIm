@@ -389,6 +389,14 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   (Hydrology/Vegetation/Scent/Moisture) skalieren gut (bis ~4–4,9×), sind aber schon klein. 8 Kerne ist
   der Sweet spot (Limit 16 ist langsamer). Nächster Versuch mit Widerlegungskriterium: die Tier-Schleife
   über `FieldParallel` parallelisieren; Rohdaten in `messungen/p0c/` und `messungen/p0d/`.
+- **P1a Snapshot-Wahrnehmung (28.12.2026, Branch `perf/p1a-snapshot`,
+   [Bericht](messungen/2026-12-28-p1a-snapshot-wahrnehmung.md)):** bitgleiche Parallelisierung der
+   Wahrnehmung ist unmöglich (Tick-Innen-Abhängigkeiten,
+   [Analyse](messungen/2026-12-28-p1a-wahrnehmung-parallelisierbar.md)); Option A freigegeben:
+   Wahrnehmung zu Tickbeginn parallel (`SnapshotPerception`-Schalter, alter Pfad bleibt Default).
+   Nachweis ohne Diagnose: CreatureSystem −23,9 % (1,101 → 0,838 ms), Gesamttick −14,5 %
+   (1,770 → 1,514 ms); Determinismus bitgleich bei Threadlimit 1 vs 8 über vier Welten, Ökosystem
+   über drei Seeds stabil. Übernahme steht aus (Adrian); Förmlinge bleiben seriell.
 
 ## Dorf und Äcker (Meilenstein 2)
 
