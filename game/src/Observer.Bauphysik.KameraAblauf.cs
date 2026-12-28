@@ -12,10 +12,21 @@ namespace Kringelheim.Game;
 /// </summary>
 public partial class Observer
 {
+    private MouseButtonMask _playedDown; // welche gespielten Tasten unten sind
+
+    /// <summary>
+    /// Maustaste drücken oder loslassen, wie eine echte Maus: mit den Tasten, die gerade unten sind. Eine Radraste (pressed)
+    /// kommt immer mit ihrem Loslassen; fehlt es, stürzt Godot 4.4 beim Rad mit festgehaltenem Baukastenfeld ab.
+    /// </summary>
     private void MouseEvent(MouseButton b, bool pressed)
     {
         var at = _scriptMouse ?? default;
-        GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = b, Pressed = pressed, Position = at, GlobalPosition = at }, true);
+        bool wheel = b is MouseButton.WheelUp or MouseButton.WheelDown;
+        var bit = b switch { MouseButton.Left => MouseButtonMask.Left, MouseButton.Right => MouseButtonMask.Right, MouseButton.Middle => MouseButtonMask.Middle, _ => default(MouseButtonMask) };
+        _playedDown = pressed ? _playedDown | bit : _playedDown & ~bit;
+        void Send(bool down) => GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = b, Pressed = down, Position = at, GlobalPosition = at, ButtonMask = _playedDown, Factor = wheel ? 1f : 0f }, true);
+        Send(pressed);
+        if (wheel && pressed) Send(false);
     }
 
     /// <summary>Zieht mit der rechten Taste; der gespielte Zeiger bleibt dabei stehen, wie der eingefangene echte.</summary>
@@ -68,7 +79,9 @@ public partial class Observer
         StepDone("steil", true);
         yield return 0.01;
         foreach (var d in DragRight(new Vector2(0, (-_rig.Pitch - _rig.Tilt) / _rig.DragDegPerPixel), 30)) yield return d;
-        // Rad mit Teil in der Hand
+        // rechte Taste und Rad mit Teil in der Hand
+        MouseEvent(MouseButton.Right, true);
+        yield return 0.05;
         Mark();
         for (int i = 0; i < 6; i++) { MouseEvent(MouseButton.WheelUp, true); yield return 0.05; }
         yield return 0.2;
@@ -77,6 +90,8 @@ public partial class Observer
         for (int i = 0; i < 9; i++) { MouseEvent(MouseButton.WheelDown, true); yield return 0.05; }
         yield return 0.2;
         Report("halten, 9 rasten heraus");
+        MouseEvent(MouseButton.Right, false);
+        yield return 0.1;
         // mittlere Taste mit Teil in der Hand
         Mark();
         MouseEvent(MouseButton.Middle, true);

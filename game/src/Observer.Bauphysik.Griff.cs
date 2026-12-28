@@ -9,7 +9,7 @@ namespace Kringelheim.Game;
 /// gedämpfte Feder mit begrenzter Kraft zieht diesen Punkt zur Hand. Die Drehung ist frei, die Schwerkraft wirkt weiter:
 /// Ein am Ende gepackter Stock hängt herunter und richtet sich beim Ziehen nach Zugrichtung und Tempo aus, schwere Steine
 /// hängen tiefer und ziehen träger hinterher. Die Maus schiebt die Hand waagrecht (rechts/links im Bild, hoch/runter weg von der Kamera und zu ihr hin); die Höhe
-/// stellt sich von selbst (<see cref="AutoHeight"/>), Alt+Rad hebt und senkt von Hand.
+/// stellt sich von selbst (<see cref="AutoHeight"/>), das Mausrad hebt und senkt von Hand.
 /// </summary>
 public partial class Observer
 {
@@ -53,7 +53,7 @@ public partial class Observer
         public static float UnderCover = 0.15f;
         /// <summary>Nur jeden so vielten Physikschritt wird gesucht, was unter dem Teil liegt.</summary>
         public static int AutoEvery = 4;
-        /// <summary>Alt+Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
+        /// <summary>Mausrad beim Halten: so viel hebt oder senkt eine Raste die Hand (m).</summary>
         public static float WheelLift = 0.1f;
         /// <summary>Drehstoß je Mausrad-Raste (rad/s).</summary>
         public static float WheelSpin = 0.9f; // etwa 20° je Raste: fein genug, um eine Stange über zwei Gabeln auszurichten
@@ -65,7 +65,7 @@ public partial class Observer
     private Vector3 _hand;           // Hand im Physikraum
     private Vector3 _handVel, _handLast; // Tempo der Hand (gemittelt): gedämpft wird gegen die Hand, nicht gegen den Boden
     private bool _autoLift;          // Umschalter „Heben: automatisch“ (Standard, siehe CreateGriffUi)
-    private float _autoExtra;        // im automatischen Modus mit Alt+Rad zusätzlich eingestellte Höhe (m)
+    private float _autoExtra;        // im automatischen Modus mit dem Mausrad zusätzlich eingestellte Höhe (m)
     private bool _autoFresh, _autoWait; // gerade gegriffen, noch nicht geprüft; liegt unter etwas: noch nicht heben
     private int _autoStep;
     private float _autoGoal;         // angestrebte Handhöhe (m über PhysOrigin)
@@ -81,7 +81,7 @@ public partial class Observer
     {
         _bpLiftMode = new Button { FocusMode = Control.FocusModeEnum.None, ToggleMode = true, Text = "Heben: von Hand" };
         _bpLiftMode.Toggled += on => { _autoLift = on; _bpLiftMode.Text = on ? "Heben: automatisch" : "Heben: von Hand"; _bpShown = ""; };
-        _bpLiftMode.ButtonPressed = true; // Standard: Das Mausrad zoomt, die Höhe stellt sich von selbst (Adrian, 24.12.2026)
+        _bpLiftMode.ButtonPressed = true; // Standard: Die Höhe stellt sich von selbst, das Mausrad legt seine darauf (Adrian, 28.12.2026)
         _bpLiftMode.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         var whole = new Button { FocusMode = Control.FocusModeEnum.None, Text = "Ganzer Bau", TooltipText = "Zeigt den ganzen Bau in gewohnter Neigung (Taste F)" };
         whole.Pressed += () => ShowWholeBuild();
@@ -175,25 +175,22 @@ public partial class Observer
             case InputEventMouseButton { Pressed: true } wheel when _held != null
                 && wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown or MouseButton.WheelLeft or MouseButton.WheelRight:
             {
+                if (_rig.RightHeld) return true; // rechte Taste unten: die Kamera zoomt (CameraRig), das Teil bleibt
+                if (_span != null) return true;  // rastet gerade ein: die Stelle zeigt der Zeiger, das Rad stört nicht
                 float sign = wheel.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelLeft ? 1 : -1;
-                // Beim Halten: Rad allein zoomt wie immer (CameraRig), Alt+Rad hebt und senkt die Hand oder stellt die Tiefe
-                // eines eingegrabenen Asts (Adrian 24.12.2026), Umschalt+Rad dreht um die Senkrechte, Strg+Rad kippt um die Achse quer zur Blickrichtung (beides als sanfter Stoß). Windows meldet Umschalt+Rad je
+                // Beim Halten: Rad allein hebt und senkt die Hand oder stellt die Tiefe eines eingegrabenen Asts (Adrian,
+                // 28.12.2026: „das mausrad die höhe vom gegenstand änder“), Umschalt+Rad dreht um die Senkrechte, Strg+Rad kippt um die Achse quer zur Blickrichtung (beides als sanfter Stoß). Windows meldet Umschalt+Rad je
                 // nach Maus als waagrechtes Rad, deshalb dreht das waagrechte Rad auch.
                 if (wheel.ShiftPressed && _twistActive || _twistActive && wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
                     _twistRef = _twistRef.Rotated(Vector3.Up, Mathf.DegToRad(Gerüst.TwistStep) * sign);
                 else if (wheel.CtrlPressed) _held.Body.AngularVelocity += (_cam.GlobalBasis.X with { Y = 0 }).Normalized() * Griff.WheelSpin * sign;
                 else if (wheel.ShiftPressed || wheel.ButtonIndex is MouseButton.WheelLeft or MouseButton.WheelRight)
                     _held.Body.AngularVelocity += Vector3.Up * Griff.WheelSpin * sign;
-                else if (wheel.AltPressed && !WheelInsert(_held, sign))
-                {
-                    if (_autoLift && !_autoWait) _autoExtra = Mathf.Clamp(_autoExtra + sign * Griff.WheelLift, 0f, Griff.MaxHand);
-                    else _handY = Mathf.Clamp(_handY + sign * Griff.WheelLift, HandMin, Griff.MaxHand);
-                    _heightShownUntil = Now + 1.5;
-                }
+                else if (!WheelInsert(_held, sign)) LiftHand(sign);
                 return true;
             }
             // Reihe ziehen: Umschalt ist oft noch unten, das Rad zoomt trotzdem
-            case InputEventMouseButton { Pressed: true, ShiftPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } rowWheel when _row != null:
+            case InputEventMouseButton { Pressed: true, ShiftPressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } rowWheel when _row != null && !_rig.RightHeld:
                 _rig.Zoom(rowWheel.ButtonIndex == MouseButton.WheelUp ? 0.9f : 1.1f);
                 return true;
             case InputEventKey { Pressed: true, Echo: false, Keycode: Key.F }:
@@ -373,6 +370,26 @@ public partial class Observer
         if (_autoWait) return;
         _handY = Mathf.Lerp(_handY, Mathf.Clamp(_autoGoal, HandMin, Griff.MaxHand), 1f - Mathf.Exp(-6f * dt));
         _hand.Y = PhysOrigin.Y + _handY;
+    }
+
+    /// <summary>
+    /// Eine Raste am Mausrad: Die Hand geht sofort mit. Im automatischen Modus bleibt der Aufschlag über dem, was darunter
+    /// liegt, bis zum Loslassen; ganz unten liegt das Teil auf.
+    /// </summary>
+    private void LiftHand(float sign)
+    {
+        _heightShownUntil = Now + 1.5;
+        float step = sign * Griff.WheelLift;
+        if (_autoLift)
+        {
+            if (sign > 0 && !_autoWait && _autoGoal >= Griff.MaxHand) return; // ganz oben: nicht heimlich weiterzählen
+            float extra = sign > 0 && _autoExtra < 0f ? Griff.WheelLift : Mathf.Clamp(_autoExtra + step, -Griff.AutoGap, Griff.MaxHand);
+            float change = extra - _autoExtra;
+            _autoExtra = extra;
+            _autoGoal += change;
+            if (!_autoWait) step = change; // liegt es noch unter etwas, bewegt das Rad die Hand frei
+        }
+        _handY = Mathf.Clamp(_handY + step, HandMin, Griff.MaxHand);
     }
 
     /// <summary>Feder vom Packpunkt zur Hand, jeden Physikschritt.</summary>

@@ -37,7 +37,7 @@ public partial class Observer
             float y0 = _handY;
             for (int i = 0; i < 10; i++)
             {
-                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, AltPressed = true, Position = _scriptMouse ?? default });
+                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelUp, Pressed = true, Position = _scriptMouse ?? default });
                 yield return 0.08;
             }
             yield return 0.4;
@@ -61,7 +61,7 @@ public partial class Observer
             // wieder herunter
             for (int i = 0; i < 10; i++)
             {
-                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, AltPressed = true, Position = _scriptMouse ?? default });
+                HandleBauPhysik(new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true, Position = _scriptMouse ?? default });
                 yield return 0.05;
             }
             _scriptMouse += new Vector2(-100, 100);
