@@ -12,12 +12,13 @@ public partial class HelpWindow : PanelContainer
         {
             ("Umsehen", new[]
             {
-                ("WASD / Pfeile", "Kamera schwenken"), ("Mausrad", "zoomen"), ("Q / E", "Kamera drehen"), ("Mittlere Maustaste ziehen", "Sicht drehen und neigen (Doppelklick: zurück)"),
+                ("WASD / Pfeile", "Kamera schwenken"), ("Mausrad", "zum Zeiger zoomen"), ("Rechte Maustaste ziehen", "Sicht drehen und neigen"),
+                ("Mittlere Maustaste ziehen", "Sicht verschieben"), ("Q / E", "Sicht um 90° drehen"),
                 ("P", "zur Spielfigur"), ("F", "Auswahl folgen"), ("H", "von Haus zu Haus"), ("X", "Schnitt-Ansicht"),
             }),
             ("Auswählen", new[]
             {
-                ("Linksklick", "Infos zu Feld, Tier, Förmling"), ("Rechtsklick", "Spielfigur hinschicken"),
+                ("Linksklick", "Infos zu Feld, Tier, Förmling"), ("Rechtsklick (kurz)", "Spielfigur hinschicken"),
             }),
             ("Zeit", new[]
             {
@@ -34,8 +35,9 @@ public partial class HelpWindow : PanelContainer
             }),
             ("Beim Bauen", new[]
             {
-                ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("Mausrad", "gehaltenes Teil heben und senken"),
-                ("Umschalt+Mausrad", "gehaltenes Teil drehen"), ("Leertaste", "Ast eingraben oder festbinden"),
+                ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("F", "ganzen Bau zeigen"),
+                ("Alt+Mausrad", "gehaltenes Teil höher oder tiefer"), ("Strg+Mausrad", "gehaltenes Teil kippen"),
+                ("Umschalt+Mausrad", "gehaltenes Teil drehen"), ("Rechtsklick (kurz)", "Ast eingraben oder festbinden (auch Leertaste)"),
                 ("Knopf Fertig", "Förmlinge dürfen es benutzen"),
             }),
             ("Fenster", new[]

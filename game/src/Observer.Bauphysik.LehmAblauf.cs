@@ -145,14 +145,21 @@ public partial class Observer
 
         // Kratzen: Umschalt + Rechtsklick an zwei Stellen am Boden
         int cells0 = _pieces.Where(p => p.Clay != null).Sum(p => p.Clay!.Cells.Count);
-        BeginStroke(true);
+        float yaw0 = _rig.Yaw;
+        _scriptMouse = ScreenOf(new Vector3(-0.9f, 0.02f, 0.3f));
+        var scrape = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true, ShiftPressed = true, Position = _scriptMouse.Value, GlobalPosition = _scriptMouse.Value };
+        GetViewport().PushInput(scrape, true);
+        yield return 0.05;
+        bool scraping = _scraping;
+        GetViewport().PushInput(new InputEventMouseMotion { Relative = new Vector2(40, 0), Position = _scriptMouse.Value, GlobalPosition = _scriptMouse.Value }, true);
         foreach (var at in new[] { new Vector3(-0.9f, 0.02f, 0.3f), new Vector3(-0.8f, 0.02f, 0.3f) })
         {
             _scriptMouse = ScreenOf(at);
             yield return 0.05;
         }
-        EndStroke();
-        GD.Print($"MESSUNG-LEHM kratzen: zellen {cells0} → {_pieces.Where(p => p.Clay != null).Sum(p => p.Clay!.Cells.Count)}");
+        MouseEvent(MouseButton.Right, false);
+        yield return 0.05;
+        GD.Print($"MESSUNG-LEHM kratzen mit umschalt+rechts: kratzt {scraping}, danach {_scraping}, sicht gedreht {_rig.Yaw - yaw0:0}°, zellen {cells0} → {_pieces.Where(p => p.Clay != null).Sum(p => p.Clay!.Cells.Count)}");
         PutBrushAway();
         GD.Print($"MESSUNG-LEHM pinsel weggelegt: {!_brush}");
         yield return 1.0;

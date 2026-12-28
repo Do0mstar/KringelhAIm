@@ -229,7 +229,6 @@ public partial class Observer
         }
         // Schilder, die sich im Bild überdecken, rücken übereinander
         var taken = new List<Vector2>();
-        float line = _cam.Size / Mathf.Max(1f, GetViewport().GetVisibleRect().Size.Y);
         foreach (var m in _marks.OrderByDescending(m => _cam.UnprojectPosition(LabelAt(m)).Y))
         {
             var at = _cam.UnprojectPosition(LabelAt(m));
@@ -237,7 +236,7 @@ public partial class Observer
             foreach (var other in taken)
                 if (Mathf.Abs(other.X - at.X) < 190f && y > other.Y - 34f) y = other.Y - 34f;
             taken.Add(at with { Y = y });
-            m.Label.Position = new Vector3(0, m.Up + (at.Y - y) * line * Meters / Mathf.Max(0.2f, _cam.GlobalBasis.Y.Y), 0);
+            m.Label.Position = new Vector3(0, m.Up + (at.Y - y) * UnitsPerPixel(LabelAt(m)) * Meters / Mathf.Max(0.2f, _cam.GlobalBasis.Y.Y), 0);
         }
     }
 

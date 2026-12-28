@@ -16,12 +16,12 @@ public partial class Observer
 {
     private static Vector3 Flat(Vector3 v) => new(v.X, 0, v.Z);
 
-    /// <summary>Mausrad-Rasten am gehaltenen Teil (mit Umschalt: drehen).</summary>
+    /// <summary>Mausrad-Rasten am gehaltenen Teil (mit Alt: Höhe oder Tiefe, mit Umschalt: drehen).</summary>
     private IEnumerable<double> Notches(int n, bool up, bool shift = false, double pause = 0.2)
     {
         for (int i = 0; i < n; i++)
         {
-            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = up ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, ShiftPressed = shift, Position = _scriptMouse ?? default });
+            HandleBauPhysik(new InputEventMouseButton { ButtonIndex = up ? MouseButton.WheelUp : MouseButton.WheelDown, Pressed = true, ShiftPressed = shift, AltPressed = !shift, Position = _scriptMouse ?? default });
             yield return pause;
         }
     }
