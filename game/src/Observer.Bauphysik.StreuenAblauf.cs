@@ -7,9 +7,11 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Technischer Ablauf fürs Streuen ("-- --bauphysik=streuen") mit echten Mausereignissen: Kachel anklicken, ein Dach auf
-/// schrägen Sparren decken (mit einer breiten Lücke), Regenprobe, ein Bett streuen und dicker machen, wegnehmen, Strg+Z,
-/// zoomen und drehen mit Pinsel, ein Bündel herausziehen, Sturm. 1 hält beim Streuen an, 2 fertiges Dach, 3 Bett.
-/// Mit "streuen:N:krumm" liegen lose, krumme Äste als Sparren auf zwei Balken.
+/// schrägen Sparren decken (mit einer breiten Lücke), Regenprobe, dünn streuen, daraus ein Bett machen, wegnehmen, Strg+Z,
+/// zoomen und drehen mit Pinsel, ein Bündel herausziehen, Sturm. 1 hält beim Streuen an, 2 fertiges Dach,
+/// 3 dünn gestreut, 4 Bett, 5 Sturm.
+/// Mit "streuen:N:krumm" liegen lose, krumme Äste als Sparren auf zwei Balken, mit "streuen:N:nah" geht
+/// die Kamera an den Haltepunkten nah heran.
 /// </summary>
 public partial class Observer
 {
@@ -23,6 +25,13 @@ public partial class Observer
     {
         const string name = "MESSUNG-STREUEN";
         bool crooked = _bpScriptArg == "krumm";
+        IEnumerable<double> Shot(string label, Vector3 at)
+        {
+            var (size, pos) = (_cam.Size, _rig.Position);
+            if (_bpScriptArg == "nah") { _rig.MinSize = 0.5f; _cam.Size = 0.8f; _rig.Position = _bpWorld + at / Meters; yield return 0.3; }
+            StepDone(label, true);
+            if (_bpScriptArg == "nah") { _cam.Size = size; _rig.Position = pos; yield return 0.3; }
+        }
         foreach (var f in NeighborsOf(_bpField).ToList()) if (AddProblem(f) == null) AddField(f);
         ShowWholeBuild();
         yield return 1.5;
@@ -54,6 +63,8 @@ public partial class Observer
         Vector2 OnRoof(float s, float u) => ScreenOf(mid + side * s + down * u + n * 0.06f);
         string Sheets(bool roof) => string.Join(" + ", _pieces.Where(p => p.Thatch != null && LocalOf(p).Y > 0.4f == roof).Select(p => $"{p.Thatch!.Shingles.Count}"));
 
+        string Fills(bool roof) => string.Join(" + ", _pieces.Where(p => p.Thatch != null && LocalOf(p).Y > 0.4f == roof).Select(p => $"{p.Thatch!.Shingles.Min(s => s.Fill):0.0}/{p.Thatch.Shingles.Average(s => s.Fill):0.0}/{p.Thatch.Shingles.Max(s => s.Fill):0.0}"));
+
         // 1. Kachel anklicken: Pinsel
         IEnumerable<double> ClickKit()
         {
@@ -78,16 +89,19 @@ public partial class Observer
         MouseEvent(MouseButton.Left, true);
         bool right = true;
         int row = 0;
-        for (float u = 0.7f; u >= -0.75f; u -= 0.35f, right = !right)
+        double roofTime = Now;
+        for (int pass = 0; pass < 2; pass++)
+        for (float u = 0.75f; u >= -0.8f; u -= 0.22f, right = !right)
         {
-            foreach (var d in Glide(OnRoof(right ? 0.5f : -1.0f, u), 0.8f, MouseButtonMask.Left)) { Watch(); yield return d; }
-            foreach (var d in Glide(OnRoof(right ? 0.5f : -1.0f, u - 0.35f), 0.15f, MouseButtonMask.Left)) yield return d;
-            if (++row == 3) StepDone("beim streuen", true);
+            foreach (var d in Glide(OnRoof(right ? 0.5f : -1.0f, u), 0.7f, MouseButtonMask.Left)) { Watch(); yield return d; }
+            foreach (var d in Glide(OnRoof(right ? 0.5f : -1.0f, u - 0.22f), 0.08f, MouseButtonMask.Left)) yield return d;
+            if (++row == 11) StepDone("beim streuen", true);
         }
+        roofTime = Now - roofTime;
         MouseEvent(MouseButton.Left, false);
         _prof = false;
         string prof = ProfReport();
-        GD.Print($"{name} dach: ring {ring}, flächen (bündel) oben {Sheets(true)}, unten {Sheets(false)}, physik beim streuen mittel {phys / System.Math.Max(1, frames):0.00} ms, größte {worst:0.00} ms");
+        GD.Print($"{name} dach: {roofTime:0.0} s gestreut, lagen {Fills(true)}, ring {ring}, flächen (haufen) oben {Sheets(true)}, unten {Sheets(false)}, physik beim streuen mittel {phys / System.Math.Max(1, frames):0.00} ms, größte {worst:0.00} ms");
         GD.Print($"{name} anteile beim streuen: {prof}");
         float y0 = _pieces.Where(p => p.Thatch != null).Select(p => LocalOf(p).Y).DefaultIfEmpty(0).Max();
         float top = 0;
@@ -111,7 +125,7 @@ public partial class Observer
         GD.Print($"{name} strg+z: oben {Sheets(true)}, am boden {Sheets(false)}");
         MouseTo(OnRoof(3.2f, 1.4f));
         yield return 0.5;
-        StepDone("dach fertig", true);
+        foreach (var d in Shot("dach fertig", mid)) yield return d;
 
         // 4. Regen unter dem Dach
         _rainBtn.ButtonPressed = true;
@@ -122,27 +136,49 @@ public partial class Observer
         GD.Print($"{name} regen 5 s: nass unter dem dach {WetShare(Lo(under - side * 0.4f - toCam * 0.3f, under + side * 0.4f + toCam * 0.3f), Hi(under - side * 0.4f - toCam * 0.3f, under + side * 0.4f + toCam * 0.3f)) * 100:0} %, überall {WetShare(new Vector2(-9, -9), new Vector2(9, 9)) * 100:0} %");
         _rainBtn.ButtonPressed = false;
 
-        // 5. Bett am Boden vor dem Dach, dann verweilen
+        // 5. Am Boden: einmal dünn darüber, dann hin und her, bis es ein Bett ist
         var bed = At(-0.4f, 0, 1.5f);
         Vector2 OnBed(float s, float d) => ScreenOf(bed + side * s + toCam * d);
-        MouseTo(OnBed(-0.7f, -0.2f));
+        IEnumerable<double> OverBed(float time)
+        {
+            bool there = true;
+            for (float d0 = -0.3f; d0 <= 0.31f; d0 += 0.2f, there = !there)
+            {
+                foreach (var d in Glide(OnBed(there ? 0.55f : -0.55f, d0), time, MouseButtonMask.Left)) yield return d;
+                foreach (var d in Glide(OnBed(there ? 0.55f : -0.55f, d0 + 0.2f), 0.06f, MouseButtonMask.Left)) yield return d;
+            }
+        }
+        MouseTo(OnBed(-0.55f, -0.3f));
         yield return 0.1;
         ring = AimLeaves(_scriptMouse!.Value).Goal;
         MouseEvent(MouseButton.Left, true);
         yield return 0.05;
-        foreach (var d in Glide(OnBed(0.7f, -0.2f), 0.7f, MouseButtonMask.Left)) yield return d;
-        foreach (var d in Glide(OnBed(0.7f, 0.25f), 0.2f, MouseButtonMask.Left)) yield return d;
-        foreach (var d in Glide(OnBed(-0.7f, 0.25f), 0.7f, MouseButtonMask.Left)) yield return d;
-        yield return 3.0;
+        double strewn = Now, thin = 0;
+        foreach (var d in OverBed(0.35f)) yield return d;
+        thin = Now - strewn;
         MouseEvent(MouseButton.Left, false);
+        yield return 1.5;
+        GD.Print($"{name} dünn: {thin:0.0} s gestreut, lagen {Fills(false)}, erkannt {_spots.Count}, hinweis {string.Join(" | ", _spotHints.Select(h => h.Text))}");
+        foreach (var d in Shot("dünn", bed)) yield return d;
+        MouseTo(OnBed(-0.55f, -0.3f));
+        MouseEvent(MouseButton.Left, true);
+        double first = -1, from = Now;
+        while (Now - from < 18 && (first < 0 || Now - from - first < 1.0))
+            foreach (var d in OverBed(0.5f))
+            {
+                if (first < 0 && _spots.Any(s => s.Kind == SpotKind.Bed)) first = Now - from;
+                yield return d;
+            }
+        MouseEvent(MouseButton.Left, false);
+        GD.Print($"{name} bett erkannt nach {(first < 0 ? "–" : $"{thin + first:0.0}")} s streuen, gestreut {thin + Now - from:0.0} s, lagen {Fills(false)}");
         yield return 4.0;
         var sheet = _pieces.Where(p => p.Thatch != null && LocalOf(p).Y < 0.4f).OrderByDescending(p => p.Thatch!.Shingles.Count).FirstOrDefault();
         var parts = CraftParts();
-        GD.Print($"{name} bett: ring {ring}, flächen {Sheets(false)}, dickste stelle {sheet?.Thatch!.Shingles.Max(s => s.Fill):0.0} lagen, neigung {(sheet == null ? 0 : Mathf.RadToDeg(sheet.Body.GlobalBasis.Y.AngleTo(Vector3.Up))):0.0}°, teile {_pieces.Count}, blätter für die simulation {parts.Count(p => p.Kind == CraftKind.Leaves)} von {LeafCount()}; erkannt: {string.Join(" | ", _spots.Select(Plaetze.Describe))}");
-        StepDone("bett", true);
+        GD.Print($"{name} bett: ring {ring}, flächen {Sheets(false)}, neigung {(sheet == null ? 0 : Mathf.RadToDeg(sheet.Body.GlobalBasis.Y.AngleTo(Vector3.Up))):0.0}°, teile {_pieces.Count}, blätter für die simulation {parts.Count(p => p.Kind == CraftKind.Leaves)} von {LeafCount()}; erkannt: {string.Join(" | ", _spots.Select(Plaetze.Describe))}");
+        foreach (var d in Shot("bett", bed)) yield return d;
 
         // 6. Umschalt + rechts ziehen: ein Streifen Laub weg; die Sicht dreht dabei nicht
-        int leaves0 = LeafCount();
+        string leaves0 = $"{LeafCount()} haufen, lagen {Fills(false)}";
         float yaw = _rig.Yaw;
         MouseTo(OnBed(-0.7f, 0.25f));
         var at0 = _scriptMouse ?? default;
@@ -151,7 +187,7 @@ public partial class Observer
         foreach (var d in Glide(OnBed(0.0f, 0.25f), 0.4f, MouseButtonMask.Right)) yield return d;
         MouseEvent(MouseButton.Right, false);
         yield return 0.3;
-        GD.Print($"{name} wegnehmen: bündel {leaves0} → {LeafCount()}, gedreht {_rig.Yaw - yaw:0.0}°, pinsel noch da {_leafBrush}");
+        GD.Print($"{name} wegnehmen: {leaves0} → {LeafCount()}, {Fills(false)}, gedreht {_rig.Yaw - yaw:0.0}°, pinsel noch da {_leafBrush}");
 
         // 7. Rad zoomt, rechts ziehen dreht, beides ohne den Pinsel wegzulegen; kurzer Rechtsklick ins Leere legt ihn weg
         float size = _cam.Size;

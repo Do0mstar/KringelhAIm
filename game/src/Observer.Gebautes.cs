@@ -76,6 +76,7 @@ public partial class Observer
         {
             foreach (var b in BodiesOf(p)) b.Freeze = true;
             ApplySeeThrough(p);
+            p.Thatch?.Look?.ShowAll();
             p.View.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - PhysOrigin);
             p.Line.AlbedoColor = new Color(0.1f, 0.08f, 0.06f);
         }

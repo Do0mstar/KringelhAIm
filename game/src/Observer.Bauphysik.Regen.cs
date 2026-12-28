@@ -167,6 +167,7 @@ public partial class Observer
                 float x = _wetMin.X + (cell % _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
                 float z = _wetMin.Y + (cell / _wetW + (float)_rainRng.NextDouble()) * Regen.Cell;
                 var hit = space.Ray(PhysOrigin + new Vector3(x, Regen.Height, z), PhysOrigin + new Vector3(x, MinFieldY - 0.5f, z), FloorLayer | PieceLayer);
+                if (hit is { } on && SlipsThrough(on)) hit = space.Ray(on.Position + Vector3.Down * (Streuen.MaxFill * Streuen.Layer), PhysOrigin + new Vector3(x, MinFieldY - 0.5f, z), FloorLayer | PieceLayer, new[] { ((CollisionObject3D)on.Collider!).GetRid() });
                 if (hit is not { } drop || drop.Collider != _floor) continue; // ein Teil fängt den Tropfen
                 var at = drop.Position - PhysOrigin;
                 int i = (int)((at.X - _wetMin.X) / Regen.Cell), j = (int)((at.Z - _wetMin.Y) / Regen.Cell);

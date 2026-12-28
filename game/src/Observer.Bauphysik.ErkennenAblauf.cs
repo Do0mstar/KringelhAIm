@@ -22,7 +22,7 @@ public partial class Observer
             float a = Mathf.Tau * i / 7f;
             Drop(MakeStone(new System.Random(50 + i), new Color(StoneColors[i % StoneColors.Length])), new Basis(Vector3.Up, -a + Mathf.Pi / 2f), RingAt + new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)) * 0.52f + Vector3.Up * 0.14f);
         }
-        void Leaves(int i) => Drop(MakeLeaves(new System.Random(100 + i)), new Basis(Vector3.Up, 0.2f * i), BedAt + new Vector3((i % 3 - 1) * 0.3f, 0.12f + 0.02f * (i / 3), (i / 3 - 0.5f) * 0.26f));
+        void Leaves(int i) => Drop(MakeLeaves(new System.Random(100 + i)), new Basis(Vector3.Up, 0.2f * i), BedAt + new Vector3((i % 3 - 1) * 0.3f, 0.12f + 0.08f * (i / 6), (i / 3 % 2 - 0.5f) * 0.26f));
         // Ast senkrecht, ein Stück im Boden, wie mit der Leertaste eingegraben
         void Post(float x, float z, float height, float lean = 0f)
         {
@@ -45,7 +45,7 @@ public partial class Observer
         GD.Print($"MESSUNG-BAU fast: {string.Join(" | ", _spotHints.Select(h => h.Text))}; erkannt {_spots.Count}");
         StepDone("fast");
         for (int i = 4; i < 7; i++) Stone(i);
-        for (int i = 3; i < 6; i++) Leaves(i);
+        for (int i = 3; i < 18; i++) Leaves(i); // drei Lagen: darunter ist es kein Bett
         for (int i = 0; i < 3; i++) Drop(MakeStick(new System.Random(70 + i)), new Basis(Vector3.Up, i * 1.1f), RingAt + new Vector3(0, 0.12f + 0.1f * i, 0));
         // Trockengestell: zwei Pfosten, eine Stange darauf
         Post(RackAt.X, RackAt.Z - 0.6f, 1.0f);

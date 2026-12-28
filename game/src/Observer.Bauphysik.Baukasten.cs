@@ -289,7 +289,7 @@ public partial class Observer
         _passing.RemoveAll(x => x.A == p || x.B == p);
         _seeThrough.Remove(p);
         _restAt.Remove(p);
-        if (p.Thatch != null) foreach (var s in p.Thatch.Shingles) { s.P.Body.QueueFree(); s.P.View.QueueFree(); }
+        if (p.Thatch != null) foreach (var s in p.Thatch.Shingles.Where(s => s.P != null)) { s.P.Body.QueueFree(); s.P.View.QueueFree(); }
         if (_hovered == p) _hovered = null;
         foreach (var b in BodiesOf(p)) b.QueueFree();
         if (p.Chain != null) foreach (var j in p.Chain.Pins) j.QueueFree();

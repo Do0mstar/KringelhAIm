@@ -40,8 +40,12 @@ public static partial class SpotFinder
     /// <summary>So weit (Anteil) darf der Abstand der Steine von der Mitte schwanken.</summary>
     public const float RingSpread = 0.35f;
     // Bett
-    /// <summary>So viel der Liegefläche muss mit Blättern bedeckt sein.</summary>
-    public const float MinSoft = 0.75f;
+    /// <summary>So hoch (m) muss das Laub liegen, damit eine Stelle ganz weich ist; flacher zählt sie anteilig.</summary>
+    public const float SoftDepth = 0.14f;
+    /// <summary>So weich muss die Liegefläche im Mittel sein (gleichmäßig etwa 12 cm Laub, am Rand darf es dünner sein).</summary>
+    public const float MinSoft = 0.85f;
+    /// <summary>Dünneres Laub (m) lässt Regen durch.</summary>
+    public const float TightLeaves = 0.035f;
     /// <summary>Höher (m) liegende Blätter sind Dach oder Wand, kein Bett.</summary>
     public const float MaxBedHeight = 0.35f;
     // Trockengestell
@@ -157,8 +161,11 @@ public static partial class SpotFinder
         float length = Dorf.Foermling.BodyHeight * 1.05f, width = Dorf.Foermling.BodyHeight * 0.5f;
         var low = parts.Where(p => p.Kind == CraftKind.Leaves && p.Top < MaxBedHeight && MathF.Abs(p.AxisX.Y) + MathF.Abs(p.AxisZ.Y) < 0.2f).ToList();
         var stones = parts.Where(p => p.Kind == CraftKind.Stone && p.Bottom < 0.6f).ToList();
+        int found = spots.Count;
+        var around = parts.Except(low).ToList(); // ein Laubhaufen ist keine Wand gegen den Wind
         while (low.Count > 0)
         {
+            var depth = new LeafDepth(low, stones);
             (float Soft, Vector2 C, float Angle) best = (0f, default, 0f);
             foreach (var a in low)
             foreach (var b in low)
@@ -168,30 +175,78 @@ public static partial class SpotFinder
                 var c = new Vector2(mid.X, mid.Z);
                 for (int k = 0; k < BedAngles; k++)
                 {
-                    float angle = k * MathF.PI / BedAngles;
-                    int soft = 0;
-                    foreach (var q in BedPoints(c, angle, length, width))
-                        if (low.Any(l => l.HeightAt(q.X, q.Y) != null) && !stones.Any(s => s.HeightAt(q.X, q.Y) != null)) soft++;
-                    float share = soft / (float)(BedLong * BedWide);
-                    if (share > best.Soft + 1e-4f) best = (share, c, angle);
+                    float angle = k * MathF.PI / BedAngles, soft = 0f;
+                    foreach (var q in BedPoints(c, angle, length, width)) soft += MathF.Min(1f, depth.At(q) / SoftDepth);
+                    soft /= BedLong * BedWide;
+                    if (soft > best.Soft + 1e-4f) best = (soft, c, angle);
                 }
             }
             if (best.Soft < MinSoft)
             {
-                if (hints != null && best.Soft > 0.2f)
+                // Reste neben einem fertigen Bett wollen keines werden
+                var at = new Vector3(best.C.X, 0, best.C.Y);
+                var under = BedPoints(best.C, best.Angle, length, width).ToList();
+                float covered = under.Count(q => depth.At(q) > 0f) / (float)under.Count;
+                if (hints != null && covered > 0.2f && !spots.Skip(found).Any(s => Flat(s.Center - at) < length))
                 {
-                    bool blocked = BedPoints(best.C, best.Angle, length, width).Any(q => stones.Any(s => s.HeightAt(q.X, q.Y) != null));
-                    hints.Add(new SpotHint(SpotKind.Bed, new Vector3(best.C.X, 0, best.C.Y),
-                        blocked ? "Fast ein Bett: ein Stein liegt im Weg" : "Fast ein Bett: noch mehr Blätter daneben, ohne Lücken"));
+                    int share = Math.Clamp((int)(100f * best.Soft / MinSoft), 1, 99);
+                    hints.Add(new SpotHint(SpotKind.Bed, at,
+                        under.Any(q => stones.Any(s => s.HeightAt(q.X, q.Y) != null)) ? "Fast ein Bett: ein Stein liegt im Weg"
+                        : covered < 0.75f ? $"Fast ein Bett: noch mehr Blätter daneben, ohne Lücken ({share} %)" : $"Fast ein Bett: noch etwas Laub darauf ({share} %)"));
                 }
                 return;
             }
             var center = new Vector3(best.C.X, 0, best.C.Y);
             var points = BedPoints(best.C, best.Angle, length, width).ToList();
             var used = low.Where(l => points.Any(q => l.HeightAt(q.X, q.Y) != null)).ToList();
-            spots.Add(new SpotShape(SpotKind.Bed, center, best.Angle, length, CoverOver(parts, points, 0f, 0.4f), ShelterAround(parts, center, length / 2f),
+            spots.Add(new SpotShape(SpotKind.Bed, center, best.Angle, length, CoverOver(parts, points, 0f, 0.4f), ShelterAround(around, center, length / 2f),
                 null, used.Select(l => l.Id).ToList(), Array.Empty<int>()));
             foreach (var l in used) low.Remove(l);
+        }
+    }
+
+    /// <summary>
+    /// Wie hoch das Laub liegt, auf einem 4-cm-Raster vorab bestimmt (gestreutes Laub besteht aus vielen kleinen Teilen). Es
+    /// zählt nur, wo wirklich Laub ist: Luft zwischen zwei Lagen ist nicht weich, Überlappung zählt nicht doppelt. Unter einem
+    /// Stein ist die Tiefe 0.
+    /// </summary>
+    private sealed class LeafDepth
+    {
+        private const float Cell = 0.04f, Slice = 0.004f; // Höhe in Scheiben von 4 mm, je Rasterpunkt ein Bit (reicht 51 cm hoch)
+        private readonly int _x0, _z0, _w, _h;
+        private readonly float[] _depth;
+
+        public LeafDepth(List<CraftPart> leaves, List<CraftPart> stones)
+        {
+            static float Reach(CraftPart p) => p.AxisX.Length() + p.AxisZ.Length();
+            _x0 = (int)MathF.Floor(leaves.Min(l => l.Center.X - Reach(l)) / Cell);
+            _z0 = (int)MathF.Floor(leaves.Min(l => l.Center.Z - Reach(l)) / Cell);
+            _w = (int)MathF.Ceiling(leaves.Max(l => l.Center.X + Reach(l)) / Cell) - _x0 + 1;
+            _h = (int)MathF.Ceiling(leaves.Max(l => l.Center.Z + Reach(l)) / Cell) - _z0 + 1;
+            _depth = new float[_w * _h];
+            var filled = new UInt128[_w * _h];
+            foreach (var l in leaves)
+                foreach (var (i, y) in Under(l, Reach(l)))
+                {
+                    int from = Math.Clamp((int)MathF.Round((y - l.HalfHeight) / Slice), 0, 127), to = Math.Clamp((int)MathF.Round((y + l.HalfHeight) / Slice), 0, 127);
+                    filled[i] |= (UInt128.One << to) - (UInt128.One << from);
+                }
+            for (int i = 0; i < _depth.Length; i++) _depth[i] = (int)UInt128.PopCount(filled[i]) * Slice;
+            foreach (var s in stones) foreach (var (i, _) in Under(s, Reach(s))) _depth[i] = 0f;
+        }
+
+        private IEnumerable<(int Index, float Y)> Under(CraftPart p, float reach)
+        {
+            int x1 = Math.Min(_w - 1, (int)MathF.Ceiling((p.Center.X + reach) / Cell) - _x0), z1 = Math.Min(_h - 1, (int)MathF.Ceiling((p.Center.Z + reach) / Cell) - _z0);
+            for (int z = Math.Max(0, (int)MathF.Floor((p.Center.Z - reach) / Cell) - _z0); z <= z1; z++)
+            for (int x = Math.Max(0, (int)MathF.Floor((p.Center.X - reach) / Cell) - _x0); x <= x1; x++)
+                if (p.HeightAt((x + _x0) * Cell, (z + _z0) * Cell) is { } y) yield return (z * _w + x, y);
+        }
+
+        public float At(Vector2 p)
+        {
+            int x = (int)MathF.Round(p.X / Cell) - _x0, z = (int)MathF.Round(p.Y / Cell) - _z0;
+            return x < 0 || z < 0 || x >= _w || z >= _h ? 0f : _depth[z * _w + x];
         }
     }
 
@@ -307,7 +362,7 @@ public static partial class SpotFinder
     {
         var all = around <= 0f ? points : points.SelectMany(p => new[]
             { p, p + new Vector2(around, 0), p - new Vector2(around, 0), p + new Vector2(0, around), p - new Vector2(0, around) }).ToList();
-        return all.Count(q => parts.Any(p => p.HeightAt(q.X, q.Y) is { } h && h > above)) / (float)all.Count;
+        return all.Count(q => parts.Any(p => !(p.Kind == CraftKind.Leaves && 2f * p.HalfHeight < TightLeaves) && p.HeightAt(q.X, q.Y) is { } h && h > above)) / (float)all.Count;
     }
 
     /// <summary>Windschutz je Richtung: Was zwischen <paramref name="from"/> und 2 m Abstand steht, hält den Wind ab.</summary>

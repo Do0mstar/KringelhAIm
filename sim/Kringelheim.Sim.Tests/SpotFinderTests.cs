@@ -18,12 +18,12 @@ public class SpotFinderTests
         return list;
     }
 
-    /// <summary>Blätterlager aus 2 × 3 überlappenden Bündeln, etwa 1,1 × 0,9 m.</summary>
-    public static List<CraftPart> LeafBed(int firstId, float x, float z)
+    /// <summary>Blätterlager aus 2 × 3 überlappenden Bündeln, etwa 1,1 × 0,9 m, drei Lagen hoch.</summary>
+    public static List<CraftPart> LeafBed(int firstId, float x, float z, int layers = 3)
     {
         var list = new List<CraftPart>();
-        for (int i = 0; i < 6; i++)
-            list.Add(CraftPart.Leaves(firstId + i, new Vector3(x + (i / 3 - 0.5f) * 0.36f, 0.05f, z + (i % 3 - 1) * 0.24f)));
+        for (int i = 0; i < 6 * layers; i++)
+            list.Add(CraftPart.Leaves(firstId + i, new Vector3(x + (i % 6 / 3 - 0.5f) * 0.36f, 0.05f + 0.06f * (i / 6), z + (i % 3 - 1) * 0.24f)));
         return list;
     }
 
@@ -101,6 +101,41 @@ public class SpotFinderTests
         var (spots, hints) = SpotFinder.FindWithHints(new[] { CraftPart.Leaves(1, new Vector3(0, 0.05f, 0)) });
         Assert.Empty(spots);
         Assert.Contains("mehr Blätter", Assert.Single(hints).Text);
+    }
+
+    /// <summary>Gestreutes Laub: kleine Haufen im 20-cm-Raster, <paramref name="height"/> m hoch.</summary>
+    private static List<CraftPart> Strewn(int firstId, float height, float y = 0f, int across = 5, int along = 7) =>
+        Enumerable.Range(0, across * along).Select(i => CraftPart.Leaves(firstId + i, new Vector3((i % along - (along - 1) / 2f) * 0.2f, y + height / 2f, (i / along - (across - 1) / 2f) * 0.2f), 0f, 0.3f, 0.3f, height)).ToList();
+
+    [Fact]
+    public void DuennesLaub_IstNochKeinBett_UndSagtWieVielFehlt()
+    {
+        var (spots, hints) = SpotFinder.FindWithHints(LeafBed(1, 0, 0, layers: 1));
+        Assert.Empty(spots);
+        Assert.Contains("noch etwas Laub", Assert.Single(hints).Text);
+        int Share(float height)
+        {
+            var text = Assert.Single(SpotFinder.FindWithHints(Strewn(1, height)).Hints).Text;
+            Assert.Contains("noch etwas Laub", text);
+            return int.Parse(text.Split('(')[1].Split(' ')[0]);
+        }
+        Assert.True(Share(0.03f) < Share(0.07f) && Share(0.07f) < Share(0.11f));
+        Assert.Contains(SpotFinder.Find(Strewn(1, 0.13f)), s => s.Kind == SpotKind.Bed);
+    }
+
+    [Fact]
+    public void LuftUnterDemLaub_MachtEsNichtWeicher()
+    {
+        // zwei dünne Lagen mit viel Luft dazwischen
+        Assert.Empty(SpotFinder.Find(Strewn(1, 0.04f).Concat(Strewn(100, 0.04f, y: 0.2f)).ToList()));
+    }
+
+    [Fact]
+    public void DuennesDach_LaesstRegenDurch_DichtesNicht()
+    {
+        float Cover(float height) => Assert.Single(SpotFinder.Find(LeafBed(1, 0, 0).Concat(Strewn(100, height, y: 1f, across: 7, along: 8)).ToList()), s => s.Kind == SpotKind.Bed).Cover;
+        Assert.Equal(0f, Cover(0.02f));
+        Assert.True(Cover(0.05f) > 0.99f);
     }
 
     [Fact]

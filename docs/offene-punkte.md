@@ -147,17 +147,21 @@ Offen:
 - Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
 - Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
 
-Blätter streuen (28.12.2026, Adrian: „könnte man die anders machen? das man die schüttet oder pinselt“; wartet auf Adrians Test):
-Kachel „Blätter“ anklicken gibt einen Pinsel wie beim Lehm, herausziehen weiter ein einzelnes Bündel. Der Ring zeigt, was
-passiert: grün = Stangen tragen, es wird ein Dach; gelb = Boden, verweilen macht die Schicht bis zu dreimal so dick; rot = Lücke,
-das Laub fällt zu Boden. Ein Bündel braucht Auflagen auf beiden Seiten, höchstens 65 cm auseinander. Umschalt + Rechtsklick
-nimmt weg, Strg+Z den letzten Strich. Gestreute Bündel liegen auf den Flächen aus `Observer.Bauphysik.Dach.cs`, ein Körper je
-Fläche; höchstens 160 Bündel. Stellgrößen: `Streuen` in `Observer.Bauphysik.Streuen.cs`. Ablauf `--bauphysik=streuen`.
+Blätter streuen, kleines Laub (28.12.2026, Adrian: „deutlich kleiner … für betten braucht man dafür mehr. so als würde man heu
+oder laub ausstreuen“; unfertig, noch nicht von Adrian getestet):
+Fertig: kleiner Ring (15 cm Halbmesser), kleine Blätter und Halme ohne Umriss, die Schicht wird erst dichter, dann höher. Ein Bett
+braucht im Mittel etwa 12 cm Laub (`SpotFinder.SoftDepth`, `MinSoft`), der Hinweis nennt den Anteil. Laub unter 3,5 cm lässt Regen
+durch. Ein Bündel, das auf Gestreutem landet, geht darin auf. Ablauf `--bauphysik=streuen` (gerade Sparren) läuft durch.
+Neue Felder (fürs Speichern): `Shingle.Id` (int, Nummer in der Simulation), `Shingle.Fill` (float, Laubmenge in Lagen zu 6,4 cm),
+`Thatch.Strewn` (bool, gestreut: dann ist `Shingle.P` null, Platz im Raster ist `Slot` × 20 cm), `Thatch.Pierced` (Körper, die durch
+die Fläche ragen und sie nie stoßen). Nur zur Laufzeit: `Thatch.Painting`, `Loose`, `Look`. `Piece` und `Stand` sind unverändert.
 Offen:
-- Eine Fläche ist starr: Sie biegt sich nicht über krumme Stangen, einzelne Äste können durch das Laub ragen.
-- Nimmt man einen Streifen aus der Mitte weg, bleiben die beiden Hälften ein Körper.
-- Eine größere Laubfläche am Boden wird als mehrere Betten erkannt.
-- Strg+Z holt Weggenommenes nicht zurück.
+- Aussehen mit den helleren Farben noch nicht angesehen; Nahsicht im Ablauf (`streuen:N:nah`) greift nicht (`_rig` hat noch ein Ziel aus `ShowWholeBuild`).
+- Bilder in `docs/bilder/laub/` zeigen noch das alte, große Laub.
+- Abläufe krumm, dach, blaetter, wetter, erkennen, oben, rad, quer, querfehler, schaukel mit diesem Stand nicht gelaufen; Bildrate nicht gemessen.
+- Physik beim Streuen im Mittel 5 ms, größter Schritt 13 ms (Ziel unter 10). Ein Bett dauert etwa 16 s, das Dach im Ablauf 20 s.
+- Eine größere Laubfläche am Boden wird manchmal als zwei Betten erkannt. Auf gelegte Bündel lässt sich nicht streuen.
+- Eine Fläche ist starr, krumme Äste können durchragen. Strg+Z holt Weggenommenes nicht zurück.
 
 Mausrad im Baumodus (28.12.2026, Adrian: „dass mausrad die höhe vom gegenstand änder ausser man drück die rechte maustaste
 dann zoomt man“; wartet auf Adrians Test): Mit Teil in der Hand hebt und senkt das Rad das Teil, 10 cm je Raste, sofort und
