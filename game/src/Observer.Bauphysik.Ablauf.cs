@@ -27,6 +27,7 @@ public partial class Observer
 
     private void SetupBauPhysikScript(string spec)
     {
+        if (WorldBuilder.LoadPath != null) return; // im geladenen Spiel läuft kein Ablauf
         var parts = spec.Split(':');
         if (parts.Length > 1 && int.TryParse(parts[1], out int n)) _bpScriptStop = n;
         else if (parts.Length > 1) _bpScriptUntil = parts[1];
@@ -86,6 +87,7 @@ public partial class Observer
             "gehege" => GehegeScript(),
             "steg" => StegScript(),
             "oben" => ObenScript(),
+            "speichern" => SpeichernScript(),
             "erkennen" => ErkennenScript(),
             "dorf" or "groesse" => ErkennenScript(parts[0]),
             "ziehen" => ZiehenScript(parts.Length > 2 && parts[2] == "hoch"),

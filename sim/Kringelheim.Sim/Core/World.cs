@@ -23,6 +23,8 @@ public sealed class World
     }
 
     public ulong Seed { get; }
+    /// <summary>Insel oder Teststand Lichtung; der Spielstand legt danach die Welt an.</summary>
+    public WorldKind Kind { get; internal set; }
     public long Tick { get; internal set; }
     public SimRandom Random { get; }
     public TerrainGrid Terrain { get; }

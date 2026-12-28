@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using Kringelheim.Sim.Bauen;
 using Kringelheim.Sim.Dorf;
 using Kringelheim.Sim.Lebewesen;
 using Kringelheim.Sim.Oekosystem;
@@ -20,22 +21,25 @@ internal sealed class NotInSnapshotAttribute : Attribute;
 public sealed class SnapshotMismatchException(string message) : Exception(message);
 
 /// <summary>
-/// Schnappschuss einer Simulation vor der Ankunft, damit der Vorlauf nicht bei jedem Start gerechnet werden muss.
-/// Geht über alle Felder, neue Felder und Systeme sind also von selbst dabei. Geladen wird in eine frisch angelegte
-/// Simulation gleicher Bauart (<see cref="SimulationSetup.CreateStandard"/>): Vorhandene Objekte werden an Ort und Stelle
-/// überschrieben, Arten und Kataloge kommen aus ihr. Kein Spielstand: Eine Datei gilt nur für den Programmstand, der sie
-/// geschrieben hat.
+/// Schreibt und liest den ganzen Zustand einer Simulation. Geht über alle Felder, neue Felder und Systeme sind also von
+/// selbst dabei. Geladen wird in eine frisch angelegte Simulation gleicher Bauart: Vorhandene Objekte werden an Ort und
+/// Stelle überschrieben, Arten und Kataloge kommen aus dem Programm.
+/// <para><see cref="Save"/>/<see cref="Load"/>: Schnappschuss vor der Ankunft, damit der Vorlauf nicht bei jedem Start gerechnet
+/// werden muss; er gilt nur für den Programmstand, der ihn geschrieben hat. Spielstände (<see cref="SaveGame"/>) nutzen
+/// denselben Weg nachsichtig: Zu jedem Typ steht sein Aufbau in der Datei, deshalb darf er sich seither geändert haben.
+/// Entfallene Felder werden überlesen, neue behalten ihren Anfangswert, Aufzählungen gehen nach Namen.</para>
 /// </summary>
 public static class WorldSnapshot
 {
-    private const string Magic = "KringelheimSchnappschuss1";
+    private const string Magic = "KringelheimSchnappschuss2";
     private const BindingFlags Declared = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
     private enum Kind : byte { Null, Known, New, Catalog }
+    private enum Shape : byte { Text, Number, Enum, Nullable, Array, Entries, Fields }
 
     public static void Save(Simulation sim, Stream target)
     {
-        if (sim.World.Village.HasArrived) throw new InvalidOperationException("Schnappschuss nur vor der Ankunft: Güter und Baumaterial stammen aus Katalogen und fehlen hier.");
+        if (sim.World.Village.HasArrived) throw new InvalidOperationException("Schnappschuss nur vor der Ankunft; danach ist es ein Spielstand (SaveGame).");
         using var zip = new BrotliStream(target, CompressionLevel.Optimal, leaveOpen: true);
         using var w = new BinaryWriter(zip, Encoding.UTF8);
         w.Write(Magic);
@@ -58,11 +62,22 @@ public static class WorldSnapshot
         if (r.ReadString() != DataHash()) throw new SnapshotMismatchException("Andere Daten (Arten, Güter …).");
         if (r.ReadUInt64() != fresh.World.Seed || r.ReadInt32() != fresh.World.Terrain.Width || r.ReadInt32() != fresh.World.Terrain.FieldCount)
             throw new SnapshotMismatchException("Andere Welt (Seed oder Größe).");
+        ReadState(fresh, r, strict: true);
+        if (r.ReadString() != Magic) throw new SnapshotMismatchException("Ende fehlt.");
+    }
+
+    internal static void WriteState(Simulation sim, BinaryWriter w) => new Writer(w).Run(sim);
+
+    /// <param name="strict">Jede Abweichung im Aufbau ist ein Fehler (Schnappschuss); sonst wird übernommen, was es noch gibt.</param>
+    internal static void ReadState(Simulation fresh, BinaryReader r, bool strict)
+    {
         // Ein Probelauf des Schreibers sammelt die Arten der frischen Welt ein
         var collect = new Writer(new BinaryWriter(Stream.Null));
         collect.Run(fresh);
-        new Reader(r, collect.Catalog).Run(fresh);
-        if (r.ReadString() != Magic) throw new SnapshotMismatchException("Ende fehlt.");
+        // Was in der frischen Welt noch nicht lebt: Förmlinge auf der Insel, Tiere auf der Lichtung
+        foreach (var s in CreatureCatalog.DefaultAnimals()) collect.Catalog.TryAdd(CatalogKey(s)!, s);
+        if (fresh.Creatures?.Villagers is { } v) collect.Catalog.TryAdd(CatalogKey(v.Species)!, v.Species);
+        new Reader(r, collect.Catalog, strict).Run(fresh);
     }
 
     /// <summary>Alles, was im Zustand steckt, unkomprimiert; auch nach der Ankunft. Nur zum Vergleichen in Tests.</summary>
@@ -87,23 +102,40 @@ public static class WorldSnapshot
         return Convert.ToHexString(sha.GetHashAndReset());
     }
 
-    /// <summary>Unveränderliche Kataloge: Nur der Schlüssel wird gespeichert, das Objekt kommt aus der frischen Welt.</summary>
+    /// <summary>Unveränderliche Kataloge: Nur der Schlüssel wird gespeichert, das Objekt kommt aus dem Programm.</summary>
     private static string? CatalogKey(object o) => o switch
     {
         CreatureSpecies s => "tier:" + s.Id,
         PlantSpecies s => "pflanze:" + s.Id,
         FishSpecies s => "fisch:" + s.Id,
         VillagerData => "foermlinge",
+        Good g => GoodsCatalog.Default.TryGetValue(g.Id, out var known) && ReferenceEquals(known, g) ? "gut:" + g.Id : g.Id.StartsWith(SeedPrefix, StringComparison.Ordinal) ? "saatgut:" + g.Id[SeedPrefix.Length..] : null,
+        BuildMaterial m => "material:" + m.Id,
+        Recipe x => "rezept:" + x.Id,
         _ => null,
     };
+
+    private const string SeedPrefix = "saat_";
+
+    /// <summary>Das Objekt zum Schlüssel: Arten aus der frischen Welt (<paramref name="fresh"/>), Güter und Baumaterial aus ihren Katalogen; null, wenn es das nicht mehr gibt.</summary>
+    private static object? FromCatalog(string key, Dictionary<string, object> fresh)
+    {
+        string id = key[(key.IndexOf(':') + 1)..];
+        return key[..(key.Length - id.Length)] switch
+        {
+            "gut:" => GoodsCatalog.Default.GetValueOrDefault(id),
+            "saatgut:" => fresh.TryGetValue("pflanze:" + id, out var p) ? GoodsCatalog.SeedOf((PlantSpecies)p) : null,
+            "material:" => MaterialCatalog.Get(id),
+            "rezept:" => RecipeCatalog.Get(id),
+            _ => fresh.GetValueOrDefault(key),
+        };
+    }
 
     /// <summary>Feldliste und Behandlung eines Typs.</summary>
     private sealed class Layout
     {
         private static readonly Dictionary<Type, Layout> Cache = new();
         public readonly FieldInfo[] Fields;
-        /// <summary>Beschreibung aller Felder; weicht sie beim Laden ab, stammt die Datei von einem anderen Programmstand.</summary>
-        public readonly string Signature;
         /// <summary>Wörterbücher und Mengen werden Eintrag für Eintrag gespeichert: Die Ablage hängt an Hashwerten, die bei Texten je Programmstart anders sind.</summary>
         public readonly Entries? Entries;
 
@@ -120,8 +152,10 @@ public static class WorldSnapshot
                     fields.AddRange(b.GetFields(Declared).Where(f => !f.IsDefined(typeof(NotInSnapshotAttribute))).OrderBy(f => f.Name, StringComparer.Ordinal));
             }
             Fields = fields.ToArray();
-            Signature = string.Join(";", Fields.Select(f => f.Name + ":" + f.FieldType));
         }
+
+        /// <summary>Name eines Felds in der Datei; mit der Klasse, denn eine Basisklasse darf ein gleichnamiges Feld haben.</summary>
+        public static string KeyOf(FieldInfo f) => f.DeclaringType!.Name + "." + f.Name;
 
         private static bool IsPlainCollection(Type t) => t.IsGenericType && t.GetGenericTypeDefinition() is var g &&
             (g == typeof(List<>) || g == typeof(Queue<>) || g == typeof(LinkedList<>) || g == typeof(LinkedListNode<>));
@@ -197,7 +231,7 @@ public static class WorldSnapshot
         }
     }
 
-    /// <summary>Feldinhalt als Bytes, falls die Elemente keine Verweise enthalten; sonst leer mit <c>false</c>.</summary>
+    /// <summary>Feldinhalt als Bytes, falls die Elemente einfache Zahlen sind; sonst leer mit <c>false</c>.</summary>
     private static class Raw
     {
         private delegate Span<byte> View(Array a);
@@ -209,14 +243,14 @@ public static class WorldSnapshot
             var element = a.GetType().GetElementType()!;
             lock (Views)
                 if (!Views.TryGetValue(element, out view))
-                    Views[element] = view = element.IsValueType
+                    Views[element] = view = element.IsPrimitive
                         ? typeof(Raw).GetMethod(nameof(ViewFor), BindingFlags.Static | BindingFlags.NonPublic)!.MakeGenericMethod(element).Invoke(null, null) as View
                         : null;
             bytes = view == null ? default : view(a);
             return view != null;
         }
 
-        private static View? ViewFor<T>() where T : struct => RuntimeHelpers.IsReferenceOrContainsReferences<T>() ? null : a => MemoryMarshal.AsBytes(((T[])a).AsSpan());
+        private static View ViewFor<T>() where T : struct => a => MemoryMarshal.AsBytes(((T[])a).AsSpan());
     }
 
     // Beide Seiten gehen die Objekte in derselben Reihenfolge durch: Ein Objekt bekommt beim ersten Verweis seine Nummer,
@@ -243,7 +277,36 @@ public static class WorldSnapshot
             w.Write(_types.Count);
             _types.Add(t, _types.Count);
             w.Write(t.AssemblyQualifiedName!);
-            w.Write(Layout.Of(t).Signature);
+            WriteShape(t);
+        }
+
+        /// <summary>Aufbau eines Typs, so genau, dass ihn auch ein Programm überlesen kann, das ihn nicht mehr kennt.</summary>
+        private void WriteShape(Type t)
+        {
+            void Member(Type m) { w.Write(m.IsValueType); if (m.IsValueType) WriteType(m); } // Verweise nennen ihren Typ selbst
+            if (t == typeof(string)) { w.Write((byte)Shape.Text); return; }
+            if (t.IsEnum)
+            {
+                w.Write((byte)Shape.Enum);
+                var names = Enum.GetNames(t);
+                w.Write(names.Length);
+                foreach (string n in names) { w.Write(n); w.Write(Convert.ToInt64(Enum.Parse(t, n), CultureInfo.InvariantCulture)); }
+                return;
+            }
+            if (t.IsPrimitive) { w.Write((byte)Shape.Number); w.Write((byte)Type.GetTypeCode(t)); return; }
+            if (Nullable.GetUnderlyingType(t) is { } inner) { w.Write((byte)Shape.Nullable); WriteType(inner); return; }
+            if (t.IsArray) { w.Write((byte)Shape.Array); Member(t.GetElementType()!); return; }
+            var layout = Layout.Of(t);
+            if (layout.Entries is { } entries)
+            {
+                w.Write((byte)Shape.Entries);
+                w.Write(entries.Parts.Length);
+                foreach (var p in entries.Parts) Member(p);
+                return;
+            }
+            w.Write((byte)Shape.Fields);
+            w.Write(layout.Fields.Length);
+            foreach (var f in layout.Fields) { w.Write(Layout.KeyOf(f)); Member(f.FieldType); }
         }
 
         private void Reference(object? o)
@@ -322,32 +385,99 @@ public static class WorldSnapshot
         }
     }
 
-    private sealed class Reader(BinaryReader r, Dictionary<string, object> catalog)
+    /// <summary>Ein Typ, wie er in der Datei steht. <see cref="Type"/> ist null, wenn es ihn im Programm nicht mehr gibt.</summary>
+    private sealed class FileType
+    {
+        public required string Name;
+        public Type? Type;
+        public Shape Shape;
+        public TypeCode Code;
+        /// <summary>Nullable: der innere Typ; Feld: Elementtyp, null bei Verweisen.</summary>
+        public FileType? Inner;
+        /// <summary>Sammlung: Typen von Schlüssel und Wert, null bei Verweisen.</summary>
+        public FileType?[] Parts = Array.Empty<FileType?>();
+        public Dictionary<long, string> Names = new();
+        public (FileType? Value, FieldInfo? Target)[] Fields = Array.Empty<(FileType?, FieldInfo?)>();
+        /// <summary>Felder, die es im Programm gibt, aber nicht in der Datei.</summary>
+        public FieldInfo[] Missing = Array.Empty<FieldInfo>();
+        public override string ToString() => Name.Split(',')[0];
+    }
+
+    /// <summary>Platzhalter für ein Objekt, dessen Typ es nicht mehr gibt.</summary>
+    private sealed record Gone(FileType Type);
+
+    private sealed class Reader(BinaryReader r, Dictionary<string, object> catalog, bool strict)
     {
         private readonly List<object> _objects = new();
         private readonly HashSet<object> _reused = new(ReferenceEqualityComparer.Instance);
-        private readonly List<Type> _types = new();
-        private readonly Queue<object> _open = new();
+        private readonly List<FileType> _types = new();
+        private readonly Queue<(object Object, FileType Type, int Length)> _open = new();
+        private readonly Dictionary<Type, object> _systems = new();
+        private World _world = null!;
 
-        public void Run(object root)
+        public void Run(Simulation root)
         {
+            var before = root.Systems.ToList();
+            foreach (var s in before) _systems.TryAdd(s.GetType(), s);
+            _world = root.World;
             if (!ReferenceEquals(Reference(root), root)) throw new SnapshotMismatchException("Andere Bauart.");
-            while (_open.TryDequeue(out var o)) Content(o);
+            while (_open.TryDequeue(out var o)) Content(o.Object, o.Type, o.Length);
+            // Systeme, die es beim Speichern noch nicht gab, laufen ab jetzt mit, hinter demselben Vorgänger
+            for (int i = 0; i < before.Count; i++)
+            {
+                if (root.Systems.Any(s => s.GetType() == before[i].GetType())) continue;
+                if (strict) throw new SnapshotMismatchException($"{before[i].GetType().Name} fehlt.");
+                var next = before.Skip(i + 1).Select(b => root.Systems.FirstOrDefault(s => s.GetType() == b.GetType())).FirstOrDefault(s => s != null);
+                if (next == null) root.Add(before[i]); else root.InsertBefore(next, before[i]);
+            }
         }
 
-        private Type ReadType()
+        private FileType ReadType()
         {
             int id = r.ReadInt32();
             if (id < _types.Count) return _types[id];
             string name = r.ReadString();
             // Das Spiel lädt den Simulationskern in einen eigenen Ladekontext; ihn deshalb nicht über den Namen suchen
             var own = typeof(WorldSnapshot).Assembly;
-            var t = Type.GetType(name, a => a.Name == own.GetName().Name ? own : Assembly.Load(a.Name!), null)
-                ?? throw new SnapshotMismatchException($"Unbekannter Typ {name}.");
-            if (r.ReadString() != Layout.Of(t).Signature) throw new SnapshotMismatchException($"{t} hat andere Felder.");
+            var type = Type.GetType(name, a => a.Name == own.GetName().Name ? own : Assembly.Load(a.Name!), null);
+            var t = new FileType { Name = name, Type = type };
+            if (type == null) Changed($"Unbekannter Typ {t}.");
             _types.Add(t);
+            FileType? Member() => r.ReadBoolean() ? ReadType() : null;
+            t.Shape = (Shape)r.ReadByte();
+            switch (t.Shape)
+            {
+                case Shape.Number: t.Code = (TypeCode)r.ReadByte(); break;
+                case Shape.Enum:
+                    for (int n = r.ReadInt32(); n > 0; n--) { string value = r.ReadString(); t.Names.TryAdd(r.ReadInt64(), value); }
+                    if (strict && type != null && !t.Names.All(p => Enum.TryParse(type, p.Value, out var now) && Convert.ToInt64(now, CultureInfo.InvariantCulture) == p.Key)) Changed($"{t} hat andere Werte.");
+                    break;
+                case Shape.Nullable: t.Inner = ReadType(); break;
+                case Shape.Array: t.Inner = Member(); break;
+                case Shape.Entries:
+                    t.Parts = new FileType?[r.ReadInt32()];
+                    for (int i = 0; i < t.Parts.Length; i++) t.Parts[i] = Member();
+                    break;
+                case Shape.Fields:
+                    var open = type == null ? new Dictionary<string, FieldInfo>() : Layout.Of(type).Fields.ToDictionary(Layout.KeyOf);
+                    t.Fields = new (FileType?, FieldInfo?)[r.ReadInt32()];
+                    for (int i = 0; i < t.Fields.Length; i++)
+                    {
+                        string key = r.ReadString();
+                        var value = Member();
+                        // Ein Feld mit anderem Werttyp gilt als neu
+                        var target = open.TryGetValue(key, out var f) && (value == null ? !f.FieldType.IsValueType : value.Type == f.FieldType) ? f : null;
+                        if (target != null) open.Remove(key); else if (type != null) Changed($"{t}.{key} ist entfallen.");
+                        t.Fields[i] = (value, target);
+                    }
+                    t.Missing = open.Values.ToArray();
+                    if (t.Missing.Length > 0) Changed($"{t}: {t.Missing[0].Name} ist neu.");
+                    break;
+            }
             return t;
         }
+
+        private void Changed(string what) { if (strict) throw new SnapshotMismatchException(what); }
 
         /// <summary><paramref name="existing"/>: was in der frischen Welt an dieser Stelle steht; passt der Typ, wird es weiterverwendet.</summary>
         private object? Reference(object? existing)
@@ -359,78 +489,139 @@ public static class WorldSnapshot
                 case Kind.Known: return _objects[r.ReadInt32()];
                 case Kind.Catalog:
                     string key = r.ReadString();
-                    return catalog.TryGetValue(key, out var c) ? c : throw new SnapshotMismatchException($"{key} fehlt.");
+                    return FromCatalog(key, catalog) ?? throw new SnapshotMismatchException($"{key} gibt es nicht mehr.");
             }
-            var t = ReadType();
-            if (t == typeof(string)) { var s = r.ReadString(); _objects.Add(s); return s; }
-            // Vorhandenes nur einmal vergeben, sonst fielen zwei gespeicherte Objekte auf eines zusammen
-            bool fits = existing != null && existing.GetType() == t && !_reused.Contains(existing);
+            var ft = ReadType();
+            if (ft.Shape == Shape.Text) { var s = r.ReadString(); _objects.Add(s); return s; }
+            var t = ft.Type;
+            int length = ft.Shape == Shape.Array ? r.ReadInt32() : 0;
+            bool byReference = ft.Shape == Shape.Entries && r.ReadBoolean();
             object o;
-            if (t.IsArray)
+            if (t == null) o = new Gone(ft);
+            else
             {
-                int n = r.ReadInt32();
-                o = fits && ((Array)existing!).Length == n ? existing! : Array.CreateInstance(t.GetElementType()!, n);
+                // Vorhandenes nur einmal vergeben, sonst fielen zwei gespeicherte Objekte auf eines zusammen
+                bool Fits(object? x) => x != null && x.GetType() == t && !_reused.Contains(x);
+                if (!Fits(existing) && _systems.TryGetValue(t, out var system)) existing = system; // Systeme können in der Liste verrutscht sein
+                bool fits = Fits(existing);
+                if (t.IsArray) o = fits && ((Array)existing!).Length == length ? existing! : Array.CreateInstance(t.GetElementType()!, length);
+                else if (Layout.Of(t).Entries is { } entries) o = fits && entries.ByReference(existing!) == byReference ? existing! : entries.Create(byReference);
+                else o = fits ? existing! : ft.Missing.Length == 0 ? RuntimeHelpers.GetUninitializedObject(t) : Newborn(ft);
             }
-            else if (Layout.Of(t).Entries is { } entries)
-            {
-                bool byReference = r.ReadBoolean();
-                o = fits && entries.ByReference(existing!) == byReference ? existing! : entries.Create(byReference);
-            }
-            else o = fits ? existing! : RuntimeHelpers.GetUninitializedObject(t);
             _reused.Add(o);
             _objects.Add(o);
-            _open.Enqueue(o);
+            _open.Enqueue((o, ft, length));
             return o;
         }
 
-        private void Content(object o)
+        /// <summary>
+        /// Ein Objekt, dessen Typ seit dem Speichern Felder dazubekommen hat: Es muss durch seinen Konstruktor, damit die neuen
+        /// Felder ihre Anfangswerte haben. Alles andere überschreibt danach die Datei.
+        /// </summary>
+        private object Newborn(FileType ft)
         {
-            if (o is Array a)
+            foreach (var c in ft.Type!.GetConstructors(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).OrderBy(c => c.GetParameters().Length))
             {
-                if (Raw.TryView(a, out var bytes)) { r.BaseStream.ReadExactly(bytes); return; }
-                var element = a.GetType().GetElementType()!;
-                for (int i = 0; i < a.Length; i++) a.SetValue(Value(element, a.GetValue(i)), i);
-                return;
-            }
-            var layout = Layout.Of(o.GetType());
-            if (layout.Entries is { } entries)
-            {
-                entries.Clear(o);
-                var parts = entries.Parts;
-                for (int n = r.ReadInt32(); n > 0; n--)
+                var parameters = c.GetParameters();
+                if (parameters.Length == 1 && parameters[0].ParameterType == ft.Type) continue; // Kopie eines Records
+                try
                 {
-                    var e = new object?[parts.Length];
-                    for (int i = 0; i < e.Length; i++) e[i] = Value(parts[i], null);
-                    entries.Add(o, e);
+                    return c.Invoke(parameters.Select(p => p.ParameterType is var pt && pt == typeof(string) ? "" : pt == typeof(World) ? _world
+                        : pt.IsValueType ? Activator.CreateInstance(pt) : pt.IsArray ? Array.CreateInstance(pt.GetElementType()!, 0)
+                        : catalog.Values.FirstOrDefault(pt.IsInstanceOfType)).ToArray());
                 }
-                return;
+                catch (Exception e) when (e is TargetInvocationException or MissingMethodException or MemberAccessException) { }
             }
-            foreach (var f in layout.Fields) f.SetValue(o, Value(f.FieldType, f.FieldType.IsPrimitive ? null : f.GetValue(o)));
+            if (ft.Type.IsDefined(typeof(CompilerGeneratedAttribute))) return RuntimeHelpers.GetUninitializedObject(ft.Type);
+            throw new SnapshotMismatchException($"{ft}: Für das neue Feld {ft.Missing[0].Name} gibt es keinen Anfangswert.");
         }
 
-        private object? Value(Type t, object? existing)
+        private void Content(object o, FileType ft, int length)
         {
-            if (!t.IsValueType) return Reference(existing);
-            if (Nullable.GetUnderlyingType(t) is { } inner) return r.ReadBoolean() ? Value(inner, existing) : null;
-            if (t.IsEnum) return Enum.ToObject(t, r.ReadInt64());
-            switch (Type.GetTypeCode(t))
+            var known = o is Gone ? null : o;
+            switch (ft.Shape)
             {
-                case TypeCode.Boolean: return r.ReadBoolean();
-                case TypeCode.Byte: return r.ReadByte();
-                case TypeCode.SByte: return r.ReadSByte();
-                case TypeCode.Int16: return r.ReadInt16();
-                case TypeCode.UInt16: return r.ReadUInt16();
-                case TypeCode.Int32: return r.ReadInt32();
-                case TypeCode.UInt32: return r.ReadUInt32();
-                case TypeCode.Int64: return r.ReadInt64();
-                case TypeCode.UInt64: return r.ReadUInt64();
-                case TypeCode.Single: return r.ReadSingle();
-                case TypeCode.Double: return r.ReadDouble();
-                case TypeCode.Char: return (char)r.ReadUInt16();
+                case Shape.Array:
+                    var a = known as Array;
+                    if (ft.Inner is { Shape: Shape.Number } number)
+                    {
+                        if (a != null && Raw.TryView(a, out var bytes)) r.BaseStream.ReadExactly(bytes);
+                        else for (int i = 0; i < length; i++) Number(number.Code);
+                        return;
+                    }
+                    var element = a?.GetType().GetElementType();
+                    for (int i = 0; i < length; i++)
+                    {
+                        var v = Value(ft.Inner, a?.GetValue(i));
+                        a?.SetValue(Checked(v, element!, ft), i);
+                    }
+                    return;
+                case Shape.Entries:
+                    var entries = known == null ? null : Layout.Of(known.GetType()).Entries!;
+                    entries?.Clear(o);
+                    for (int n = r.ReadInt32(); n > 0; n--)
+                    {
+                        var e = new object?[ft.Parts.Length];
+                        for (int i = 0; i < e.Length; i++) { e[i] = Value(ft.Parts[i], null); if (entries != null) Checked(e[i], entries.Parts[i], ft); }
+                        entries?.Add(o, e);
+                    }
+                    return;
+                default:
+                    FieldsOf(known, ft);
+                    return;
             }
-            object v = existing ?? RuntimeHelpers.GetUninitializedObject(t);
-            foreach (var f in Layout.Of(t).Fields) f.SetValue(v, Value(f.FieldType, f.GetValue(v)));
+        }
+
+        private void FieldsOf(object? o, FileType ft)
+        {
+            foreach (var (value, target) in ft.Fields)
+            {
+                var v = Value(value, o == null || target == null || target.FieldType.IsPrimitive ? null : target.GetValue(o));
+                if (o != null && target != null) target.SetValue(o, Checked(v, target.FieldType, ft));
+            }
+        }
+
+        private static object? Checked(object? v, Type wanted, FileType at) => v switch
+        {
+            null => null,
+            Gone g => throw new SnapshotMismatchException($"{g.Type} gibt es nicht mehr (in {at})."),
+            _ => wanted.IsInstanceOfType(v) ? v : throw new SnapshotMismatchException($"{at}: {v.GetType().Name} statt {wanted.Name}."),
+        };
+
+        /// <param name="ft">Werttyp in der Datei, null bei einem Verweis.</param>
+        private object? Value(FileType? ft, object? existing)
+        {
+            if (ft == null) return Reference(existing);
+            switch (ft.Shape)
+            {
+                case Shape.Nullable: return r.ReadBoolean() ? Value(ft.Inner, existing) : null;
+                case Shape.Number: return Number(ft.Code);
+                case Shape.Enum:
+                    long raw = r.ReadInt64();
+                    if (ft.Type == null) return null;
+                    if (!ft.Names.TryGetValue(raw, out string? name)) return Enum.ToObject(ft.Type, raw); // verknüpfte Schalter
+                    return Enum.TryParse(ft.Type, name, out var now) ? now : throw new SnapshotMismatchException($"{ft}.{name} gibt es nicht mehr.");
+            }
+            object? v = ft.Type == null ? null : existing ?? RuntimeHelpers.GetUninitializedObject(ft.Type);
+            FieldsOf(v, ft);
             return v;
         }
+
+        private object Number(TypeCode code) => code switch
+        {
+            TypeCode.Boolean => r.ReadBoolean(),
+            TypeCode.Byte => r.ReadByte(),
+            TypeCode.SByte => r.ReadSByte(),
+            TypeCode.Int16 => r.ReadInt16(),
+            TypeCode.UInt16 => r.ReadUInt16(),
+            TypeCode.Int32 => r.ReadInt32(),
+            TypeCode.UInt32 => r.ReadUInt32(),
+            TypeCode.Int64 => r.ReadInt64(),
+            TypeCode.UInt64 => r.ReadUInt64(),
+            TypeCode.Single => r.ReadSingle(),
+            TypeCode.Double => r.ReadDouble(),
+            TypeCode.Char => (char)r.ReadUInt16(),
+            _ => throw new SnapshotMismatchException($"Zahlentyp {code}."),
+        };
     }
 }

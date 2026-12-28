@@ -3,10 +3,15 @@ using Godot;
 namespace Kringelheim.Game;
 
 /// <summary>Startmenü: Neues Spiel startet den Ladebildschirm (Boot), Einstellungen öffnet ein eigenes Fenster,
-/// Beenden schließt das Spiel. "Spielstand laden" bleibt ausgegraut, bis es ein Speicherformat gibt (docs/offene-punkte.md).</summary>
+/// "Spielstand laden" zeigt die Liste der Spielstände (ausgegraut, solange es keinen gibt), Beenden schließt das Spiel.</summary>
 public partial class StartMenu : Control
 {
+	/// <summary>Warum das letzte Laden nicht ging; steht im Menü, bis man etwas anderes anklickt.</summary>
+	public static string? Problem { get; set; }
+
 	private Control _hauptFenster = null!;
+	private Button _laden = null!;
+	private Ui.SaveList _spielstaende = null!;
 	private Control _einstellungenFenster = null!;
 	private Button _neuesSpiel = null!;
 	private Button _einstellungen = null!;
@@ -23,6 +28,10 @@ public partial class StartMenu : Control
 		_einstellungen = GetNode<Button>("Fenster/Rand/Liste/Einstellungen");
 		var beenden = GetNode<Button>("Fenster/Rand/Liste/Beenden");
 
+		_laden = GetNode<Button>("Fenster/Rand/Liste/Laden");
+		_spielstaende = new Ui.SaveList();
+		AddChild(_spielstaende);
+
 		_einstellungenFenster = GetNode<Control>("Einstellungsfenster");
 		_schnellstart = GetNode<CheckButton>("Einstellungsfenster/Rand/Liste/Schnellstart");
 		var vollbild = GetNode<CheckButton>("Einstellungsfenster/Rand/Liste/Vollbild");
@@ -34,6 +43,8 @@ public partial class StartMenu : Control
 
 		// Signale verbinden: Klick bzw. Häkchen → Methode läuft.
 		_neuesSpiel.Pressed += OnNeuesSpiel;
+		_laden.Pressed += _spielstaende.Open;
+		_spielstaende.Closed += ZeigeHauptmenue;
 		_einstellungen.Pressed += ZeigeEinstellungen;
 		beenden.Pressed += OnBeenden;
 		zurueck.Pressed += ZeigeHauptmenue;
@@ -47,6 +58,11 @@ public partial class StartMenu : Control
 	{
 		_einstellungenFenster.Visible = false;
 		_hauptFenster.Visible = true;
+		_laden.Disabled = !SaveStore.Any();
+		_laden.TooltipText = _laden.Disabled ? "Noch kein Spielstand: gespeichert wird im Pausemenü (Esc)" : "";
+		var meldung = GetNode<Label>("Fenster/Rand/Liste/Meldung");
+		(meldung.Text, meldung.Visible) = (Problem ?? "", Problem != null);
+		Problem = null;
 		_neuesSpiel.GrabFocus();
 	}
 
@@ -59,6 +75,7 @@ public partial class StartMenu : Control
 
 	private void OnNeuesSpiel()
 	{
+		WorldBuilder.LoadPath = null;
 		GetTree().ChangeSceneToFile("res://scenes/Boot.tscn");
 	}
 
@@ -67,10 +84,15 @@ public partial class StartMenu : Control
 		GetTree().Quit();
 	}
 
-	// Esc im Einstellungsfenster führt zurück ins Hauptmenü.
+	// Esc in Einstellungen und Spielständen führt zurück ins Hauptmenü.
 	public override void _UnhandledInput(InputEvent e)
 	{
-		if (_einstellungenFenster.Visible && e.IsActionPressed("ui_cancel"))
+		if (_spielstaende.Visible && e.IsActionPressed("ui_cancel"))
+		{
+			_spielstaende.Close();
+			GetViewport().SetInputAsHandled();
+		}
+		else if (_einstellungenFenster.Visible && e.IsActionPressed("ui_cancel"))
 		{
 			ZeigeHauptmenue();
 			GetViewport().SetInputAsHandled();
