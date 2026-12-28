@@ -5,19 +5,24 @@ using Kringelheim.Sim.Core;
 namespace Kringelheim.Sim.Tests;
 
 /// <summary>
-/// M1 Schritt 4: Feuer — eine fertige Feuerstelle zündet mit dem eingebauten Brennholz, verbrennt ihren Brennstoff,
-/// glüht und geht ohne Nachlegen aus (Chronik); die Stärke wärmt das Feld; Nachlegen verlängert und entflammt.
+/// M1 Schritt 4: Feuer — angezündet verbrennt eine Feuerstelle die Stöcke im Ring und das mitgebrachte Holz, glüht und geht
+/// ohne Nachlegen aus (Chronik); die Stärke wärmt das Feld; Nachlegen verlängert und entflammt.
 /// </summary>
 public class FeuerTests
 {
-    /// <summary>Lichtung mit Beispiel-Feuerstelle; hoher Verbrauch, damit ein Lauf kurz bleibt.</summary>
-    private static (Simulation Sim, FireSystem Fire, FormPlot Plot) NewLichtung(ulong seed = 1, float fuelPerDay = 10f)
+    /// <summary>
+    /// Lichtung mit brennender Feuerstelle: drei Stöcke (9 Ast-Einheiten) und <paramref name="wood"/> dazu. Ohne Förmlinge,
+    /// damit niemand nachlegt.
+    /// </summary>
+    private static (Simulation Sim, FireSystem Fire, Spot Spot) Burning(float wood = 10f, float fuelPerDay = 10f)
     {
-        var sim = Lichtung.Create(seed);
-        var plot = Lichtung.PlanFireplace(sim.World)!;
-        var fire = sim.Systems.OfType<FireSystem>().First();
+        var sim = Lichtung.Create(1);
+        sim.World.Creatures.All.Clear();
+        var fire = sim.Creatures!.Fires!;
         fire.FuelPerDay = fuelPerDay;
-        return (sim, fire, plot);
+        var spot = Lichtung.BuildFireplace(sim.World)!;
+        Assert.Equal(wood, fire.Kindle(sim.World, spot, wood));
+        return (sim, fire, spot);
     }
 
     private static void RunDays(Simulation sim, float days)
@@ -26,197 +31,148 @@ public class FeuerTests
         for (long i = 0; i < ticks; i++) sim.Step();
     }
 
-    private static void UntilBuilt(Simulation sim, FormPlot plot)
+    private static float Branches(Simulation sim, int field) => sim.World.Stacks.Total(new[] { field }, g => g.Id == FireSystem.FuelGood);
+
+    /// <summary>Stellt die Teile der Feuerstelle neu hin; ohne Teile wird sie abgebaut.</summary>
+    private static void Rebuild(World w, int field, List<CraftPart> parts) => w.Building.CommitCraft(w, field, new[] { field }, parts);
+
+    [Fact]
+    public void OhneAnzuenden_BrenntNichts()
     {
-        long max = 10L * sim.World.Calendar.TicksPerDay;
-        for (long i = 0; i < max && !plot.Complete; i++) sim.Step();
-        sim.Step(); // das Feuer zündet im Tick danach
-        Assert.True(plot.Complete, "Die Förmlinge bauen die Feuerstelle nicht fertig");
+        var sim = Lichtung.Create(1);
+        sim.World.Creatures.All.Clear();
+        var spot = Lichtung.BuildFireplace(sim.World)!;
+        RunDays(sim, 1);
+        Assert.False(sim.Creatures!.Fires!.FireOf(spot.Id)!.Warm);
+        Assert.Equal(3, FireSystem.SticksIn(spot));
     }
 
     [Fact]
-    public void Unversorgtes_FeuerGehtAusUndWaermtDasFeld()
+    public void Unversorgtes_FeuerWaermtDasFeld_UndGehtAus()
     {
-        var (a, fireA, plotA) = NewLichtung();
-        var (b, _, _) = NewLichtung(); // dieselbe Lichtung ohne Feuerstelle
-        UntilBuilt(a, plotA);
-        var fire = fireA.FireOf(plotA.Id);
-        Assert.NotNull(fire);
+        var (a, fires, spot) = Burning();
+        var b = Lichtung.Create(1); // dieselbe Lichtung ohne Feuerstelle
+        b.World.Creatures.All.Clear();
+        var fire = fires.FireOf(spot.Id)!;
         Assert.True(fire.Lit);
-        Assert.Contains(a.World.Ecology.HeatSources, h => h.Field == plotA.Field);
+        Assert.Equal(19f, fire.Fuel);
+        Assert.Contains(a.World.Ecology.HeatSources, h => h.Field == spot.Field);
 
-        // gleiche Zeit laufen lassen: am Feuer=wärmer als dieselbe Stelle ohne Feuer
         RunDays(a, 1);
         RunDays(b, 1);
-        Assert.True(a.World.Ecology.Temperature[plotA.Field] > b.World.Ecology.Temperature[plotA.Field] + 0.05f,
-            "Das Feuer wärmt sein Feld nicht");
+        Assert.True(a.World.Ecology.Temperature[spot.Field] > b.World.Ecology.Temperature[spot.Field] + 0.05f, "Das Feuer wärmt sein Feld nicht");
 
         // ohne Nachlegen: 19 Äste bei 10 je Tag (gut 1,9 Tage) plus 2 Stunden Glut, dann aus
-        RunDays(a, 4);
-        Assert.False(fire.Lit);
-        Assert.DoesNotContain(a.World.Ecology.HeatSources, h => h.Field == plotA.Field);
+        RunDays(a, 2);
+        Assert.False(fire.Warm);
+        Assert.DoesNotContain(a.World.Ecology.HeatSources, h => h.Field == spot.Field);
         Assert.Contains(a.World.Village.Chronicle, e => e.Text.Contains("ist erloschen"));
     }
 
     [Fact]
-    public void NachlaengernHaeltDasFeuerAmBrennen()
+    public void Nachlegen_EntflammtEinErloschenesFeuer_UndHaeltEsAmBrennen()
     {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        RunDays(sim, 3); // 19 Äste bei 10 je Tag sind gut 1,9 Tage Brenndauer
-        Assert.False(fire.FireOf(plot.Id)!.Lit);
+        var (sim, fires, spot) = Burning();
+        var fire = fires.FireOf(spot.Id)!;
+        RunDays(sim, 3);
+        Assert.False(fire.Warm);
 
-        Assert.Equal(25f, fire.AddFuel(sim.World, plot.Id, 25f));
-        Assert.True(fire.FireOf(plot.Id)!.Lit);
+        Assert.Equal(25f, fires.AddFuel(sim.World, spot.Id, 25f));
+        Assert.True(fire.Lit);
+        Assert.Contains(sim.World.Ecology.HeatSources, h => h.Field == spot.Field);
         RunDays(sim, 2); // 25 Äste halten bei 10 je Tag länger als 2 Tage
-        Assert.True(fire.FireOf(plot.Id)!.Lit);
-    }
-
-    [Fact]
-    public void NachlaengernEntflammtEinErloschenesFeuer()
-    {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        RunDays(sim, 4);
-        Assert.False(fire.FireOf(plot.Id)!.Lit);
-
-        Assert.Equal(5f, fire.AddFuel(sim.World, plot.Id, 5f));
-        Assert.True(fire.FireOf(plot.Id)!.Lit);
-        Assert.Contains(sim.World.Ecology.HeatSources, h => h.Field == plot.Field);
-        Assert.Contains(sim.World.Village.Chronicle, e => e.Text.Contains("wieder entfacht"));
+        Assert.True(fire.Lit);
     }
 
     [Fact]
     public void BrennstoffBleibtUnterDerHoechstmenge()
     {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        Assert.True(fire.AddFuel(sim.World, plot.Id, 1000f) < 1000f);
-        Assert.Equal(fire.MaxFuel, fire.FireOf(plot.Id)!.Fuel);
+        var (sim, fires, spot) = Burning();
+        Assert.Equal(fires.MaxFuel - 19f, fires.AddFuel(sim.World, spot.Id, 1000f));
+        Assert.Equal(fires.MaxFuel, fires.FireOf(spot.Id)!.Fuel);
     }
 
     [Fact]
-    public void OhneBrennholzWirdKeinFeuer()
+    public void EinAstHaeltEtwa20Minuten_DanachGlut()
     {
-        var sim = Lichtung.Create(1);
-        var plot = Lichtung.PlanFireplace(sim.World, withFuel: false)!;
-        Assert.False(plot.Planned); // die Regel „Brennholz im Ring“ fehlt: nicht fertig planbar
-        RunDays(sim, 5);
-        Assert.False(plot.Complete);
-        Assert.Empty(sim.Systems.OfType<FireSystem>().First().Fires);
+        var (sim, fires, spot) = Burning(fuelPerDay: new FireSystem().FuelPerDay);
+        Assert.Equal(72f, fires.FuelPerDay);
+        var fire = fires.FireOf(spot.Id)!;
+        double Hours(long since) => 24.0 * (sim.World.Tick - since) / sim.World.Calendar.TicksPerDay;
+        long start = sim.World.Tick;
+        while (fire.Lit) sim.Step();
+        Assert.InRange(Hours(start), 5.0, 8.0); // 19 Äste zu je 20 Minuten: gut 6 Stunden
+
+        // Glut: warm, aber ohne Flamme, und nach gut 2 Stunden aus
+        Assert.True(fire.Glow);
+        Assert.Contains(sim.World.Ecology.HeatSources, h => h.Field == spot.Field);
+        long glow = sim.World.Tick;
+        while (fire.Warm) sim.Step();
+        Assert.InRange(Hours(glow), 1.0, 3.0);
     }
 
     [Fact]
-    public void FeuerIstDeterministisch()
+    public void VerbrannteStoecke_BrennenNichtNocheinmal()
     {
-        (float Fuel, float Intensity, long Tick) Stand(ulong seed)
-        {
-            var (sim, fire, plot) = NewLichtung(seed);
-            UntilBuilt(sim, plot);
-            RunDays(sim, 6);
-            var f = fire.FireOf(plot.Id);
-            return (f?.Fuel ?? -1f, f?.Intensity ?? -1f, sim.World.Tick);
-        }
-        Assert.Equal(Stand(1), Stand(1));
-    }
-
-    private static float AesteAuf(Simulation sim, int field) => sim.World.Stacks.Total(new[] { field }, g => g.Id == FireSystem.FuelGood);
-
-    [Fact]
-    public void Brennholz_EinAstHaeltEtwa20Minuten()
-    {
-        var (sim, fire, plot) = NewLichtung(1, 72f); // Vorgabe
-        Assert.Equal(72f, new FireSystem().FuelPerDay);
-        UntilBuilt(sim, plot);
-        long built = sim.World.Tick;
-        var f = fire.FireOf(plot.Id)!;
-        Assert.True(f.Lit);
-        long tpd = sim.World.Calendar.TicksPerDay;
-        while (f.Lit) sim.Step();
-        double stunden = 24.0 * (sim.World.Tick - built) / tpd;
-        Assert.InRange(stunden, 5.0, 8.0); // 19 Äste zu je 20 Minuten: gut 6 Stunden
-
-        // danach Glut: warm, aber ohne Flamme, und nach gut 2 Stunden aus
-        Assert.True(f.Glow);
-        Assert.True(f.Warm);
-        Assert.Contains(sim.World.Ecology.HeatSources, h => h.Field == plot.Field);
-        long glowStart = sim.World.Tick;
-        while (f.Warm) sim.Step();
-        Assert.InRange(24.0 * (sim.World.Tick - glowStart) / tpd, 1.0, 3.0);
+        var (sim, fires, spot) = Burning(0f);
+        RunDays(sim, 2);
+        Assert.False(fires.FireOf(spot.Id)!.Warm);
+        // im Baumodus nur bestätigt: dieselben Teile, dieselbe Feuerstelle
+        Rebuild(sim.World, spot.Field, Lichtung.FireplaceParts());
+        Assert.Same(spot, sim.World.Building.SpotById(spot.Id));
+        Assert.Equal(0, FireSystem.SticksIn(spot));
+        fires.Kindle(sim.World, spot, 0f);
+        Assert.False(fires.FireOf(spot.Id)!.Warm);
     }
 
     [Fact]
-    public void ErneutFertigPlanen_GibtKeinNeuesBrennholz()
+    public void Abgebaut_BleibtDasUnverbrannteHolzLiegen()
     {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        RunDays(sim, 4);
-        Assert.False(fire.FireOf(plot.Id)!.Warm);
-
-        plot.Reopen();
+        var (sim, fires, spot) = Burning();
+        float rest = fires.FireOf(spot.Id)!.Fuel, before = Branches(sim, spot.Field);
+        Rebuild(sim.World, spot.Field, new());
         sim.Step();
-        Assert.True(plot.FinishPlanning());
-        RunDays(sim, 0.2f);
-        var f = fire.FireOf(plot.Id)!;
-        Assert.False(f.Warm);
-        Assert.Equal(0f, f.Fuel, 2);
+        Assert.Null(fires.FireOf(spot.Id));
+        Assert.Equal(rest, Branches(sim, spot.Field) - before, 2);
+        Assert.DoesNotContain(sim.World.Ecology.HeatSources, h => h.Field == spot.Field);
     }
 
     [Fact]
-    public void VerbranntesBrennholz_KommtBeimZuruecknehmenNichtWieder()
+    public void LaubZuNah_RuhtDasFeuerMitSeinemBrennstoff()
     {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        RunDays(sim, 4); // alles verbrannt
-        var holz = plot.Shapes.First(s => s.Material.Good == FireSystem.FuelGood);
-        Assert.Equal(holz.Cost, holz.Spent, 2);
-        float vorher = AesteAuf(sim, plot.Field);
-        plot.Reopen();
-        Assert.True(sim.World.Building.RemoveForm(sim.World, plot, holz.Id));
-        Assert.Equal(vorher, AesteAuf(sim, plot.Field), 2);
-    }
-
-    [Fact]
-    public void BrennholzIstErhalten_BisEsVerbrennt()
-    {
-        // Feuer brennt, dann wird der Bauraum entfernt: der unverbrannte Rest liegt als Stapel da
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        var f = fire.FireOf(plot.Id)!;
-        float rest = f.Fuel;
-        Assert.True(rest > 1f);
-        float vorher = AesteAuf(sim, plot.Field);
-        Assert.True(sim.World.Building.RemoveFormPlot(sim.World, plot.Field));
-        sim.Step();
-        Assert.Null(fire.FireOf(plot.Id));
-        // Der Ast-Block selbst gibt nichts zurück (ist im Feuer), das Feuer gibt seinen Rest ab (minus ein Tick Brennen)
-        Assert.InRange(AesteAuf(sim, plot.Field) - vorher, rest - 0.5f, rest + 0.01f);
+        var (sim, fires, spot) = Burning();
+        var parts = Lichtung.FireplaceParts();
+        parts.Add(CraftPart.Leaves(50, new System.Numerics.Vector3(0, 0.9f, 0)));
+        Rebuild(sim.World, spot.Field, parts);
+        Assert.Equal("Laub zu nah am Feuer", spot.Shape.Problem);
+        var fire = fires.FireOf(spot.Id)!;
+        float fuel = fire.Fuel;
+        RunDays(sim, 1);
+        Assert.False(fire.Warm);
+        Assert.Equal(fuel, fire.Fuel, 3);
+        Assert.Equal(0f, fires.AddFuel(sim.World, spot.Id, 5f));
     }
 
     [Fact]
     public void Feuer_LoeschtNurSeineEigeneWaermequelle()
     {
-        var (sim, fire, plot) = NewLichtung();
-        sim.World.Ecology.HeatSources.Add((plot.Field, 0.3f)); // z. B. ein Raum am selben Feld
-        UntilBuilt(sim, plot);
-        Assert.Equal(2, sim.World.Ecology.HeatSources.Count(h => h.Field == plot.Field));
-        RunDays(sim, 4);
-        Assert.False(fire.FireOf(plot.Id)!.Warm);
-        Assert.Contains(sim.World.Ecology.HeatSources, h => h.Field == plot.Field && h.Strength == 0.3f);
+        var (sim, fires, spot) = Burning();
+        sim.World.Ecology.HeatSources.Add((spot.Field, 0.3f)); // z. B. ein Raum am selben Feld
+        RunDays(sim, 3);
+        Assert.False(fires.FireOf(spot.Id)!.Warm);
+        Assert.Equal((spot.Field, 0.3f), Assert.Single(sim.World.Ecology.HeatSources, h => h.Field == spot.Field));
     }
 
     [Fact]
-    public void WiederInPlanung_RuhtDasFeuerMitSeinemBrennstoff()
+    public void FeuerIstDeterministisch()
     {
-        var (sim, fire, plot) = NewLichtung();
-        UntilBuilt(sim, plot);
-        var f = fire.FireOf(plot.Id)!;
-        plot.Reopen();
-        sim.Step();
-        float fuel = f.Fuel;
-        Assert.False(f.Warm);
-        RunDays(sim, 1);
-        Assert.Equal(fuel, f.Fuel, 3);
-        Assert.Equal(0f, fire.AddFuel(sim.World, plot.Id, 5f)); // nachlegen geht nur am fertigen Feuer
+        (float, float) Stand()
+        {
+            var (sim, fires, spot) = Burning();
+            RunDays(sim, 1.95f);
+            var f = fires.FireOf(spot.Id)!;
+            return (f.Fuel, f.Intensity);
+        }
+        Assert.Equal(Stand(), Stand());
     }
 }

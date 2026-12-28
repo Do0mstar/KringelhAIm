@@ -18,7 +18,7 @@ public partial class Observer
         var t = w.Terrain;
         for (int i = 0; i < t.FieldCount; i++)
         {
-            if (!w.Building.CanPlanForms(w, i)) continue;
+            if (!w.Building.IsDryAndFree(w, i)) continue;
             for (int d = 0; d < 6; d++)
             {
                 int a = t.NeighborIndices[i * 6 + d], b = a < 0 ? -1 : t.NeighborIndices[a * 6 + d];

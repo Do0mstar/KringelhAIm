@@ -26,7 +26,7 @@ public class LagerumzugTests
 
     private static int Fireplace(World w, int home, int distance)
     {
-        int field = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, home) == distance && w.Building.CanPlanForms(w, i));
+        int field = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, home) == distance && w.Building.IsDryAndFree(w, i));
         w.Building.CommitCraft(w, field, new[] { field }, SpotFinderTests.Ring(1, 0, 0));
         return field;
     }
@@ -62,7 +62,7 @@ public class LagerumzugTests
         Assert.NotEqual(home, camp);
         Assert.True(w.Ecology.WaterDepth[camp] < 0.02f);
         Assert.Equal(camp, w.Village.MakeshiftCamp);
-        int fire = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, camp) == 7 && w.Village.IsKnown(i) && w.Building.CanPlanForms(w, i));
+        int fire = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, camp) == 7 && w.Village.IsKnown(i) && w.Building.IsDryAndFree(w, i));
         var site = w.Building.CommitCraft(w, fire, new[] { fire }, SpotFinderTests.Ring(1, 0, 0))!;
         CreatureSystem.Remember(w, w.Village.Player!, site); // wie im Spiel: Der Baumeister kennt sein Feuer
         Run(sim, 0.2f);
@@ -90,7 +90,7 @@ public class LagerumzugTests
         var sim = Lichtung.Create(1);
         var w = sim.World;
         int home = w.Village.StorageFields[0];
-        int other = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, home) == 3 && w.Building.CanPlanForms(w, i));
+        int other = Enumerable.Range(0, w.Terrain.FieldCount).First(i => Distance(w, i, home) == 3 && w.Building.IsDryAndFree(w, i));
         Assert.True(w.Village.SetStorage(w.Terrain, other, true));
         Flood(w, home, 1, 0.2f);
         Run(sim, 0.5f);

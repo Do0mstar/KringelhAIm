@@ -1,5 +1,8 @@
 # Formraster auf dem Sechseckfeld: 0,5-m-Würfel, an der Welt ausgerichtet
 
+> **Abgelöst** durch [ADR 0026](0026-frei-gebautes-erkennen.md); seit 24.12.2026 nicht mehr im Spiel. Der Code liegt in
+> [archiv/altes-lagerfeuer](../../archiv/altes-lagerfeuer/README.md).
+
 Entschieden am 21.12.2026 (Vorschlag A, von Adrian freigegeben: technische Grundgrößen festlegen statt nachfragen).
 Ergänzt [ADR 0023](0023-gebaeude-nach-bauregeln-aus-bloecken.md) um das Raster, in dem Formen gezogen werden.
 

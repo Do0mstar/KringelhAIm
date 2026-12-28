@@ -14,7 +14,7 @@ public class BauflaecheTests
         var w = Lichtung.Create(1).World;
         for (int i = 0; i < w.Terrain.FieldCount; i++)
         {
-            if (!w.Building.CanPlanForms(w, i)) continue;
+            if (!w.Building.IsDryAndFree(w, i)) continue;
             for (int d = 0; d < 6; d++)
                 if (w.Terrain.NeighborIndices[i * 6 + d] is >= 0 and var j && w.Ecology.WaterDepth[j] > 0.1f) return (w, i, j);
         }
@@ -25,7 +25,7 @@ public class BauflaecheTests
     public void ImFlachenWasser_DarfManBauen_ImTiefenNicht()
     {
         var (w, land, pond) = Shore();
-        Assert.False(w.Building.CanPlanForms(w, pond));
+        Assert.False(w.Building.IsDryAndFree(w, pond));
         Assert.True(w.Building.CanCraftOn(w, pond));
         var post = new List<CraftPart> { CraftPart.Stick(1, new Vector3(0, -0.3f, 0), new Vector3(0, 1, 0), buried: true) };
         Assert.NotNull(w.Building.CommitCraft(w, land, new[] { land, pond }, post));

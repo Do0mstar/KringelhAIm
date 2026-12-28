@@ -12,7 +12,7 @@ namespace Kringelheim.Sim.Tests;
 public class PlaetzeTests
 {
     private static int Near(World w, int distance = 2) => Enumerable.Range(0, w.Terrain.FieldCount)
-        .Where(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0])) == distance && w.Building.CanPlanForms(w, i)).First();
+        .Where(i => w.Terrain.CoordOf(i).DistanceTo(w.Terrain.CoordOf(w.Village.StorageFields[0])) == distance && w.Building.IsDryAndFree(w, i)).First();
 
     private static CraftSite Build(World w, int field, List<CraftPart> parts) => w.Building.CommitCraft(w, field, new[] { field }, parts)!;
 
@@ -36,8 +36,8 @@ public class PlaetzeTests
         w.Stacks.Put(w.Village.StorageFields[0], GoodsCatalog.Get("aeste"), 30);
         var spot = Assert.Single(site.Spots);
         ToHour(sim, 14f);
-        Assert.False(sim.Creatures!.Fires!.FireOfSpot(spot.Id)!.Warm, "mittags im Sommer braucht niemand Feuer");
-        Assert.True(RunUntil(sim, 8f, () => sim.Creatures.Fires.FireOfSpot(spot.Id)!.Lit), "abends macht niemand Feuer");
+        Assert.False(sim.Creatures!.Fires!.FireOf(spot.Id)!.Warm, "mittags im Sommer braucht niemand Feuer");
+        Assert.True(RunUntil(sim, 8f, () => sim.Creatures.Fires.FireOf(spot.Id)!.Lit), "abends macht niemand Feuer");
         Bero(w).Thirst = Bero(w).Tiredness = 0f;
         Assert.True(RunUntil(sim, 3f, () => Bero(w).Action == ActionKind.Warm && Bero(w).Joy > 0.1f), "niemand setzt sich dazu");
     }
@@ -108,7 +108,7 @@ public class PlaetzeTests
         for (int i = 0; i < 3; i++) parts.Add(CraftPart.Stick(20 + i, new Vector3(-0.3f, 0.05f + 0.08f * i, 0), new Vector3(0.3f, 0.05f + 0.08f * i, 0)));
         var site = Build(w, Near(w), parts);
         ToHour(sim, 16f);
-        Assert.True(RunUntil(sim, 6f, () => sim.Creatures!.Fires!.FireOfSpot(site.Spots[0].Id)!.Lit));
+        Assert.True(RunUntil(sim, 6f, () => sim.Creatures!.Fires!.FireOf(site.Spots[0].Id)!.Lit));
         Assert.Equal(3, site.Burnt.Count);
     }
 
@@ -229,12 +229,12 @@ public class PlaetzeTests
         Assert.Same(site, Build(w, field, parts));
         Assert.Same(spot, site.Spots.First(s => s.Kind == SpotKind.DryingRack));
         Assert.Equal(4f, spot.HangingAmount);
-        Assert.False(w.Building.CanPlanForms(w, field));
+        Assert.False(w.Building.IsDryAndFree(w, field));
 
         Assert.Null(w.Building.CommitCraft(w, field, new[] { field }, Array.Empty<CraftPart>()));
         Assert.Empty(w.Building.Crafts);
         Assert.Equal(4f, w.Stacks.On(field).Where(s => s.Good.Id == "fisch").Sum(s => s.Amount));
-        Assert.True(w.Building.CanPlanForms(w, field));
+        Assert.True(w.Building.IsDryAndFree(w, field));
         Assert.Single(Bero(w).KnownSpots); // er glaubt noch daran …
         Assert.True(RunUntil(sim, 72f, () => Bero(w).KnownSpots.Count == 0), "… bis er dort vorbeikommt");
     }
@@ -244,7 +244,7 @@ public class PlaetzeTests
     {
         var sim = Lichtung.Create(1);
         var w = sim.World;
-        int a = Near(w), b = Enumerable.Range(0, 6).Select(d => w.Terrain.NeighborIndices[a * 6 + d]).First(j => j >= 0 && w.Building.CanPlanForms(w, j));
+        int a = Near(w), b = Enumerable.Range(0, 6).Select(d => w.Terrain.NeighborIndices[a * 6 + d]).First(j => j >= 0 && w.Building.IsDryAndFree(w, j));
         var off = BuildingState.OffsetOf(w.Terrain, a, b);
         Assert.Equal(3f, off.Length(), 2);
         var site = w.Building.CommitCraft(w, a, new[] { a, b }, SpotFinderTests.LeafBed(1, 0, 0).Concat(SpotFinderTests.Ring(20, off.X, off.Z)).ToList())!;

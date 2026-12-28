@@ -119,38 +119,23 @@ public partial class Observer
         _firePanel.Position = new Vector2(12, BelowTopBar());
     }
 
-    /// <summary>Das Feuer am gewählten Feld: ein fertiger Bauraum oder eine frei gebaute Feuerstelle (ADR 0026), sonst null.</summary>
+    /// <summary>Das Feuer am gewählten Feld, sonst null.</summary>
     private Fire? FireHere(Sim.Core.World w, FireSystem? sys)
     {
         if (_field < 0 || sys == null || BauPhysikAktiv) return null;
-        if (w.Building.FormPlotAt(_field) is { Complete: true } plot) return sys.FireOf(plot.Id);
         var spot = w.Building.CraftAt(_field)?.Spots.FirstOrDefault(s => s.Kind == SpotKind.Fireplace && s.Field == _field && s.Shape.Problem == null);
-        return spot == null ? null : sys.FireOfSpot(spot.Id);
+        return spot == null ? null : sys.FireOf(spot.Id);
     }
 
     /// <summary>Stöcke, die im Ring liegen und nur noch angezündet werden müssen.</summary>
     private static int SticksReady(Sim.Core.World w, Fire fire) =>
         !fire.Lit && w.Building.SpotById(fire.SpotId) is { } spot ? FireSystem.SticksIn(spot) : 0;
 
-    /// <summary>
-    /// Wo die Flamme sitzt: oben auf dem Brennholz (den Blöcken aus Ästen) der Feuerstelle, sonst auf der Feldmitte.
-    /// </summary>
-    private static Vector3 FlameAnchor(Sim.Core.World w, Fire fire)
-    {
-        var t = w.Terrain;
-        if (fire.SpotId >= 0 && w.Building.SpotById(fire.SpotId) is { } spot) return InWorld(w, spot.Site, spot.Shape.Center with { Y = 0.05f });
-        if (w.Building.FormPlotById(fire.PlotId) is not { } plot) return HexMetrics.Center(t, fire.Field, t.Layers[fire.Field]);
-        var origin = HexMetrics.Center(t, plot.Field, plot.Layer);
-        Vector3? best = null;
-        foreach (var s in plot.Shapes)
-        {
-            if (s.Material.Good != FireSystem.FuelGood) continue;
-            var (center, size) = Views.FormView.Placement(s);
-            var top = new Vector3(center.X, center.Y + size.Y / 2f, center.Z);
-            if (best == null || top.Y > best.Value.Y) best = top;
-        }
-        return origin + (best ?? Vector3.Zero);
-    }
+    /// <summary>Wo die Flamme sitzt: in der Mitte des Steinkreises.</summary>
+    private static Vector3 FlameAnchor(Sim.Core.World w, Fire fire) => w.Building.SpotById(fire.SpotId) is { } spot
+        ? InWorld(w, spot.Site, spot.Shape.Center with { Y = 0.05f })
+        : HexMetrics.Center(w.Terrain, fire.Field, w.Terrain.Layers[fire.Field]);
+
     /// <summary>Oberkante für Panels links oben: unter der Kopfleiste, damit sie ihren Titel nicht verdeckt.</summary>
     private float BelowTopBar()
     {
@@ -183,7 +168,7 @@ public partial class Observer
             got += w.Stacks.Take(field, aeste, want - got);
         }
         if (got <= 0.01f) return;
-        float taken = fireSys.AddFuel(w, fire.PlotId, got);
+        float taken = fireSys.AddFuel(w, fire.SpotId, got);
         if (got - taken > 0.01f) w.Stacks.Put(w.Village.StorageFields.First(), aeste, got - taken); // nichts geht verloren
         _fireShown = ""; // Text sofort aktualisieren
     }
@@ -201,7 +186,7 @@ public partial class Observer
             got += w.Stacks.Take(field, r.InputGood, KochMenge - got);
         }
         if (got <= 0.01f) return;
-        float taken = fireSys!.StartCooking(w, fire.PlotId, r, got);
+        float taken = fireSys!.StartCooking(w, fire.SpotId, r, got);
         if (got - taken > 0.01f) w.Stacks.Put(w.Village.StorageFields.First(), r.InputGood, got - taken); // nichts geht verloren
         _fireShown = "";
     }

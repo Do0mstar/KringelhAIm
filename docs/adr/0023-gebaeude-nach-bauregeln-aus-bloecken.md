@@ -1,5 +1,8 @@
 # Gebäude nach Bauregeln aus Blöcken, Ziehen für Zäune
 
+> **Abgelöst** durch [ADR 0026](0026-frei-gebautes-erkennen.md); seit 24.12.2026 nicht mehr im Spiel. Der Code liegt in
+> [archiv/altes-lagerfeuer](../../archiv/altes-lagerfeuer/README.md).
+
 Entschieden von Adrian am 20.12.2026 ([Konzeptentwurf](https://claude.ai/artifact/8dXyGtvfCQxSmjJ8L7YHRW)), am
 21.12.2026 an die [Spielvision](../spielvision.md) angepasst: Der Spieler steuert einen einzelnen Förmling in einer
 Steinzeit-Welt, andere Förmlinge helfen freiwillig, Fortschritt kommt aus Wissen und Können.

@@ -68,9 +68,10 @@ public partial class Observer : Node
         CreateCone();
         CreatePlaces();
         CreateScent();
-        CreateForms(layer);
-        CreateBuildingTool(layer);
+        (_normalMinSize, _normalMaxSize) = (_rig.MinSize, _rig.MaxSize);
+        CreateBuildingTool();
         CreateFireTool(layer);
+        CreatePlainCrafts();
         CreateBauPhysik(layer);
 
         // Chronik unten rechts (Taste K)
@@ -125,17 +126,12 @@ public partial class Observer : Node
             case "boot": Tool.Waehle(Werkzeug.Boot); break;
             case "bauen": Tool.Waehle(Werkzeug.Bauen); break;
             case "basteln": Tool.Waehle(Werkzeug.Basteln); break;
-            case "formen": Tool.Waehle(Werkzeug.Formen); break;
         }
-        // für Bildprüfungen: "-- --formen" legt neben der Spielfigur ein Bauvorhaben mit Steinring an (ADR 0025)
-        if (Switches.Has("--formen")) SetupFormDemo();
-        // "-- --bauablauf=N": spielt den Bauablauf mit gespielten Mausereignissen bis Schritt N (Observer.Bauablauf.cs)
         // "-- --bauphysik=ring:N", "=stapel:N", "=geruest:N" …: Bau-Versuch mit gespielter Maus (Observer.Bauphysik.Ablauf.cs, .Geruest.cs)
         if (Switches.Text("--bauphysik") is { Length: > 0 } bauphysik) SetupBauPhysikScript(bauphysik);
-        if (Switches.Text("--bauablauf") is { Length: > 0 } ablauf && int.TryParse(ablauf, out int schritte)) SetupBuildScript(schritte);
         // für Bildprüfungen: "-- --feuerstelle" wählt das Feld der Feuerstelle (Feuerzustand im Infofenster und Feuer-Panel)
         if (Switches.Has("--feuerstelle"))
-            _field = _host.Sim.World.Building.FormPlots.FirstOrDefault(p => p.Type?.Id == FireSystem.FireplaceId)?.Field ?? -1;
+            _field = _host.Sim.World.Building.Spots.FirstOrDefault(s => s.Kind == SpotKind.Fireplace)?.Field ?? -1;
 
         // für Bildprüfungen: "-- --auswahl=tier", "--auswahl=foermling" (der erste, der nicht die Spielfigur ist) oder
         // "--auswahl=feld" wählt gleich für das Infofenster vor
@@ -215,7 +211,6 @@ public partial class Observer : Node
         // Loslassen platziert; Esc, Rücktaste oder Rechtsklick brechen ab.
         if (HandleBauPhysik(e)) return;
         if ((Tool.Werkzeug is Werkzeug.Bauen or Werkzeug.Acker) && HandleDrag(e)) return;
-        if (Tool.Werkzeug == Werkzeug.Formen && HandleForms(e)) return;
         if (Tool.Werkzeug == Werkzeug.Basteln && HandleBuildingTool(e)) return;
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } mb)
         {
@@ -342,7 +337,6 @@ public partial class Observer : Node
         UpdateCone();
         UpdatePlaces();
         UpdateScent(delta);
-        ProcessForms();
         ProcessBuildingTool();
         ProcessFire();
         ProcessBauPhysik();

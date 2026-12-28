@@ -254,7 +254,7 @@ public sealed partial class CreatureSystem
         if (ReachSpot(world, f) is not { } fire) return;
         foreach (var x in held) (x.Carrier, x.Field, x.State) = (-1, fire.Field, VesselState.Firing);
         world.Village.VesselVersion++;
-        if (Fires != null && Fires.FireOfSpot(fire.Id) is not { Lit: true })
+        if (Fires != null && Fires.FireOf(fire.Id) is not { Lit: true })
         {
             float used = Fires.Kindle(world, fire, wood ? f.CarriedAmount : 0f);
             if (wood) Use(f, used);

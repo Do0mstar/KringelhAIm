@@ -18,9 +18,9 @@ public static class FireSeats
 
     /// <summary>Mitte des Feuers in Metern ab dem Startfeld <c>Origin</c> und Halbmesser seines Rings.</summary>
     public static (int Origin, Vector3 Center, float Ring) CenterOf(World world, Fire fire) =>
-        fire.SpotId >= 0 && world.Building.SpotById(fire.SpotId) is { } spot
+        world.Building.SpotById(fire.SpotId) is { } spot
             ? (spot.Site.Origin, spot.Shape.Center with { Y = BuildingState.GroundOf(world, spot.Site.Origin, fire.Field) }, spot.Shape.Size)
-            : (fire.Field, Vector3.Zero, 2f * FormGrid.CellMeters);
+            : (fire.Field, Vector3.Zero, 1f); // gerade abgebaut
 
     /// <summary>Lage eines Platzes in Metern ab demselben Startfeld wie <see cref="CenterOf"/>.</summary>
     public static Vector3 Position(World world, Fire fire, int seat)
@@ -43,10 +43,10 @@ public static class FireSeats
         var at = Position(world, fire, seat);
         int field = BuildingState.FieldOf(t, origin, at);
         if (field < 0 || MathF.Abs(at.Y - center.Y) > 0.01f || world.Ecology.WaterDepth[field] > 0.05f) return false;
-        if (field != fire.Field && (world.Building.IsBlocked(t, field) || world.Building.FormPlotAt(field) != null)) return false;
+        if (field != fire.Field && world.Building.IsBlocked(t, field)) return false;
         // frei Gebautes auf diesem Feld: seine Teile zählen ab dem eigenen Startfeld
         if (world.Building.CraftAt(field) is not { } site) return true;
-        var own = fire.SpotId >= 0 ? world.Building.SpotById(fire.SpotId)?.Shape.Parts : null;
+        var own = world.Building.SpotById(fire.SpotId)?.Shape.Parts;
         var (ox, oz) = t.CoordOf(origin).Center();
         var (sx, sz) = t.CoordOf(site.Origin).Center();
         var body = at + new Vector3(ox - sx, 0, oz - sz) * BuildingState.FieldMeters;
@@ -66,7 +66,7 @@ public static class FireSeats
         for (int i = 0; i < Count; i++)
         {
             if (i == FirstRow && best >= 0) break;
-            if (world.Village.Members.Exists(m => m != who && m.Alive && m.Seat == i && m.SeatFire == fire.PlotId)) continue;
+            if (world.Village.Members.Exists(m => m != who && m.Alive && m.Seat == i && m.SeatFire == fire.SpotId)) continue;
             float d = Vector3.DistanceSquared(Position(world, fire, i) with { Y = 0 }, from);
             if (d < bestD && Free(world, fire, i)) (best, bestD) = (i, d);
         }

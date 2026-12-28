@@ -21,7 +21,7 @@ public class BeziehungTests
         int seat = 0;
         foreach (var m in w.Village.Members.Where(m => !m.IsPlayer))
         {
-            (m.Action, m.Seat, m.SeatFire, m.Gaze) = (ActionKind.Warm, seat++, fire.PlotId, new Gaze(GazeKind.Fire, fire.Field));
+            (m.Action, m.Seat, m.SeatFire, m.Gaze) = (ActionKind.Warm, seat++, fire.SpotId, new Gaze(GazeKind.Fire, fire.Field));
             if (!likings) m.Likings = Array.Empty<Liking>();
             m.BondsById.Clear();
             m.GuessesByPair.Clear();
