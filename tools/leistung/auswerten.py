@@ -66,6 +66,10 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--gross", default="512x512")
     p.add_argument("--ref-limit", type=int, default=4)
     p.add_argument("--repeats", type=int, default=5)
+    p.add_argument("--expected-maps", default="64x64,128x128,192x128,256x256,512x512")
+    p.add_argument("--expected-limits", default="1,2,4,8,16")
+    p.add_argument("--require-diagnose", action="store_true",
+                   help="fehlende Diagnoseläufe als Lücke melden (für den vollständigen Lauf)")
     return p.parse_args()
 
 
@@ -101,8 +105,10 @@ def main() -> int:
         return 1
     args.out.mkdir(parents=True, exist_ok=True)
 
-    maps = sorted({r["_map"] for r in runs}, key=lambda m: tuple(int(x) for x in m.split("x")))
-    limits = sorted({r["_limit"] for r in runs})
+    expected_maps = [m.strip() for m in args.expected_maps.split(",") if m.strip()]
+    expected_limits = sorted(int(x) for x in args.expected_limits.split(",") if x.strip())
+    maps = sorted({r["_map"] for r in runs} | set(expected_maps), key=lambda m: tuple(int(x) for x in m.split("x")))
+    limits = sorted({r["_limit"] for r in runs} | set(expected_limits))
 
     normal: dict[tuple[str, int], list[dict]] = defaultdict(list)
     diag: dict[tuple[str, int], dict] = {}
@@ -128,6 +134,7 @@ def main() -> int:
             rs = sorted(normal[(map_name, lim)], key=lambda r: r["_tag"])
             vals = [r["measurement"]["ms_per_tick"] for r in rs]
             med = median(vals)
+            speedup = (base_med / med) if (base_med == base_med and med > 0) else float("nan")
             entry = {
                 "limit": lim,
                 "runs": len(rs),
@@ -136,7 +143,10 @@ def main() -> int:
                 "min_ms_per_tick": min(vals),
                 "max_ms_per_tick": max(vals),
                 "values": vals,
-                "speedup": (base_med / med) if (base_med == base_med and med > 0) else float("nan"),
+                "speedup": speedup,
+                "efficiency": (speedup / lim) if speedup == speedup else float("nan"),
+                "ticks_per_second": (1000.0 / med) if med > 0 else float("nan"),
+                "max_smooth_speed_median": median([r["measurement"]["max_smooth_speed"] for r in rs]),
                 "systems_ms_per_tick": {},
                 "system_shares_of_tick_time": {},
                 "system_shares_of_system_sum": {},
@@ -159,10 +169,14 @@ def main() -> int:
             entry["systems_ms_per_tick"] = {k: median(v) for k, v in by_system.items()}
             entry["system_shares_of_tick_time"] = {k: median(v) for k, v in share_by_system.items()}
             entry["system_shares_of_system_sum"] = {k: median(v) for k, v in sum_share_by_system.items()}
-            if len(rs) != args.repeats:
-                problems.append(f"{map_name} k{lim}: {len(rs)} statt {args.repeats} Läufe")
+            entry["sum_system_share"] = (sum(entry["systems_ms_per_tick"].values()) / med) if med > 0 else float("nan")
             per_limit[lim] = entry
-        stats[map_name] = {"limits": per_limit, "base_median_ms_per_tick": base_med}
+        best_limit = min(per_limit, key=lambda l: per_limit[l]["median_ms_per_tick"]) if per_limit else None
+        stats[map_name] = {
+            "limits": per_limit,
+            "base_median_ms_per_tick": base_med,
+            "best_limit": best_limit,
+        }
 
     # Pruefsummen und Populationen ueber alle Laeufe je Karte (auch Diagnose)
     world_checks: dict[str, dict] = {}
@@ -179,6 +193,53 @@ def main() -> int:
         if len(world_checks[map_name]["checksum_end"]) > 1:
             checksum_problems += 1
             problems.append(f"{map_name}: {len(world_checks[map_name]['checksum_end'])} verschiedene Endprüfsummen")
+        for key, label in (("population_start", "Startpopulationen"), ("population_end", "Endpopulationen"),
+                           ("checksum_after_warmup", "Prüfsummen nach Vorlauf")):
+            if len(world_checks[map_name][key]) > 1:
+                problems.append(f"{map_name}: {len(world_checks[map_name][key])} verschiedene {label}")
+        for lim, e in sorted(stats[map_name]["limits"].items()):
+            if len(e["checksum_end"]) > 1:
+                problems.append(f"{map_name} k{lim}: verschiedene Endprüfsummen innerhalb der Wiederholungen")
+            spread = (e["max_ms_per_tick"] - e["min_ms_per_tick"]) / e["median_ms_per_tick"] if e["median_ms_per_tick"] > 0 else float("inf")
+            e["spread_fraction"] = spread
+            if spread > 0.05:
+                problems.append(f"Streuung {map_name} k{lim}: {de_percent(spread)} um den Median")
+        present_limits = sorted(stats[map_name]["limits"])
+        for lo, hi in zip(present_limits, present_limits[1:]):
+            mlo = stats[map_name]["limits"][lo]["median_ms_per_tick"]
+            mhi = stats[map_name]["limits"][hi]["median_ms_per_tick"]
+            if mhi > mlo * 1.02:
+                problems.append(
+                    f"Rückschritt {map_name}: Limit {hi} ({de(mhi, 4)} ms/Tick) langsamer als Limit {lo} ({de(mlo, 4)} ms/Tick)")
+
+    # Vollstaendigkeit der Matrix
+    incomplete: list[str] = []
+    diag_present = sum(1 for (m, l) in diag if m in maps and l in expected_limits)
+    diag_expected = len(maps) * len(expected_limits)
+    for map_name in maps:
+        missing_runs = []
+        for lim in expected_limits:
+            have = len(normal.get((map_name, lim), []))
+            if have != args.repeats:
+                missing_runs.append(f"k{lim} {have}/{args.repeats}")
+        missing_diag = [f"k{lim}" for lim in expected_limits if (map_name, lim) not in diag]
+        if missing_runs:
+            incomplete.append(f"Messläufe {map_name}: " + ", ".join(missing_runs))
+        if missing_diag and (args.require_diagnose or diag_present > 0):
+            incomplete.append(f"Diagnoseläufe {map_name}: fehlt " + ", ".join(missing_diag))
+    is_complete = not incomplete and not any("Läufe" in p for p in problems)
+
+    # System-Beschleunigung k1 -> bestes Limit
+    system_speedups: dict[str, dict[str, float]] = {}
+    for map_name in maps:
+        e = stats[map_name]["limits"]
+        best = stats[map_name]["best_limit"]
+        system_speedups[map_name] = {}
+        if best is not None and 1 in e and e[best]["median_ms_per_tick"] > 0:
+            base_sys = e[1]["systems_ms_per_tick"]
+            for name, ms in e[best]["systems_ms_per_tick"].items():
+                if name in base_sys and ms > 0:
+                    system_speedups[map_name][name] = base_sys[name] / ms
 
     # --- Diagnoselaeufe ----------------------------------------------------------------
     diag_stats: dict[str, dict] = {}
@@ -205,6 +266,10 @@ def main() -> int:
         diag_stats[map_name] = per_limit
 
     # --- summary.json -----------------------------------------------------------------
+    n_normal = sum(1 for r in runs if not r["_diag"])
+    n_diag = sum(1 for r in runs if r["_diag"])
+    expected_normal = len(maps) * len(expected_limits) * args.repeats
+    expected_diag = len(maps) * len(expected_limits)
     summary = {
         "maps": maps,
         "limits": limits,
@@ -212,7 +277,12 @@ def main() -> int:
         "standard_map": args.standard,
         "big_map": args.gross,
         "reference_limit": args.ref_limit,
+        "complete": is_complete,
+        "runs_present": {"normal": n_normal, "diagnostic": n_diag},
+        "runs_expected": {"normal": expected_normal, "diagnostic": expected_diag},
+        "incomplete": incomplete,
         "stats": stats,
+        "system_speedups": system_speedups,
         "world_checks": world_checks,
         "diagnostic": diag_stats,
         "problems": problems,
@@ -221,19 +291,86 @@ def main() -> int:
 
     # --- zusammenfassung.md ------------------------------------------------------------
     md: list[str] = []
-    md.append("# P0c Leistungsmatrix — Auswertung der Rohdaten\n")
-    md.append(f"Rohdaten: `{args.runs.as_posix()}` ({len(runs)} Läufe, {sum(1 for r in runs if r['_diag'])} davon Diagnoseläufe).\n")
+    status = "vollständige" if is_complete else "VORLÄUFIGE"
+    md.append(f"# P0c Leistungsmatrix — {status} Auswertung der Rohdaten\n")
+    md.append(f"Datenstand: **{len(runs)} Läufe** ({n_normal} von {expected_normal} Messläufen, {n_diag} von {expected_diag} Diagnoseläufen); "
+              f"Rohdaten `{args.runs.as_posix()}`.\n")
+    if not is_complete:
+        md.append("> **Unvollständig:** Es fehlen noch Messläufe oder Diagnoseläufe (Liste unter „Unvollständige Messreihen“). "
+                  "Alle Angaben zu diesen Karten beruhen auf dem aktuellen Zwischenstand und sind vorläufig.\n")
     md.append("Beschleunigung = Median der Laufmittel bei Limit 1 ÷ Median bei Limit N. "
-              "Spannweite = Minimum und Maximum der Laufmittel über die Wiederholungen.\n")
+              "Spannweite = Minimum und Maximum der Laufmittel über die Wiederholungen. "
+              "Effizienz = Beschleunigung ÷ Threadlimit (100 % = lineare Skalierung mit allen angeforderten Threads; "
+              "tatsächlich tätige Threads können darunterliegen). "
+              "Max. Ticks/s = 1000 ÷ Median ms/Tick. Flüssiges Tempo = Median der Runner-Angabe `max_smooth_speed` "
+              "(Tempo, dessen Tickzeit im Budget von 0,600 ms bei x100 bleibt).\n")
 
-    md.append("\n## Mittlere Tickzeit und Beschleunigung (Messläufe)\n")
-    header = "| Karte | Limit | Läufe | Median ms/Tick | Spannweite ms/Tick | Beschleunigung |"
-    md.append(header)
-    md.append("|---|---:|---:|---:|---:|---:|")
+    md.append("\n## Kennzahlen je Karte\n")
+    md.append("| Karte | Messläufe | Diagnoseläufe | Stand | schnellstes Limit | Median ms/Tick | Beschleunigung | Effizienz ggü. Limit | max. Ticks/s | flüssiges Tempo |")
+    md.append("|---|---:|---:|---|---:|---:|---:|---:|---:|---:|")
     for map_name in maps:
-        for lim, e in stats[map_name]["limits"].items():
+        e = stats[map_name]["limits"]
+        best = stats[map_name]["best_limit"]
+        have = sum(x["runs"] for x in e.values())
+        have_diag = len(diag_stats.get(map_name, {}))
+        exp = len(expected_limits) * args.repeats
+        complete_map = have == exp and (have_diag == len(expected_limits) if (args.require_diagnose or diag_present > 0) else True)
+        state = "vollständig" if complete_map else "unvollständig"
+        if best is None:
+            md.append(f"| {map_name} | {have}/{exp} | {have_diag}/{len(expected_limits)} | {state} | – | – | – | – | – | – |")
+            continue
+        b = e[best]
+        md.append(f"| {map_name} | {have}/{exp} | {have_diag}/{len(expected_limits)} | {state} | {best} | "
+                  f"{de(b['median_ms_per_tick'], 4)} | {de(b['speedup'], 2)}× | {de_percent(b['efficiency'])} | "
+                  f"{de(b['ticks_per_second'], 0)} | x{de(b['max_smooth_speed_median'], 1)} |")
+    md.append("\n„Schnellstes Limit“ ist das Limit mit der kleinsten mittleren Tickzeit; bei vorläufigen Karten kann sich das noch ändern.\n")
+
+    md.append("\n## Mittlere Tickzeit, Beschleunigung und Effizienz (Messläufe)\n")
+    md.append("| Karte | Limit | Läufe | Median ms/Tick | Spannweite ms/Tick | Beschleunigung | Effizienz | max. Ticks/s | flüssiges Tempo |")
+    md.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for map_name in maps:
+        for lim, e in sorted(stats[map_name]["limits"].items()):
             md.append(f"| {map_name} | {lim} | {e['runs']} | {de(e['median_ms_per_tick'], 4)} | "
-                      f"{de(e['min_ms_per_tick'], 4)}–{de(e['max_ms_per_tick'], 4)} | {de(e['speedup'], 2)}× |")
+                      f"{de(e['min_ms_per_tick'], 4)}–{de(e['max_ms_per_tick'], 4)} | {de(e['speedup'], 2)}× | "
+                      f"{de_percent(e['efficiency'])} | {de(e['ticks_per_second'], 0)} | x{de(e['max_smooth_speed_median'], 1)} |")
+
+    md.append("\n## Die fünf teuersten Subsysteme je Karte\n")
+    md.append("Jeweils beim schnellsten gemessenen Limit (Median über die Wiederholungen): Anteil an der gesamten Tickzeit "
+              "(`share_of_tick_time`), Anteil an der Systemsumme und Beschleunigung des Systems von Limit 1 auf das schnellste Limit "
+              "(nur aussagekräftig, wenn Limit 1 vorhanden ist).\n")
+    for map_name in maps:
+        best = stats[map_name]["best_limit"]
+        if best is None:
+            md.append(f"\n### {map_name}\n\nKeine Messläufe vorhanden.\n")
+            continue
+        e = stats[map_name]["limits"][best]
+        ranked = sorted(e["system_shares_of_tick_time"].items(), key=lambda kv: -kv[1])[:5]
+        top5_share = sum(v for _, v in ranked)
+        md.append(f"\n### {map_name} (Limit {best}, {e['runs']} Läufe, Tickzeit {de(e['median_ms_per_tick'], 4)} ms)\n")
+        md.append(f"| Rang | System | ms/Tick | Anteil Tickzeit | Anteil Systemsumme | Beschl. k1 → k{best} |")
+        md.append("|---:|---|---:|---:|---:|---:|")
+        for i, (name, share) in enumerate(ranked, 1):
+            sp = system_speedups[map_name].get(name)
+            md.append(f"| {i} | {name} | {de(e['systems_ms_per_tick'].get(name), 4)} | {de_percent(share)} | "
+                      f"{de_percent(e['system_shares_of_system_sum'].get(name, 0.0))} | {de(sp, 2) + '×' if sp is not None else '–'} |")
+        md.append(f"\nSumme der fünf: **{de_percent(top5_share)}** der Tickzeit.\n")
+
+    md.append("\n## Skalierung der teuersten Systeme über die Limits\n")
+    md.append("ms/Tick je System (Median über die Wiederholungen) für die sechs teuersten Systeme der Karte beim schnellsten Limit; "
+              "letzte Zeile die gesamte Tickzeit. Zeigt, welche Systeme mit mehr Threads schneller werden und welche nicht.\n")
+    for map_name in maps:
+        e = stats[map_name]["limits"]
+        best = stats[map_name]["best_limit"]
+        if best is None:
+            continue
+        ranked = sorted(e[best]["system_shares_of_tick_time"].items(), key=lambda kv: -kv[1])[:6]
+        avail = sorted(e)
+        md.append(f"\n### {map_name}\n")
+        md.append("| System | " + " | ".join(f"k{l}" for l in avail) + " |")
+        md.append("|---|" + "---:|" * len(avail))
+        for name, _ in ranked:
+            md.append(f"| {name} | " + " | ".join(de(e[l]["systems_ms_per_tick"].get(name), 4) for l in avail) + " |")
+        md.append("| **Tick gesamt** | " + " | ".join(f"**{de(e[l]['median_ms_per_tick'], 4)}**" for l in avail) + " |")
 
     md.append("\n## Diagnoseläufe: Tickzeiten, Aufwand und Beteiligung\n")
     md.append("| Karte | Limit | ms/Tick (diag) | Median Tick | p95 Tick | max Tick | Aufwand ggü. normal | Threads beteiligt | Aufrufer-Pakete | Helfer-Pakete | Allok. Bytes/Tick | Spitzenspeicher |")
@@ -267,7 +404,7 @@ def main() -> int:
     md.append("\n## Systemanteile an der Tickzeit\n")
     md.append(f"Anteile am gesamten Tick (`share_of_tick_time`) bei Limit {args.ref_limit}; davor je System die ms/Tick "
               "bei Limit 1, 4 und 16 (falls vorhanden).\n")
-    for map_name in [m for m in (args.standard, args.gross) if m in stats]:
+    for map_name in [m for m in (args.standard, args.gross) if m in stats and stats[m]["limits"]]:
         md.append(f"\n### {map_name}\n")
         avail = sorted(stats[map_name]["limits"])
         show = [l for l in (1, args.ref_limit, 16) if l in stats[map_name]["limits"]]
@@ -288,7 +425,9 @@ def main() -> int:
             md.append(f"| {name} | " + " | ".join(cells) + " |")
 
     md.append("\n## Beteiligung je Schleife (Auszug)\n")
-    for map_name in [m for m in (args.standard, args.gross) if m in diag_stats]:
+    if not any(diag_stats.get(m) for m in (args.standard, args.gross)):
+        md.append("\nNoch keine Diagnoseläufe vorhanden (Beteiligung je Schleife folgt mit den Diagnoseläufen).\n")
+    for map_name in [m for m in (args.standard, args.gross) if diag_stats.get(m)]:
         for lim in sorted(diag_stats[map_name]):
             if lim not in (1, args.ref_limit):
                 continue
@@ -309,12 +448,19 @@ def main() -> int:
                     f"{loop['caller_packages']} | {loop['helper_packages']} | {loop['distinct_threads']} |"
                 )
 
+    md.append("\n## Unvollständige Messreihen\n")
+    if incomplete:
+        for x in incomplete:
+            md.append(f"- {x}")
+    else:
+        md.append("- keine; die Matrix ist vollständig.\n")
     if problems:
         md.append("\n## Auffälligkeiten\n")
         for p in problems:
             md.append(f"- {p}")
     else:
-        md.append("\n## Prüfungen\n\n- Alle vorgesehenen Wiederholungen vorhanden; je Karte genau eine Prüfsumme nach Vorlauf und am Ende.\n")
+        md.append("\n## Prüfungen\n\n- Je Karte genau eine Prüfsumme nach Vorlauf und am Ende, gleiche Populationen; "
+                  "keine Streuung über 5 % und kein Rückschritt mit mehr Threads.\n")
     (args.out / "zusammenfassung.md").write_text("\n".join(md) + "\n", encoding="utf-8")
 
     # --- Grafiken ----------------------------------------------------------------------
@@ -426,9 +572,10 @@ def main() -> int:
         e = stats[map_name]["limits"]
         cells = ", ".join(f"k{l}: {de(e[l]['median_ms_per_tick'], 3)} ms ({de(e[l]['speedup'], 2)}x)" for l in sorted(e))
         print(f"  {map_name:8s} {cells}")
+    print(f"Stand: {'VOLLSTÄNDIG' if is_complete else 'VORLÄUFIG'} ({n_normal}/{expected_normal} Messläufe, {n_diag}/{expected_diag} Diagnoseläufe)")
     print(f"Prüfsummen je Karte eindeutig: {'ja' if checksum_problems == 0 else 'NEIN'}")
-    print(f"Diagnoselaeufe: {sum(len(v) for v in diag_stats.values())}; offene Auffaelligkeiten: {len(problems)}")
-    for p in problems[:10]:
+    print(f"Unvollständige Reihen: {len(incomplete)}; offene Auffälligkeiten: {len(problems)}")
+    for p in (incomplete + problems)[:12]:
         print("  - " + p)
     print(f"Geschrieben: {args.out / 'zusammenfassung.md'}, summary.json und 3 PNG-Grafiken")
     return 0
