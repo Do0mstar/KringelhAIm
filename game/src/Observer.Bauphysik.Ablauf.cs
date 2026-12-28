@@ -71,6 +71,7 @@ public partial class Observer
             "quer" => QuerScript(),
             "querfehler" => QuerFehlerScript(),
             "rad" => RadScript(),
+            "schaukel" => SchaukelScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),
