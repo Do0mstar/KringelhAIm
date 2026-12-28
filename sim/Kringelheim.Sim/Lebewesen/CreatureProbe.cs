@@ -75,15 +75,16 @@ public enum CreatureCounter
 /// Diagnose der Lebewesen-Schleife (P0d): misst je Abschnitt Aufrufzahl, Rechenzeit (Summe, Maximum,
 /// grobes Histogramm für Perzentile) und auf dem aufrufenden Thread allokierte Bytes. Im Normalbetrieb aus
 /// (<see cref="Enabled"/> = false), dann kostet ein Aufruf von <see cref="Begin"/> nur eine Abfrage des Schalters.
-/// Wie <see cref="Core.FieldParallel.DiagnosticMode"/> gilt die Aufzeichnung je aufrufendem Thread; gearbeitet wird
-/// auf den statischen Feldern, weil die Simulation nur auf einem Thread Entscheidungen trifft. Keine Ausgabe in
-/// inneren Schleifen, keine Zeichenketten, keine Allokation in der Aufzeichnung.
+/// Der Schalter gilt für alle Threads und die Zähler sind threadsicher (Sperre bzw. Interlocked): die
+/// Snapshot-Wahrnehmung (P1a) rechnet auf Helfer-Threads, deren Abschnitte zählen sonst nichts oder
+/// verfälschten sich. Keine Ausgabe in inneren Schleifen, keine Zeichenketten, keine Allokation in der Aufzeichnung.
 /// </summary>
 public static class CreatureProbe
 {
-    [ThreadStatic] private static bool _enabled;
+    private static volatile bool _enabled;
+    private static readonly object Sync = new();
 
-    /// <summary>Schalter der Diagnose; aus = keine Kosten außer der Abfrage.</summary>
+    /// <summary>Schalter der Diagnose; aus = keine Kosten außer der Abfrage. Gilt für alle Threads.</summary>
     public static bool Enabled
     {
         get => _enabled;
@@ -123,19 +124,22 @@ public static class CreatureProbe
         long now = Stopwatch.GetTimestamp();
         long d = now - mark.Time;
         long a = GC.GetAllocatedBytesForCurrentThread() - mark.Alloc;
-        int p = (int)part;
-        Calls[p]++;
-        Ticks[p] += d;
-        if (d > MaxTicks[p]) MaxTicks[p] = d;
-        Alloc[p] += a;
-        Hist[p * HistBuckets + Bucket(d)]++;
+        lock (Sync)
+        {
+            int p = (int)part;
+            Calls[p]++;
+            Ticks[p] += d;
+            if (d > MaxTicks[p]) MaxTicks[p] = d;
+            Alloc[p] += a;
+            Hist[p * HistBuckets + Bucket(d)]++;
+        }
     }
 
-    /// <summary>Zählt ein Ereignis; nur wirksam, wenn die Diagnose läuft.</summary>
+    /// <summary>Zählt ein Ereignis; nur wirksam, wenn die Diagnose läuft. Threadsicher (auch Helfer-Threads).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Count(CreatureCounter counter, long n = 1)
     {
-        if (_enabled) Counter[(int)counter] += n;
+        if (_enabled) Interlocked.Add(ref Counter[(int)counter], n);
     }
 
     private static int Bucket(long ticks)

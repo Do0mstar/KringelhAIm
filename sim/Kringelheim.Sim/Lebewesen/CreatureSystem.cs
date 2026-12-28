@@ -26,6 +26,14 @@ public sealed partial class CreatureSystem : ISimSystem
     /// Weltaufbau zu ändern. Standard 1 = unveränderte Startmenge.
     /// </summary>
     public float StartPopulationScale { get; set; } = 1f;
+    /// <summary>
+    /// Snapshot-Wahrnehmung (P1a, Option A, experimentell): Die Tiere, die diesen Tick entscheiden, nehmen zu
+    /// Tickbeginn parallel wahr (<see cref="PerceiveSnapshot"/>); Decide und Act bleiben seriell in alter
+    /// Reihenfolge. Verhaltensänderung gegenüber dem Seriellen Pfad: Tiere reagieren nicht mehr auf Tod,
+    /// Geräusch, Geruch und Fraß aus demselben Tick — ihr Wahrnehmungszeitpunkt ist der Tickbeginn. Förmlinge
+    /// und im Tick aufgewachte Tiere (z. B. entkommene Beute) bleiben am seriellen Pfad. Aus = alter Pfad.
+    /// </summary>
+    public bool SnapshotPerception { get; set; }
     /// <summary>Ab diesem Wasserstand ist ein Feld für Nichtschwimmer unpassierbar.</summary>
     public float WadeDepth { get; set; } = 0.3f;
     /// <summary>Ab diesem Wasserstand gibt es auf einem Feld etwas zu trinken (Süßwasser, nicht das Meer).</summary>
@@ -71,6 +79,9 @@ public sealed partial class CreatureSystem : ISimSystem
         Thirst?.BeginTick(world.Date);
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
         if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
+        // Snapshot-Wahrnehmung (P1a): alle Entscheider nehmen zu Tickbeginn parallel wahr; danach bleibt
+        // die Tierschleife seriell. Vorwärmen der Karten passiert darin (gemeinsame Caches nicht parallel).
+        if (SnapshotPerception) PerceiveSnapshot(world, tod);
 
         foreach (var c in cs.All)
         {

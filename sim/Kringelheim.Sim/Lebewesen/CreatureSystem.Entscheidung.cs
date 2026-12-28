@@ -46,7 +46,10 @@ public sealed partial class CreatureSystem
         if (c is not Dorf.Foermling && c.MoveProgress >= 1f && _rng.NextDouble() < LookAroundChance)
             c.Facing = AngleDiff(c.Facing + MathF.PI * (0.5f + (float)_rng.NextDouble()), 0f);
         var mark = CreatureProbe.Begin();
-        var p = Perceive(world, c, tod);
+        // Snapshot (P1a): zu Tickbeginn vorausberechnete Wahrnehmung. Ohne Snapshot (Förmling, im Tick
+        // aufgeweckt) wird live wahrgenommen wie im seriellen Pfad.
+        var p = c.HasSnapshot ? c.Snapshot : Perceive(world, c, tod);
+        c.HasSnapshot = false;
         CreatureProbe.End(CreaturePart.Perceive, mark);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);

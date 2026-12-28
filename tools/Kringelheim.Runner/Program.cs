@@ -294,6 +294,8 @@ static string Performance(Dictionary<string, string> o)
 
     long setupStart = Stopwatch.GetTimestamp();
     var sim = Kringelheim.Sim.SimulationSetup.CreateStandard(width, depth, seed, demoBuildings: true);
+    bool snapshot = o.ContainsKey("snapshot"); // P1a: Wahrnehmung zu Tickbeginn parallel vorausberechnen
+    if (snapshot) sim.Creatures!.SnapshotPerception = true;
     double setupMs = Stopwatch.GetElapsedTime(setupStart).TotalMilliseconds;
     var proc = Process.GetCurrentProcess();
     proc.Refresh();
@@ -361,7 +363,7 @@ static string Performance(Dictionary<string, string> o)
     double budget = 1000.0 / ticksPerSecond * budgetShare;
 
     var sb = new StringBuilder();
-    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende, {FieldParallel.MaxThreads} Kerne");
+    sb.AppendLine($"# Leistung: Welt {width}×{depth}, Seed {seed}, {days} Tage ({ticks} Ticks), {sim.World.Creatures.All.Count} Tiere am Ende, {FieldParallel.MaxThreads} Kerne, Wahrnehmung {(snapshot ? "Snapshot (parallel)" : "seriell")}");
     sb.AppendLine();
     sb.AppendLine($"- Zeit je Tick: **{ms:0.000} ms**");
     sb.AppendLine($"- Tempo x{speed:0} braucht {ticksPerSecond:0} Ticks/s. Budget bei {budgetShare:P0} der Bildzeit: **{budget:0.000} ms** je Tick");
@@ -409,6 +411,7 @@ static string Performance(Dictionary<string, string> o)
                 ["thread_limit_requested"] = requestedThreads,
                 ["thread_limit_effective"] = threadLimit,
                 ["diagnostic"] = diagnostic,
+                ["snapshot_perception"] = snapshot,
                 ["os"] = RuntimeInformation.OSDescription,
                 ["framework"] = RuntimeInformation.FrameworkDescription,
                 ["process_architecture"] = RuntimeInformation.ProcessArchitecture.ToString(),

@@ -15,6 +15,18 @@ public sealed partial class CreatureSystem
 
     public Perception Perceive(World world, Creature c, float timeOfDay)
     {
+        // Serieller Pfad: geteilte Felder, Wahrnehmung im Entscheidungsmoment (unverändert zu P0).
+        return PerceiveCore(world, c, timeOfDay, ref _placeSeen, ref _waterPlaces, ref _occ, ref _cov);
+    }
+
+    /// <summary>
+    /// Der Wahrnehmungsrumpf, getrieben von <see cref="Perceive"/> (seriell, geteilte Felder) und
+    /// <see cref="PerceiveSnapshotOne"/> (parallel, je-Tier- und je-Worker-Puffer). RNG-frei und je Tier
+    /// unabhängig; die Puffer werden bei Bedarf vergrößert und über die <c>ref</c>-Parameter zurückgegeben.
+    /// </summary>
+    private Perception PerceiveCore(World world, Creature c, float timeOfDay,
+        ref bool[] seenBuf, ref int[] waterBuf, ref float[] occBuf, ref float[] covBuf)
+    {
         var t = world.Terrain;
         var eco = world.Ecology;
         var s = c.Species;
@@ -56,9 +68,9 @@ public sealed partial class CreatureSystem
         // (Puffer so groß wie das Gedächtnis, ohne feste Obergrenze)
         var places = c.Places;
         int placeCount = places.Count;
-        if (_placeSeen.Length < placeCount) { _placeSeen = new bool[placeCount * 2]; _waterPlaces = new int[placeCount * 2]; }
-        var placeSeen = _placeSeen;
-        var waterPlaces = _waterPlaces;
+        if (seenBuf.Length < placeCount) { seenBuf = new bool[placeCount * 2]; waterBuf = new int[placeCount * 2]; }
+        var placeSeen = seenBuf;
+        var waterPlaces = waterBuf;
         Array.Clear(placeSeen, 0, placeCount);
         int waterCount = 0;
         for (int k = 0; k < placeCount; k++)
@@ -73,9 +85,9 @@ public sealed partial class CreatureSystem
         CreatureProbe.End(CreaturePart.PerceiveCoverMap, markCover);
         int n = table.Steps.Length;
         CreatureProbe.Count(CreatureCounter.PerceiveCells, n);
-        if (_occ.Length < n) { _occ = new float[n]; _cov = new float[n]; }
-        _occ[0] = _cov[0] = 0f; // eigenes Feld: keine Deckung dazwischen
-        var occ = _occ; var cov = _cov;
+        if (occBuf.Length < n) { occBuf = new float[n]; covBuf = new float[n]; }
+        occBuf[0] = covBuf[0] = 0f; // eigenes Feld: keine Deckung dazwischen
+        var occ = occBuf; var cov = covBuf;
         float coverCost = CoverCost;
 
         // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
@@ -147,6 +159,62 @@ public sealed partial class CreatureSystem
         var markSmell = CreatureProbe.Begin();
         if (animal && c.Senses.Smell > 0f) Smell(world, c, ref p);
         CreatureProbe.End(CreaturePart.PerceiveSmell, markSmell);
+        return p;
+    }
+
+    // ---------- Snapshot-Wahrnehmung (P1a, Option A) ----------
+
+    /// <summary>Tiere, die diesen Tick entscheiden (Snapshot-Menge); je Tick neu gefüllt, ohne Allokation.</summary>
+    private readonly List<Creature> _snapshotSet = new();
+    /// <summary>Arten der Snapshot-Menge, zum Vorwärmen der Futterkarten (Cache-Fehlschläge seriell).</summary>
+    private readonly HashSet<CreatureSpecies> _snapshotSpecies = new(ReferenceEqualityComparer.Instance);
+    /// <summary>Deckungs-Summen und Trinkstellen-Indices, je Worker-Thread wiederverwendet.</summary>
+    [ThreadStatic] private static float[]? _wOcc, _wCov;
+    [ThreadStatic] private static int[]? _wWater;
+
+    /// <summary>
+    /// Wahrnimmt alle Tiere, die diesen Tick entscheiden (Cooldown passt), zu Tickbeginn parallel. Decide und
+    /// Act bleiben seriell in alter Reihenfolge. Förmlinge bleiben am seriellen Pfad (PerceiveVillage schreibt
+    /// unter anderem in die Dorfschronik). Die Wahrnehmung ist RNG-frei und je Tier unabhängig, das Ergebnis
+    /// ist damit unabhängig von der Threadzahl und von der Verteilung der Tiere auf die Helfer.
+    /// </summary>
+    private void PerceiveSnapshot(World world, float timeOfDay)
+    {
+        var cs = world.Creatures;
+        _snapshotSet.Clear();
+        _snapshotSpecies.Clear();
+        foreach (var c in cs.All)
+        {
+            c.HasSnapshot = false; // alte Snapshots verwerfen; nur frische aus dieser Phase zählen
+            if (!c.Alive || c is Dorf.Foermling || c.DecisionCooldown > 1) continue;
+            _snapshotSet.Add(c);
+            _snapshotSpecies.Add(c.Species);
+        }
+        if (_snapshotSet.Count == 0) return;
+        // Karten seriell vorwärmen: der Neuaufbau läuft auf gemeinsamen Caches und darf nicht parallel
+        CoverMap(world);
+        foreach (var s in _snapshotSpecies)
+            if (s.Diet.Grazes) FoodMap(world, s);
+        FieldParallel.ForEach(_snapshotSet.Count, k =>
+        {
+            var c = _snapshotSet[k];
+            c.Snapshot = PerceiveSnapshotOne(world, c, timeOfDay);
+            c.HasSnapshot = true;
+        });
+    }
+
+    /// <summary>Ein Tier wahrnehmen mit je-Tier- und je-Worker-Puffern (ohne die geteilten Felder).</summary>
+    private Perception PerceiveSnapshotOne(World world, Creature c, float timeOfDay)
+    {
+        int placeCount = c.Places.Count;
+        bool[] seen = c.SeenBuffer ?? Array.Empty<bool>();
+        if (seen.Length < placeCount) { seen = new bool[Math.Max(placeCount * 2, 16)]; c.SeenBuffer = seen; }
+        int[] water = _wWater ?? Array.Empty<int>();
+        if (water.Length < placeCount) water = new int[Math.Max(placeCount * 2, 16)];
+        float[] occ = _wOcc ?? Array.Empty<float>();
+        float[] cov = _wCov ?? Array.Empty<float>();
+        var p = PerceiveCore(world, c, timeOfDay, ref seen, ref water, ref occ, ref cov);
+        _wWater = water; _wOcc = occ; _wCov = cov;
         return p;
     }
 
