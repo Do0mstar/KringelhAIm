@@ -21,6 +21,11 @@ public sealed partial class CreatureSystem : ISimSystem
 
     public IActionEvaluator Evaluator { get; set; }
     public int DecisionInterval { get; set; } = 10;
+    /// <summary>
+    /// Nur für Messläufe (P0d): Faktor auf die Startmenge je Art, damit die Tierzahl gestaffelt werden kann, ohne den
+    /// Weltaufbau zu ändern. Standard 1 = unveränderte Startmenge.
+    /// </summary>
+    public float StartPopulationScale { get; set; } = 1f;
     /// <summary>Ab diesem Wasserstand ist ein Feld für Nichtschwimmer unpassierbar.</summary>
     public float WadeDepth { get; set; } = 0.3f;
     /// <summary>Ab diesem Wasserstand gibt es auf einem Feld etwas zu trinken (Süßwasser, nicht das Meer).</summary>
@@ -49,15 +54,20 @@ public sealed partial class CreatureSystem : ISimSystem
 
     public void Tick(World world)
     {
+        var tickMark = CreatureProbe.Begin();
         var cs = world.Creatures;
         float dt = world.Calendar.DayFraction;
         _life = world.Calendar.LifeScale;
         _width = world.Terrain.Width;
         _scent = world.Scent;
         float tod = world.TimeOfDay;
+        var mark = CreatureProbe.Begin();
         cs.RebuildIndex();
+        CreatureProbe.End(CreaturePart.RebuildIndex, mark);
         Hunters?.BeginTick(world.Date.Season);
+        mark = CreatureProbe.Begin();
         cs.Carcasses.Spoil(dt);
+        CreatureProbe.End(CreaturePart.CarcassSpoil, mark);
         Thirst?.BeginTick(world.Date);
         // Trinkstellen nur alle paar Ticks neu bestimmen; Wasser ändert sich langsam
         if (_drinkable.Length != world.Terrain.FieldCount || world.Tick % 10 == 0) UpdateDrinkable(world);
@@ -65,24 +75,58 @@ public sealed partial class CreatureSystem : ISimSystem
         foreach (var c in cs.All)
         {
             if (!c.Alive) continue;
+            CreatureProbe.Count(CreatureCounter.TickCreatures);
+            mark = CreatureProbe.Begin();
             UpdateBody(world, c, dt);
+            CreatureProbe.End(CreaturePart.UpdateBody, mark);
             if (!c.Alive) continue;
-            if ((c.LedBy != null || c.Pen != null) && ActKept(world, c, dt)) continue;
+            if (c.LedBy != null || c.Pen != null)
+            {
+                mark = CreatureProbe.Begin();
+                bool kept = ActKept(world, c, dt);
+                CreatureProbe.End(CreaturePart.ActKept, mark);
+                CreatureProbe.Count(CreatureCounter.ActKeptCalls);
+                if (kept) continue;
+            }
 
             if (--c.DecisionCooldown <= 0)
             {
+                mark = CreatureProbe.Begin();
                 Decide(world, c, tod);
+                CreatureProbe.End(CreaturePart.Decide, mark);
                 c.DecisionCooldown = DecisionInterval + c.Id % 4;
             }
+            mark = CreatureProbe.Begin();
             Act(world, c, dt);
-            if (c is Dorf.Foermling looker) { Converse(world, looker); Look(world, looker); }
-            if (c.Species.Marks) Mark(world, c, dt);
+            CreatureProbe.End(CreaturePart.Act, mark);
+            if (c is Dorf.Foermling looker)
+            {
+                mark = CreatureProbe.Begin();
+                Converse(world, looker);
+                CreatureProbe.End(CreaturePart.Converse, mark);
+                CreatureProbe.Count(CreatureCounter.ConverseCalls);
+                mark = CreatureProbe.Begin();
+                Look(world, looker);
+                CreatureProbe.End(CreaturePart.Look, mark);
+                CreatureProbe.Count(CreatureCounter.LookCalls);
+            }
+            if (c.Species.Marks)
+            {
+                mark = CreatureProbe.Begin();
+                Mark(world, c, dt);
+                CreatureProbe.End(CreaturePart.Mark, mark);
+                CreatureProbe.Count(CreatureCounter.MarkCalls);
+            }
+            mark = CreatureProbe.Begin();
             AdvanceStep(c);
+            CreatureProbe.End(CreaturePart.AdvanceStep, mark);
+            CreatureProbe.Count(CreatureCounter.AdvanceStepCalls);
             Hunters?.Tick(c);
             Thirst?.Tick(this, world, c);
         }
 
         // Tote entfernen, Neugeborene aufnehmen
+        mark = CreatureProbe.Begin();
         for (int i = cs.All.Count - 1; i >= 0; i--)
         {
             var c = cs.All[i];
@@ -94,10 +138,15 @@ public sealed partial class CreatureSystem : ISimSystem
             var key = (c.Species.Id, c.Cause);
             cs.DeathCounts[key] = cs.DeathCounts.GetValueOrDefault(key) + 1;
             if (cs.RecentDeaths.Count > 50) cs.RecentDeaths.RemoveLast();
+            CreatureProbe.Count(CreatureCounter.DeathsRemoved);
         }
-        foreach (var b in _born) { cs.BirthCounts[b.Species.Id] = cs.BirthCounts.GetValueOrDefault(b.Species.Id) + 1; Hunters?.Born(b); }
+        CreatureProbe.End(CreaturePart.DeathCleanup, mark);
+        mark = CreatureProbe.Begin();
+        foreach (var b in _born) { cs.BirthCounts[b.Species.Id] = cs.BirthCounts.GetValueOrDefault(b.Species.Id) + 1; Hunters?.Born(b); CreatureProbe.Count(CreatureCounter.BirthsAdded); }
         cs.All.AddRange(_born);
         _born.Clear();
+        CreatureProbe.End(CreaturePart.BirthAdd, mark);
+        CreatureProbe.End(CreaturePart.Tick, tickMark);
     }
 
     /// <summary>Erzeugt ein Lebewesen; Lebensdauer individuell um ±20 % gestreut.</summary>
@@ -137,7 +186,7 @@ public sealed partial class CreatureSystem : ISimSystem
             if (fields.Count == 0) continue;
             var nearWater = fields.Where(i => steps[i] >= 0).ToList();
             if (nearWater.Count > 0) fields = nearWater;
-            for (int k = 0, count = (int)MathF.Round(s.Start * area); k < count; k++)
+            for (int k = 0, count = (int)MathF.Round(s.Start * area * StartPopulationScale); k < count; k++)
             {
                 int f = fields[_rng.Range(0, fields.Count)];
                 var c = Spawn(world, s, f, s.Maturity + (float)_rng.NextDouble() * s.MaxAge * 0.4f);

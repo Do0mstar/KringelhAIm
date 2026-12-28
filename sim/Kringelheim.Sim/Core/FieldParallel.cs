@@ -53,6 +53,8 @@ public static class FieldParallel
     /// Eine Arbeitsrunde im Diagnosemodus: wie viele Threads höchstens mitrechnen durften (einschließlich des
     /// Aufrufers), die IDs der Threads, die tatsächlich mindestens ein Stück gerechnet haben, und wie viele Stücke
     /// jeder davon gerechnet hat. <see cref="SystemName"/> und <see cref="Operation"/> nennen Quelle und Aufrufer.
+    /// <see cref="WorkTicks"/> und <see cref="AllocBytes"/> sind je Thread-Id die Rechenzeit (Stopwatch-Ticks) und die
+    /// allokierten Bytes; <see cref="WallTicks"/> ist die ganze Runde auf dem aufrufenden Thread (inkl. Wartezeit).
     /// </summary>
     public sealed record DiagnosticRound(
         int RequestedThreads,
@@ -61,7 +63,10 @@ public static class FieldParallel
         string Operation = "",
         int Items = 0,
         int CallerThreadId = 0,
-        int[]? ItemCounts = null)
+        int[]? ItemCounts = null,
+        long[]? WorkTicks = null,
+        long[]? AllocBytes = null,
+        long WallTicks = 0)
     {
         public int ParticipantCount => ThreadIds.Length;
     }
@@ -216,6 +221,8 @@ public static class FieldParallel
             private readonly Action<int> _body;
             private readonly int _maxParticipants;
             private readonly Dictionary<int, int>? _worked;
+            private readonly Dictionary<int, long>? _workTicks;
+            private readonly Dictionary<int, long>? _allocBytes;
             private readonly AreaInfo _area;
             private int _next, _pending, _working;
             private Exception? _error;
@@ -226,7 +233,12 @@ public static class FieldParallel
                 _body = body;
                 _maxParticipants = maxParticipants;
                 _area = area;
-                if (diagnostic) _worked = new Dictionary<int, int>();
+                if (diagnostic)
+                {
+                    _worked = new Dictionary<int, int>();
+                    _workTicks = new Dictionary<int, long>();
+                    _allocBytes = new Dictionary<int, long>();
+                }
             }
 
             /// <summary>Erste im Lauf aufgetretene Ausnahme, schon mit System und Arbeitsbereich versehen.</summary>
@@ -264,6 +276,26 @@ public static class FieldParallel
                 }
             }
 
+            /// <summary>Im Diagnosemodus: je Thread-Id aus <see cref="Participation"/> die Rechenzeit (Stopwatch-Ticks)
+            /// und die allokierten Bytes, sonst leer.</summary>
+            public (long[] WorkTicks, long[] AllocBytes) WorkStats()
+            {
+                if (_workTicks == null || _allocBytes == null) return (Array.Empty<long>(), Array.Empty<long>());
+                lock (_worked!)
+                {
+                    var ids = _worked!.Keys.ToArray();
+                    Array.Sort(ids);
+                    var work = new long[ids.Length];
+                    var alloc = new long[ids.Length];
+                    for (int i = 0; i < ids.Length; i++)
+                    {
+                        work[i] = _workTicks.TryGetValue(ids[i], out long w) ? w : 0;
+                        alloc[i] = _allocBytes.TryGetValue(ids[i], out long a) ? a : 0;
+                    }
+                    return (work, alloc);
+                }
+            }
+
             public void Work(int threadId)
             {
                 Interlocked.Increment(ref _working);
@@ -277,8 +309,21 @@ public static class FieldParallel
                         {
                             // Ein schon abgebrochenes Stück nicht mehr starten; die Schleife holt danach keins mehr.
                             if (Volatile.Read(ref _error) != null) return;
-                            if (_worked != null) lock (_worked) { _worked.TryGetValue(threadId, out int done); _worked[threadId] = done + 1; }
+                            if (_worked == null) { _body(k); continue; }
+                            long t0 = Stopwatch.GetTimestamp();
+                            long a0 = GC.GetAllocatedBytesForCurrentThread();
                             _body(k);
+                            long work = Stopwatch.GetTimestamp() - t0;
+                            long alloc = GC.GetAllocatedBytesForCurrentThread() - a0;
+                            lock (_worked)
+                            {
+                                _worked.TryGetValue(threadId, out int done);
+                                _worked[threadId] = done + 1;
+                                _workTicks!.TryGetValue(threadId, out long w);
+                                _workTicks[threadId] = w + work;
+                                _allocBytes!.TryGetValue(threadId, out long a);
+                                _allocBytes[threadId] = a + alloc;
+                            }
                         }
                         catch (Exception ex)
                         {
@@ -330,9 +375,11 @@ public static class FieldParallel
             Interlocked.Increment(ref _generation);
             if (Volatile.Read(ref _sleeping) > 0) lock (_sleepLock) Monitor.PulseAll(_sleepLock);
 
+            long wallStart = Stopwatch.GetTimestamp();
             round.Work(Environment.CurrentManagedThreadId); // der Aufrufer rechnet mit
             var spin = new SpinWait();
             while (!round.Done) spin.SpinOnce(-1);
+            long wall = Stopwatch.GetTimestamp() - wallStart;
 
             // Alle Helfer sind jetzt aus der Runde heraus; offene, nie geholte Stücke als abgebrochen zählen.
             if (round.Failed) round.FinishFailed();
@@ -340,8 +387,10 @@ public static class FieldParallel
             if (diagnostic)
             {
                 var (ids, counts) = round.Participation();
+                var (work, alloc) = round.WorkStats();
                 (_diagnosticRounds ??= new List<DiagnosticRound>()).Add(new DiagnosticRound(
-                    threads, ids, area.SystemName, area.Operation, items, Environment.CurrentManagedThreadId, counts));
+                    threads, ids, area.SystemName, area.Operation, items, Environment.CurrentManagedThreadId, counts,
+                    work, alloc, wall));
             }
 
             if (round.Error is { } error) throw error;

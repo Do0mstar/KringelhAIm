@@ -166,10 +166,14 @@ public sealed partial class CreatureSystem
 
     private void UpdateDrinkable(World world)
     {
+        var mark = CreatureProbe.Begin();
         int n = world.Terrain.FieldCount;
         if (_drinkable.Length != n) _drinkable = new bool[n];
         var drinkable = _drinkable;
         FieldParallel.For(n, (start, end) => { for (int i = start; i < end; i++) drinkable[i] = CanDrinkAt(world, i); });
+        CreatureProbe.End(CreaturePart.UpdateDrinkable, mark);
+        CreatureProbe.Count(CreatureCounter.UpdateDrinkableRuns);
+        CreatureProbe.Count(CreatureCounter.UpdateDrinkableCells, n);
     }
 
     /// <summary>So viel Nahrung (Vorliebe × Dichte) muss auf einem Feld sein, damit Förmlinge dort sammeln.</summary>
@@ -196,6 +200,7 @@ public sealed partial class CreatureSystem
         if (diet.Plants != null)
             foreach (var pop in world.Ecology.Plants)
             {
+                CreatureProbe.Count(CreatureCounter.GrazePlantChecks);
                 if (!diet.Plants.TryGetValue(pop.Species.Id, out float pref)) continue;
                 float v = pref / pop.Species.BrowseLoss * (pop.Density[c.Field] - pop.Species.GrazeFloor);
                 if (v > bestValue) { bestValue = v; best = pop; }

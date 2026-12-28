@@ -76,18 +76,22 @@ public sealed partial class CreatureSystem
     /// <summary>Bester gemerkter Ort dieser Art nach Wert und Entfernung; das eigene Feld und die Nachbarn zählen nicht. -1 = keiner.</summary>
     public int BestPlace(World world, Creature c, PlaceKind kind)
     {
+        var mark = CreatureProbe.Begin();
+        CreatureProbe.Count(CreatureCounter.BestPlaceCalls);
         var t = world.Terrain;
         var here = t.CoordOf(c.Field);
         int best = -1;
         float bestScore = 0f;
         foreach (var p in c.Places)
         {
+            CreatureProbe.Count(CreatureCounter.BestPlacePlacesScanned);
             if (p.Kind != kind) continue;
             int dist = t.CoordOf(p.Field).DistanceTo(here);
             if (dist <= 1) continue;
             float score = PlaceValue(world, p) / (1f + PlaceDistanceCost * dist);
             if (score > bestScore) { bestScore = score; best = p.Field; }
         }
+        CreatureProbe.End(CreaturePart.BestPlace, mark);
         return best;
     }
 

@@ -11,7 +11,8 @@ public static class SimulationSetup
 {
     public static Simulation CreateStandard(int width, int height, ulong seed, double ticksPerSecond = 10,
         IReadOnlyList<PlantSpecies>? plants = null, IReadOnlyList<CreatureSpecies>? animals = null,
-        bool demoBuildings = false, bool migration = true, IReadOnlyList<FishSpecies>? fish = null)
+        bool demoBuildings = false, bool migration = true, IReadOnlyList<FishSpecies>? fish = null,
+        float startPopulationScale = 1f)
     {
         var world = new World(width, height, seed);
         var rng = world.Random;
@@ -26,7 +27,7 @@ public static class SimulationSetup
         new WeatherSystem(new SimRandom(0)).Tick(world); // Starttemperatur der Jahreszeit
         temperature.Initialize(world);
 
-        var creatures = new CreatureSystem(rng.Fork(50)) { Villagers = VillagerData.Default() };
+        var creatures = new CreatureSystem(rng.Fork(50)) { Villagers = VillagerData.Default(), StartPopulationScale = startPopulationScale };
         var animalSpecies = animals ?? CreatureCatalog.DefaultAnimals();
         creatures.Populate(world, animalSpecies);
         // Geruchsfeld (Phase 4, ADR 0021): ein Kanal je Tierart, dazu Mensch und Aas

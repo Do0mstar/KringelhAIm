@@ -10,6 +10,9 @@ using Kringelheim.Sim.Core;
 // Kringelheim ohne Bildschirm.
 //   lauf      Langzeitlauf über mehrere Seeds, mit und/oder ohne Zuwanderung, Tabelle je Art
 //   leistung  Zeit je Tick und je System auf einer Welt, gemessen gegen das Budget für Tempo x100
+//   creaturen P0d: innere Abschnitte des Lebewesen-Systems einzeln messen (Zeit, Aufrufe, Allokationen,
+//             Feldparallel-Abschnitte); --population <faktor> staffelt die Startmenge, --ohne-probe schaltet die
+//             Schleifen-Diagnose ab (Vergleichslauf ohne Messaufwand)
 //   wasser    Hochwasser je Schicht, Trinkstellen und Jahresregen über mehrere Seeds (--jahre 2 --seeds 1-3)
 //   fische    Gewässer nach Tiefe, Fischbestände und Fischotter je Jahreszeit (--jahre 2 --seeds 1-3, ADR 0015)
 //   teststand Funktionstests der Tier-Mechanik in einer kleinen festen Welt, Dauer Sekunden (--wiederholungen 20)
@@ -43,6 +46,7 @@ try
     {
         "lauf" => Balance(opts),
         "leistung" => Performance(opts),
+        "creaturen" => CreatureAnalyse.Run(opts),
         "wasser" => Water(opts),
         "fische" => Fish(opts),
         "teststand" => HunterReports.Bench(Args.Int(opts, "wiederholungen", 20)),

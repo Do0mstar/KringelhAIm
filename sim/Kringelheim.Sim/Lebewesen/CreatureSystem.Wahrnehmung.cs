@@ -26,9 +26,12 @@ public sealed partial class CreatureSystem
             // bei Kälte ruhen Tiere mehr (Winterruhe entsteht aus dieser Regel)
             Wakefulness = s.Wakefulness(timeOfDay) * (eco.Temperature[c.Field] < 0.2f ? 0.5f : 1f),
         };
+        CreatureProbe.Count(CreatureCounter.PerceiveCalls);
         if (_drinkable.Length != t.FieldCount) UpdateDrinkable(world);
         bool eatsPlants = s.Diet.Grazes; // Bewuchs oder Fische
+        var markFood = CreatureProbe.Begin();
         var foodMap = eatsPlants ? FoodMap(world, s) : null;
+        CreatureProbe.End(CreaturePart.PerceiveFoodMap, markFood);
         float nutrition = s.Diet.Nutrition, life = _life, wade = WadeDepth, minFood = MinFoodFor(c), renewal = PreyRenewal;
         var eats = s.Diet.Prey;
         bool villager = c is Dorf.Foermling;
@@ -65,14 +68,18 @@ public sealed partial class CreatureSystem
         int known = Math.Max(1, (int)MathF.Round(dayRange));
         int radius = Math.Max(known, (int)MathF.Ceiling(hear));
         var table = SightTable.Get(radius, row0 & 1);
+        var markCover = CreatureProbe.Begin();
         var cover = animal ? CoverMap(world) : null;
+        CreatureProbe.End(CreaturePart.PerceiveCoverMap, markCover);
         int n = table.Steps.Length;
+        CreatureProbe.Count(CreatureCounter.PerceiveCells, n);
         if (_occ.Length < n) { _occ = new float[n]; _cov = new float[n]; }
         _occ[0] = _cov[0] = 0f; // eigenes Feld: keine Deckung dazwischen
         var occ = _occ; var cov = _cov;
         float coverCost = CoverCost;
 
         // Spirale von innen nach außen, gleich als Rasterversatz (siehe HexCoord.SpiralSteps)
+        var markSpiral = CreatureProbe.Begin();
         for (int k = 0; k < n; k++)
         {
             var step = table.Steps[k];
@@ -111,6 +118,7 @@ public sealed partial class CreatureSystem
             if (here == null) continue;
             for (int oi = 0; oi < here.Count; oi++)
             {
+                CreatureProbe.Count(CreatureCounter.PerceiveCreaturesChecked);
                 var o = here[oi];
                 if (o == c || !o.Alive) continue;
                 var os = o.Species;
@@ -135,7 +143,10 @@ public sealed partial class CreatureSystem
                 { p.Mate = o; p.MateDistance = dist; }
             }
         }
+        CreatureProbe.End(CreaturePart.PerceiveSpiral, markSpiral);
+        var markSmell = CreatureProbe.Begin();
         if (animal && c.Senses.Smell > 0f) Smell(world, c, ref p);
+        CreatureProbe.End(CreaturePart.PerceiveSmell, markSmell);
         return p;
     }
 
@@ -368,8 +379,10 @@ public sealed partial class CreatureSystem
     /// </summary>
     public float[] CoverMap(World world)
     {
+        CreatureProbe.Count(CreatureCounter.CoverMapCalls);
         int n = world.Terrain.FieldCount;
         if (_cover.Length == n && world.Tick - _coverTick < FoodMapTicks && world.Tick >= _coverTick) return _cover;
+        var mark = CreatureProbe.Begin();
         if (_cover.Length != n) _cover = new float[n];
         var cover = _cover;
         var plants = world.Ecology.Plants;
@@ -384,6 +397,8 @@ public sealed partial class CreatureSystem
             }
         });
         _coverTick = world.Tick;
+        CreatureProbe.End(CreaturePart.CoverMapCompute, mark);
+        CreatureProbe.Count(CreatureCounter.CoverMapRebuilds);
         return cover;
     }
 
@@ -417,15 +432,19 @@ public sealed partial class CreatureSystem
     /// <summary>Wie viel Nahrung jedes Feld für eine Art bietet; alle <see cref="FoodMapTicks"/> Ticks neu berechnet.</summary>
     private float[] FoodMap(World world, CreatureSpecies s)
     {
+        CreatureProbe.Count(CreatureCounter.FoodMapCalls);
         int n = world.Terrain.FieldCount;
         if (_foodMaps.TryGetValue(s, out var e) && e.Map.Length == n && world.Tick - e.Tick < FoodMapTicks && world.Tick >= e.Tick)
             return e.Map;
+        var mark = CreatureProbe.Begin();
         var map = e.Map?.Length == n ? e.Map : new float[n];
         var prefs = PrefsOf(world, s);
         var plants = world.Ecology.Plants;
         FieldParallel.For(n, (start, end) => FillFoodMap(plants, prefs, map, start, end));
         if (s.Diet.EatsFish) AddFishFood(world, s, map);
         _foodMaps[s] = (map, world.Tick);
+        CreatureProbe.End(CreaturePart.FoodMapCompute, mark);
+        CreatureProbe.Count(CreatureCounter.FoodMapRebuilds);
         return map;
     }
 
@@ -502,6 +521,7 @@ public sealed partial class CreatureSystem
             if (j < 0) continue;
             foreach (var pop in world.Ecology.Fish)
             {
+                CreatureProbe.Count(CreatureCounter.BestFishChecks);
                 if (!s.Diet.Fish!.TryGetValue(pop.Species.Id, out float pref) || pref <= 0f) continue;
                 float v = pref * (pop.Density[j] - pop.Species.CatchFloor);
                 if (v > bestValue) { bestValue = v; bestField = j; bestPop = pop; }
