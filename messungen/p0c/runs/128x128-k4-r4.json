@@ -1,0 +1,186 @@
+{
+  "schema": "kringelheim.leistung/1",
+  "timestamp_utc": "2026-12-27T18:56:44.1278642Z",
+  "config": {
+    "mode": "leistung",
+    "width": 128,
+    "depth": 128,
+    "fields": 16384,
+    "seed": 1337,
+    "days": 4,
+    "warmup_days": 1,
+    "warmup_ticks": 500,
+    "ticks": 2000,
+    "speed": 100,
+    "budget_share": 0.6,
+    "budget_ms_per_tick": 0.6,
+    "ticks_per_second_needed": 1000,
+    "thread_limit_requested": 4,
+    "thread_limit_effective": 4,
+    "diagnostic": false,
+    "os": "Microsoft Windows 10.0.26300",
+    "framework": ".NET 9.0.10",
+    "process_architecture": "X64",
+    "processor_count": 16
+  },
+  "world": {
+    "population_start": 1409,
+    "population_end": 1345,
+    "checksum_after_warmup": "0x6164360D56340844",
+    "checksum_end": "0x67D573D32DB42C64",
+    "setup_ms": 268.0225,
+    "warmup_ms": 1108.6398,
+    "peak_working_set_after_setup_bytes": 54435840,
+    "peak_working_set_after_warmup_bytes": 65216512,
+    "peak_working_set_includes_world_build": true
+  },
+  "measurement": {
+    "elapsed_ms": 2399.0648,
+    "ms_per_tick": 1.1995324,
+    "measured_ticks": 2000,
+    "measured_ticks_per_second": 833.6581821383065,
+    "budget_ratio": 1.9992206666666668,
+    "max_smooth_speed": 50.019490928298396,
+    "system_time_sum_ms_per_tick": 1.1989273,
+    "tick_ms": null
+  },
+  "systems": [
+    {
+      "name": "CreatureSystem",
+      "ms_per_tick": 0.68240745,
+      "share_of_system_sum": 0.5691816759865256,
+      "share_of_tick_time": 0.5688945542446373
+    },
+    {
+      "name": "HydrologySystem",
+      "ms_per_tick": 0.19613,
+      "share_of_system_sum": 0.16358790061749365,
+      "share_of_tick_time": 0.16350537926278605
+    },
+    {
+      "name": "VegetationSystem",
+      "ms_per_tick": 0.0694842,
+      "share_of_system_sum": 0.05795530721504131,
+      "share_of_tick_time": 0.057926071859334516
+    },
+    {
+      "name": "ScentSystem",
+      "ms_per_tick": 0.06801085000000001,
+      "share_of_system_sum": 0.05672641702295044,
+      "share_of_tick_time": 0.056697801576681056
+    },
+    {
+      "name": "TemperatureSystem",
+      "ms_per_tick": 0.062294,
+      "share_of_system_sum": 0.05195811288974736,
+      "share_of_tick_time": 0.051931902798123666
+    },
+    {
+      "name": "MoistureSystem",
+      "ms_per_tick": 0.05444165,
+      "share_of_system_sum": 0.04540863320069532,
+      "share_of_tick_time": 0.04538572697160994
+    },
+    {
+      "name": "ErosionSystem",
+      "ms_per_tick": 0.030631300000000004,
+      "share_of_system_sum": 0.02554892194047129,
+      "share_of_tick_time": 0.025536033874533112
+    },
+    {
+      "name": "FishSystem",
+      "ms_per_tick": 0.02098095,
+      "share_of_system_sum": 0.017499768334577084,
+      "share_of_tick_time": 0.017490940636534703
+    },
+    {
+      "name": "WindSystem",
+      "ms_per_tick": 0.009549950000000001,
+      "share_of_system_sum": 0.007965412081282994,
+      "share_of_tick_time": 0.007961393956511721
+    },
+    {
+      "name": "Statistics",
+      "ms_per_tick": 0.0036063500000000004,
+      "share_of_system_sum": 0.00300798055061387,
+      "share_of_tick_time": 0.003006463185154482
+    },
+    {
+      "name": "FireSystem",
+      "ms_per_tick": 0.0005476500000000001,
+      "share_of_system_sum": 0.0004567833262283711,
+      "share_of_tick_time": 0.00045655290344804363
+    },
+    {
+      "name": "WeatherSystem",
+      "ms_per_tick": 0.00017815,
+      "share_of_system_sum": 0.000148591161449072,
+      "share_of_tick_time": 0.0001485162051479393
+    },
+    {
+      "name": "MigrationSystem",
+      "ms_per_tick": 0.0001299,
+      "share_of_system_sum": 0.0001083468530577292,
+      "share_of_tick_time": 0.00010829219785976603
+    },
+    {
+      "name": "CraftSystem",
+      "ms_per_tick": 0.0001114,
+      "share_of_system_sum": 9.291639284550447E-05,
+      "share_of_tick_time": 9.286952149020735E-05
+    },
+    {
+      "name": "CampSystem",
+      "ms_per_tick": 9.76E-05,
+      "share_of_system_sum": 8.140610360611524E-05,
+      "share_of_tick_time": 8.136503857669871E-05
+    },
+    {
+      "name": "SocialSystem",
+      "ms_per_tick": 9.180000000000001E-05,
+      "share_of_system_sum": 7.656844580985019E-05,
+      "share_of_tick_time": 7.652982112029655E-05
+    },
+    {
+      "name": "VillageSystem",
+      "ms_per_tick": 6.705E-05,
+      "share_of_system_sum": 5.59249922826847E-05,
+      "share_of_tick_time": 5.5896781112373453E-05
+    },
+    {
+      "name": "PotterySystem",
+      "ms_per_tick": 5.985E-05,
+      "share_of_system_sum": 4.9919623983872914E-05,
+      "share_of_tick_time": 4.9894442200977645E-05
+    },
+    {
+      "name": "FarmSystem",
+      "ms_per_tick": 5.435E-05,
+      "share_of_system_sum": 4.533218986672503E-05,
+      "share_of_tick_time": 4.530932219921696E-05
+    },
+    {
+      "name": "LogSystem",
+      "ms_per_tick": 5.2850000000000004E-05,
+      "share_of_system_sum": 4.408107147113924E-05,
+      "share_of_tick_time": 4.4058834926009505E-05
+    }
+  ],
+  "memory": {
+    "allocated_bytes_total": 24401496,
+    "allocated_bytes_per_tick": 12200.748,
+    "gc_gen0": 4,
+    "gc_gen1": 1,
+    "gc_gen2": 1,
+    "working_set_start_bytes": 65236992,
+    "working_set_end_bytes": 69738496,
+    "peak_working_set_bytes": 69738496,
+    "peak_working_set_at_measurement_start_bytes": 65236992,
+    "peak_working_set_includes_world_build": true,
+    "peak_working_set_is_process_wide": true,
+    "managed_heap_start_bytes": 20287344,
+    "managed_heap_end_bytes": 18327232,
+    "diagnostic_allocation_overhead_included": false
+  },
+  "participation": null
+}

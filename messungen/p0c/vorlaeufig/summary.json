@@ -1,0 +1,2922 @@
+{
+  "maps": [
+    "64x64",
+    "128x128",
+    "192x128",
+    "256x256",
+    "512x512"
+  ],
+  "limits": [
+    1,
+    2,
+    4,
+    8,
+    16
+  ],
+  "repeats_expected": 5,
+  "standard_map": "192x128",
+  "big_map": "512x512",
+  "reference_limit": 4,
+  "complete": false,
+  "runs_present": {
+    "normal": 109,
+    "diagnostic": 0
+  },
+  "runs_expected": {
+    "normal": 125,
+    "diagnostic": 25
+  },
+  "incomplete": [
+    "Messläufe 512x512: k1 1/5, k2 2/5, k4 2/5, k8 2/5, k16 2/5"
+  ],
+  "stats": {
+    "64x64": {
+      "limits": {
+        "1": {
+          "limit": 1,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 0.77314635,
+          "min_ms_per_tick": 0.6484014,
+          "max_ms_per_tick": 0.8617026499999999,
+          "values": [
+            0.6484014,
+            0.77314635,
+            0.6491697000000001,
+            0.8617026499999999,
+            0.79058865
+          ],
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "ticks_per_second": 1293.4161818134432,
+          "max_smooth_speed_median": 77.60497090880659,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.3733381,
+            "HydrologySystem": 0.13396785,
+            "VegetationSystem": 0.07217045,
+            "ScentSystem": 0.0709577,
+            "MoistureSystem": 0.048502,
+            "TemperatureSystem": 0.028556700000000004,
+            "ErosionSystem": 0.0224185,
+            "FishSystem": 0.022793000000000004,
+            "WindSystem": 0.00357525,
+            "Statistics": 0.00258055,
+            "FireSystem": 0.0015762500000000002,
+            "WeatherSystem": 0.0004128,
+            "CraftSystem": 0.00027115,
+            "MigrationSystem": 0.00016740000000000003,
+            "SocialSystem": 0.0001226,
+            "VillageSystem": 0.00010300000000000001,
+            "CampSystem": 9.435e-05,
+            "FarmSystem": 9.425e-05,
+            "PotterySystem": 8.72e-05,
+            "LogSystem": 5.96e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.4822982849551407,
+            "HydrologySystem": 0.1725234734902911,
+            "VegetationSystem": 0.09718967441959243,
+            "ScentSystem": 0.09208644723143952,
+            "MoistureSystem": 0.06273327165031563,
+            "TemperatureSystem": 0.03830282986828462,
+            "ErosionSystem": 0.029036118201562922,
+            "FishSystem": 0.03011241015365332,
+            "WindSystem": 0.005383583485545865,
+            "Statistics": 0.0032774519339061744,
+            "FireSystem": 0.0020387472565834403,
+            "WeatherSystem": 0.0005659537097926782,
+            "CraftSystem": 0.0003507097976987151,
+            "MigrationSystem": 0.00022570895127616936,
+            "SocialSystem": 0.00016740690623372848,
+            "VillageSystem": 0.00015364928957802327,
+            "CampSystem": 0.0001361258434101369,
+            "FarmSystem": 0.00012785418957225888,
+            "PotterySystem": 0.00011483900126577072,
+            "LogSystem": 8.680488565284093e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.48274219921931893,
+            "HydrologySystem": 0.1726822665716205,
+            "VegetationSystem": 0.09726551577861767,
+            "ScentSystem": 0.09217120491924123,
+            "MoistureSystem": 0.0627839846859995,
+            "TemperatureSystem": 0.03833271924376685,
+            "ErosionSystem": 0.029058776356128975,
+            "FishSystem": 0.03013675276628098,
+            "WindSystem": 0.005388538613059641,
+            "Statistics": 0.003280101397779234,
+            "FireSystem": 0.0020403953622800445,
+            "WeatherSystem": 0.0005664946623990941,
+            "CraftSystem": 0.000350993308474058,
+            "MigrationSystem": 0.0002259374668079567,
+            "SocialSystem": 0.00016756098995311392,
+            "VillageSystem": 0.00015376918884720437,
+            "CampSystem": 0.0001362320683668963,
+            "FarmSystem": 0.00012795754579627747,
+            "PotterySystem": 0.00011494876723422012,
+            "LogSystem": 8.687262330642662e-05
+          },
+          "population_start": [
+            353
+          ],
+          "population_end": [
+            339
+          ],
+          "checksum_after_warmup": [
+            "0x0CE3272D60CD4131"
+          ],
+          "checksum_end": [
+            "0xF0590F772D3894B7"
+          ],
+          "allocated_bytes_per_tick_median": 3957.528,
+          "peak_working_set_bytes_max": 55443456,
+          "sum_system_share": 1.0112557603098042,
+          "spread_fraction": 0.27588728835103454
+        },
+        "2": {
+          "limit": 2,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 0.62665795,
+          "min_ms_per_tick": 0.5918468,
+          "max_ms_per_tick": 0.6544912500000001,
+          "values": [
+            0.6544912500000001,
+            0.64620725,
+            0.5918468,
+            0.6130225,
+            0.62665795
+          ],
+          "speedup": 1.2337613366271025,
+          "efficiency": 0.6168806683135513,
+          "ticks_per_second": 1595.766877289277,
+          "max_smooth_speed_median": 95.74601263735663,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.29289495,
+            "HydrologySystem": 0.11081475,
+            "VegetationSystem": 0.05430435,
+            "ScentSystem": 0.0493098,
+            "MoistureSystem": 0.04228145,
+            "TemperatureSystem": 0.0335086,
+            "ErosionSystem": 0.025013450000000003,
+            "FishSystem": 0.01791355,
+            "WindSystem": 0.00333475,
+            "Statistics": 0.0032195500000000003,
+            "FireSystem": 0.00176085,
+            "WeatherSystem": 0.0004946,
+            "CraftSystem": 0.0003286,
+            "MigrationSystem": 0.00016885,
+            "SocialSystem": 0.00014595,
+            "FarmSystem": 0.00012435000000000001,
+            "VillageSystem": 0.00011570000000000001,
+            "CampSystem": 0.0001126,
+            "PotterySystem": 9.65e-05,
+            "LogSystem": 6.945e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.4562013966881368,
+            "HydrologySystem": 0.17561602721108438,
+            "VegetationSystem": 0.08677564444138863,
+            "ScentSystem": 0.07975645048684896,
+            "MoistureSystem": 0.0665074283570342,
+            "TemperatureSystem": 0.05347191398433547,
+            "ErosionSystem": 0.040803477849507976,
+            "FishSystem": 0.029937645029342312,
+            "WindSystem": 0.0054372002681472055,
+            "Statistics": 0.005251927947179753,
+            "FireSystem": 0.0028180445169489993,
+            "WeatherSystem": 0.0007764045737815439,
+            "CraftSystem": 0.0005223299307937311,
+            "MigrationSystem": 0.0002662373255563004,
+            "SocialSystem": 0.00022379102159545344,
+            "FarmSystem": 0.00019205757143430106,
+            "VillageSystem": 0.00017960189063207305,
+            "CampSystem": 0.00017610449279236654,
+            "PotterySystem": 0.00015974239533378024,
+            "LogSystem": 0.0001117662000828888
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.4566643100279109,
+            "HydrologySystem": 0.17579422701990635,
+            "VegetationSystem": 0.0868834105156587,
+            "ScentSystem": 0.07984348487525364,
+            "MoistureSystem": 0.06657936510074995,
+            "TemperatureSystem": 0.05353509766888923,
+            "ErosionSystem": 0.040847612307887776,
+            "FishSystem": 0.029970026625671182,
+            "WindSystem": 0.005443952689655457,
+            "Statistics": 0.005257608614799641,
+            "FireSystem": 0.0028213743853331666,
+            "WeatherSystem": 0.0007773687852662339,
+            "CraftSystem": 0.0005228949009826979,
+            "MigrationSystem": 0.00026656796385445496,
+            "SocialSystem": 0.00022403523400179958,
+            "FarmSystem": 0.00019229608640748919,
+            "VillageSystem": 0.0001797961542729389,
+            "CampSystem": 0.00017628318825340536,
+            "PotterySystem": 0.00015994077831267298,
+            "LogSystem": 0.00011190500175583001
+          },
+          "population_start": [
+            353
+          ],
+          "population_end": [
+            339
+          ],
+          "checksum_after_warmup": [
+            "0x0CE3272D60CD4131"
+          ],
+          "checksum_end": [
+            "0xF0590F772D3894B7"
+          ],
+          "allocated_bytes_per_tick_median": 4348.688,
+          "peak_working_set_bytes_max": 55300096,
+          "sum_system_share": 1.0149279204069779,
+          "spread_fraction": 0.09996593835600437
+        },
+        "4": {
+          "limit": 4,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 0.6248229,
+          "min_ms_per_tick": 0.49063959999999995,
+          "max_ms_per_tick": 0.6537684500000001,
+          "values": [
+            0.5928951,
+            0.6248229,
+            0.49063959999999995,
+            0.6537684500000001,
+            0.6445709000000001
+          ],
+          "speedup": 1.2373847853527775,
+          "efficiency": 0.3093461963381944,
+          "ticks_per_second": 1600.4535045050366,
+          "max_smooth_speed_median": 96.0272102703022,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.2789007,
+            "HydrologySystem": 0.12061995,
+            "ScentSystem": 0.0518724,
+            "MoistureSystem": 0.04593025,
+            "VegetationSystem": 0.0427472,
+            "TemperatureSystem": 0.033346650000000005,
+            "ErosionSystem": 0.0244126,
+            "FishSystem": 0.0144367,
+            "WindSystem": 0.0034477500000000003,
+            "Statistics": 0.0028128000000000003,
+            "FireSystem": 0.0019114,
+            "WeatherSystem": 0.0005529500000000001,
+            "CraftSystem": 0.000353,
+            "MigrationSystem": 0.0001722,
+            "SocialSystem": 0.00014810000000000002,
+            "VillageSystem": 0.000126,
+            "CampSystem": 0.00011355000000000001,
+            "FarmSystem": 0.00011750000000000001,
+            "PotterySystem": 0.00010200000000000001,
+            "LogSystem": 7.285e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.44636760272390785,
+            "HydrologySystem": 0.19444139587953502,
+            "ScentSystem": 0.0809748780157466,
+            "MoistureSystem": 0.07129037317694609,
+            "VegetationSystem": 0.06742162315053708,
+            "TemperatureSystem": 0.05624376048984046,
+            "ErosionSystem": 0.03926680769009272,
+            "FishSystem": 0.026676607432420868,
+            "WindSystem": 0.005533728037176615,
+            "Statistics": 0.00455667483592573,
+            "FireSystem": 0.0030214826059593424,
+            "WeatherSystem": 0.0008849707653160601,
+            "CraftSystem": 0.0005476511583132282,
+            "MigrationSystem": 0.00027899786231654343,
+            "SocialSystem": 0.00022976525933764619,
+            "VillageSystem": 0.00020165714156763462,
+            "CampSystem": 0.0001855302902655124,
+            "FarmSystem": 0.000179727241349747,
+            "PotterySystem": 0.00016282149876762974,
+            "LogSystem": 0.00011983570112149689
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.44684994411185347,
+            "HydrologySystem": 0.1946464275881753,
+            "ScentSystem": 0.08105919797533905,
+            "MoistureSystem": 0.07136460856368469,
+            "VegetationSystem": 0.06750066299296935,
+            "TemperatureSystem": 0.05630969627956461,
+            "ErosionSystem": 0.03930821317701145,
+            "FishSystem": 0.02670594840181265,
+            "WindSystem": 0.005539707741002962,
+            "Statistics": 0.00456141974752617,
+            "FireSystem": 0.0030246686545809566,
+            "WeatherSystem": 0.0008859270578978446,
+            "CraftSystem": 0.0005482214330042348,
+            "MigrationSystem": 0.0002792920558865854,
+            "SocialSystem": 0.00023000451622642263,
+            "VillageSystem": 0.00020187505071910374,
+            "CampSystem": 0.00018574779147986697,
+            "FarmSystem": 0.0001799167574927291,
+            "PotterySystem": 0.00016299104644134404,
+            "LogSystem": 0.00011997618713313226
+          },
+          "population_start": [
+            353
+          ],
+          "population_end": [
+            339
+          ],
+          "checksum_after_warmup": [
+            "0x0CE3272D60CD4131"
+          ],
+          "checksum_end": [
+            "0xF0590F772D3894B7"
+          ],
+          "allocated_bytes_per_tick_median": 4348.752,
+          "peak_working_set_bytes_max": 55525376,
+          "sum_system_share": 0.9957966489384432,
+          "spread_fraction": 0.2610801396683766
+        },
+        "8": {
+          "limit": 8,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 0.5824926,
+          "min_ms_per_tick": 0.46266359999999995,
+          "max_ms_per_tick": 0.6243477000000001,
+          "values": [
+            0.5824926,
+            0.5716576,
+            0.6117520500000001,
+            0.46266359999999995,
+            0.6243477000000001
+          ],
+          "speedup": 1.3273067331670823,
+          "efficiency": 0.16591334164588528,
+          "ticks_per_second": 1716.760006908242,
+          "max_smooth_speed_median": 103.00560041449452,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.24614605,
+            "HydrologySystem": 0.12456225,
+            "ScentSystem": 0.047811150000000004,
+            "TemperatureSystem": 0.038152950000000005,
+            "MoistureSystem": 0.0340962,
+            "ErosionSystem": 0.025992800000000003,
+            "VegetationSystem": 0.02442,
+            "FishSystem": 0.01431135,
+            "WindSystem": 0.0039542,
+            "Statistics": 0.0031372500000000003,
+            "FireSystem": 0.0017595,
+            "WeatherSystem": 0.00055445,
+            "CraftSystem": 0.00035800000000000003,
+            "MigrationSystem": 0.00015755,
+            "SocialSystem": 0.00012135,
+            "CampSystem": 0.00012665000000000002,
+            "VillageSystem": 9.460000000000001e-05,
+            "LogSystem": 7.9e-05,
+            "PotterySystem": 9.67e-05,
+            "FarmSystem": 0.00010695
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.4404761696512039,
+            "HydrologySystem": 0.2178966045409,
+            "ScentSystem": 0.09336053716534337,
+            "TemperatureSystem": 0.06380943063451933,
+            "MoistureSystem": 0.06976128846154155,
+            "ErosionSystem": 0.04310128588862104,
+            "VegetationSystem": 0.04962720213995656,
+            "FishSystem": 0.02503482854072088,
+            "WindSystem": 0.006788412419316571,
+            "Statistics": 0.005147908761354903,
+            "FireSystem": 0.003020639232155052,
+            "WeatherSystem": 0.0009518575858302748,
+            "CraftSystem": 0.0005733984444885438,
+            "MigrationSystem": 0.00027428135690812943,
+            "SocialSystem": 0.00021343801414245688,
+            "CampSystem": 0.00020285171227506726,
+            "VillageSystem": 0.0001736682980895839,
+            "LogSystem": 0.00013003634397301979,
+            "PotterySystem": 0.00016915720179352118,
+            "FarmSystem": 0.0001712987811118708
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.4410320717494163,
+            "HydrologySystem": 0.21817160052934034,
+            "ScentSystem": 0.0934785787838562,
+            "TemperatureSystem": 0.0638901089242676,
+            "MoistureSystem": 0.06984005526875088,
+            "ErosionSystem": 0.043155781564211106,
+            "VegetationSystem": 0.04968699876305651,
+            "FishSystem": 0.025066423697673854,
+            "WindSystem": 0.006796876242174168,
+            "Statistics": 0.005154111560357909,
+            "FireSystem": 0.0030244053786114638,
+            "WeatherSystem": 0.0009530443661103302,
+            "CraftSystem": 0.000574045863217859,
+            "MigrationSystem": 0.0002746118429765587,
+            "SocialSystem": 0.00021369518907750327,
+            "CampSystem": 0.00020308075021380404,
+            "VillageSystem": 0.00017387755384685964,
+            "LogSystem": 0.00013020075712845053,
+            "PotterySystem": 0.0001693706863129657,
+            "FarmSystem": 0.00017149219293617323
+          },
+          "population_start": [
+            353
+          ],
+          "population_end": [
+            339
+          ],
+          "checksum_after_warmup": [
+            "0x0CE3272D60CD4131"
+          ],
+          "checksum_end": [
+            "0xF0590F772D3894B7"
+          ],
+          "allocated_bytes_per_tick_median": 4348.88,
+          "peak_working_set_bytes_max": 55877632,
+          "sum_system_share": 0.9717530317123342,
+          "spread_fraction": 0.2775727966329531
+        },
+        "16": {
+          "limit": 16,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 0.6451449499999999,
+          "min_ms_per_tick": 0.5160473,
+          "max_ms_per_tick": 0.69793645,
+          "values": [
+            0.5160473,
+            0.68008665,
+            0.69793645,
+            0.61722385,
+            0.6451449499999999
+          ],
+          "speedup": 1.1984071951582353,
+          "efficiency": 0.07490044969738971,
+          "ticks_per_second": 1550.039258619323,
+          "max_smooth_speed_median": 93.00235551715937,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.26356215000000005,
+            "HydrologySystem": 0.14591155,
+            "ScentSystem": 0.05502415000000001,
+            "MoistureSystem": 0.03883060000000001,
+            "VegetationSystem": 0.0317462,
+            "TemperatureSystem": 0.03584690000000001,
+            "ErosionSystem": 0.023342400000000003,
+            "FishSystem": 0.0147959,
+            "WindSystem": 0.00436135,
+            "Statistics": 0.0036846,
+            "FireSystem": 0.0016205500000000001,
+            "WeatherSystem": 0.00036165000000000004,
+            "CraftSystem": 0.00018965,
+            "MigrationSystem": 0.0001454,
+            "SocialSystem": 0.0001278,
+            "CampSystem": 0.0001109,
+            "VillageSystem": 9.515e-05,
+            "PotterySystem": 7.645e-05,
+            "FarmSystem": 7.630000000000001e-05,
+            "LogSystem": 5.5900000000000004e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.4270122581944947,
+            "HydrologySystem": 0.22632905937110806,
+            "ScentSystem": 0.08803488496649654,
+            "MoistureSystem": 0.07003359963321193,
+            "VegetationSystem": 0.055575976867234825,
+            "TemperatureSystem": 0.055564102299801015,
+            "ErosionSystem": 0.03781837010996902,
+            "FishSystem": 0.023175588749325887,
+            "WindSystem": 0.006489936873876174,
+            "Statistics": 0.005597644312745093,
+            "FireSystem": 0.0023997886913629455,
+            "WeatherSystem": 0.0007008078523034614,
+            "CraftSystem": 0.0003353374777854666,
+            "MigrationSystem": 0.0002565656287708511,
+            "SocialSystem": 0.0002185012689908945,
+            "CampSystem": 0.0002000785586902596,
+            "VillageSystem": 0.00016626382891645784,
+            "PotterySystem": 0.00013554959012478118,
+            "FarmSystem": 0.00012721702061032,
+            "LogSystem": 0.00010454468030353033
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.4274581216177851,
+            "HydrologySystem": 0.22660115343055423,
+            "ScentSystem": 0.08813570973960068,
+            "MoistureSystem": 0.07011779441789745,
+            "VegetationSystem": 0.05563322532076576,
+            "TemperatureSystem": 0.055616909250799505,
+            "ErosionSystem": 0.03785785803481641,
+            "FishSystem": 0.023203450571578764,
+            "WindSystem": 0.0064961047730106355,
+            "Statistics": 0.005603410409868072,
+            "FireSystem": 0.0024022606981386387,
+            "WeatherSystem": 0.0007016503674182012,
+            "CraftSystem": 0.0003357406223744496,
+            "MigrationSystem": 0.0002568740734029306,
+            "SocialSystem": 0.00021872634573177048,
+            "CampSystem": 0.00020031909425115242,
+            "VillageSystem": 0.0001664637122203281,
+            "PotterySystem": 0.00013571254859920688,
+            "FarmSystem": 0.00012736996162312982,
+            "LogSystem": 0.00010467036450217601
+          },
+          "population_start": [
+            353
+          ],
+          "population_end": [
+            339
+          ],
+          "checksum_after_warmup": [
+            "0x0CE3272D60CD4131"
+          ],
+          "checksum_end": [
+            "0xF0590F772D3894B7"
+          ],
+          "allocated_bytes_per_tick_median": 4357.244,
+          "peak_working_set_bytes_max": 56111104,
+          "sum_system_share": 0.9609709414915208,
+          "spread_fraction": 0.2819353232168989
+        }
+      },
+      "base_median_ms_per_tick": 0.77314635,
+      "best_limit": 8
+    },
+    "128x128": {
+      "limits": {
+        "1": {
+          "limit": 1,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.9289181000000002,
+          "min_ms_per_tick": 1.91683465,
+          "max_ms_per_tick": 1.9485244499999999,
+          "values": [
+            1.9253299,
+            1.9327652499999999,
+            1.9485244499999999,
+            1.9289181000000002,
+            1.91683465
+          ],
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "ticks_per_second": 518.4253286855466,
+          "max_smooth_speed_median": 31.105519721132794,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.7592086,
+            "HydrologySystem": 0.4407509,
+            "ScentSystem": 0.2263167,
+            "VegetationSystem": 0.20376635,
+            "MoistureSystem": 0.15095930000000002,
+            "TemperatureSystem": 0.0569499,
+            "FishSystem": 0.03916,
+            "ErosionSystem": 0.0309553,
+            "WindSystem": 0.009145200000000001,
+            "Statistics": 0.00365775,
+            "FireSystem": 0.0009172000000000001,
+            "WeatherSystem": 0.00028155000000000004,
+            "CraftSystem": 0.000157,
+            "MigrationSystem": 0.00016470000000000002,
+            "SocialSystem": 0.00012835000000000003,
+            "CampSystem": 9.145e-05,
+            "VillageSystem": 0.00011860000000000001,
+            "FarmSystem": 8.09e-05,
+            "LogSystem": 5.985e-05,
+            "PotterySystem": 7.535e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.3947439605025612,
+            "HydrologySystem": 0.22873321605819347,
+            "ScentSystem": 0.11754697207995368,
+            "VegetationSystem": 0.10563763697380411,
+            "MoistureSystem": 0.07747364935554185,
+            "TemperatureSystem": 0.029676532927261964,
+            "FishSystem": 0.020277805597974406,
+            "ErosionSystem": 0.016077919945044226,
+            "WindSystem": 0.004770990549445671,
+            "Statistics": 0.0018889515940955582,
+            "FireSystem": 0.0004784971932764258,
+            "WeatherSystem": 0.000144493952847243,
+            "CraftSystem": 8.13927766036308e-05,
+            "MigrationSystem": 8.521469433496904e-05,
+            "SocialSystem": 6.666390004123452e-05,
+            "CampSystem": 4.740999630829323e-05,
+            "VillageSystem": 6.148524398210583e-05,
+            "FarmSystem": 4.151859628961803e-05,
+            "LogSystem": 3.102775592182996e-05,
+            "PotterySystem": 3.906334851645593e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.3948759495280881,
+            "HydrologySystem": 0.22880969670720633,
+            "ScentSystem": 0.11758627581060155,
+            "VegetationSystem": 0.10567356970436904,
+            "MoistureSystem": 0.0775007673232743,
+            "TemperatureSystem": 0.029686920552848557,
+            "FishSystem": 0.02028490340326001,
+            "ErosionSystem": 0.01608329585753024,
+            "WindSystem": 0.004772643316226213,
+            "Statistics": 0.0018896079533194529,
+            "FireSystem": 0.00047866295429762956,
+            "WeatherSystem": 0.00014454452981610194,
+            "CraftSystem": 8.142046242466402e-05,
+            "MigrationSystem": 8.524430412000163e-05,
+            "SocialSystem": 6.668619019405422e-05,
+            "CampSystem": 4.742612285818806e-05,
+            "VillageSystem": 6.150615823926851e-05,
+            "FarmSystem": 4.153312897219906e-05,
+            "LogSystem": 3.103831003895632e-05,
+            "PotterySystem": 3.907663594712379e-05
+          },
+          "population_start": [
+            1409
+          ],
+          "population_end": [
+            1345
+          ],
+          "checksum_after_warmup": [
+            "0x6164360D56340844"
+          ],
+          "checksum_end": [
+            "0x67D573D32DB42C64"
+          ],
+          "allocated_bytes_per_tick_median": 11800.632,
+          "peak_working_set_bytes_max": 68849664,
+          "sum_system_share": 0.9969033677479618,
+          "spread_fraction": 0.01642879498097917
+        },
+        "2": {
+          "limit": 2,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.42897445,
+          "min_ms_per_tick": 1.4201359500000001,
+          "max_ms_per_tick": 1.47632045,
+          "values": [
+            1.42504995,
+            1.47632045,
+            1.42897445,
+            1.44263435,
+            1.4201359500000001
+          ],
+          "speedup": 1.349861853723137,
+          "efficiency": 0.6749309268615685,
+          "ticks_per_second": 699.8025751964985,
+          "max_smooth_speed_median": 41.988154511789915,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.71179205,
+            "HydrologySystem": 0.27265565,
+            "ScentSystem": 0.11651615000000001,
+            "VegetationSystem": 0.1084594,
+            "MoistureSystem": 0.0881721,
+            "TemperatureSystem": 0.0583708,
+            "ErosionSystem": 0.0303673,
+            "FishSystem": 0.0284596,
+            "WindSystem": 0.00906325,
+            "Statistics": 0.003601,
+            "FireSystem": 0.00067545,
+            "WeatherSystem": 0.00023095,
+            "MigrationSystem": 0.0001464,
+            "SocialSystem": 0.0001105,
+            "CraftSystem": 0.0001295,
+            "VillageSystem": 9.715e-05,
+            "CampSystem": 7.939999999999999e-05,
+            "FarmSystem": 6.025000000000001e-05,
+            "PotterySystem": 6.0450000000000006e-05,
+            "LogSystem": 5.2000000000000004e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.49780448836606095,
+            "HydrologySystem": 0.1908051260118752,
+            "ScentSystem": 0.08104067221075927,
+            "VegetationSystem": 0.07615055678567242,
+            "MoistureSystem": 0.06206757881173277,
+            "TemperatureSystem": 0.04084803615627977,
+            "ErosionSystem": 0.02106206803651439,
+            "FishSystem": 0.019639943346988115,
+            "WindSystem": 0.006342485689649665,
+            "Statistics": 0.00251075409672482,
+            "FireSystem": 0.00045752261983500936,
+            "WeatherSystem": 0.00016161940474163132,
+            "MigrationSystem": 0.00010245109700876738,
+            "SocialSystem": 7.754114162805311e-05,
+            "CraftSystem": 8.771808315735245e-05,
+            "VillageSystem": 6.81730489517227e-05,
+            "CampSystem": 5.3782361410762816e-05,
+            "FarmSystem": 4.22792197564724e-05,
+            "PotterySystem": 4.094639480202283e-05,
+            "LogSystem": 3.6389733910217924e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.49803822829719935,
+            "HydrologySystem": 0.1908907879477982,
+            "ScentSystem": 0.08107705540976014,
+            "VegetationSystem": 0.07618474456800417,
+            "MoistureSystem": 0.062096722123889316,
+            "TemperatureSystem": 0.04086637487667444,
+            "ErosionSystem": 0.021071957554281987,
+            "FishSystem": 0.019648559686036144,
+            "WindSystem": 0.00634533314775572,
+            "Statistics": 0.002511792796803478,
+            "FireSystem": 0.00045772334190151393,
+            "WeatherSystem": 0.00016169196375187526,
+            "MigrationSystem": 0.00010249709241513115,
+            "SocialSystem": 7.75732204325897e-05,
+            "CraftSystem": 8.775656640202244e-05,
+            "VillageSystem": 6.820125217218181e-05,
+            "CampSystem": 5.380595654301607e-05,
+            "FarmSystem": 4.229671068835774e-05,
+            "PotterySystem": 4.0964358602334035e-05,
+            "LogSystem": 3.64060710764127e-05
+          },
+          "population_start": [
+            1409
+          ],
+          "population_end": [
+            1345
+          ],
+          "checksum_after_warmup": [
+            "0x6164360D56340844"
+          ],
+          "checksum_end": [
+            "0x67D573D32DB42C64"
+          ],
+          "allocated_bytes_per_tick_median": 12198.048,
+          "peak_working_set_bytes_max": 68861952,
+          "sum_system_share": 1.0000874053416422,
+          "spread_fraction": 0.03931805778612757
+        },
+        "4": {
+          "limit": 4,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.20399405,
+          "min_ms_per_tick": 1.1896343999999999,
+          "max_ms_per_tick": 1.2227348500000002,
+          "values": [
+            1.2227348500000002,
+            1.21246795,
+            1.1896343999999999,
+            1.1995324,
+            1.20399405
+          ],
+          "speedup": 1.6020993625342255,
+          "efficiency": 0.40052484063355637,
+          "ticks_per_second": 830.5688886087104,
+          "max_smooth_speed_median": 49.834133316522625,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.6862059500000001,
+            "HydrologySystem": 0.19613,
+            "VegetationSystem": 0.06974260000000002,
+            "ScentSystem": 0.06742665,
+            "TemperatureSystem": 0.06412545,
+            "MoistureSystem": 0.056597100000000004,
+            "ErosionSystem": 0.031014200000000002,
+            "FishSystem": 0.0206929,
+            "WindSystem": 0.00944605,
+            "Statistics": 0.003906850000000001,
+            "FireSystem": 0.0005912000000000001,
+            "WeatherSystem": 0.00021565,
+            "CraftSystem": 0.0001144,
+            "MigrationSystem": 0.0001299,
+            "SocialSystem": 0.0001066,
+            "VillageSystem": 8.360000000000001e-05,
+            "CampSystem": 8.444999999999999e-05,
+            "FarmSystem": 5.8700000000000004e-05,
+            "PotterySystem": 5.81e-05,
+            "LogSystem": 5.0350000000000004e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5714646965366204,
+            "HydrologySystem": 0.16329852706823558,
+            "VegetationSystem": 0.05780857959998037,
+            "ScentSystem": 0.05621424531772116,
+            "TemperatureSystem": 0.053136002481550135,
+            "MoistureSystem": 0.047007790445476046,
+            "ErosionSystem": 0.025695936952395318,
+            "FishSystem": 0.017186878955091182,
+            "WindSystem": 0.0077372866243241535,
+            "Statistics": 0.0032222295030561432,
+            "FireSystem": 0.0004910738553899,
+            "WeatherSystem": 0.00017858427765706842,
+            "CraftSystem": 9.501708085683647e-05,
+            "MigrationSystem": 0.00010829219785976603,
+            "SocialSystem": 8.922909424946019e-05,
+            "VillageSystem": 6.837132351302492e-05,
+            "CampSystem": 6.965132562885476e-05,
+            "FarmSystem": 4.800713744275793e-05,
+            "PotterySystem": 4.791879241014165e-05,
+            "LogSystem": 4.2029719382694385e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5717589380164857,
+            "HydrologySystem": 0.16338260785320025,
+            "VegetationSystem": 0.05783578340959735,
+            "ScentSystem": 0.05624208188483268,
+            "TemperatureSystem": 0.05316100744976277,
+            "MoistureSystem": 0.04703111275830004,
+            "ErosionSystem": 0.02570802905674419,
+            "FishSystem": 0.017195406004834643,
+            "WindSystem": 0.007741270476135614,
+            "Statistics": 0.0032237458336518768,
+            "FireSystem": 0.000491317495390133,
+            "WeatherSystem": 0.0001786727102812541,
+            "CraftSystem": 9.50642223638583e-05,
+            "MigrationSystem": 0.0001083468530577292,
+            "SocialSystem": 8.927327934269298e-05,
+            "VillageSystem": 6.840652722645245e-05,
+            "CampSystem": 6.968410244875051e-05,
+            "FarmSystem": 4.8031855839626295e-05,
+            "PotterySystem": 4.7941342241236294e-05,
+            "LogSystem": 4.205053195604945e-05
+          },
+          "population_start": [
+            1409
+          ],
+          "population_end": [
+            1345
+          ],
+          "checksum_after_warmup": [
+            "0x6164360D56340844"
+          ],
+          "checksum_end": [
+            "0x67D573D32DB42C64"
+          ],
+          "allocated_bytes_per_tick_median": 12197.3,
+          "peak_working_set_bytes_max": 69857280,
+          "sum_system_share": 1.0023145047934416,
+          "spread_fraction": 0.02749220396894842
+        },
+        "8": {
+          "limit": 8,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.2319655,
+          "min_ms_per_tick": 1.2157609500000002,
+          "max_ms_per_tick": 1.2414542,
+          "values": [
+            1.2335630499999999,
+            1.2414542,
+            1.23185445,
+            1.2319655,
+            1.2157609500000002
+          ],
+          "speedup": 1.5657241213329434,
+          "efficiency": 0.19571551516661792,
+          "ticks_per_second": 811.7110422329197,
+          "max_smooth_speed_median": 48.70266253397518,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.72898135,
+            "HydrologySystem": 0.1951651,
+            "TemperatureSystem": 0.07513965,
+            "VegetationSystem": 0.0578868,
+            "ScentSystem": 0.05588805,
+            "MoistureSystem": 0.0463581,
+            "ErosionSystem": 0.03358755,
+            "FishSystem": 0.02191525,
+            "WindSystem": 0.010870600000000001,
+            "Statistics": 0.00413755,
+            "FireSystem": 0.0009256500000000001,
+            "WeatherSystem": 0.000311,
+            "CraftSystem": 0.00016725,
+            "MigrationSystem": 0.0001488,
+            "SocialSystem": 0.00013670000000000002,
+            "VillageSystem": 9.900000000000001e-05,
+            "CampSystem": 9.180000000000001e-05,
+            "FarmSystem": 6.545e-05,
+            "PotterySystem": 6.285000000000001e-05,
+            "LogSystem": 5.0050000000000004e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5880918925563263,
+            "HydrologySystem": 0.158417666728492,
+            "TemperatureSystem": 0.06099718193168033,
+            "VegetationSystem": 0.04699159060552974,
+            "ScentSystem": 0.04536903690204634,
+            "MoistureSystem": 0.03762938166693791,
+            "ErosionSystem": 0.0272633852165503,
+            "FishSystem": 0.017661706730703396,
+            "WindSystem": 0.008812358638660587,
+            "Statistics": 0.0033587977865404475,
+            "FireSystem": 0.0007513603262429021,
+            "WeatherSystem": 0.00025420293356189796,
+            "CraftSystem": 0.00013575867181345581,
+            "MigrationSystem": 0.00011985943581325837,
+            "SocialSystem": 0.00011081719738605986,
+            "VillageSystem": 8.036663747084732e-05,
+            "CampSystem": 7.452179110933115e-05,
+            "FarmSystem": 5.3126487714144596e-05,
+            "PotterySystem": 5.0817691976515576e-05,
+            "LogSystem": 4.1167632502096726e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5884034521847795,
+            "HydrologySystem": 0.15849843629412141,
+            "TemperatureSystem": 0.06103252007162136,
+            "VegetationSystem": 0.047018814738715595,
+            "ScentSystem": 0.04539532102410349,
+            "MoistureSystem": 0.03764856708277509,
+            "ErosionSystem": 0.027277285508272832,
+            "FishSystem": 0.017671063558873476,
+            "WindSystem": 0.008817585659292694,
+            "Statistics": 0.0033607436742430523,
+            "FireSystem": 0.0007517434088146574,
+            "WeatherSystem": 0.0002543356492375218,
+            "CraftSystem": 0.00013582788864500777,
+            "MigrationSystem": 0.00011992293500745107,
+            "SocialSystem": 0.00011088292823076107,
+            "VillageSystem": 8.041319712149997e-05,
+            "CampSystem": 7.456496460357269e-05,
+            "FarmSystem": 5.315357436063234e-05,
+            "PotterySystem": 5.08471327253121e-05,
+            "LogSystem": 4.1189125527707384e-05
+          },
+          "population_start": [
+            1409
+          ],
+          "population_end": [
+            1345
+          ],
+          "checksum_after_warmup": [
+            "0x6164360D56340844"
+          ],
+          "checksum_end": [
+            "0x67D573D32DB42C64"
+          ],
+          "allocated_bytes_per_tick_median": 12196.148,
+          "peak_working_set_bytes_max": 73031680,
+          "sum_system_share": 1.0000187099395235,
+          "spread_fraction": 0.020855494735850782
+        },
+        "16": {
+          "limit": 16,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.362608,
+          "min_ms_per_tick": 1.352046,
+          "max_ms_per_tick": 1.4157461,
+          "values": [
+            1.4157461,
+            1.3698309,
+            1.352046,
+            1.362608,
+            1.3560429999999999
+          ],
+          "speedup": 1.4156074968002537,
+          "efficiency": 0.08847546855001585,
+          "ticks_per_second": 733.8867818183953,
+          "max_smooth_speed_median": 44.03320690910372,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 0.7702131000000001,
+            "HydrologySystem": 0.25001395000000004,
+            "TemperatureSystem": 0.0743263,
+            "VegetationSystem": 0.0708399,
+            "ScentSystem": 0.06270780000000001,
+            "MoistureSystem": 0.0536785,
+            "ErosionSystem": 0.0363266,
+            "FishSystem": 0.0274846,
+            "WindSystem": 0.010061500000000001,
+            "Statistics": 0.0037170000000000003,
+            "FireSystem": 0.0008208000000000001,
+            "WeatherSystem": 0.00028615,
+            "CraftSystem": 0.00016105,
+            "SocialSystem": 0.0001437,
+            "MigrationSystem": 0.00015435,
+            "CampSystem": 9.66e-05,
+            "VillageSystem": 0.00011305000000000001,
+            "FarmSystem": 8.195000000000001e-05,
+            "PotterySystem": 6.720000000000001e-05,
+            "LogSystem": 5.6850000000000006e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5677704851173526,
+            "HydrologySystem": 0.18358934783041542,
+            "TemperatureSystem": 0.05381009304277225,
+            "VegetationSystem": 0.05157026390537117,
+            "ScentSystem": 0.045610353064025264,
+            "MoistureSystem": 0.03951283255766964,
+            "ErosionSystem": 0.026626682819963228,
+            "FishSystem": 0.019932533278377646,
+            "WindSystem": 0.007345067190410145,
+            "Statistics": 0.0027311200950263527,
+            "FireSystem": 0.000607079936629375,
+            "WeatherSystem": 0.0002097931579251002,
+            "CraftSystem": 0.00011876467044186654,
+            "SocialSystem": 0.0001059700909189458,
+            "MigrationSystem": 0.00011267814151367152,
+            "CampSystem": 7.089346312365699e-05,
+            "VillageSystem": 8.336756282802243e-05,
+            "FarmSystem": 6.0433186853219274e-05,
+            "PotterySystem": 4.905715004676855e-05,
+            "LogSystem": 4.204738596172024e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5680752583831981,
+            "HydrologySystem": 0.18368149043494075,
+            "TemperatureSystem": 0.05383710006786006,
+            "VegetationSystem": 0.051597946284365745,
+            "ScentSystem": 0.04563324467933031,
+            "MoistureSystem": 0.03953266385696375,
+            "ErosionSystem": 0.026640571109671312,
+            "FishSystem": 0.019944262534812175,
+            "WindSystem": 0.007349389379436596,
+            "Statistics": 0.002732544627979397,
+            "FireSystem": 0.0006073965852368221,
+            "WeatherSystem": 0.00020990258455461084,
+            "CraftSystem": 0.00011882427785476619,
+            "SocialSystem": 0.00010602327679434895,
+            "MigrationSystem": 0.00011274444672424973,
+            "CampSystem": 7.092994555465841e-05,
+            "VillageSystem": 8.34094046040442e-05,
+            "FarmSystem": 6.046351797701391e-05,
+            "PotterySystem": 4.9086017621442056e-05,
+            "LogSystem": 4.206931758127843e-05
+          },
+          "population_start": [
+            1409
+          ],
+          "population_end": [
+            1345
+          ],
+          "checksum_after_warmup": [
+            "0x6164360D56340844"
+          ],
+          "checksum_end": [
+            "0x67D573D32DB42C64"
+          ],
+          "allocated_bytes_per_tick_median": 12196.34,
+          "peak_working_set_bytes_max": 73351168,
+          "sum_system_share": 0.9990774676209152,
+          "spread_fraction": 0.046748661390509906
+        }
+      },
+      "base_median_ms_per_tick": 1.9289181000000002,
+      "best_limit": 4
+    },
+    "192x128": {
+      "limits": {
+        "1": {
+          "limit": 1,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 2.8587447000000004,
+          "min_ms_per_tick": 2.79034045,
+          "max_ms_per_tick": 2.92082555,
+          "values": [
+            2.92082555,
+            2.9091663,
+            2.79034045,
+            2.79785705,
+            2.8587447000000004
+          ],
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "ticks_per_second": 349.8038842013419,
+          "max_smooth_speed_median": 20.988233052080513,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 1.1164448,
+            "HydrologySystem": 0.6967357500000001,
+            "ScentSystem": 0.32688470000000003,
+            "VegetationSystem": 0.30408295,
+            "MoistureSystem": 0.22009660000000003,
+            "TemperatureSystem": 0.0851943,
+            "FishSystem": 0.05243635000000001,
+            "ErosionSystem": 0.046662350000000005,
+            "WindSystem": 0.01233545,
+            "Statistics": 0.0047760500000000004,
+            "FireSystem": 0.00071195,
+            "WeatherSystem": 0.0002634,
+            "MigrationSystem": 0.00016225000000000001,
+            "CraftSystem": 0.00014905000000000002,
+            "VillageSystem": 0.0001077,
+            "SocialSystem": 0.00014465,
+            "CampSystem": 0.00011415,
+            "FarmSystem": 8.370000000000002e-05,
+            "PotterySystem": 6.945e-05,
+            "LogSystem": 6.105e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.3946095312598665,
+            "HydrologySystem": 0.2397953496161426,
+            "ScentSystem": 0.114011738907173,
+            "VegetationSystem": 0.1061575383069359,
+            "MoistureSystem": 0.0768168623911647,
+            "TemperatureSystem": 0.02989719408611949,
+            "FishSystem": 0.018749629637487424,
+            "ErosionSystem": 0.016094302516629248,
+            "WindSystem": 0.004314988323371443,
+            "Statistics": 0.001661795822481105,
+            "FireSystem": 0.0002490428753571454,
+            "WeatherSystem": 9.43970833379848e-05,
+            "MigrationSystem": 5.799081121746374e-05,
+            "CraftSystem": 5.2138268940210015e-05,
+            "VillageSystem": 3.7673878328484525e-05,
+            "SocialSystem": 5.170028254302699e-05,
+            "CampSystem": 4.090898657187154e-05,
+            "FarmSystem": 2.99157528437702e-05,
+            "PotterySystem": 2.4889435982623554e-05,
+            "LogSystem": 2.1547919266802662e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.39470487098411683,
+            "HydrologySystem": 0.23985328542533588,
+            "ScentSystem": 0.1140390087815013,
+            "VegetationSystem": 0.10618218636273127,
+            "MoistureSystem": 0.07683542411974283,
+            "TemperatureSystem": 0.02990389538516145,
+            "FishSystem": 0.018753832268502395,
+            "ErosionSystem": 0.016098152029067503,
+            "WindSystem": 0.004315990193560287,
+            "Statistics": 0.0016621816644741118,
+            "FireSystem": 0.0002491006990669369,
+            "WeatherSystem": 9.441824194846559e-05,
+            "MigrationSystem": 5.8004823892081494e-05,
+            "CraftSystem": 5.215037459923723e-05,
+            "VillageSystem": 3.7682625590995296e-05,
+            "SocialSystem": 5.171277519870315e-05,
+            "CampSystem": 4.0918156106368063e-05,
+            "FarmSystem": 2.9922981570213997e-05,
+            "PotterySystem": 2.4895014818986087e-05,
+            "LogSystem": 2.15529223435962e-05
+          },
+          "population_start": [
+            2080
+          ],
+          "population_end": [
+            2004
+          ],
+          "checksum_after_warmup": [
+            "0x3401D02EEE45B78D"
+          ],
+          "checksum_end": [
+            "0x179E4B74B7B17895"
+          ],
+          "allocated_bytes_per_tick_median": 16858.48,
+          "peak_working_set_bytes_max": 75935744,
+          "sum_system_share": 1.0030684621820198,
+          "spread_fraction": 0.045644194810400524
+        },
+        "2": {
+          "limit": 2,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 2.1104908,
+          "min_ms_per_tick": 2.06915115,
+          "max_ms_per_tick": 2.19003665,
+          "values": [
+            2.1842636499999997,
+            2.19003665,
+            2.098881,
+            2.1104908,
+            2.06915115
+          ],
+          "speedup": 1.354540233011203,
+          "efficiency": 0.6772701165056015,
+          "ticks_per_second": 473.82343481430956,
+          "max_smooth_speed_median": 28.42940608885857,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 1.0592256,
+            "HydrologySystem": 0.41558145,
+            "ScentSystem": 0.16426925,
+            "VegetationSystem": 0.1544575,
+            "MoistureSystem": 0.13362565,
+            "TemperatureSystem": 0.08816790000000001,
+            "ErosionSystem": 0.0459675,
+            "FishSystem": 0.04106415000000001,
+            "WindSystem": 0.01242735,
+            "Statistics": 0.0051684,
+            "FireSystem": 0.0008423500000000001,
+            "WeatherSystem": 0.00032580000000000006,
+            "CraftSystem": 0.00014130000000000002,
+            "VillageSystem": 0.00010045000000000002,
+            "SocialSystem": 0.00017155,
+            "MigrationSystem": 0.0001522,
+            "CampSystem": 0.00010835,
+            "FarmSystem": 7.939999999999999e-05,
+            "PotterySystem": 6.315e-05,
+            "LogSystem": 6.855e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.49946088801755895,
+            "HydrologySystem": 0.1950630141280969,
+            "ScentSystem": 0.07822844554502385,
+            "VegetationSystem": 0.07307905098300524,
+            "MoistureSystem": 0.06181675087492257,
+            "TemperatureSystem": 0.040735468089901236,
+            "ErosionSystem": 0.021699381410584723,
+            "FishSystem": 0.01984589187696607,
+            "WindSystem": 0.00588836966263961,
+            "Statistics": 0.002441465990991521,
+            "FireSystem": 0.0003856448373345407,
+            "WeatherSystem": 0.0001574558726654648,
+            "CraftSystem": 6.828887295159661e-05,
+            "VillageSystem": 4.7858835255548084e-05,
+            "SocialSystem": 7.853905365316134e-05,
+            "MigrationSystem": 7.1026132878665e-05,
+            "CampSystem": 5.133876916213044e-05,
+            "FarmSystem": 3.8373223725100986e-05,
+            "PotterySystem": 2.992194990852365e-05,
+            "LogSystem": 3.130084603835283e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.49962845466533706,
+            "HydrologySystem": 0.19512845680072072,
+            "ScentSystem": 0.07825323528419059,
+            "VegetationSystem": 0.07310356864172449,
+            "MoistureSystem": 0.06183749008788028,
+            "TemperatureSystem": 0.04075007992837807,
+            "ErosionSystem": 0.02170587381463354,
+            "FishSystem": 0.019851829721291514,
+            "WindSystem": 0.005890174399848444,
+            "Statistics": 0.0024422850907080142,
+            "FireSystem": 0.0003857670439674594,
+            "WeatherSystem": 0.00015750298309344707,
+            "CraftSystem": 6.83093048222961e-05,
+            "VillageSystem": 4.7876002250386584e-05,
+            "SocialSystem": 7.856394182064185e-05,
+            "MigrationSystem": 7.104790180829235e-05,
+            "CampSystem": 5.135450407557355e-05,
+            "FarmSystem": 3.8384704903682304e-05,
+            "PotterySystem": 2.99311207417856e-05,
+            "LogSystem": 3.1311347316769405e-05
+          },
+          "population_start": [
+            2080
+          ],
+          "population_end": [
+            2004
+          ],
+          "checksum_after_warmup": [
+            "0x3401D02EEE45B78D"
+          ],
+          "checksum_end": [
+            "0x179E4B74B7B17895"
+          ],
+          "allocated_bytes_per_tick_median": 17249.712,
+          "peak_working_set_bytes_max": 77717504,
+          "sum_system_share": 1.0054570481899283,
+          "spread_fraction": 0.0572783828292452
+        },
+        "4": {
+          "limit": 4,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.76641965,
+          "min_ms_per_tick": 1.73703365,
+          "max_ms_per_tick": 1.9038525,
+          "values": [
+            1.76641965,
+            1.7752003,
+            1.9038525,
+            1.73703365,
+            1.7421545
+          ],
+          "speedup": 1.618383660983391,
+          "efficiency": 0.40459591524584776,
+          "ticks_per_second": 566.1168907399779,
+          "max_smooth_speed_median": 33.967013444398674,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 1.0339909999999999,
+            "HydrologySystem": 0.263591,
+            "VegetationSystem": 0.10088705,
+            "TemperatureSystem": 0.09107965,
+            "ScentSystem": 0.09663035,
+            "MoistureSystem": 0.0808457,
+            "ErosionSystem": 0.0457392,
+            "FishSystem": 0.028552950000000004,
+            "WindSystem": 0.01294735,
+            "Statistics": 0.005016,
+            "FireSystem": 0.0008189000000000001,
+            "WeatherSystem": 0.00023975000000000003,
+            "MigrationSystem": 0.00014769999999999999,
+            "CraftSystem": 0.00012875,
+            "SocialSystem": 0.00012695,
+            "CampSystem": 9.585e-05,
+            "VillageSystem": 8.095e-05,
+            "FarmSystem": 6.755e-05,
+            "PotterySystem": 5.38e-05,
+            "LogSystem": 4.875e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5836996816640916,
+            "HydrologySystem": 0.15105474284858203,
+            "VegetationSystem": 0.057146103418856335,
+            "TemperatureSystem": 0.05234063830599942,
+            "ScentSystem": 0.05543131623904688,
+            "MoistureSystem": 0.04586375663008074,
+            "ErosionSystem": 0.025765655853032473,
+            "FishSystem": 0.016084353974027608,
+            "WindSystem": 0.0071274166459849185,
+            "Statistics": 0.0028418562875854475,
+            "FireSystem": 0.00046030351615999665,
+            "WeatherSystem": 0.0001357265245549097,
+            "MigrationSystem": 8.320187868377443e-05,
+            "CraftSystem": 7.288754968277215e-05,
+            "SocialSystem": 7.186853927944019e-05,
+            "CampSystem": 5.5180278171352635e-05,
+            "VillageSystem": 4.660243628556073e-05,
+            "FarmSystem": 3.805204404257931e-05,
+            "PotterySystem": 3.0457088721810812e-05,
+            "LogSystem": 2.7982592818260377e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5839111816789461,
+            "HydrologySystem": 0.15110735685191318,
+            "VegetationSystem": 0.057167639754162836,
+            "TemperatureSystem": 0.05235931336885596,
+            "ScentSystem": 0.055452645607986295,
+            "MoistureSystem": 0.04587973147336344,
+            "ErosionSystem": 0.025774991881073663,
+            "FishSystem": 0.016090182041459018,
+            "WindSystem": 0.007130159198562446,
+            "Statistics": 0.002842870257734027,
+            "FireSystem": 0.0004604806359577288,
+            "WeatherSystem": 0.00013577767505805734,
+            "MigrationSystem": 8.32320263763813e-05,
+            "CraftSystem": 7.291501840969711e-05,
+            "SocialSystem": 7.189562397756153e-05,
+            "CampSystem": 5.5199966413541557e-05,
+            "VillageSystem": 4.661906396636609e-05,
+            "FarmSystem": 3.806583196834501e-05,
+            "PotterySystem": 3.0468566916052074e-05,
+            "LogSystem": 2.7992339458478287e-05
+          },
+          "population_start": [
+            2080
+          ],
+          "population_end": [
+            2004
+          ],
+          "checksum_after_warmup": [
+            "0x3401D02EEE45B78D"
+          ],
+          "checksum_end": [
+            "0x179E4B74B7B17895"
+          ],
+          "allocated_bytes_per_tick_median": 17249.776,
+          "peak_working_set_bytes_max": 78049280,
+          "sum_system_share": 0.9969823422197551,
+          "spread_fraction": 0.09443896867881868
+        },
+        "8": {
+          "limit": 8,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.7320181,
+          "min_ms_per_tick": 1.7186732,
+          "max_ms_per_tick": 1.77544895,
+          "values": [
+            1.77544895,
+            1.77296075,
+            1.71999495,
+            1.7320181,
+            1.7186732
+          ],
+          "speedup": 1.6505281902077122,
+          "efficiency": 0.20631602377596403,
+          "ticks_per_second": 577.361171918469,
+          "max_smooth_speed_median": 34.64167031510814,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 1.0529079000000001,
+            "HydrologySystem": 0.2612456,
+            "TemperatureSystem": 0.10430485,
+            "VegetationSystem": 0.07846065,
+            "ScentSystem": 0.076944,
+            "MoistureSystem": 0.0600323,
+            "ErosionSystem": 0.0490882,
+            "FishSystem": 0.029803600000000003,
+            "WindSystem": 0.014835300000000001,
+            "Statistics": 0.00520915,
+            "FireSystem": 0.00067035,
+            "WeatherSystem": 0.0002922,
+            "MigrationSystem": 0.00014800000000000002,
+            "CraftSystem": 0.00013120000000000002,
+            "SocialSystem": 0.00014930000000000002,
+            "VillageSystem": 9.4e-05,
+            "CampSystem": 9.735000000000001e-05,
+            "FarmSystem": 6.925e-05,
+            "PotterySystem": 5.9300000000000005e-05,
+            "LogSystem": 5.085e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.6070963781911134,
+            "HydrologySystem": 0.15027267902107955,
+            "TemperatureSystem": 0.05966795937247906,
+            "VegetationSystem": 0.04530013283348483,
+            "ScentSystem": 0.044108871730724794,
+            "MoistureSystem": 0.03475268924481435,
+            "ErosionSystem": 0.027995461848127966,
+            "FishSystem": 0.0171579094461059,
+            "WindSystem": 0.008527961085002023,
+            "Statistics": 0.003000502995662865,
+            "FireSystem": 0.00037849581650883295,
+            "WeatherSystem": 0.00016457809164268,
+            "MigrationSystem": 8.497086018401705e-05,
+            "CraftSystem": 7.627929372699613e-05,
+            "SocialSystem": 8.680258043780886e-05,
+            "VillageSystem": 5.465132324952465e-05,
+            "CampSystem": 5.6206110086262965e-05,
+            "FarmSystem": 3.982569832545149e-05,
+            "PotterySystem": 3.418614688374521e-05,
+            "LogSystem": 2.9586776590220876e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.6073372974112762,
+            "HydrologySystem": 0.15033022399622123,
+            "TemperatureSystem": 0.059691637916376085,
+            "VegetationSystem": 0.045317479932337396,
+            "ScentSystem": 0.04412752114640762,
+            "MoistureSystem": 0.03476602266003612,
+            "ErosionSystem": 0.02800628925783993,
+            "FishSystem": 0.01716471836526911,
+            "WindSystem": 0.008531232971253484,
+            "Statistics": 0.0030016541857774913,
+            "FireSystem": 0.00037865584612508285,
+            "WeatherSystem": 0.00016464767594903155,
+            "MigrationSystem": 8.500457989328807e-05,
+            "CraftSystem": 7.630855947644418e-05,
+            "SocialSystem": 8.68358836115329e-05,
+            "VillageSystem": 5.4672291088306035e-05,
+            "CampSystem": 5.622763348778076e-05,
+            "FarmSystem": 3.984097808030813e-05,
+            "PotterySystem": 3.419926293608931e-05,
+            "LogSystem": 2.9598219450279285e-05
+          },
+          "population_start": [
+            2080
+          ],
+          "population_end": [
+            2004
+          ],
+          "checksum_after_warmup": [
+            "0x3401D02EEE45B78D"
+          ],
+          "checksum_end": [
+            "0x179E4B74B7B17895"
+          ],
+          "allocated_bytes_per_tick_median": 17250.024,
+          "peak_working_set_bytes_max": 81014784,
+          "sum_system_share": 1.0014868493579832,
+          "spread_fraction": 0.03278011355654996
+        },
+        "16": {
+          "limit": 16,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 1.8494576,
+          "min_ms_per_tick": 1.82225545,
+          "max_ms_per_tick": 1.9013918,
+          "values": [
+            1.8616084499999999,
+            1.9013918,
+            1.8494576,
+            1.83986125,
+            1.82225545
+          ],
+          "speedup": 1.5457205939730656,
+          "efficiency": 0.0966075371233166,
+          "ticks_per_second": 540.6990676617836,
+          "max_smooth_speed_median": 32.44194405970702,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 1.0995754,
+            "HydrologySystem": 0.28930555,
+            "TemperatureSystem": 0.10363875,
+            "VegetationSystem": 0.0980411,
+            "ScentSystem": 0.07465619999999999,
+            "MoistureSystem": 0.06647015,
+            "ErosionSystem": 0.057017950000000005,
+            "FishSystem": 0.038626600000000004,
+            "WindSystem": 0.0138956,
+            "Statistics": 0.0052083500000000005,
+            "FireSystem": 0.0007134,
+            "WeatherSystem": 0.0002544,
+            "SocialSystem": 0.00014419999999999998,
+            "MigrationSystem": 0.00015205,
+            "CraftSystem": 0.0001273,
+            "CampSystem": 9.985000000000001e-05,
+            "VillageSystem": 9.77e-05,
+            "FarmSystem": 7.159999999999999e-05,
+            "PotterySystem": 7.235e-05,
+            "LogSystem": 5.945e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5945393936038328,
+            "HydrologySystem": 0.15724313450266972,
+            "TemperatureSystem": 0.05546547809476681,
+            "VegetationSystem": 0.05287053575371512,
+            "ScentSystem": 0.039986846834238185,
+            "MoistureSystem": 0.036293073169128075,
+            "ErosionSystem": 0.02998748074962772,
+            "FishSystem": 0.020566573144286657,
+            "WindSystem": 0.007513337964601081,
+            "Statistics": 0.002807309559299981,
+            "FireSystem": 0.00038321699710806536,
+            "WeatherSystem": 0.00013827129627302058,
+            "SocialSystem": 7.796880555682919e-05,
+            "MigrationSystem": 8.338567460451277e-05,
+            "CraftSystem": 6.838172656554068e-05,
+            "CampSystem": 5.438315467790205e-05,
+            "VillageSystem": 5.299312651973077e-05,
+            "FarmSystem": 3.8714053244583705e-05,
+            "PotterySystem": 3.9119577545330045e-05,
+            "LogSystem": 3.1961608253335985e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5947692508993341,
+            "HydrologySystem": 0.15729761145739693,
+            "TemperatureSystem": 0.05548692182906888,
+            "VegetationSystem": 0.05288885277462525,
+            "ScentSystem": 0.04000070029532291,
+            "MoistureSystem": 0.03630710458190548,
+            "ErosionSystem": 0.02999911977671266,
+            "FishSystem": 0.02057423998246793,
+            "WindSystem": 0.007516242726780525,
+            "Statistics": 0.002808394904678063,
+            "FireSystem": 0.00038335940739750386,
+            "WeatherSystem": 0.0001383192004258535,
+            "SocialSystem": 7.799894939417885e-05,
+            "MigrationSystem": 8.34167592421597e-05,
+            "CraftSystem": 6.840713843804632e-05,
+            "CampSystem": 5.4403427712392414e-05,
+            "VillageSystem": 5.301148601226696e-05,
+            "FarmSystem": 3.872902064232459e-05,
+            "PotterySystem": 3.9134701724471846e-05,
+            "LogSystem": 3.197348575855268e-05
+          },
+          "population_start": [
+            2080
+          ],
+          "population_end": [
+            2004
+          ],
+          "checksum_after_warmup": [
+            "0x3401D02EEE45B78D"
+          ],
+          "checksum_end": [
+            "0x179E4B74B7B17895"
+          ],
+          "allocated_bytes_per_tick_median": 17250.216,
+          "peak_working_set_bytes_max": 84652032,
+          "sum_system_share": 0.9993351293914498,
+          "spread_fraction": 0.04278895066315657
+        }
+      },
+      "base_median_ms_per_tick": 2.8587447000000004,
+      "best_limit": 8
+    },
+    "256x256": {
+      "limits": {
+        "1": {
+          "limit": 1,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 7.368517799999999,
+          "min_ms_per_tick": 7.25967575,
+          "max_ms_per_tick": 7.396525,
+          "values": [
+            7.38844315,
+            7.396525,
+            7.35641745,
+            7.368517799999999,
+            7.25967575
+          ],
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "ticks_per_second": 135.7125038091107,
+          "max_smooth_speed_median": 8.142750228546642,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 3.0627402500000005,
+            "HydrologySystem": 1.65467475,
+            "ScentSystem": 0.8479174,
+            "VegetationSystem": 0.70785645,
+            "MoistureSystem": 0.5284719999999999,
+            "TemperatureSystem": 0.22703475,
+            "FishSystem": 0.15805125,
+            "ErosionSystem": 0.12673530000000002,
+            "WindSystem": 0.030839400000000003,
+            "Statistics": 0.01165705,
+            "FireSystem": 0.00214785,
+            "WeatherSystem": 0.00074495,
+            "CraftSystem": 0.0003366,
+            "VillageSystem": 0.00037135,
+            "SocialSystem": 0.0004023,
+            "CampSystem": 0.00027265,
+            "MigrationSystem": 0.00033335000000000005,
+            "FarmSystem": 0.00022175,
+            "PotterySystem": 0.00019255,
+            "LogSystem": 0.00014795
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.4161976735247669,
+            "HydrologySystem": 0.22456005331221432,
+            "ScentSystem": 0.11528888227917841,
+            "VegetationSystem": 0.09606497116692858,
+            "MoistureSystem": 0.0714486870523658,
+            "TemperatureSystem": 0.03074315303470211,
+            "FishSystem": 0.021699763932294083,
+            "ErosionSystem": 0.01739676871931918,
+            "WindSystem": 0.0041740051826750545,
+            "Statistics": 0.0015811500746195418,
+            "FireSystem": 0.00029196956461463456,
+            "WeatherSystem": 0.00010142867513300148,
+            "CraftSystem": 4.568082878214667e-05,
+            "VillageSystem": 5.0206008902829374e-05,
+            "SocialSystem": 5.4597140282405246e-05,
+            "CampSystem": 3.686190474580969e-05,
+            "MigrationSystem": 4.5314176671689566e-05,
+            "FarmSystem": 3.0143748843399307e-05,
+            "PotterySystem": 2.6142178545421982e-05,
+            "LogSystem": 2.0111691731142853e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.41625728015548236,
+            "HydrologySystem": 0.2245943070236233,
+            "ScentSystem": 0.11530393417363442,
+            "VegetationSystem": 0.09607962462710695,
+            "MoistureSystem": 0.07145801525535704,
+            "TemperatureSystem": 0.03074716680155955,
+            "FishSystem": 0.02170322315008449,
+            "ErosionSystem": 0.017399541985057793,
+            "WindSystem": 0.004174602971661766,
+            "Statistics": 0.0015813913757462576,
+            "FireSystem": 0.00029201412242482543,
+            "WeatherSystem": 0.00010144320145538914,
+            "CraftSystem": 4.5687796797619345e-05,
+            "VillageSystem": 5.02125637026689e-05,
+            "SocialSystem": 5.4605468365069117e-05,
+            "CampSystem": 3.686671736510751e-05,
+            "MigrationSystem": 4.5321092120173925e-05,
+            "FarmSystem": 3.014834911548992e-05,
+            "PotterySystem": 2.6145922552853495e-05,
+            "LogSystem": 2.0114760999489218e-05
+          },
+          "population_start": [
+            4680
+          ],
+          "population_end": [
+            4489
+          ],
+          "checksum_after_warmup": [
+            "0x4D6D4F16644B20AB"
+          ],
+          "checksum_end": [
+            "0xD8893A9658D9F8B9"
+          ],
+          "allocated_bytes_per_tick_median": 36492.536,
+          "peak_working_set_bytes_max": 111616000,
+          "sum_system_share": 0.9990000838431851,
+          "spread_fraction": 0.018572154361898827
+        },
+        "2": {
+          "limit": 2,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 5.553897350000001,
+          "min_ms_per_tick": 5.4877707000000004,
+          "max_ms_per_tick": 5.62042195,
+          "values": [
+            5.50227965,
+            5.62042195,
+            5.4877707000000004,
+            5.553897350000001,
+            5.5561049
+          ],
+          "speedup": 1.3267292021520705,
+          "efficiency": 0.6633646010760352,
+          "ticks_per_second": 180.0537419007213,
+          "max_smooth_speed_median": 10.803224514043276,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 2.8960923000000003,
+            "HydrologySystem": 1.0033676,
+            "ScentSystem": 0.42084125,
+            "VegetationSystem": 0.3693119,
+            "MoistureSystem": 0.324233,
+            "TemperatureSystem": 0.23418345000000002,
+            "FishSystem": 0.12122705,
+            "ErosionSystem": 0.12396470000000001,
+            "WindSystem": 0.03107205,
+            "Statistics": 0.011642050000000001,
+            "FireSystem": 0.0019432,
+            "WeatherSystem": 0.00078015,
+            "CraftSystem": 0.00046990000000000004,
+            "VillageSystem": 0.00043160000000000003,
+            "SocialSystem": 0.00042825000000000003,
+            "MigrationSystem": 0.0003302,
+            "FarmSystem": 0.00027715,
+            "CampSystem": 0.00028205,
+            "PotterySystem": 0.0001923,
+            "LogSystem": 0.00014765
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.5230652232645931,
+            "HydrologySystem": 0.1805883110666251,
+            "ScentSystem": 0.07549618227506923,
+            "VegetationSystem": 0.06673683103098693,
+            "MoistureSystem": 0.05901382166208145,
+            "TemperatureSystem": 0.041906839467892185,
+            "FishSystem": 0.02161463247065594,
+            "ErosionSystem": 0.022439767754873576,
+            "WindSystem": 0.0055924160107200275,
+            "Statistics": 0.002112860621324472,
+            "FireSystem": 0.00034573916643393653,
+            "WeatherSystem": 0.00013978487860684554,
+            "CraftSystem": 8.5400966488499e-05,
+            "VillageSystem": 7.768031881471496e-05,
+            "SocialSystem": 7.783137667312129e-05,
+            "MigrationSystem": 6.0170152517487655e-05,
+            "FarmSystem": 5.05032034228398e-05,
+            "CampSystem": 5.018306499212217e-05,
+            "PotterySystem": 3.5041551572116525e-05,
+            "LogSystem": 2.65849349916415e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5231600230426173,
+            "HydrologySystem": 0.18062104069773313,
+            "ScentSystem": 0.07550954659578114,
+            "VegetationSystem": 0.06674864477290497,
+            "MoistureSystem": 0.05902441108157764,
+            "TemperatureSystem": 0.04191435921649321,
+            "FishSystem": 0.021618786398330706,
+            "ErosionSystem": 0.02244399765182816,
+            "WindSystem": 0.005593429574177996,
+            "Statistics": 0.002113239752294574,
+            "FireSystem": 0.0003458003691194718,
+            "WeatherSystem": 0.00013980962330110798,
+            "CraftSystem": 8.541629080802375e-05,
+            "VillageSystem": 7.769439751207994e-05,
+            "SocialSystem": 7.784534270809996e-05,
+            "MigrationSystem": 6.018149459320212e-05,
+            "FarmSystem": 5.051272327833424e-05,
+            "CampSystem": 5.0191948389330496e-05,
+            "PotterySystem": 3.504815690573219e-05,
+            "LogSystem": 2.65900441184029e-05
+          },
+          "population_start": [
+            4680
+          ],
+          "population_end": [
+            4489
+          ],
+          "checksum_after_warmup": [
+            "0x4D6D4F16644B20AB"
+          ],
+          "checksum_end": [
+            "0xD8893A9658D9F8B9"
+          ],
+          "allocated_bytes_per_tick_median": 36885.82,
+          "peak_working_set_bytes_max": 112898048,
+          "sum_system_share": 0.9977169995768826,
+          "spread_fraction": 0.023884353930307953
+        },
+        "4": {
+          "limit": 4,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 4.57397875,
+          "min_ms_per_tick": 4.538886249999999,
+          "max_ms_per_tick": 4.635072699999999,
+          "values": [
+            4.57397875,
+            4.635072699999999,
+            4.6127674,
+            4.538886249999999,
+            4.57015055
+          ],
+          "speedup": 1.6109645896365388,
+          "efficiency": 0.4027411474091347,
+          "ticks_per_second": 218.62803800739127,
+          "max_smooth_speed_median": 13.117682280443475,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 2.75973235,
+            "HydrologySystem": 0.6436523000000001,
+            "TemperatureSystem": 0.2467583,
+            "VegetationSystem": 0.23697005000000002,
+            "ScentSystem": 0.2348998,
+            "MoistureSystem": 0.19439415,
+            "ErosionSystem": 0.12291075000000001,
+            "FishSystem": 0.09027355,
+            "WindSystem": 0.031005300000000003,
+            "Statistics": 0.011598,
+            "FireSystem": 0.0017542,
+            "WeatherSystem": 0.00069625,
+            "SocialSystem": 0.00040340000000000005,
+            "VillageSystem": 0.000362,
+            "MigrationSystem": 0.0003352,
+            "CraftSystem": 0.00032365,
+            "FarmSystem": 0.0002217,
+            "CampSystem": 0.00026055,
+            "LogSystem": 0.00012725,
+            "PotterySystem": 0.00020985
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.6038602710801289,
+            "HydrologySystem": 0.14117663970345293,
+            "TemperatureSystem": 0.05378291998855178,
+            "VegetationSystem": 0.05184699219990368,
+            "ScentSystem": 0.05130173593395028,
+            "MoistureSystem": 0.042500011614614516,
+            "ErosionSystem": 0.026762372626896385,
+            "FishSystem": 0.019799405016606732,
+            "WindSystem": 0.006798890401454016,
+            "Statistics": 0.0025398080861797324,
+            "FireSystem": 0.0003864824768410974,
+            "WeatherSystem": 0.00015339666201152324,
+            "SocialSystem": 8.87103043608919e-05,
+            "VillageSystem": 7.914334975867563e-05,
+            "MigrationSystem": 7.328411834007755e-05,
+            "CraftSystem": 6.982630498977934e-05,
+            "FarmSystem": 4.884458164158664e-05,
+            "CampSystem": 5.648453030603711e-05,
+            "LogSystem": 2.7820417836440538e-05,
+            "PotterySystem": 4.527437077739903e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.6039893976448915,
+            "HydrologySystem": 0.14120673503033748,
+            "TemperatureSystem": 0.053794996192211446,
+            "VegetationSystem": 0.05185746906504491,
+            "ScentSystem": 0.05131267218031456,
+            "MoistureSystem": 0.04250907155360177,
+            "ErosionSystem": 0.026768381743960446,
+            "FishSystem": 0.019803850696524662,
+            "WindSystem": 0.006800416997354074,
+            "Statistics": 0.002540321312225728,
+            "FireSystem": 0.00038656057442434195,
+            "WeatherSystem": 0.00015342765929936614,
+            "SocialSystem": 8.873022302098699e-05,
+            "VillageSystem": 7.916022114041931e-05,
+            "MigrationSystem": 7.329974068029987e-05,
+            "CraftSystem": 6.983996010760467e-05,
+            "FarmSystem": 4.88544518013206e-05,
+            "CampSystem": 5.649721311856833e-05,
+            "LogSystem": 2.7826348453365626e-05,
+            "PotterySystem": 4.5283224559186906e-05
+          },
+          "population_start": [
+            4680
+          ],
+          "population_end": [
+            4489
+          ],
+          "checksum_after_warmup": [
+            "0x4D6D4F16644B20AB"
+          ],
+          "checksum_end": [
+            "0xD8893A9658D9F8B9"
+          ],
+          "allocated_bytes_per_tick_median": 36885.72,
+          "peak_working_set_bytes_max": 117915648,
+          "sum_system_share": 1.0006361747963959,
+          "spread_fraction": 0.021029054846396094
+        },
+        "8": {
+          "limit": 8,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 4.3395551999999995,
+          "min_ms_per_tick": 4.3091735,
+          "max_ms_per_tick": 4.35140045,
+          "values": [
+            4.3091735,
+            4.32914545,
+            4.3395551999999995,
+            4.35140045,
+            4.3428854
+          ],
+          "speedup": 1.6979891856197613,
+          "efficiency": 0.21224864820247016,
+          "ticks_per_second": 230.43836382125065,
+          "max_smooth_speed_median": 13.826301829275039,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 2.729022,
+            "HydrologySystem": 0.5562528,
+            "TemperatureSystem": 0.27296050000000005,
+            "VegetationSystem": 0.17823144999999999,
+            "ScentSystem": 0.17421555,
+            "MoistureSystem": 0.15013120000000002,
+            "ErosionSystem": 0.12908180000000002,
+            "FishSystem": 0.09606835000000001,
+            "WindSystem": 0.0314902,
+            "Statistics": 0.011703400000000001,
+            "FireSystem": 0.0015622000000000001,
+            "CraftSystem": 0.00029089999999999997,
+            "WeatherSystem": 0.0005767,
+            "SocialSystem": 0.00038490000000000003,
+            "VillageSystem": 0.00031435,
+            "CampSystem": 0.0002235,
+            "FarmSystem": 0.0002109,
+            "MigrationSystem": 0.00024015,
+            "LogSystem": 8.925000000000001e-05,
+            "PotterySystem": 0.000134
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.6284046232995725,
+            "HydrologySystem": 0.12808369292912955,
+            "TemperatureSystem": 0.06304036285036346,
+            "VegetationSystem": 0.0411701228472238,
+            "ScentSystem": 0.04011516168490193,
+            "MoistureSystem": 0.03450181193964808,
+            "ErosionSystem": 0.02969488822845528,
+            "FishSystem": 0.02229391552695662,
+            "WindSystem": 0.007250985715625838,
+            "Statistics": 0.0026948443078880233,
+            "FireSystem": 0.0003599908119615578,
+            "CraftSystem": 6.685204070335562e-05,
+            "WeatherSystem": 0.00013279189913691943,
+            "SocialSystem": 8.890900165990034e-05,
+            "VillageSystem": 7.224111033035354e-05,
+            "CampSystem": 5.1626817019973306e-05,
+            "FarmSystem": 4.87163118993842e-05,
+            "MigrationSystem": 5.54728416436089e-05,
+            "LogSystem": 2.0550853126356965e-05,
+            "PotterySystem": 3.095299096499518e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.6285394132475246,
+            "HydrologySystem": 0.1281087047267556,
+            "TemperatureSystem": 0.06305450339272357,
+            "VegetationSystem": 0.041179357690422184,
+            "ScentSystem": 0.0401229952528047,
+            "MoistureSystem": 0.03450925124648819,
+            "ErosionSystem": 0.02970129106276151,
+            "FishSystem": 0.02229869747094957,
+            "WindSystem": 0.007252401666268429,
+            "Statistics": 0.002695370548964628,
+            "FireSystem": 0.00036006086093382184,
+            "CraftSystem": 6.686645539104072e-05,
+            "WeatherSystem": 0.0001328178303388674,
+            "SocialSystem": 8.892894477963065e-05,
+            "VillageSystem": 7.22566870133161e-05,
+            "CampSystem": 5.1638397397369314e-05,
+            "FarmSystem": 4.872723942328943e-05,
+            "MigrationSystem": 5.548528472026059e-05,
+            "LogSystem": 2.055486623503367e-05,
+            "PotterySystem": 3.0959934010055875e-05
+          },
+          "population_start": [
+            4680
+          ],
+          "population_end": [
+            4489
+          ],
+          "checksum_after_warmup": [
+            "0x4D6D4F16644B20AB"
+          ],
+          "checksum_end": [
+            "0xD8893A9658D9F8B9"
+          ],
+          "allocated_bytes_per_tick_median": 36883.228,
+          "peak_working_set_bytes_max": 126644224,
+          "sum_system_share": 0.9985318541402587,
+          "spread_fraction": 0.00973070926716173
+        },
+        "16": {
+          "limit": 16,
+          "runs": 5,
+          "tags": [
+            "r1",
+            "r2",
+            "r3",
+            "r4",
+            "r5"
+          ],
+          "median_ms_per_tick": 4.5930171,
+          "min_ms_per_tick": 4.55735415,
+          "max_ms_per_tick": 4.6128237,
+          "values": [
+            4.5930171,
+            4.55735415,
+            4.6128237,
+            4.58243125,
+            4.607361
+          ],
+          "speedup": 1.6042870382520455,
+          "efficiency": 0.10026793989075285,
+          "ticks_per_second": 217.72181078968768,
+          "max_smooth_speed_median": 13.063308647381259,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 2.85663625,
+            "HydrologySystem": 0.5891877000000001,
+            "TemperatureSystem": 0.2769567,
+            "VegetationSystem": 0.21024515000000002,
+            "ScentSystem": 0.17148595,
+            "MoistureSystem": 0.16779080000000002,
+            "ErosionSystem": 0.15549465,
+            "FishSystem": 0.1178433,
+            "WindSystem": 0.0307577,
+            "Statistics": 0.01176185,
+            "FireSystem": 0.0015879499999999999,
+            "WeatherSystem": 0.0006307,
+            "SocialSystem": 0.00035965000000000004,
+            "CraftSystem": 0.00031415,
+            "VillageSystem": 0.0002823,
+            "MigrationSystem": 0.0002541,
+            "CampSystem": 0.00021245,
+            "FarmSystem": 0.00021250000000000002,
+            "PotterySystem": 0.0001542,
+            "LogSystem": 9.850000000000001e-05
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.6226615392617666,
+            "HydrologySystem": 0.12772820691152798,
+            "TemperatureSystem": 0.06033074642809407,
+            "VegetationSystem": 0.04574587361749811,
+            "ScentSystem": 0.037232920911328134,
+            "MoistureSystem": 0.03669938653844499,
+            "ErosionSystem": 0.03370921156167317,
+            "FishSystem": 0.025577179647958994,
+            "WindSystem": 0.0067290469405367585,
+            "Statistics": 0.002580850557773747,
+            "FireSystem": 0.0003442468438583508,
+            "WeatherSystem": 0.000136889642465611,
+            "SocialSystem": 7.891640372078612e-05,
+            "CraftSystem": 6.81036216493598e-05,
+            "VillageSystem": 6.19438364253522e-05,
+            "MigrationSystem": 5.5085565052052605e-05,
+            "CampSystem": 4.6254998702269146e-05,
+            "FarmSystem": 4.637276336660807e-05,
+            "PotterySystem": 3.3428548331469943e-05,
+            "LogSystem": 2.149513972522774e-05
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.6227954291903667,
+            "HydrologySystem": 0.12775473787371197,
+            "TemperatureSystem": 0.06034384255661936,
+            "VegetationSystem": 0.04575537568499257,
+            "ScentSystem": 0.03724065471767039,
+            "MoistureSystem": 0.03670700952212237,
+            "ErosionSystem": 0.03371621344355048,
+            "FishSystem": 0.025582653918045015,
+            "WindSystem": 0.0067304938768859715,
+            "Statistics": 0.0025814055139981467,
+            "FireSystem": 0.0003443183488157694,
+            "WeatherSystem": 0.0001369189408826042,
+            "SocialSystem": 7.893337299059532e-05,
+            "CraftSystem": 6.81177677385774e-05,
+            "VillageSystem": 6.195715611078842e-05,
+            "MigrationSystem": 5.509700710607199e-05,
+            "CampSystem": 4.626503937711251e-05,
+            "FarmSystem": 4.6382969291232975e-05,
+            "PotterySystem": 3.343549191560921e-05,
+            "LogSystem": 2.149987047146564e-05
+          },
+          "population_start": [
+            4680
+          ],
+          "population_end": [
+            4489
+          ],
+          "checksum_after_warmup": [
+            "0x4D6D4F16644B20AB"
+          ],
+          "checksum_end": [
+            "0xD8893A9658D9F8B9"
+          ],
+          "allocated_bytes_per_tick_median": 36885.352,
+          "peak_working_set_bytes_max": 140283904,
+          "sum_system_share": 0.9998365888949119,
+          "spread_fraction": 0.012076930869689067
+        }
+      },
+      "base_median_ms_per_tick": 7.368517799999999,
+      "best_limit": 8
+    },
+    "512x512": {
+      "limits": {
+        "1": {
+          "limit": 1,
+          "runs": 1,
+          "tags": [
+            "r1"
+          ],
+          "median_ms_per_tick": 48.31497875,
+          "min_ms_per_tick": 48.31497875,
+          "max_ms_per_tick": 48.31497875,
+          "values": [
+            48.31497875
+          ],
+          "speedup": 1.0,
+          "efficiency": 1.0,
+          "ticks_per_second": 20.697515053755456,
+          "max_smooth_speed_median": 1.2418509032253273,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 27.72848365,
+            "HydrologySystem": 8.16198765,
+            "VegetationSystem": 3.7143838500000004,
+            "ScentSystem": 3.5855289500000005,
+            "MoistureSystem": 2.4978699,
+            "TemperatureSystem": 0.9956704000000001,
+            "FishSystem": 0.7720763,
+            "ErosionSystem": 0.6012083,
+            "WindSystem": 0.19954925,
+            "Statistics": 0.0475913,
+            "FireSystem": 0.0034048000000000004,
+            "WeatherSystem": 0.0014090500000000002,
+            "SocialSystem": 0.00096345,
+            "CraftSystem": 0.00066885,
+            "VillageSystem": 0.00048855,
+            "CampSystem": 0.0004444,
+            "FarmSystem": 0.00042585,
+            "MigrationSystem": 0.0004209,
+            "PotterySystem": 0.0002201,
+            "LogSystem": 0.00016225000000000001
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.573910707763687,
+            "HydrologySystem": 0.16893286225444112,
+            "VegetationSystem": 0.07687851565080116,
+            "ScentSystem": 0.074211539418301,
+            "MoistureSystem": 0.05169969985757263,
+            "TemperatureSystem": 0.02060790309257872,
+            "FishSystem": 0.015980060841897816,
+            "ErosionSystem": 0.012443517839692726,
+            "WindSystem": 0.004130173605840611,
+            "Statistics": 0.000985021648177792,
+            "FireSystem": 7.047089925502658e-05,
+            "WeatherSystem": 2.916383358649413e-05,
+            "SocialSystem": 1.9941020878540695e-05,
+            "CraftSystem": 1.3843532943704338e-05,
+            "VillageSystem": 1.0111770979512229e-05,
+            "CampSystem": 9.197975689888926e-06,
+            "FarmSystem": 8.814036785641762e-06,
+            "MigrationSystem": 8.71158408612567e-06,
+            "PotterySystem": 4.555523063331576e-06,
+            "LogSystem": 3.3581718174718232e-06
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.5739347152679759,
+            "HydrologySystem": 0.16893992895725785,
+            "VegetationSystem": 0.07688173158887172,
+            "ScentSystem": 0.07421464379294808,
+            "MoistureSystem": 0.05170186252983031,
+            "TemperatureSystem": 0.02060876515058737,
+            "FishSystem": 0.015980729310657863,
+            "ErosionSystem": 0.012444038369809805,
+            "WindSystem": 0.00413034637689927,
+            "Statistics": 0.0009850628530396694,
+            "FireSystem": 7.047384715335505e-05,
+            "WeatherSystem": 2.9165053551290805e-05,
+            "SocialSystem": 1.9941855039914215e-05,
+            "CraftSystem": 1.3844112038452045e-05,
+            "VillageSystem": 1.0112193969329067e-05,
+            "CampSystem": 9.198360454344155e-06,
+            "FarmSystem": 8.814405489384471e-06,
+            "MigrationSystem": 8.711948504125685e-06,
+            "PotterySystem": 4.555713627365321e-06,
+            "LogSystem": 3.358312294593473e-06
+          },
+          "population_start": [
+            24227
+          ],
+          "population_end": [
+            23016
+          ],
+          "checksum_after_warmup": [
+            "0x0039019CAA7BA271"
+          ],
+          "checksum_end": [
+            "0xC8D5A3B28B7DC99B"
+          ],
+          "allocated_bytes_per_tick_median": 187749.048,
+          "peak_working_set_bytes_max": 280399872,
+          "sum_system_share": 0.9999581703220763,
+          "spread_fraction": 0.0
+        },
+        "2": {
+          "limit": 2,
+          "runs": 2,
+          "tags": [
+            "r1",
+            "r2"
+          ],
+          "median_ms_per_tick": 46.65378795,
+          "min_ms_per_tick": 39.16963665,
+          "max_ms_per_tick": 54.13793925,
+          "values": [
+            39.16963665,
+            54.13793925
+          ],
+          "speedup": 1.035606772204228,
+          "efficiency": 0.517803386102114,
+          "ticks_per_second": 21.434486757468104,
+          "max_smooth_speed_median": 1.3200394124451211,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 33.642379500000004,
+            "HydrologySystem": 5.135813225000001,
+            "VegetationSystem": 1.99876155,
+            "ScentSystem": 1.893618075,
+            "MoistureSystem": 1.5610221750000002,
+            "TemperatureSystem": 0.9890821250000001,
+            "ErosionSystem": 0.668746175,
+            "FishSystem": 0.482726575,
+            "WindSystem": 0.21921535,
+            "Statistics": 0.050234875000000005,
+            "FireSystem": 0.0038984500000000004,
+            "WeatherSystem": 0.00149235,
+            "SocialSystem": 0.001059175,
+            "CraftSystem": 0.0008504000000000001,
+            "CampSystem": 0.000564,
+            "VillageSystem": 0.000527925,
+            "MigrationSystem": 0.00053095,
+            "PotterySystem": 0.00033705000000000003,
+            "FarmSystem": 0.00038380000000000006,
+            "LogSystem": 0.000217175
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.7158009550111539,
+            "HydrologySystem": 0.11222886557885811,
+            "VegetationSystem": 0.043641389957362685,
+            "ScentSystem": 0.04122149253383521,
+            "MoistureSystem": 0.034240859647184055,
+            "TemperatureSystem": 0.02174461129616022,
+            "ErosionSystem": 0.014454859127944659,
+            "FishSystem": 0.010543688363514103,
+            "WindSystem": 0.004764547649525844,
+            "Statistics": 0.0010960332750045174,
+            "FireSystem": 8.431579181543799e-05,
+            "WeatherSystem": 3.22669299538085e-05,
+            "SocialSystem": 2.283129301153773e-05,
+            "CraftSystem": 1.8314074530799726e-05,
+            "CampSystem": 1.2178964540645209e-05,
+            "VillageSystem": 1.1496905655246714e-05,
+            "MigrationSystem": 1.1210966597800813e-05,
+            "PotterySystem": 7.324794287609029e-06,
+            "FarmSystem": 8.058273669119682e-06,
+            "LogSystem": 4.770316381067376e-06
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.7158366858631657,
+            "HydrologySystem": 0.11223447354087963,
+            "VegetationSystem": 0.043643570604412624,
+            "ScentSystem": 0.04122355202742287,
+            "MoistureSystem": 0.03424257087468066,
+            "TemperatureSystem": 0.021745698102504506,
+            "ErosionSystem": 0.01445558111923338,
+            "FishSystem": 0.010544215211408997,
+            "WindSystem": 0.004764785679831734,
+            "Statistics": 0.0010960880394031457,
+            "FireSystem": 8.432000331965299e-05,
+            "WeatherSystem": 3.226854164167998e-05,
+            "SocialSystem": 2.28324332679434e-05,
+            "CraftSystem": 1.831498915234387e-05,
+            "CampSystem": 1.217957283271959e-05,
+            "VillageSystem": 1.1497480068575911e-05,
+            "MigrationSystem": 1.1211526050360483e-05,
+            "PotterySystem": 7.325160222739373e-06,
+            "FarmSystem": 8.058675704940202e-06,
+            "LogSystem": 4.770554795849654e-06
+          },
+          "population_start": [
+            24227
+          ],
+          "population_end": [
+            23016
+          ],
+          "checksum_after_warmup": [
+            "0x0039019CAA7BA271"
+          ],
+          "checksum_end": [
+            "0xC8D5A3B28B7DC99B"
+          ],
+          "allocated_bytes_per_tick_median": 188147.11800000002,
+          "peak_working_set_bytes_max": 286728192,
+          "sum_system_share": 0.999950120877591,
+          "spread_fraction": 0.3208378838614754
+        },
+        "4": {
+          "limit": 4,
+          "runs": 2,
+          "tags": [
+            "r1",
+            "r2"
+          ],
+          "median_ms_per_tick": 55.871242949999996,
+          "min_ms_per_tick": 39.8204725,
+          "max_ms_per_tick": 71.9220134,
+          "values": [
+            39.8204725,
+            71.9220134
+          ],
+          "speedup": 0.8647557526729411,
+          "efficiency": 0.21618893816823528,
+          "ticks_per_second": 17.898295208769827,
+          "max_smooth_speed_median": 1.1704997839838758,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 45.919580375,
+            "HydrologySystem": 3.5649065250000005,
+            "VegetationSystem": 1.319959475,
+            "TemperatureSystem": 1.16514375,
+            "ScentSystem": 1.2570500999999998,
+            "MoistureSystem": 1.0470463,
+            "ErosionSystem": 0.8323960250000001,
+            "FishSystem": 0.36427267500000005,
+            "WindSystem": 0.329165875,
+            "Statistics": 0.055673075,
+            "FireSystem": 0.00537945,
+            "WeatherSystem": 0.00189785,
+            "SocialSystem": 0.001209,
+            "CraftSystem": 0.0009909,
+            "CampSystem": 0.0006816000000000001,
+            "VillageSystem": 0.000654275,
+            "MigrationSystem": 0.00077205,
+            "FarmSystem": 0.00043000000000000004,
+            "PotterySystem": 0.000487075,
+            "LogSystem": 0.00042125
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.813290636885363,
+            "HydrologySystem": 0.0675342703035711,
+            "VegetationSystem": 0.02520028054905836,
+            "TemperatureSystem": 0.022143921930540895,
+            "ScentSystem": 0.023190393093207484,
+            "MoistureSystem": 0.019766919540274576,
+            "ErosionSystem": 0.014968191329961989,
+            "FishSystem": 0.00677303441008228,
+            "WindSystem": 0.005800796994989016,
+            "Statistics": 0.0010440170378624544,
+            "FireSystem": 9.630829397617476e-05,
+            "WeatherSystem": 3.500462517425854e-05,
+            "SocialSystem": 2.2336073943337226e-05,
+            "CraftSystem": 1.7380199187907135e-05,
+            "CampSystem": 1.2846005109044935e-05,
+            "VillageSystem": 1.2086663123459917e-05,
+            "MigrationSystem": 1.3583530748037923e-05,
+            "FarmSystem": 7.73483076250258e-06,
+            "PotterySystem": 8.335047508376916e-06,
+            "LogSystem": 6.773354743561035e-06
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.8133355738879898,
+            "HydrologySystem": 0.0675379593424274,
+            "VegetationSystem": 0.025201655348444027,
+            "TemperatureSystem": 0.022145130892441182,
+            "ScentSystem": 0.023191665490497566,
+            "MoistureSystem": 0.019767999920974347,
+            "ErosionSystem": 0.014969016194533948,
+            "FishSystem": 0.006773405539163661,
+            "WindSystem": 0.0058011177895336205,
+            "Statistics": 0.0010440741632696433,
+            "FireSystem": 9.631360536301327e-05,
+            "WeatherSystem": 3.500654585685803e-05,
+            "SocialSystem": 2.2337299168482423e-05,
+            "CraftSystem": 1.738116114171882e-05,
+            "CampSystem": 1.2846707417315687e-05,
+            "VillageSystem": 1.2087326135316344e-05,
+            "MigrationSystem": 1.3584282156209358e-05,
+            "FarmSystem": 7.735256988026982e-06,
+            "PotterySystem": 8.335510864057255e-06,
+            "LogSystem": 6.773735633825102e-06
+          },
+          "population_start": [
+            24227
+          ],
+          "population_end": [
+            23016
+          ],
+          "checksum_after_warmup": [
+            "0x0039019CAA7BA271"
+          ],
+          "checksum_end": [
+            "0xC8D5A3B28B7DC99B"
+          ],
+          "allocated_bytes_per_tick_median": 188145.774,
+          "peak_working_set_bytes_max": 302456832,
+          "sum_system_share": 0.9999440620105268,
+          "spread_fraction": 0.5745628556845986
+        },
+        "8": {
+          "limit": 8,
+          "runs": 2,
+          "tags": [
+            "r1",
+            "r2"
+          ],
+          "median_ms_per_tick": 53.17222340000001,
+          "min_ms_per_tick": 37.213980049999996,
+          "max_ms_per_tick": 69.13046675000001,
+          "values": [
+            37.213980049999996,
+            69.13046675000001
+          ],
+          "speedup": 0.9086507138612525,
+          "efficiency": 0.11358133923265656,
+          "ticks_per_second": 18.806811828748916,
+          "max_smooth_speed_median": 1.2401107194314316,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 45.05387465,
+            "HydrologySystem": 2.5988916,
+            "TemperatureSystem": 1.123942075,
+            "VegetationSystem": 1.0599952750000001,
+            "ScentSystem": 0.9962340250000001,
+            "MoistureSystem": 0.7844552250000001,
+            "ErosionSystem": 0.8100056500000001,
+            "FishSystem": 0.38783215000000004,
+            "WindSystem": 0.285649475,
+            "Statistics": 0.056543300000000005,
+            "FireSystem": 0.004960275,
+            "WeatherSystem": 0.00184315,
+            "SocialSystem": 0.0012595,
+            "CraftSystem": 0.000885325,
+            "VillageSystem": 0.000640425,
+            "CampSystem": 0.000592625,
+            "MigrationSystem": 0.000863375,
+            "FarmSystem": 0.00047897500000000003,
+            "PotterySystem": 0.000359375,
+            "LogSystem": 0.000296425
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.8390983815467618,
+            "HydrologySystem": 0.0519885825310544,
+            "TemperatureSystem": 0.022867848301812696,
+            "VegetationSystem": 0.02104255524988903,
+            "ScentSystem": 0.01942183018606288,
+            "MoistureSystem": 0.01542272449945438,
+            "ErosionSystem": 0.015619925461988041,
+            "FishSystem": 0.00759387245604724,
+            "WindSystem": 0.0055369309725624045,
+            "Statistics": 0.0011241070748715474,
+            "FireSystem": 9.427896599016925e-05,
+            "WeatherSystem": 3.639892748012368e-05,
+            "SocialSystem": 2.4956371599808524e-05,
+            "CraftSystem": 1.7234051801275412e-05,
+            "VillageSystem": 1.2450232537178364e-05,
+            "CampSystem": 1.1707920815065629e-05,
+            "MigrationSystem": 1.5433992964800684e-05,
+            "FarmSystem": 9.251010315524486e-06,
+            "PotterySystem": 6.558845880909403e-06,
+            "LogSystem": 5.348638610768869e-06
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.8391399910445922,
+            "HydrologySystem": 0.0519911741898964,
+            "TemperatureSystem": 0.022868989636639022,
+            "VegetationSystem": 0.021043603660209742,
+            "ScentSystem": 0.019422796580548105,
+            "MoistureSystem": 0.015423492376354223,
+            "ErosionSystem": 0.015620702058498826,
+            "FishSystem": 0.007594250432944172,
+            "WindSystem": 0.005537206364287166,
+            "Statistics": 0.0011241630874665757,
+            "FireSystem": 9.428364833940294e-05,
+            "WeatherSystem": 3.6400740316892496e-05,
+            "SocialSystem": 2.4957614843107415e-05,
+            "CraftSystem": 1.7234909243048858e-05,
+            "VillageSystem": 1.2450851910664504e-05,
+            "CampSystem": 1.1708503940871753e-05,
+            "MigrationSystem": 1.5434755856100127e-05,
+            "FarmSystem": 9.251470313809114e-06,
+            "PotterySystem": 6.5591706127925665e-06,
+            "LogSystem": 5.348903186770581e-06
+          },
+          "population_start": [
+            24227
+          ],
+          "population_end": [
+            23016
+          ],
+          "checksum_after_warmup": [
+            "0x0039019CAA7BA271"
+          ],
+          "checksum_end": [
+            "0xC8D5A3B28B7DC99B"
+          ],
+          "allocated_bytes_per_tick_median": 188148.26799999998,
+          "peak_working_set_bytes_max": 332705792,
+          "sum_system_share": 0.9999507162794322,
+          "spread_fraction": 0.6002473596016678
+        },
+        "16": {
+          "limit": 16,
+          "runs": 2,
+          "tags": [
+            "r1",
+            "r2"
+          ],
+          "median_ms_per_tick": 48.931854075,
+          "min_ms_per_tick": 39.349335599999996,
+          "max_ms_per_tick": 58.51437255,
+          "values": [
+            39.349335599999996,
+            58.51437255
+          ],
+          "speedup": 0.9873931749233438,
+          "efficiency": 0.061712073432708986,
+          "ticks_per_second": 20.4365851019513,
+          "max_smooth_speed_median": 1.2750962426271346,
+          "systems_ms_per_tick": {
+            "CreatureSystem": 40.975113625000006,
+            "HydrologySystem": 2.480118825,
+            "TemperatureSystem": 1.20232435,
+            "VegetationSystem": 1.1144734250000001,
+            "ScentSystem": 0.874346975,
+            "MoistureSystem": 0.756709275,
+            "ErosionSystem": 0.76640785,
+            "FishSystem": 0.42334015,
+            "WindSystem": 0.269503275,
+            "Statistics": 0.056469450000000004,
+            "FireSystem": 0.004424775000000001,
+            "WeatherSystem": 0.0016709749999999999,
+            "SocialSystem": 0.001010875,
+            "CraftSystem": 0.000793925,
+            "VillageSystem": 0.000557,
+            "CampSystem": 0.0005513499999999999,
+            "MigrationSystem": 0.0006349000000000001,
+            "PotterySystem": 0.00036942500000000005,
+            "FarmSystem": 0.000386975,
+            "LogSystem": 0.0001763
+          },
+          "system_shares_of_tick_time": {
+            "CreatureSystem": 0.835430561585656,
+            "HydrologySystem": 0.05152151188219231,
+            "TemperatureSystem": 0.02473041150306916,
+            "VegetationSystem": 0.02314492694151393,
+            "ScentSystem": 0.01800898450639051,
+            "MoistureSystem": 0.015643550209745127,
+            "ErosionSystem": 0.015772864823497098,
+            "FishSystem": 0.008743888694795234,
+            "WindSystem": 0.00556703171512354,
+            "Statistics": 0.0011668846830305115,
+            "FireSystem": 9.087570737229702e-05,
+            "WeatherSystem": 3.447305376929255e-05,
+            "SocialSystem": 2.1261204196262328e-05,
+            "CraftSystem": 1.6863960213793393e-05,
+            "VillageSystem": 1.1705631025683416e-05,
+            "CampSystem": 1.151938707091793e-05,
+            "MigrationSystem": 1.2915195647736819e-05,
+            "PotterySystem": 7.696575620707973e-06,
+            "FarmSystem": 7.946768594847236e-06,
+            "LogSystem": 3.679236865304732e-06
+          },
+          "system_shares_of_system_sum": {
+            "CreatureSystem": 0.8354727104649581,
+            "HydrologySystem": 0.05152411024834143,
+            "TemperatureSystem": 0.02473165897157959,
+            "VegetationSystem": 0.02314609420839736,
+            "ScentSystem": 0.01800989290290185,
+            "MoistureSystem": 0.015644339232166137,
+            "ErosionSystem": 0.0157736604403401,
+            "FishSystem": 0.008744329723140511,
+            "WindSystem": 0.00556731250709332,
+            "Statistics": 0.001166943538363024,
+            "FireSystem": 9.088029152677853e-05,
+            "WeatherSystem": 3.447479257798746e-05,
+            "SocialSystem": 2.1262276191447646e-05,
+            "CraftSystem": 1.6864810333813234e-05,
+            "VillageSystem": 1.170622123591822e-05,
+            "CampSystem": 1.1519967957804953e-05,
+            "MigrationSystem": 1.2915847271527956e-05,
+            "PotterySystem": 7.696963756987665e-06,
+            "FarmSystem": 7.947169464330727e-06,
+            "LogSystem": 3.6794224020034093e-06
+          },
+          "population_start": [
+            24227
+          ],
+          "population_end": [
+            23016
+          ],
+          "checksum_after_warmup": [
+            "0x0039019CAA7BA271"
+          ],
+          "checksum_end": [
+            "0xC8D5A3B28B7DC99B"
+          ],
+          "allocated_bytes_per_tick_median": 188147.39,
+          "peak_working_set_bytes_max": 390258688,
+          "sum_system_share": 0.9999495139710789,
+          "spread_fraction": 0.3916679086107162
+        }
+      },
+      "base_median_ms_per_tick": 48.31497875,
+      "best_limit": 2
+    }
+  },
+  "system_speedups": {
+    "64x64": {
+      "CreatureSystem": 1.5167340690618436,
+      "HydrologySystem": 1.0755092333351397,
+      "ScentSystem": 1.484124519071388,
+      "TemperatureSystem": 0.7484794753747744,
+      "MoistureSystem": 1.4225045606255244,
+      "ErosionSystem": 0.8624888430642331,
+      "VegetationSystem": 2.9553828828828825,
+      "FishSystem": 1.5926519860111032,
+      "WindSystem": 0.904165191442011,
+      "Statistics": 0.8225515977368714,
+      "FireSystem": 0.8958510940608129,
+      "WeatherSystem": 0.7445215979799802,
+      "CraftSystem": 0.7574022346368715,
+      "MigrationSystem": 1.0625198349730245,
+      "SocialSystem": 1.0103007828594974,
+      "CampSystem": 0.7449664429530201,
+      "VillageSystem": 1.0887949260042282,
+      "LogSystem": 0.7544303797468355,
+      "PotterySystem": 0.9017580144777663,
+      "FarmSystem": 0.8812529219261337
+    },
+    "128x128": {
+      "CreatureSystem": 1.1063859181051985,
+      "HydrologySystem": 2.2472385662570744,
+      "VegetationSystem": 2.921691333560836,
+      "ScentSystem": 3.3564873829561455,
+      "TemperatureSystem": 0.8881013700488651,
+      "MoistureSystem": 2.6672621035353403,
+      "ErosionSystem": 0.9981008699240993,
+      "FishSystem": 1.8924365362032387,
+      "WindSystem": 0.9681507084972027,
+      "Statistics": 0.9362401935062773,
+      "FireSystem": 1.5514208389715831,
+      "WeatherSystem": 1.3055877579411084,
+      "CraftSystem": 1.3723776223776223,
+      "MigrationSystem": 1.2678983833718245,
+      "SocialSystem": 1.204033771106942,
+      "VillageSystem": 1.4186602870813396,
+      "CampSystem": 1.0828892835997632,
+      "FarmSystem": 1.3781942078364564,
+      "PotterySystem": 1.2969018932874354,
+      "LogSystem": 1.1886792452830188
+    },
+    "192x128": {
+      "CreatureSystem": 1.060344214342014,
+      "HydrologySystem": 2.666976017969298,
+      "TemperatureSystem": 0.8167817699752217,
+      "VegetationSystem": 3.8756108953978843,
+      "ScentSystem": 4.248345550010398,
+      "MoistureSystem": 3.6663029735658976,
+      "ErosionSystem": 0.9505818098850641,
+      "FishSystem": 1.7593965158571447,
+      "WindSystem": 0.8314931278774274,
+      "Statistics": 0.9168578366912069,
+      "FireSystem": 1.0620571343328113,
+      "WeatherSystem": 0.9014373716632443,
+      "MigrationSystem": 1.0962837837837838,
+      "CraftSystem": 1.1360518292682926,
+      "SocialSystem": 0.9688546550569321,
+      "VillageSystem": 1.1457446808510638,
+      "CampSystem": 1.172573189522342,
+      "FarmSystem": 1.208664259927798,
+      "PotterySystem": 1.1711635750421583,
+      "LogSystem": 1.200589970501475
+    },
+    "256x256": {
+      "CreatureSystem": 1.122284924782578,
+      "HydrologySystem": 2.9746812060990977,
+      "TemperatureSystem": 0.8317494655820163,
+      "VegetationSystem": 3.9715574888719134,
+      "ScentSystem": 4.867059226343458,
+      "MoistureSystem": 3.5200677807144674,
+      "ErosionSystem": 0.9818216045949157,
+      "FishSystem": 1.6451958423351707,
+      "WindSystem": 0.9793332528850246,
+      "Statistics": 0.9960396124203222,
+      "FireSystem": 1.3748879784918704,
+      "CraftSystem": 1.1570986593331043,
+      "WeatherSystem": 1.2917461418415122,
+      "SocialSystem": 1.045206547155105,
+      "VillageSystem": 1.1813265468426912,
+      "CampSystem": 1.2199105145413869,
+      "FarmSystem": 1.0514461830251303,
+      "MigrationSystem": 1.3880907765979598,
+      "LogSystem": 1.6577030812324927,
+      "PotterySystem": 1.4369402985074626
+    },
+    "512x512": {
+      "CreatureSystem": 0.8242129142500161,
+      "HydrologySystem": 1.5892298439260317,
+      "VegetationSystem": 1.8583426572319246,
+      "ScentSystem": 1.8934805266896284,
+      "MoistureSystem": 1.6001501708327748,
+      "TemperatureSystem": 1.0066609989539543,
+      "ErosionSystem": 0.8990082074114294,
+      "FishSystem": 1.5994070763558026,
+      "WindSystem": 0.9102886727594578,
+      "Statistics": 0.9473757026368633,
+      "FireSystem": 0.873372750708615,
+      "WeatherSystem": 0.9441819948403527,
+      "SocialSystem": 0.9096230556801284,
+      "CraftSystem": 0.7865122295390404,
+      "CampSystem": 0.7879432624113475,
+      "VillageSystem": 0.9254155419803949,
+      "MigrationSystem": 0.7927300122422074,
+      "PotterySystem": 0.6530188399347278,
+      "FarmSystem": 1.1095622720166753,
+      "LogSystem": 0.7470933578911017
+    }
+  },
+  "world_checks": {
+    "64x64": {
+      "runs": 25,
+      "population_start": [
+        353
+      ],
+      "population_end": [
+        339
+      ],
+      "checksum_after_warmup": [
+        "0x0CE3272D60CD4131"
+      ],
+      "checksum_end": [
+        "0xF0590F772D3894B7"
+      ]
+    },
+    "128x128": {
+      "runs": 25,
+      "population_start": [
+        1409
+      ],
+      "population_end": [
+        1345
+      ],
+      "checksum_after_warmup": [
+        "0x6164360D56340844"
+      ],
+      "checksum_end": [
+        "0x67D573D32DB42C64"
+      ]
+    },
+    "192x128": {
+      "runs": 25,
+      "population_start": [
+        2080
+      ],
+      "population_end": [
+        2004
+      ],
+      "checksum_after_warmup": [
+        "0x3401D02EEE45B78D"
+      ],
+      "checksum_end": [
+        "0x179E4B74B7B17895"
+      ]
+    },
+    "256x256": {
+      "runs": 25,
+      "population_start": [
+        4680
+      ],
+      "population_end": [
+        4489
+      ],
+      "checksum_after_warmup": [
+        "0x4D6D4F16644B20AB"
+      ],
+      "checksum_end": [
+        "0xD8893A9658D9F8B9"
+      ]
+    },
+    "512x512": {
+      "runs": 9,
+      "population_start": [
+        24227
+      ],
+      "population_end": [
+        23016
+      ],
+      "checksum_after_warmup": [
+        "0x0039019CAA7BA271"
+      ],
+      "checksum_end": [
+        "0xC8D5A3B28B7DC99B"
+      ]
+    }
+  },
+  "diagnostic": {
+    "64x64": {},
+    "128x128": {},
+    "192x128": {},
+    "256x256": {},
+    "512x512": {}
+  },
+  "problems": [
+    "Streuung 64x64 k1: 27,6 % um den Median",
+    "Streuung 64x64 k2: 10,0 % um den Median",
+    "Streuung 64x64 k4: 26,1 % um den Median",
+    "Streuung 64x64 k8: 27,8 % um den Median",
+    "Streuung 64x64 k16: 28,2 % um den Median",
+    "Rückschritt 64x64: Limit 16 (0,6451 ms/Tick) langsamer als Limit 8 (0,5825 ms/Tick)",
+    "Rückschritt 128x128: Limit 8 (1,2320 ms/Tick) langsamer als Limit 4 (1,2040 ms/Tick)",
+    "Rückschritt 128x128: Limit 16 (1,3626 ms/Tick) langsamer als Limit 8 (1,2320 ms/Tick)",
+    "Streuung 192x128 k2: 5,7 % um den Median",
+    "Streuung 192x128 k4: 9,4 % um den Median",
+    "Rückschritt 192x128: Limit 16 (1,8495 ms/Tick) langsamer als Limit 8 (1,7320 ms/Tick)",
+    "Rückschritt 256x256: Limit 16 (4,5930 ms/Tick) langsamer als Limit 8 (4,3396 ms/Tick)",
+    "Streuung 512x512 k2: 32,1 % um den Median",
+    "Streuung 512x512 k4: 57,5 % um den Median",
+    "Streuung 512x512 k8: 60,0 % um den Median",
+    "Streuung 512x512 k16: 39,2 % um den Median",
+    "Rückschritt 512x512: Limit 4 (55,8712 ms/Tick) langsamer als Limit 2 (46,6538 ms/Tick)"
+  ]
+}
