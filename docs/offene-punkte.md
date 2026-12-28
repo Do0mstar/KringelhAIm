@@ -396,7 +396,9 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
    Wahrnehmung zu Tickbeginn parallel (`SnapshotPerception`-Schalter, alter Pfad bleibt Default).
    Nachweis ohne Diagnose: CreatureSystem −23,9 % (1,101 → 0,838 ms), Gesamttick −14,5 %
    (1,770 → 1,514 ms); Determinismus bitgleich bei Threadlimit 1 vs 8 über vier Welten, Ökosystem
-   über drei Seeds stabil. Übernahme steht aus (Adrian); Förmlinge bleiben seriell.
+   über drei Seeds stabil. Im Spiel Default an (`SimulationHost`), Vergleichsschalter
+   `--wahrnehmung=seriell`; Godot-Spielstart geprüft (Simulation −24 %, Bildzeit 8,55 → 7,95 ms bei
+   Tempo x20). Förmlinge bleiben seriell; PR nach `main` gestellt.
 
 ## Dorf und Äcker (Meilenstein 2)
 

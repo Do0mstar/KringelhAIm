@@ -88,6 +88,40 @@ Lauf `messungen/p1a/diagnose-snapshot.json` (`--diagnose --rohdaten`, Snapshot a
 - 8 verschiedene Threads beteiligt: der rufende Thread rechnet 53.070 Stücke (14,6 %), sieben Helfer
   309.998 Stücke (85,4 %), je Helfer ~44.000 — die Verteilung ist fair, kein Helfer hungert.
 
+## Godot-Spielstart (vor Freigabe)
+
+- **Verdrahtung im Spiel:** `SimulationHost._EnterTree` schaltet `SnapshotPerception` für die
+  Spielwelt ein (Default an; Förmlinge bleiben seriell). Vergleichsschalter `--wahrnehmung=seriell`
+  (in `Switches.cs` und `docs/bildpruefung.md` eingetragen) stellt für Messungen auf den alten Pfad.
+- **Normaler Spielstart:** `Main.tscn` mit `--schnell --tempo=20`, 600 Frames ohne `--messen`,
+  Snapshot an — Exit 0, keine Fehler/Ausnahmen in der Konsole (Rohlogs lokal; extrahierte Messzeilen
+  in `messungen/p1a/godot/messungen.md`, `*.log` ist per `.gitignore` ausgeschlossen).
+- **Headless** (`--headless`, `--messen=5 --schnell --tempo=100`, Dummy-Renderer): seriell
+  `Simulation` mittel 16,13 ms/Frame, Snapshot 14,85 ms/Frame (jeweils ~270 Frames, 5 s); Exit 0.
+  Headless hat kein echtes Rendering und ist nur ein Funktionstest.
+- **Fenster-Messung, Bildzeit und Simulationszeit getrennt** (`--messen=5 --schnell --tempo=20`,
+  im Fenster, je 5 Läufe abwechselnd; Messzeilen in `messungen/p1a/godot/messungen.md`, aus den
+  Rohlogs `fenster-t20-*.log`):
+
+| Lauf | FPS | Bild ms | Simulation ms |
+|---|---:|---:|---:|
+| seriell 1 (Ausreißer, GPU-Fremdlast 264 ms) | 7,5 | 133,24 | 14,66 |
+| seriell 2 | 107,3 | 9,32 | 3,65 |
+| seriell 3 | 104,1 | 9,60 | 3,98 |
+| seriell 4 | 116,9 | 8,55 | 2,97 |
+| seriell 5 | 118,4 | 8,44 | 2,90 |
+| Snapshot 1 | 108,7 | 9,20 | 3,32 |
+| Snapshot 2 | 122,2 | 8,19 | 2,42 |
+| Snapshot 3 | 125,3 | 7,98 | 2,27 |
+| Snapshot 4 | 125,8 | 7,95 | 2,26 |
+| Snapshot 5 | 126,7 | 7,89 | 2,21 |
+
+  Letzte drei Paare (ruhige Maschine): Simulation **2,97 → 2,26 ms** (−24 %), Bildzeit
+  **8,55 → 7,95 ms** (−7 %), FPS **118 → 126**. Bei `--tempo=100` greift das Frame-Budget
+  (10 ms): beide Pfade laufen in den Deckel (15,08 vs. 14,66 ms), dort ist kein Unterschied messbar.
+  Die Werte sind Debug-Assemblies aus dem Godot-Editor-Lauf, kein Release; sie zeigen die Wirkung
+  im Spielbetrieb, die belastbare Release-Messung steht oben.
+
 ## Bekannte Abweichungen (Option A, freigegeben)
 
 - **Wahrnehmungszeitpunkt:** Alle Tiere sehen den Weltzustand zu Tickbeginn, nicht zum eigenen
@@ -102,10 +136,11 @@ Lauf `messungen/p1a/diagnose-snapshot.json` (`--diagnose --rohdaten`, Snapshot a
 ## Fazit und nächste Schritte
 
 - Die Perf-Ziele sind nachgewiesen (CS −23,9 %, Tick −14,5 %, ohne Diagnoseinstrumentierung),
-  Determinismus und Ökosystemstabilität sind gesichert. Der Snapshot-Pfad ist Übernahme-Kandidat;
-  laut Workerplan erst nach erfolgreichem Perf-Nachweis — der Nachweis liegt hier.
+  Determinismus und Ökosystemstabilität sind gesichert. Das Spiel nutzt den Snapshot-Pfad jetzt
+  standardmäßig (`SimulationHost`, Vergleichsschalter `--wahrnehmung=seriell`), der Godot-Spielstart
+  ist geprüft; Entscheidung: **übernehmen** (PR nach `main`).
 - Förmlinge: bei Weltgrößen mit Förmlingen ist der serielle Wahrnehmungspfad für sie erhalten;
   eine Snapshot-Verteilung für Förmlinge wäre ein Folgeschritt (Dorfschronik muss dann gesichert werden).
 - Nächster Hebel laut P0d: `Decide` ohne Wahrnehmung (0,890 − 0,726 ≈ 0,16 ms) und `Act` (0,254 ms)
-  sind jetzt die größtenCreatureSystem-Posten; weitere Parallelisierung würde dort ansetzen und
+  sind jetzt die größten CreatureSystem-Posten; weitere Parallelisierung würde dort ansetzen und
   weitere Abweichungen bringen — Rücksprache nötig.

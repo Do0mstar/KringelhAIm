@@ -27,6 +27,9 @@ public partial class SimulationHost : Node
         // Normalerweise hat der Ladebildschirm sie schon gebaut; startet man Main.tscn direkt, kurz selbst bauen.
         Sim = WorldBuilder.Prepared ?? WorldBuilder.Build(warmupDays: 8);
         WorldBuilder.Prepared = null;
+        // P1a (Option A, freigegeben): Wahrnehmung zu Tickbeginn parallel; Förmlinge bleiben am seriellen Pfad.
+        // "-- --wahrnehmung=seriell" schaltet für Vergleichsmessungen auf den alten Pfad zurück.
+        if (Sim.Creatures != null) Sim.Creatures.SnapshotPerception = Switches.Text("--wahrnehmung") != "seriell";
     }
 
     public override void _Ready()
