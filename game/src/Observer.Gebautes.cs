@@ -23,6 +23,8 @@ public partial class Observer
         public Node3D View = null!;
         public List<Piece> Pieces = new();
         public List<Lashing> Lashings = new();
+        /// <summary>Hölzer, die noch ineinander stecken und deshalb nicht aneinander stoßen.</summary>
+        public List<(Piece A, Piece B)> Passing = new();
         public List<int> Fields = new();
         public CraftSite Site = null!;
         /// <summary>Was die Simulation dazustellt: hängender Fisch, Tröge.</summary>
@@ -67,6 +69,7 @@ public partial class Observer
         _bpView!.GetParent().AddChild(stand.View);
         stand.Pieces.AddRange(_pieces);
         stand.Lashings.AddRange(_lashings);
+        stand.Passing.AddRange(_passing);
         stand.Fields.AddRange(_bpFields);
         _seeThrough.Clear();
         foreach (var p in _pieces)
@@ -91,6 +94,7 @@ public partial class Observer
         _stands.Remove(stand);
         _pieces.AddRange(stand.Pieces);
         _lashings.AddRange(stand.Lashings);
+        _passing.AddRange(stand.Passing);
         foreach (var n in ViewsOf(stand)) n.Reparent(_bpView!, false);
         stand.View.QueueFree();
         foreach (var p in stand.Pieces)

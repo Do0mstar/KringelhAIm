@@ -158,6 +158,9 @@ Offen:
   0,6 bis 2 cm. Der Stock trägt 600 N mit 1 bis 6 cm Nachgeben, bei 6000 N reißt er ab (`--bauphysik=quer`). Härtere Bindungen (auch Jolt-Gelenke) schaukelten sich mit drei verbundenen Teilen auf.
 - Nur Stock und Ast; Steine, Laub und Lehm bleiben bei der freien Hand.
 
+Code-Review der Querverbindung (28.12.2026): behoben, nachgestellt mit `--bauphysik=querfehler`. Offen, geht nur mit echter Maus:
+Ruckt das gehaltene Teil noch nach dem Drehen der Sicht (`CameraRig._warping`), und greift ein Linksklick während des Drehens das richtige Teil?
+
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
 Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
 nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,
