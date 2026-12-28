@@ -151,6 +151,7 @@ public partial class Observer
         _bpView.AddChild(_landing);
         CreateGriffAnzeige();
         CreateBindAnzeige();
+        CreateQuerAnzeige();
         _bpShown = "";
         _finishAt = -1;
         StartSpots();
@@ -162,6 +163,8 @@ public partial class Observer
     private void StopBauPhysik()
     {
         if (_bp == null) return;
+        CancelSpan();
+        _spansSet.Clear();
         ReleasePiece();
         PutBrushAway();
         _dig = null;
@@ -171,6 +174,8 @@ public partial class Observer
         _bp = null;
         _bpView = null;
         _pieces.Clear();
+        _passing.Clear();
+        _restAt.Clear();
         _lashings.Clear();
         _lashHover = null;
         CancelRow();
@@ -257,6 +262,8 @@ public partial class Observer
     /// <summary>„Alles wegräumen“: alle Teile weg.</summary>
     private void ResetPieces()
     {
+        CancelSpan();
+        _spansSet.Clear();
         CancelRow();
         _rowQueue.Clear();
         _lastRow.Clear();
@@ -296,10 +303,13 @@ public partial class Observer
         foreach (var p in _pieces) { p.Prev = p.Curr; p.Curr = p.Body.GlobalTransform; CaptureChain(p); }
         Prof("lage");
 
+        if (_span != null) { ProfEnd(); return; } // Vorschau der Querverbindung offen: der Bau steht still
+
         // Überfahren: Teil unter der Maus leuchtet
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
         Prof("maus");
 
+        UpdatePassing();
         if (_held != null) DriveHeld(dt);
         Prof("hand");
         ProcessRowQueue();
@@ -322,6 +332,7 @@ public partial class Observer
         ProcessWater(dt);
         Prof("wasser");
         MeasureZitter();
+        SettleSpans(dt);
         SettleAll();
         Prof("einschlafen");
         UpdateSeeThrough();
@@ -401,7 +412,7 @@ public partial class Observer
         UpdateLashViews();
         UpdateAreaHover();
         UpdateRow();
-
+        UpdateSpan();
 
         // Arbeitslicht nur, wenn es dunkel ist
         if (_bpView.GetNodeOrNull<OmniLight3D>("Arbeitslicht") is { } lamp)
