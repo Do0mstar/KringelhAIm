@@ -163,8 +163,9 @@ public partial class Observer
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
                 // Umschalt + Klick auf ein Teil: Reihe weiterziehen (das Teil bleibt stehen); Lehmflächen greift man nicht
-                if (mb.ShiftPressed && _held == null && PieceHit(mb.Position) is { Piece.Clay: null } rowHit) StartRow(PullShingle(rowHit.Piece, rowHit.Point) ?? rowHit.Piece, mb.Position);
-                else if (PieceHit(mb.Position) is { Piece.Clay: null } hit) Grab(PullShingle(hit.Piece, hit.Point) ?? hit.Piece, hit.Point); // auf einer Dachfläche: das Bündel
+                // der Ort kommt vom Zeiger, nicht aus dem Ereignis: Beim Drehen ist die Maus gefangen und meldet einen anderen
+                if (mb.ShiftPressed && _held == null && PieceHit(Pointer) is { Piece.Clay: null } rowHit) StartRow(PullShingle(rowHit.Piece, rowHit.Point) ?? rowHit.Piece, Pointer);
+                else if (PieceHit(Pointer) is { Piece.Clay: null } hit) Grab(PullShingle(hit.Piece, hit.Point) ?? hit.Piece, hit.Point); // auf einer Dachfläche: das Bündel
                 else AreaClick();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false }:
@@ -298,7 +299,7 @@ public partial class Observer
     private void Grab(Piece p, Vector3 point)
     {
         _held = p;
-        _home = new PieceHome(false, BodiesOf(p).Select(b => b.GlobalTransform).ToList());
+        _home = new PieceHome(false, BodiesOf(p).Select(b => b.GlobalTransform).ToList(), BuriedOf(p));
         _grabPointer = Pointer;
         _grabLocal = BodyNear(p, point).GlobalTransform.AffineInverse() * point;
         _handY = point.Y - PhysOrigin.Y + (p.Stuck ? 0f : Griff.StartLift); // einen steckenden Stock nicht gleich herausziehen
@@ -322,6 +323,7 @@ public partial class Observer
         foreach (var b in BodiesOf(p)) { b.GravityScale = 1f; b.AngularDamp = p.IsLeaves ? Laub.AngularDamp : p.IsStick ? 1.5f : 1.2f; }
         p.ReleasedAt = Now;
         if (p.Stuck) p.Axis0 = -p.BuriedSign * EndBody(p, p.BuriedSign).GlobalBasis.X.Normalized(); // der Boden hält ihn, wie man ihn losließ
+        if (_span == null) LayIntoForks(p);
         ForkPullOnRelease(p);
         _twistActive = false;
         _pivotFor = null;
@@ -337,7 +339,10 @@ public partial class Observer
     {
         const float up = 4f, fall = 12f;
         // stehende Hölzer, an denen der Stock einrasten kann, hebt er nicht über sich hinweg: sonst springt er 2 m hoch
-        var own = RidsOf(BodiesOf(h).Concat(_passing.Where(x => x.A == h).SelectMany(x => BodiesOf(x.B)))).ToList();
+        // und woran er schon gebunden ist, auch nicht: sonst zieht ihn die Hand gleich wieder aus der Schnur
+        var past = _passing.Where(x => x.A == h).Select(x => x.B)
+            .Concat(_lashings.Where(l => l.A == h || l.B == h).Select(l => l.A == h ? l.B : l.A));
+        var own = RidsOf(BodiesOf(h).Concat(past.SelectMany(BodiesOf))).ToList();
         var space = _cam.GetWorld3D().DirectSpaceState;
         float need = up - fall;
         foreach (var b in BodiesOf(h))

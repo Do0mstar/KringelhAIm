@@ -44,6 +44,7 @@ public partial class CameraRig : Node3D
     private Vector2 _pressAt, _travel;
     private InputEventMouseButton? _press;
     private bool _captured;
+    private bool _warping;                  // Zeiger ist zurückgesetzt, die Maus hat sich seitdem noch nicht gemeldet
     private Vector3 _grabbed;                   // beim Verschieben: dieser Weltpunkt bleibt unter dem Zeiger
     private bool _panFlat;
     private Vector2 _panLast;
@@ -98,7 +99,7 @@ public partial class CameraRig : Node3D
     }
 
     /// <summary>Der Zeiger, wie ihn das Spiel sehen soll: beim Drehen bleibt er, wo gedrückt wurde.</summary>
-    public Vector2 Pointer => ScriptPointer?.Invoke() ?? (_captured ? _pressAt : GetViewport().GetMousePosition());
+    public Vector2 Pointer => ScriptPointer?.Invoke() ?? (_captured || _warping ? _pressAt : GetViewport().GetMousePosition());
 
     public override void _Ready()
     {
@@ -147,6 +148,7 @@ public partial class CameraRig : Node3D
     /// <summary>Läuft gerade eine Bewegung mit der Maus, sieht die Kamera Weg und Loslassen vor allem anderen, auch über Tafeln.</summary>
     public override void _Input(InputEvent e)
     {
+        if (_warping && e is InputEventMouseMotion) _warping = false;
         switch (e)
         {
             // Loslassen nie verschlucken: die Oberfläche zählt mit, welche Tasten unten sind
@@ -243,6 +245,7 @@ public partial class CameraRig : Node3D
         Input.MouseMode = Input.MouseModeEnum.Visible;
         GetViewport().WarpMouse(_pressAt);
         _captured = false;
+        _warping = true; // bis die Maus sich wieder meldet, kennt das Fenster noch den Ort von vor dem Zurücksetzen
     }
 
     public override void _Notification(int what)

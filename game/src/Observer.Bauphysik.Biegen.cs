@@ -276,6 +276,9 @@ public partial class Observer
         foreach (var b in BodiesOf(p))
         {
             b.GlobalPosition += step;
+            // gleich an die Physik: Godot meldet den Ort sonst erst am Ende des Bilds, und ein Physikschritt davor setzt den Körper
+            // auf den alten Ort zurück (28.12.2026: Bindung rutschte ab, ein zurückgelegter Ast sprang aus dem Loch)
+            b.ForceUpdateTransform();
             b.LinearVelocity = Vector3.Zero;
             b.AngularVelocity = Vector3.Zero;
         }

@@ -54,7 +54,7 @@ public partial class Observer
         // "--bauphysik=frei": gleich im Baumodus, ohne Ablauf, für den Test von Hand
         if (_bp == null || parts[0] == "frei") return;
         _bpLiftMode.ButtonPressed = false; // die Abläufe stellen die Höhe selbst
-        _freeHand = parts[0] != "quer"; // die übrigen prüfen die freie Hand (wie mit Umschalt)
+        _freeHand = parts[0] is not ("quer" or "querfehler"); // die übrigen prüfen die freie Hand (wie mit Umschalt)
         _bpScript = (parts[0] switch
         {
             "stapel" => StackScript(),
@@ -69,6 +69,7 @@ public partial class Observer
             "kamera" => KameraScript(),
             "klick" => KlickScript(),
             "quer" => QuerScript(),
+            "querfehler" => QuerFehlerScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),

@@ -47,10 +47,16 @@ public partial class Observer
         /// <summary>Hat sich in so vielen Sekunden an einem gebundenen Gerüst nichts weiter als so viel (m) und so viel (rad)
         /// bewegt, ruht es bis zur nächsten Berührung.</summary>
         public static float RestTime = 0.35f, RestMove = 0.002f, RestTurn = 0.02f;
+        /// <summary>Schneller (m/s) als so kippt ein Teil noch; ein Gerüst, das nur schwingt, bleibt unter 0,12.</summary>
+        public static float StillMoving = 0.15f;
         /// <summary>So stark (1/s) wird das Gerüst kurz nach dem Setzen beruhigt.</summary>
         public static float Calm = 30f;
         /// <summary>Nur jeden so vielten Physikschritt wird geprüft, an welchen Hölzern das gehaltene Teil vorbeigeht.</summary>
         public static int PassEvery = 6;
+        /// <summary>Liegt ein losgelassenes Holz höchstens so weit (m) von einer Kerbe weg in der Gabel, wird es höchstens so weit in sie hineingehoben.</summary>
+        public static float IntoFork = 0.3f;
+        /// <summary>Ist der alte Platz besetzt, kommt das Teil höchstens so weit (m) darüber zu liegen, in solchen Schritten gesucht.</summary>
+        public static float HomeLift = 3f, HomeStep = 0.05f;
     }
 
     /// <summary>Stelle an einem Holz oder am Boden, an der ein Ende sitzt.</summary>
@@ -82,8 +88,13 @@ public partial class Observer
         public Piece? EndWood;
     }
 
-    /// <summary>Woher das Teil kam: aus dem Baukasten oder von einem Platz auf dem Feld.</summary>
-    private sealed record PieceHome(bool FromKit, List<Transform3D> Bodies);
+    /// <summary>Woher das Teil kam: aus dem Baukasten oder von einem Platz auf dem Feld, dort vielleicht eingegraben.</summary>
+    private sealed record PieceHome(bool FromKit, List<Transform3D> Bodies, Buried? Buried = null);
+
+    /// <summary>So steckte ein Holz im Boden.</summary>
+    private sealed record Buried(int Sign, Vector3 Axis0, Vector3 Hole, float Depth);
+
+    private static Buried? BuriedOf(Piece p) => p.Stuck ? new Buried(p.BuriedSign, p.Axis0, p.Hole, p.Depth) : null;
 
     private SpanDrag? _span;
     private PieceHome? _home;               // des gehaltenen Teils
@@ -478,7 +489,12 @@ public partial class Observer
         s.Ghost.QueueFree();
         if (IsInstanceValid(s.Piece.View)) s.Piece.View.Visible = true;
         // die Pause zählt für keine Bindung als Zeit
-        foreach (var l in _lashings) { l.PullFrom += Now - s.Since; l.OverSince = -1; }
+        double pause = Now - s.Since;
+        foreach (var l in _lashings) { l.PullFrom += pause; l.OverSince = -1; }
+        _windFrom += pause; // ebenso wenig für die Windprobe
+        // Was gerade noch kippte, hat in der Pause nicht geruht. Für alles, was nur noch schwingt, zählt sie: Bleibt das Gerüst
+        // länger wach, geben die Schnüre weiter nach (gemessen 28.12.2026: der Stock sackt unter 600 N 80 statt 5 cm).
+        foreach (var p in _restAt.Keys.Where(p => Motion(p).V > Quer.StillMoving).ToList()) _restAt.Remove(p);
         _span = null;
         HoldStill(false);
         _spanDotA.Visible = _spanDotB.Visible = _spanNear.Visible = _spanLevel.Visible = _spanLabel.Visible = false;
@@ -488,12 +504,12 @@ public partial class Observer
     }
 
     /// <summary>Zeiger vom Holz weg, bevor losgelassen wurde: Das Teil hängt wieder an der Hand, unter dem Zeiger.</summary>
-    private void BackToHand()
+    private void BackToHand(Vector3? at = null)
     {
         var p = _span!.Piece;
         CloseSpan();
-        var to = MouseOnHandPlane(Pointer);
-        ShiftAll(p, to - _hand);
+        var to = at ?? MouseOnHandPlane(Pointer);
+        ShiftAll(p, to - (at == null ? _hand : At(p, _grabLocal)));
         _hand = _handLast = to;
         _handVel = Vector3.Zero;
         _still = null;
@@ -513,6 +529,7 @@ public partial class Observer
         foreach (var b in BodiesOf(p))
         {
             b.GlobalTransform = at[at.Count == 1 ? 0 : k++];
+            b.ForceUpdateTransform(); // siehe ShiftAll
             b.LinearVelocity = b.AngularVelocity = Vector3.Zero;
         }
         Placed(p);
@@ -547,13 +564,7 @@ public partial class Observer
         if (plan.End!.Wood != null) TieAt(p, plan.End, plan.Q1);
         else
         {
-            p.Stuck = true;
-            p.BuriedSign = plan.Sign;
-            p.Axis0 = plan.Up;
-            p.Hole = plan.Q1;
-            p.Depth = plan.Depth;
-            EndBody(p, plan.Sign).CollisionMask = PieceLayer;
-            UpdateHole(p);
+            Bury(p, new Buried(plan.Sign, plan.Up, plan.Q1, plan.Depth));
             Crumbs(p.Hole);
         }
         foreach (var o in plan.Through) LetPass(p, o);
@@ -612,14 +623,52 @@ public partial class Observer
         if (_held == s.Piece) ReleasePiece();
         _forkPullUntil.Remove(s.Piece);
         CloseSpan();
-        if (_home is { FromKit: false } home) PlaceBodies(s.Piece, home.Bodies);
+        if (_home is { FromKit: false } home) ReturnHome(s.Piece, home);
         else RemovePiece(s.Piece);
+    }
+
+    /// <summary>
+    /// Zurück an den alten Platz; was dort eingegraben war, steckt wieder. Liegt dort inzwischen etwas, kommt das Teil
+    /// darüber zu liegen, statt den Bau auseinanderzudrücken.
+    /// </summary>
+    private void ReturnHome(Piece p, PieceHome home)
+    {
+        float up = 0f;
+        while (up < Quer.HomeLift && !HomeFree(p, home, up)) up += Quer.HomeStep;
+        PlaceBodies(p, home.Bodies.Select(t => t with { Origin = t.Origin + Vector3.Up * up }).ToList());
+        SetSleeping(p, false);
+        if (up > 0f || home.Buried is not { } at) return;
+        Bury(p, at);
+    }
+
+    /// <summary>Das Teil liegt schon richtig: Ab jetzt hält es der Boden.</summary>
+    private void Bury(Piece p, Buried at)
+    {
+        p.FloorPending = false;
+        foreach (var b in BodiesOf(p)) b.CollisionMask = FloorLayer | PieceLayer;
+        p.Stuck = true;
+        (p.BuriedSign, p.Axis0, p.Hole, p.Depth) = (at.Sign, at.Axis0, at.Hole, at.Depth);
+        EndBody(p, at.Sign).CollisionMask = PieceLayer;
+        UpdateHole(p);
+    }
+
+    /// <summary>
+    /// Kurzer Rechtsklick, während der Anfang eingerastet, aber noch nicht losgelassen ist: Das Teil hängt wieder an der Hand,
+    /// genau an der gezeigten Stelle, und wird dort gebunden oder eingegraben wie sonst auch.
+    /// </summary>
+    private void SpanStartPressed()
+    {
+        var (p, to) = (_span!.Piece, _span.Plan.Q0);
+        BackToHand(to);
+        _handY = to.Y - PhysOrigin.Y;
+        SpacePressed(p);
     }
 
     /// <summary>Strg+Z: die letzte Querverbindung zurücknehmen, wenn nichts anderes daran hängt.</summary>
     private void UndoSpan()
     {
-        _spansSet.RemoveAll(x => !_pieces.Contains(x.Piece) || !Holds(x.Piece));
+        // gelöst und anders verbaut (zum Beispiel als Pfosten eingegraben): keine Querverbindung mehr
+        _spansSet.RemoveAll(x => !_pieces.Contains(x.Piece) || !_lashings.Any(l => l.Span && l.A == x.Piece));
         if (_held != null) return;
         if (_spansSet.Count == 0)
         {
@@ -634,10 +683,10 @@ public partial class Observer
         if (home.FromKit) { RemovePiece(p); return; }
         UnbindPiece(p);
         Unstick(p, false);
-        PlaceBodies(p, home.Bodies);
+        ReturnHome(p, home);
     }
 
-    private bool HomeFree(Piece p, PieceHome home)
+    private bool HomeFree(Piece p, PieceHome home, float up = 0f)
     {
         var own = RidsOf(BodiesOf(p)).ToList();
         var space = _cam.GetWorld3D().DirectSpaceState;
@@ -645,6 +694,7 @@ public partial class Observer
         foreach (var b in BodiesOf(p))
         {
             var at = home.Bodies[k++];
+            at.Origin += Vector3.Up * up;
             foreach (var cs in b.GetChildren().OfType<CollisionShape3D>())
                 if (space.Touching(cs.Shape, at * cs.Transform, PieceLayer, 1, exclude: own).Count > 0) return false;
         }
@@ -726,8 +776,46 @@ public partial class Observer
             bool bound = _lashings.Any(l => l.A == a && l.B == b || l.A == b && l.B == a);
             if (!bound && Overlap(a, b)) continue;
             _passing.RemoveAt(i);
-            if (bound) continue; // gebunden stoßen sie ohnehin nicht (Bind)
-            foreach (var x in BodiesOf(a)) foreach (var y in BodiesOf(b)) { x.RemoveCollisionExceptionWith(y); y.RemoveCollisionExceptionWith(x); }
+            if (!bound) Collide(a, b); // gebunden stoßen sie ohnehin nicht (Bind)
+        }
+    }
+
+    private static void Collide(Piece a, Piece b)
+    {
+        foreach (var x in BodiesOf(a)) foreach (var y in BodiesOf(b)) { x.RemoveCollisionExceptionWith(y); y.RemoveCollisionExceptionWith(x); }
+    }
+
+    /// <summary>
+    /// Von Hand in eine Gabel gelegt: Solange das Holz in der Hand war, ging es durch die Zinken hindurch. Beim Loslassen kommt
+    /// es knapp darüber und stößt gleich wieder an sie, sonst fiele es durch die Gabel.
+    /// </summary>
+    private void LayIntoForks(Piece p)
+    {
+        if (!p.IsStick || p.IsLeaves || p.Segs.Count == 0 || p.Stuck || _lashings.Any(l => l.A == p || l.B == p)) return;
+        if (BodiesOf(p).Max(b => b.LinearVelocity.Length()) > Gabelzug.ThrowSpeed) return;
+        var line = SegTf(p, 0);
+        var axis = (line.Basis * (p.Segs[0].To - p.Segs[0].From)).Normalized();
+        if (Mathf.Abs(axis.Y) > Mathf.Sin(Mathf.DegToRad(Gabelzug.MaxSlope))) return;
+        bool InFork(Piece w) => NotchOf(w, p.Radius) is { } n && Overlap(p, w) && Enumerable.Range(0, ShaftSegs(p)).Any(i =>
+            ClosestOnSegments(n.At, n.At, SegTf(p, i) * p.Segs[i].From, SegTf(p, i) * p.Segs[i].To).Item2.DistanceTo(n.At) < Quer.IntoFork);
+        var forks = _passing.Where(x => x.A == p && InFork(x.B)).Select(x => x.B).ToList();
+        if (forks.Count == 0) return;
+        var rids = RidsOf(forks.SelectMany(BodiesOf)).ToHashSet();
+        var space = _cam.GetWorld3D().DirectSpaceState;
+        var own = RidsOf(BodiesOf(p)).ToList();
+        bool Free(float up) => BodiesOf(p).All(b => b.GetChildren().OfType<CollisionShape3D>().All(cs =>
+        {
+            var at = b.GlobalTransform * cs.Transform;
+            at.Origin += Vector3.Up * up;
+            return !space.Touching(cs.Shape, at, PieceLayer, 8, exclude: own).Any(rids.Contains);
+        }));
+        for (float up = 0f; up <= Quer.IntoFork; up += 0.01f)
+        {
+            if (!Free(up)) continue;
+            ShiftAll(p, Vector3.Up * up);
+            _passing.RemoveAll(x => x.A == p && forks.Contains(x.B));
+            foreach (var w in forks) Collide(p, w);
+            return;
         }
     }
 
@@ -758,6 +846,9 @@ public partial class Observer
                 return FixSpanStart();
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } when _span != null:
                 SetSpan();
+                return true;
+            case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when _span is { Fixed: false }:
+                SpanStartPressed();
                 return true;
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true } when _span != null:
             case InputEventKey { Pressed: true, Keycode: Key.Escape } when _span != null:
@@ -803,5 +894,5 @@ public partial class Observer
     /// <summary>Hinweis in der Tafel, solange die Vorschau offen ist.</summary>
     private string SpanHint() => _span!.Fixed
         ? "Zweites Holz oder Boden: Klick setzt · Rechtsklick oder Esc: abbrechen · Sicht drehen, zoomen und verschieben geht dabei"
-        : "Loslassen setzt den Anfang · weg vom Holz: wieder frei · Umschalt halten: freie Hand";
+        : "Loslassen setzt den Anfang · Rechtsklick bindet nur hier · weg vom Holz: wieder frei · Umschalt halten: freie Hand";
 }
