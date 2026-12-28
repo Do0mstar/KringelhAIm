@@ -42,6 +42,8 @@ public partial class Observer
         public static float Tighten = 25f, MaxTighten = 0.03f;
         /// <summary>Gibt sie später unter neuer Last mehr als so viel (m) nach, spannt sie sich so schnell (1/s) nach.</summary>
         public static float Give = 0.015f, TightenLater = 5f;
+        /// <summary>Bewegen sich die beiden Hölzer an der Stelle schneller (m/s) als so gegeneinander, spannt sie nur noch gegen das Gewicht nach.</summary>
+        public static float StillPull = 0.1f;
         /// <summary>Kippt das Holz um mehr als so viel (rad), dreht sich die feste Bindung mit.</summary>
         public static float FirmTurn = 0.15f;
         /// <summary>Hat sich in so vielen Sekunden an einem gebundenen Gerüst nichts weiter als so viel (m) und so viel (rad)

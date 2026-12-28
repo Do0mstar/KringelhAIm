@@ -161,6 +161,14 @@ Offen:
 Code-Review der Querverbindung (28.12.2026): behoben, nachgestellt mit `--bauphysik=querfehler`. Offen, geht nur mit echter Maus:
 Ruckt das gehaltene Teil noch nach dem Drehen der Sicht (`CameraRig._warping`), und greift ein Linksklick während des Drehens das richtige Teil?
 
+Endloses Pendeln im großen Gerüst (Adrians Video vom 28.12.2026): Das Nachspannen der Bindungen (`Quer.TightenLater`) hinkte beim
+Schwingen hinterher und schob jedes Mal nach. Jetzt spannt eine Bindung in Bewegung (über `Quer.StillPull`) nur noch senkrecht nach,
+gegen das Gewicht. Messen mit `--bauphysik=schaukel:99:<startwert>`. Offen:
+- Nach kräftigen Stößen pendelt manches Gerüst (Startwert 5) noch über 3 s, liegt nach 11 s aber still. In großen Gerüsten gibt ein
+  Querholz bei 150 N 5 bis 16 cm nach, bei 600 N 12 bis 44 cm.
+- Beim Beenden stürzt Godot nach dem Ablauf `reihe` ohne Fenster manchmal ab (Signal 11 im Aufräumen der Engine, nach allen
+  Messungen; auch ohne diese Änderung). Ob das im Fenster beim Schließen auch geschieht, ist ungeprüft.
+
 Baufläche aus mehreren Feldern (23.12.2026, Adrian: „man soll auch größer als ein hex feld bauen können“): Mit leerer
 Hand über ein angrenzendes Feld gleicher Höhe fahren, „+“ erscheint, Klick nimmt es dazu; Rechtsklick auf ein leeres Feld
 nimmt es weg, solange die Fläche zusammenhängt (Startfeld bleibt). Höchstens 7 Felder (`Flaeche.MaxFields`). Licht,

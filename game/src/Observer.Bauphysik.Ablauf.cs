@@ -70,6 +70,7 @@ public partial class Observer
             "klick" => KlickScript(),
             "quer" => QuerScript(),
             "querfehler" => QuerFehlerScript(),
+            "schaukel" => SchaukelScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),
