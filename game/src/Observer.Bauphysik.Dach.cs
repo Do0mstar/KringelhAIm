@@ -52,6 +52,7 @@ public partial class Observer
         public Vector2I Slot;           // x quer, y entlang des Gefälles (größer = weiter unten)
         public Transform3D Local;       // Lage des Bündels in der Fläche (mit Größe)
         public double SlideUntil;
+        public float Fill = 1f;         // Dicke in Lagen (gestreutes Laub am Boden)
     }
 
     /// <summary>Eine Dachfläche (oder ein Bett): x quer, y die Flächennormale, z das Gefälle hinab.</summary>
@@ -60,6 +61,10 @@ public partial class Observer
         public readonly List<Shingle> Shingles = new();
         public bool MeshDirty;
         public double TornAt = -1;
+        public float RowLift = Dach.RowLift;                    // eben Gestreutes hat keine Schindelreihen
+        public bool Strewn, Painting;                           // gestreut (Observer.Bauphysik.Streuen.cs); wird gerade gestreut
+        public readonly HashSet<RigidBody3D> Pierced = new();   // ragt hindurch: stößt die Fläche nie
+        public readonly HashSet<RigidBody3D> Loose = new();     // stößt sie nur nicht, solange gestreut wird
         public Shingle? Find(Vector2I slot) => Shingles.FirstOrDefault(s => s.Slot == slot);
     }
 
@@ -75,7 +80,7 @@ public partial class Observer
     {
         if (_bp == null) return;
         foreach (var p in _pieces)
-            if (p.Thatch is { MeshDirty: true } t && t.Shingles.All(s => s.SlideUntil <= Now)) RebuildThatch(p);
+            if (p.Thatch is { MeshDirty: true, Painting: false } t && t.Shingles.All(s => s.SlideUntil <= Now)) RebuildThatch(p);
         TearInWind();
         if (_thatchTick++ % Dach.CheckEvery != 0) return;
         MergeRoofs();
@@ -132,13 +137,15 @@ public partial class Observer
     /// </summary>
     private void MergeRoofs()
     {
-        var roofs = _pieces.Where(p => p.Thatch is { Shingles.Count: > 0 } && p != _held).ToList();
+        var roofs = _pieces.Where(p => p.Thatch is { Shingles.Count: > 0, Painting: false } && p != _held).ToList();
         for (int i = 0; i < roofs.Count; i++)
             for (int j = 0; j < roofs.Count; j++)
             {
                 var big = roofs[i]; var small = roofs[j];
                 if (big == small || !_pieces.Contains(big) || !_pieces.Contains(small)) continue;
                 if (small.Thatch!.Shingles.Count > big.Thatch!.Shingles.Count) continue;
+                // zwei gestreute Flächen haben verschiedene Raster: Zusammenlegen schöbe Bündel dorthin, wo nichts trägt
+                if (small.Thatch.Strewn && big.Thatch.Strewn) continue;
                 if (small.Body.LinearVelocity.Length() > Dach.RestSpeed || big.Body.LinearVelocity.Length() > Dach.RestSpeed) continue;
                 var tfB = big.Body.GlobalTransform; var tfS = small.Body.GlobalTransform;
                 if (tfB.Basis.Y.Normalized().Dot(tfS.Basis.Y.Normalized()) < Dach.JoinNormal) continue;
@@ -155,7 +162,9 @@ public partial class Observer
                     s.P.Body.GlobalTransform = new Transform3D(w.Basis.Orthonormalized(), w.Origin);
                     s.P.View.Transform = new Transform3D(w.Basis, w.Origin - PhysOrigin);
                     AddShingle(big, s.P);
+                    if (s.Fill != 1f) SetFill(big, big.Thatch.Shingles[^1], s.Fill);
                 }
+                foreach (var b in small.Thatch.Pierced) if (IsInstanceValid(b)) Except(big, b, true);
                 RemovePiece(small);
             }
     }
@@ -173,28 +182,35 @@ public partial class Observer
         }
         down = down.Normalized();
         var basis = new Basis(n.Cross(down).Normalized(), n, down).Orthonormalized();
-        var origin = a.Body.GlobalPosition;
+        var roof = MakeSheet(new Transform3D(basis, a.Body.GlobalPosition));
+        AddShingle(roof, a);
+        AddShingle(roof, b);
+    }
+
+    /// <summary>Leere Fläche an dieser Lage (Physikraum); Bündel kommen mit <see cref="AddShingle"/> dazu.</summary>
+    private Piece MakeSheet(Transform3D tf)
+    {
         var body = new RigidBody3D
         {
             Mass = 1f, CanSleep = true, ContactMonitor = true, MaxContactsReported = 8,
             LinearDamp = Laub.LinearDamp, AngularDamp = Laub.AngularDamp,
             PhysicsMaterialOverride = new PhysicsMaterial { Friction = Laub.Friction, Bounce = 0f, Rough = true },
         };
-        var roof = Finish(body, new ArrayMesh(), a.Mat, new[] { Vector3.Zero }, false, new ArrayMesh());
+        var roof = Finish(body, new ArrayMesh(), LeafMaterial(), new[] { Vector3.Zero }, false, new ArrayMesh());
         roof.IsLeaves = true;
         roof.Kind = "blätterdach";
         roof.Thatch = new Thatch();
-        body.Transform = new Transform3D(basis, origin - PhysOrigin);
-        roof.Prev = roof.Curr = new Transform3D(basis, origin);
+        body.Transform = new Transform3D(tf.Basis, tf.Origin - PhysOrigin);
+        roof.Prev = roof.Curr = tf;
         _bp!.AddChild(body);
         _bpView!.AddChild(roof.View);
         _pieces.Add(roof);
-        AddShingle(roof, a);
-        AddShingle(roof, b);
+        return roof;
     }
 
     /// <summary>Bündel auf die Fläche: nächster freier Platz neben den anderen, sanft hingleiten, dann Teil des Netzes.</summary>
-    private void AddShingle(Piece roof, Piece leaf)
+    /// <remarks>Mit <paramref name="place"/> (Streuen) genau dorthin, ohne anzuschmiegen.</remarks>
+    private void AddShingle(Piece roof, Piece leaf, Vector2I? place = null, double? slide = null)
     {
         var t = roof.Thatch!;
         var tf = roof.Body.GlobalTransform;
@@ -202,7 +218,8 @@ public partial class Observer
         var st = Steps;
         var want = new Vector2(l.X / st.X, l.Z / st.Y);
         var slot = new Vector2I(Mathf.RoundToInt(want.X), Mathf.RoundToInt(want.Y));
-        if (t.Shingles.Count > 0 && (t.Find(slot) != null || !t.Shingles.Any(s => (s.Slot - slot).LengthSquared() <= 2)))
+        if (place is { } given) slot = given;
+        else if (t.Shingles.Count > 0 && (t.Find(slot) != null || !t.Shingles.Any(s => (s.Slot - slot).LengthSquared() <= 2)))
         {
             // frei und neben einem belegten, möglichst nah an der Stelle, wo es liegt
             var free = t.Shingles.SelectMany(s => new[] { new Vector2I(1, 0), new Vector2I(-1, 0), new Vector2I(0, 1), new Vector2I(0, -1) }.Select(d => s.Slot + d))
@@ -213,21 +230,24 @@ public partial class Observer
         var rng = new Random(leaf.Id * 7907);
         float R(float a) => a * (2f * (float)rng.NextDouble() - 1f);
         float len = Mathf.Max(leaf.Length, 0.1f), wid = Mathf.Max(leaf.Radius * 2f, 0.1f);
-        var turn = new Basis(new Vector3(0, 0, 1), Vector3.Up, new Vector3(-1, 0, 0)) * new Basis(Vector3.Up, R(0.08f));
+        var turn = new Basis(new Vector3(0, 0, 1), Vector3.Up, new Vector3(-1, 0, 0)) * new Basis(Vector3.Up, R(place != null ? 0.35f : 0.08f));
         var scale = Basis.FromScale(new Vector3(Dach.ShingleLength / len, 1f, Dach.ShingleWidth / wid));
         // Lage: wo man es hingelegt hat. Nur eine Lücke zum Nachbarn schließt sich (es rutscht heran), und in einer Reihe
         // liegt es auf gleicher Höhe des Gefälles wie die Nachbarn. Dichter gelegt bleibt dicht (mehr Überlappung).
         float x = l.X, z = l.Z;
         var left = t.Find(slot + new Vector2I(-1, 0)); var right = t.Find(slot + new Vector2I(1, 0));
         var above = t.Find(slot + new Vector2I(0, -1)); var below = t.Find(slot + new Vector2I(0, 1));
-        if (left != null && x - left.Local.Origin.X > st.X) x = left.Local.Origin.X + st.X;
-        if (right != null && right.Local.Origin.X - x > st.X) x = right.Local.Origin.X - st.X;
-        if (left != null || right != null) z = new[] { left, right }.Where(s => s != null).Average(s => s!.Local.Origin.Z);
+        if (place != null) (x, z) = (slot.X * st.X, slot.Y * st.Y);
+        else if (left != null && x - left.Local.Origin.X > st.X) x = left.Local.Origin.X + st.X;
+        if (place == null && right != null && right.Local.Origin.X - x > st.X) x = right.Local.Origin.X - st.X;
+        if (place != null) { }
+        else if (left != null || right != null) z = new[] { left, right }.Where(s => s != null).Average(s => s!.Local.Origin.Z);
         else if (above != null && z - above.Local.Origin.Z > st.Y) z = above.Local.Origin.Z + st.Y;
         else if (below != null && below.Local.Origin.Z - z > st.Y) z = below.Local.Origin.Z - st.Y;
-        if (t.Shingles.Count == 0) { x = 0f; z = 0f; }
-        var at = new Vector3(x + R(0.015f), -slot.Y * Dach.RowLift, z + R(0.015f));
-        var sh = new Shingle { P = leaf, Slot = slot, Local = new Transform3D(turn * scale, at), SlideUntil = Now + Dach.SlideTime };
+        if (t.Shingles.Count == 0 && place == null) { x = 0f; z = 0f; }
+        float jitter = place != null ? 0.03f : 0.015f;
+        var at = new Vector3(x + R(jitter), -slot.Y * t.RowLift, z + R(jitter));
+        var sh = new Shingle { P = leaf, Slot = slot, Local = new Transform3D(turn * scale, at), SlideUntil = Now + (slide ?? Dach.SlideTime) };
         t.Shingles.Add(sh);
         t.MeshDirty = true;
         Park(leaf);
@@ -236,9 +256,10 @@ public partial class Observer
         var to = new Transform3D((tf * sh.Local).Basis, (tf * sh.Local).Origin - PhysOrigin);
         leaf.View.Visible = true;
         var tw = leaf.View.CreateTween();
-        tw.TweenMethod(Callable.From<float>(f => { if (IsInstanceValid(leaf.View)) leaf.View.Transform = from.InterpolateWith(to, f); }), 0f, 1f, Dach.SlideTime)
-            .SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.Out);
-        RebuildThatchShapes(roof);
+        tw.TweenMethod(Callable.From<float>(f => { if (IsInstanceValid(leaf.View)) leaf.View.Transform = from.InterpolateWith(to, f); }), 0f, 1f, slide ?? Dach.SlideTime)
+            .SetTrans(Tween.TransitionType.Sine).SetEase(place != null ? Tween.EaseType.In : Tween.EaseType.Out);
+        if (t.Painting) { roof.Body.AddChild(ShingleShape(sh)); ThatchBounds(roof); }
+        else RebuildThatchShapes(roof);
         _bpShown = "";
     }
 
@@ -304,12 +325,24 @@ public partial class Observer
     {
         var t = roof.Thatch!;
         foreach (var old in roof.Body.GetChildren().OfType<CollisionShape3D>()) { roof.Body.RemoveChild(old); old.QueueFree(); }
-        var size = new Vector3(Dach.ShingleWidth * 0.98f, Laub.Thickness * 0.8f, Dach.ShingleLength * 0.98f);
+        foreach (var s in t.Shingles) roof.Body.AddChild(ShingleShape(s));
+        ThatchBounds(roof);
+    }
+
+    private static CollisionShape3D ShingleShape(Shingle s) => new()
+    {
+        Shape = new BoxShape3D { Size = new Vector3(Dach.ShingleWidth * 0.98f, Laub.Thickness * 0.8f * s.Fill, Dach.ShingleLength * 0.98f) },
+        Position = s.Local.Origin,
+    };
+
+    private static void ThatchBounds(Piece roof)
+    {
+        var t = roof.Thatch!;
+        var size = new Vector3(Dach.ShingleWidth, 0, Dach.ShingleLength) * 0.98f;
         var pts = new List<Vector3>();
         foreach (var s in t.Shingles)
         {
             var at = s.Local.Origin;
-            roof.Body.AddChild(new CollisionShape3D { Shape = new BoxShape3D { Size = size }, Position = at });
             pts.Add(at + new Vector3(-size.X, 0, -size.Z) / 2f);
             pts.Add(at + new Vector3(size.X, 0, size.Z) / 2f);
         }
@@ -395,7 +428,8 @@ public partial class Observer
         {
             var w = tf * s.Local;
             s.P.Body.GlobalTransform = w; // mit Größe: das Bündel zählt so groß, wie es auf der Fläche liegt (Körper ruht, ohne Kollision)
-            yield return ToCraftPart(s.P);
+            var part = ToCraftPart(s.P);
+            yield return s.Fill == 1f ? part : part with { HalfHeight = part.HalfHeight * s.Fill };
         }
     }
 

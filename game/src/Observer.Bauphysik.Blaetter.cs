@@ -32,7 +32,10 @@ public partial class Observer
         new("#5f7a35"), new("#6d8a3c"), new("#7f8f3f"), new("#9a8c3a"), new("#a8772f"), new("#8f5e2a"), new("#6b4a24"),
     };
 
-    private Piece MakeLeaves(Random rng)
+    private static StandardMaterial3D LeafMaterial() => new() { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+
+    /// <param name="mixed">Gestreut: bunt gemischt und bis über den Rand verteilt, damit Nachbarn zu einer Fläche verschwimmen.</param>
+    private Piece MakeLeaves(Random rng, bool mixed = false)
     {
         float R(float a, float b) => a + (b - a) * (float)rng.NextDouble();
         float len = Laub.Length * R(1f - Laub.Spread, 1f + Laub.Spread);
@@ -52,19 +55,19 @@ public partial class Observer
         var pts = points.ToArray();
 
         // Aussehen: viele einzelne Blätter, gestreut über das Oval, nach oben hin weniger und schräger
-        int baseColor = rng.Next(LeafColors.Length);
+        int baseColor = mixed ? 3 : rng.Next(LeafColors.Length);
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         int n = rng.Next(Laub.LeavesMin, Laub.LeavesMax + 1);
         for (int k = 0; k < n; k++)
         {
-            float r = Mathf.Sqrt((float)rng.NextDouble()) * 0.9f;
+            float r = Mathf.Sqrt((float)rng.NextDouble()) * (mixed ? 1.15f : 0.9f);
             float t = R(0f, Mathf.Tau);
-            float y = R(-h * 0.8f, h * (1f - r)) ;
+            float y = R(-h * 0.8f, h * Mathf.Max(0.2f, 1f - r));
             var at = new Vector3(Mathf.Cos(t) * a * r, y, Mathf.Sin(t) * b * r);
             float leafL = R(0.08f, 0.14f), leafW = leafL * R(0.4f, 0.6f);
             var basis = Basis.FromEuler(new Vector3(R(-0.5f, 0.5f), R(0f, Mathf.Tau), R(-0.5f, 0.5f)));
-            var c = LeafColors[Mathf.Clamp(baseColor + rng.Next(-1, 2), 0, LeafColors.Length - 1)];
+            var c = LeafColors[Mathf.Clamp(baseColor + (mixed ? rng.Next(-3, 4) : rng.Next(-1, 2)), 0, LeafColors.Length - 1)];
             c = c.Lightened(R(-0.08f, 0.12f));
             st.SetColor(c);
             // Blatt: spitzes Oval aus 6 Dreiecken um die Mitte
@@ -91,13 +94,13 @@ public partial class Observer
         }
         st.GenerateNormals();
         var mesh = st.Commit();
-        var mat = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        var mat = LeafMaterial();
 
         // Umriss: flaches Oval etwas größer als das Bündel
         var line = new SurfaceTool();
         line.Begin(Mesh.PrimitiveType.Triangles);
         line.AppendFrom(new CylinderMesh { TopRadius = 0.75f, BottomRadius = 1f, Height = 1f, RadialSegments = 14, Rings = 1 }, 0,
-            new Transform3D(Basis.Identity.Scaled(new Vector3(a * 1.06f, thick * 1.05f, b * 1.06f)), Vector3.Zero));
+            new Transform3D(Basis.Identity.Scaled(new Vector3(a * 1.06f, thick * 1.05f, b * 1.06f)), mixed ? new Vector3(0, -thick * 0.6f, 0) : Vector3.Zero)); // gestreut: tiefer, unter dem Laub der Nachbarn
 
         var body = new RigidBody3D
         {

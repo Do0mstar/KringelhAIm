@@ -147,6 +147,18 @@ Offen:
 - Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
 - Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
 
+Blätter streuen (28.12.2026, Adrian: „könnte man die anders machen? das man die schüttet oder pinselt“; wartet auf Adrians Test):
+Kachel „Blätter“ anklicken gibt einen Pinsel wie beim Lehm, herausziehen weiter ein einzelnes Bündel. Der Ring zeigt, was
+passiert: grün = Stangen tragen, es wird ein Dach; gelb = Boden, verweilen macht die Schicht bis zu dreimal so dick; rot = Lücke,
+das Laub fällt zu Boden. Ein Bündel braucht Auflagen auf beiden Seiten, höchstens 65 cm auseinander. Umschalt + Rechtsklick
+nimmt weg, Strg+Z den letzten Strich. Gestreute Bündel liegen auf den Flächen aus `Observer.Bauphysik.Dach.cs`, ein Körper je
+Fläche; höchstens 160 Bündel. Stellgrößen: `Streuen` in `Observer.Bauphysik.Streuen.cs`. Ablauf `--bauphysik=streuen`.
+Offen:
+- Eine Fläche ist starr: Sie biegt sich nicht über krumme Stangen, einzelne Äste können durch das Laub ragen.
+- Nimmt man einen Streifen aus der Mitte weg, bleiben die beiden Hälften ein Körper.
+- Eine größere Laubfläche am Boden wird als mehrere Betten erkannt.
+- Strg+Z holt Weggenommenes nicht zurück.
+
 Mausrad im Baumodus (28.12.2026, Adrian: „dass mausrad die höhe vom gegenstand änder ausser man drück die rechte maustaste
 dann zoomt man“; wartet auf Adrians Test): Mit Teil in der Hand hebt und senkt das Rad das Teil, 10 cm je Raste, sofort und
 bis zum Loslassen; ganz unten liegt es auf. Rechte Taste + Rad zoomt immer; wurde in einem Druck gezoomt, ist das Loslassen

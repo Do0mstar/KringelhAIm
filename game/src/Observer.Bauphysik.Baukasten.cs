@@ -173,12 +173,15 @@ public partial class Observer
                 {
                     var from = _kitPress;
                     _kitPress = null;
+                    if (_leafBrush) PutBrushAway();
                     TakeFromKit(from, _kitPressAt, mm.GlobalPosition);
                 }
                 break;
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } mr:
                 // Lehm: anklicken (nicht herausziehen) nimmt den Pinsel oder legt ihn weg
                 if (_kitPress?.Art.Id == "lehm" && _held == null) ToggleBrush();
+                // Blätter: ebenso, der Pinsel streut
+                else if (_kitPress?.Art.Id == "blaetter" && _held == null) ToggleLeafBrush();
                 _kitPress = null;
                 if (FixSpanStart()) break;
                 if (_held != null)
@@ -301,7 +304,7 @@ public partial class Observer
     public override void _Input(InputEvent e)
     {
         if (_bp == null) return;
-        if (_brush && e is InputEventKey { Keycode: Key.Escape, Pressed: true }) { PutBrushAway(); GetViewport().SetInputAsHandled(); return; }
+        if ((_brush || _leafBrush) && e is InputEventKey { Keycode: Key.Escape, Pressed: true }) { PutBrushAway(); GetViewport().SetInputAsHandled(); return; }
         if (e is not InputEventKey { Keycode: Key.Space } space) return;
         if (space.Pressed && !space.Echo && _held != null) SpacePressed(_held);
         GetViewport().SetInputAsHandled();

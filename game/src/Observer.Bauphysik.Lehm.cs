@@ -187,6 +187,7 @@ public partial class Observer
 
     private void ToggleBrush()
     {
+        PutLeafBrushAway();
         _brush = !_brush;
         if (!_brush) PutBrushAway();
         _bpShown = "";
@@ -195,6 +196,7 @@ public partial class Observer
 
     private void PutBrushAway()
     {
+        PutLeafBrushAway();
         if (_painting || _scraping) EndStroke();
         _brush = false;
         if (_brushMark != null) _brushMark.Visible = false;
@@ -204,14 +206,17 @@ public partial class Observer
 
     private void UpdateKitHighlight()
     {
-        foreach (var s in _kit.Where(s => s.Art.Id == "lehm"))
+        foreach (var s in _kit.Where(s => s.Art.Id is "lehm" or "blaetter"))
+        {
+            bool on = s.Art.Id == "lehm" ? _brush : _leafBrush;
             if (s.Box.GetThemeStylebox("panel") is StyleBoxFlat sb)
             {
                 var copy = (StyleBoxFlat)sb.Duplicate();
-                copy.BorderColor = _brush ? new Color(0.85f, 0.45f, 0.1f) : new Color(0.45f, 0.32f, 0.2f);
-                copy.SetBorderWidthAll(_brush ? 4 : 2);
+                copy.BorderColor = on ? new Color(0.85f, 0.45f, 0.1f) : new Color(0.45f, 0.32f, 0.2f);
+                copy.SetBorderWidthAll(on ? 4 : 2);
                 s.Box.AddThemeStyleboxOverride("panel", copy);
             }
+        }
     }
 
     private static string LehmText(bool brush) => brush
@@ -222,6 +227,7 @@ public partial class Observer
     /// <returns>true, wenn der Pinsel das Ereignis nimmt.</returns>
     private bool HandleBrush(InputEvent e)
     {
+        if (_leafBrush) return HandleLeafBrush(e);
         if (!_brush) return false;
         switch (e)
         {
