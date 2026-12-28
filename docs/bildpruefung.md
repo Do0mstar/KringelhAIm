@@ -45,6 +45,8 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--beobachter` | ohne Ankunft: nur die Welt, keine Förmlinge |
 | `--alles-sichtbar` | kein Nebel des Unbekannten |
 | `--tempo=X` | Start mit Tempo X |
+| `--laden=neuester`, `=<datei>` | lädt einen Spielstand statt eine Welt zu bauen (ADR 0031) |
+| `--bauphysik=speichern:99` | mit `--lichtung`: baut aus allen Sorten, speichert, lädt und vergleicht (`MESSUNG-SPEICHERN`); `:datei` legt einen Spielstand an, `:wechsel` lädt ihn im Spiel, `:laub` nimmt stattdessen ein gestreutes Dach und Bett |
 | `--log=aus` | kein Ereignis-Log |
 | **Probeaufbauten** | |
 | `--aecker` | zehn Probeäcker am Lager |
@@ -73,7 +75,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | `--bauphysik=quer:N`, `=quer:N:0\|1\|2` | mit `--lichtung`: Querverbindung mit gespielter Maus aus drei Blickwinkeln (1 Anfang eingerastet, 2 Ende eingerastet und waagrecht, 3 Ast in zwei Gabeln, 4 Strebe zum Boden, 5 zu kurzer Stock, 6 fertig gesetzt); Messwerte als `MESSUNG-QUER` im Log. In allen anderen Abläufen ist die Hand frei wie mit Umschalt. Vierter Teil bei allen Abläufen (`=quer:4:0:ufer`): baut am nächsten Lehmufer (`ufer`), unter einem Hang (`huegel`) oder am Töpfertisch (`tisch`); geht auch ohne `--lichtung` auf der Insel |
 | `--bauphysik=querfehler:99` | mit `--lichtung`: stellt die Funde aus dem Code-Review vom 28.12.2026 nach (Rechtsklick beim Einrasten, Strg+Z nach dem Umbauen, Balken von Hand in Gabeln, herausgezogener Ast zurück, alter Platz besetzt, Pause, Weiterbauen); je Fall eine Zeile `MESSUNG-QUERFEHLER … gut` oder `FEHLER` im Log |
 | `--bauphysik=rad:N` | mit `--lichtung`: Mausrad mit Teil in der Hand (heben, senken, Tiefe), rechte Taste + Rad (zoomt, löst keinen Klick aus), leere Hand, einrasten und Vorschau; 1 hält mit angehobenem Ast und Höhenanzeige an; Messwerte als `MESSUNG-RAD` |
-| `--bauphysik=streuen:N`, `=streuen:N:krumm` | mit `--lichtung`: Laub mit dem Pinsel streuen, mit gespielter Maus: 1 beim Decken, 2 fertiges Dach, 3 Bett am Boden, 4 nach dem Sturm; dazwischen Lücke, Strg+Z, Regen, Wegnehmen, Sicht mit Pinsel; `krumm` mit losen, krummen Ästen als Sparren; Messwerte als `MESSUNG-STREUEN` |
+| `--bauphysik=streuen:N`, `=streuen:N:krumm` | mit `--lichtung`: Laub mit dem Pinsel streuen, mit gespielter Maus: 1 beim Decken, 2 fertiges Dach, 3 dünn gestreut, 4 Bett am Boden, 5 nach dem Sturm; dazwischen Lücke, Strg+Z, Regen, Wegnehmen, Sicht mit Pinsel; `krumm` mit losen, krummen Ästen als Sparren; Messwerte als `MESSUNG-STREUEN` |
 | `--bauphysik=schaukel:99:<startwert>` | mit `--lichtung`: Gerüst aus vier Pfosten, zwei Balken und Querhölzern, je Holz ein Stoß; `MESSUNG-SCHAUKEL` sagt, was 3 s nach jedem Stoß und 11 s nach dem letzten noch pendelt (soll am Ende: 0 m/s, alles schläft), danach Last mit 150 und 600 N; Laufzeit `--messen=58` |
 | `--bauphysik=erkennen:N` | mit `--lichtung` (ADR 0026): 1 fast eine Feuerstelle, 2 alles liegt (Steinkreis, Bett unter Dach, Trockengestell), 3 erkannt, 4 „Fertig“, 5 wieder geöffnet, 6 wieder fertig; läuft auch ohne Fenster |
 | `--bauphysik=dorf:N`, `=dorf:feuer\|fisch\|bett\|schmuck` | mit `--lichtung`: wie `erkennen` bis 4, dann benutzen es die Förmlinge; mit Namen hält der Ablauf (und die Zeit) an, sobald das Feuer brennt, Fisch hängt oder jemand im Bett liegt; am besten `--uhr=16 --tempo=20` |

@@ -44,6 +44,7 @@ public static class Lichtung
         var w = full.World;
         var t = w.Terrain;
         var eco = w.Ecology;
+        w.Kind = WorldKind.Clearing;
         w.FixedSeason = Season.Summer;
 
         w.Creatures.All.Clear();

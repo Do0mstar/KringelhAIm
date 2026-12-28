@@ -147,17 +147,18 @@ Offen:
 - Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
 - Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
 
-Blätter streuen (28.12.2026, Adrian: „könnte man die anders machen? das man die schüttet oder pinselt“; wartet auf Adrians Test):
-Kachel „Blätter“ anklicken gibt einen Pinsel wie beim Lehm, herausziehen weiter ein einzelnes Bündel. Der Ring zeigt, was
-passiert: grün = Stangen tragen, es wird ein Dach; gelb = Boden, verweilen macht die Schicht bis zu dreimal so dick; rot = Lücke,
-das Laub fällt zu Boden. Ein Bündel braucht Auflagen auf beiden Seiten, höchstens 65 cm auseinander. Umschalt + Rechtsklick
-nimmt weg, Strg+Z den letzten Strich. Gestreute Bündel liegen auf den Flächen aus `Observer.Bauphysik.Dach.cs`, ein Körper je
-Fläche; höchstens 160 Bündel. Stellgrößen: `Streuen` in `Observer.Bauphysik.Streuen.cs`. Ablauf `--bauphysik=streuen`.
+Blätter streuen, kleines Laub (28.12.2026, Adrian: „deutlich kleiner … für betten braucht man dafür mehr. so als würde man heu
+oder laub ausstreuen“, danach „das sah gut aus“):
+Kleiner Ring (15 cm Halbmesser), kleine Blätter und Halme ohne Umriss, die Schicht wird erst dichter, dann höher. Ein Bett
+braucht im Mittel etwa 12 cm Laub (`SpotFinder.SoftDepth`, `MinSoft`), der Hinweis nennt den Anteil. Laub unter 3,5 cm lässt Regen
+durch. Ein Bündel, das auf Gestreutem landet, geht darin auf. Ablauf `--bauphysik=streuen`, Bilder in `docs/bilder/laub/`.
+Im Spielstand steht je Haufen nur Nummer, Platz und Menge (Ablauf `speichern:99:laub`); Gestreutes aus älteren Spielständen
+kommt als gelegte Bündel zurück.
 Offen:
-- Eine Fläche ist starr: Sie biegt sich nicht über krumme Stangen, einzelne Äste können durch das Laub ragen.
-- Nimmt man einen Streifen aus der Mitte weg, bleiben die beiden Hälften ein Körper.
-- Eine größere Laubfläche am Boden wird als mehrere Betten erkannt.
-- Strg+Z holt Weggenommenes nicht zurück.
+- Eine größere Laubfläche am Boden wird manchmal als zwei Betten erkannt. Auf gelegte Bündel lässt sich nicht streuen.
+- Physik beim Streuen im Mittel 6 bis 7 ms, größter Schritt 14 bis 16 ms (Ziel unter 10). Ein Bett dauert etwa 12 s, ein Dach 20 s.
+- Eine Fläche ist starr, krumme Äste können durchragen. Strg+Z holt Weggenommenes nicht zurück.
+- Im gemischten Bau des Ablaufs `speichern` wird das Trockengestell mal erkannt und mal nicht, auch schon vor dem Speichern.
 
 Mausrad im Baumodus (28.12.2026, Adrian: „dass mausrad die höhe vom gegenstand änder ausser man drück die rechte maustaste
 dann zoomt man“; wartet auf Adrians Test): Mit Teil in der Hand hebt und senkt das Rad das Teil, 10 cm je Raste, sofort und
@@ -432,7 +433,7 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   und Schritt 3 (Infofenster rechts mit Reitern Tier/Feld, Knöpfen Kamera folgt und Schließen, Worte statt Zahlen,
   Rohwerte der Auswahl in der Entwickleransicht F3) sind gebaut; als Nächstes die Dorfleiste links.
   Die Chronik steht vorläufig über der Werkzeugleiste, bis sie Schritt 5 zum Fenster macht.
-- **Speicherformat** für Spielstände fehlt (Welt, Lebewesen, Dorf, Baupläne, Zufallszustand); eigene ADR vor Schritt 6.
+- **Spielstände** (ADR 0031): Adrians Test steht aus. Offen: automatisches Speichern, eigene Namen.
 - **Grafiken für den verspielten Look** aussuchen (Holzrahmen, Papierkarten, Symbole, Schrift), nur CC0/OFL.
 
 ## Ideen für später (Notizen 14.12.2026)

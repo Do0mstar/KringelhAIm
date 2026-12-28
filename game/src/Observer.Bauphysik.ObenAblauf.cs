@@ -25,7 +25,7 @@ public partial class Observer
         foreach (float x in new[] { 0f, 1.1f }) foreach (float z in new[] { -0.55f, 0.55f }) Rod(new(x, -0.3f, z), new(x, 0.88f, z), 0.04f);
         foreach (float x in new[] { 0f, 1.1f }) Rod(new(x, 0.92f, -0.65f), new(x, 0.92f, 0.65f), 0.04f);
         for (int i = 0; i <= 10; i++) Rod(new(-0.1f, 1f, -0.6f + 0.12f * i), new(1.25f, 1f, -0.6f + 0.12f * i), 0.04f);
-        for (int i = 0; i < 6; i++) AddFixed(MakeLeaves(new System.Random(300 + i)), new Transform3D(new Basis(Vector3.Up, 0.1f * i), new Vector3(0.6f + (i / 3 - 0.5f) * 0.36f, 1.09f, (i % 3 - 1) * 0.24f)));
+        for (int i = 0; i < 18; i++) AddFixed(MakeLeaves(new System.Random(300 + i)), new Transform3D(new Basis(Vector3.Up, 0.1f * i), new Vector3(0.6f + (i / 3 % 2 - 0.5f) * 0.36f, 1.09f + 0.06f * (i / 6), (i % 3 - 1) * 0.24f)));
         yield return 2.0;
         GD.Print($"MESSUNG-BAU ohne rampe: erkannt {_spots.Count}, hinweise {string.Join(" | ", _spotHints.Select(h => h.Text))}");
         StepDone("ohne rampe");

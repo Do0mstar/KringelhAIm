@@ -199,7 +199,7 @@ public partial class Observer
         PutLeafBrushAway();
         if (_painting || _scraping) EndStroke();
         _brush = false;
-        if (_brushMark != null) _brushMark.Visible = false;
+        if (IsInstanceValid(_brushMark)) _brushMark!.Visible = false; // das Bild gehört dem Baumodus davor
         _bpShown = "";
         UpdateKitHighlight();
     }

@@ -21,6 +21,10 @@ public static class WorldBuilder
 
     /// <summary>Vom Ladebildschirm fertig gebaute Simulation; SimulationHost übernimmt sie.</summary>
     public static Simulation? Prepared { get; set; }
+    /// <summary>Spielstand, den der nächste <see cref="Build"/> lädt, statt eine Welt zu bauen; "-- --laden=datei" oder "=neuester" setzt ihn beim Start.</summary>
+    public static string? LoadPath { get; set; } = Switches.Text("--laden") is { } name ? SaveStore.Find(name) : null;
+    /// <summary>Was das Spiel selbst in den geladenen Spielstand gelegt hat; der Observer übernimmt es.</summary>
+    public static byte[]? LoadedGame { get; set; }
     /// <summary>Fortschritt 0..1 des Vorlaufs.</summary>
     public static volatile float Progress;
 
@@ -66,7 +70,7 @@ public static class WorldBuilder
         if (Switches.Text("--log") == "aus") return;
         LogFile ??= new Sim.Core.RollingFileLog(ProjectSettings.GlobalizePath("user://logs"));
         sim.World.Log.Sink = LogFile;
-        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {sim.World.Terrain.Width}×{sim.World.Terrain.FieldCount / sim.World.Terrain.Width}{(Clearing ? ", Teststand Lichtung" : "")} ===");
+        LogFile.WriteLine($"=== Kringelheim, Sitzung {System.DateTime.Now:yyyy-MM-dd HH:mm:ss}, Seed {sim.World.Seed}, Welt {sim.World.Terrain.Width}×{sim.World.Terrain.FieldCount / sim.World.Terrain.Width}{(sim.World.Kind == WorldKind.Clearing ? ", Teststand Lichtung" : "")}{(LoadPath != null ? $", geladen aus {System.IO.Path.GetFileName(LoadPath)}, Tick {sim.World.Tick}" : "")} ===");
     }
 
     /// <summary>"-- --lichtung": statt der Insel der Teststand „Lichtung“ (M1): kleine Waldlichtung, Spielfigur, ein Förmling, Vorrat an Ästen und Feldsteinen.</summary>
@@ -81,6 +85,8 @@ public static class WorldBuilder
     public static Simulation Build(float? warmupDays = null)
     {
         Progress = 0;
+        LoadedGame = null;
+        if (LoadPath != null) return LoadSaved(LoadPath);
         if (Round) return BuildRound();
         if (Clearing) return BuildClearing();
         var sim = StartWorld.Create(demoBuildings: Houses);
@@ -154,6 +160,17 @@ public static class WorldBuilder
         for (long i = ((wanted - sim.World.Tick % perDay) % perDay + perDay) % perDay; i > 0; i--) sim.Step();
         if (RevealAll && sim.World.Village.HasArrived)
             sim.World.Village.Reveal(sim.World.Terrain, sim.World.Village.StorageFields[0], Width + Depth);
+        Progress = 1;
+        return sim;
+    }
+
+    /// <exception cref="SnapshotMismatchException">Der Spielstand lässt sich nicht übernehmen; die Meldung ist für den Spieler.</exception>
+    private static Simulation LoadSaved(string path)
+    {
+        using var file = System.IO.File.OpenRead(path);
+        var (sim, _, game) = SaveGame.Read(file);
+        LoadedGame = game;
+        AttachLog(sim);
         Progress = 1;
         return sim;
     }

@@ -19,7 +19,7 @@ public static class Switches
     {
         // Welt und Vorlauf
         ["--schnell"] = Kind.Flag, ["--vorlauf-rechnen"] = Kind.Flag, ["--beobachter"] = Kind.Flag, ["--uhr"] = Kind.Number, ["--tag"] = Kind.Number,
-        ["--alles-sichtbar"] = Kind.Flag, ["--tempo"] = Kind.Number, ["--log"] = Kind.Text,
+        ["--alles-sichtbar"] = Kind.Flag, ["--tempo"] = Kind.Number, ["--log"] = Kind.Text, ["--laden"] = Kind.Text,
         // Probeaufbauten
         ["--aecker"] = Kind.Flag, ["--bauen"] = Kind.Flag, ["--bautage"] = Kind.Number, ["--boote"] = Kind.Flag,
         ["--haus"] = Kind.Flag, ["--haus-nr"] = Kind.Number, ["--dachprobe"] = Kind.Flag, ["--wandprobe"] = Kind.Flag,

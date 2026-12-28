@@ -91,13 +91,13 @@ public partial class Observer
             if (done.IsFaulted) GD.PushError($"Plätze suchen: {done.Exception}");
             else if (_spotSearchKey == _spotsKey) { (_spots, _spotHints) = done.Result; ShowSpots(); }
         }
-        if (Now < _spotsAt || _strewing || _raking || _held != null || _dig != null || _spotSearch != null) return;
+        if (Now < _spotsAt || _raking || _held != null || _dig != null || _spotSearch != null) return;
         _spotsAt = Now + Erkennen.Every;
         if (!AllStill()) return;
         // auf 2 cm gerundete Lage aller Teile: leises Kriechen zählt nicht als Änderung
         long key = _pieces.Count * 7919L + _lashings.Count + 1;
         foreach (var p in _pieces)
-            if (p.Thatch is { } t) key = System.HashCode.Combine(key, p.Id, t.Shingles.Count, (int)(2f * t.Shingles.Sum(s => s.Fill)));
+            if (p.Thatch is { } t) key = System.HashCode.Combine(key, p.Id, t.Shingles.Count, (int)(4f * t.Shingles.Sum(s => s.Fill)));
         foreach (var p in _pieces)
             foreach (var b in BodiesOf(p))
             {

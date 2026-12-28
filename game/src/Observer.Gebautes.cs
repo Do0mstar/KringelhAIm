@@ -38,11 +38,11 @@ public partial class Observer
     /// <summary>Was der Teststand gebaut hat, je Bau eine schlichte Darstellung.</summary>
     private readonly List<(CraftSite Site, PlainCraftView View)> _plain = new();
 
-    /// <summary>Beim Start steht nur, was der Teststand gebaut hat.</summary>
+    /// <summary>Beim Start steht, was der Teststand gebaut hat; Bauten aus dem Spielstand haben schon ihre Körper (Observer.Spielstand.cs).</summary>
     private void CreatePlainCrafts()
     {
         var w = _host.Sim.World;
-        foreach (var site in w.Building.Crafts)
+        foreach (var site in w.Building.Crafts.Where(c => StandAt(c.Origin) == null))
         {
             var view = new PlainCraftView(site, HexMetrics.Center(w.Terrain, site.Origin, w.Terrain.Layers[site.Origin]) + _terrain.Position);
             GetNode<Node3D>("../Presentation").AddChild(view);
@@ -76,6 +76,7 @@ public partial class Observer
         {
             foreach (var b in BodiesOf(p)) b.Freeze = true;
             ApplySeeThrough(p);
+            FinishLeaves(p);
             p.View.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - PhysOrigin);
             p.Line.AlbedoColor = new Color(0.1f, 0.08f, 0.06f);
         }
@@ -86,7 +87,7 @@ public partial class Observer
 
     /// <summary>Alle Knoten, die mit dem Bau zwischen Baumodus und Welt wandern.</summary>
     private static IEnumerable<Node3D> ViewsOf(Stand s) =>
-        s.Pieces.Select(p => p.View).Concat(s.Pieces.Select(p => p.HoleMark).OfType<Node3D>()).Concat(s.Lashings.Select(l => l.View));
+        s.Pieces.Select(p => p.View).Concat(s.Pieces.SelectMany(p => p.Thatch?.Shingles ?? new()).Where(x => x.P != null).Select(x => x.P.View)).Concat(s.Pieces.Select(p => p.HoleMark).OfType<Node3D>()).Concat(s.Lashings.Select(l => l.View));
 
     /// <summary>Weiterbauen: alles wieder beweglich, Verbranntes ist weg.</summary>
     private void Resume(Stand stand)
