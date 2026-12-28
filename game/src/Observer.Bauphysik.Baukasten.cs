@@ -163,6 +163,7 @@ public partial class Observer
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb when slot != null && _held == null:
+                CancelSpan();
                 _kitPress = slot;
                 _kitPressAt = mb.GlobalPosition;
                 slot.Box.AcceptEvent();
@@ -179,6 +180,7 @@ public partial class Observer
                 // Lehm: anklicken (nicht herausziehen) nimmt den Pinsel oder legt ihn weg
                 if (_kitPress?.Art.Id == "lehm" && _held == null) ToggleBrush();
                 _kitPress = null;
+                if (FixSpanStart()) break;
                 if (_held != null)
                 {
                     bool back = _bpPanel.GetGlobalRect().HasPoint(mr.GlobalPosition);
@@ -266,6 +268,7 @@ public partial class Observer
         _bpView!.AddChild(p.View);
         _pieces.Add(p);
         Grab(p, hand);
+        _home = new PieceHome(true, new());
         _autoFresh = false; // kommt von oben: gleich über das heben, was darunter liegt
         _handY -= Griff.StartLift; // hängt schon in der Hand: nicht noch zusätzlich anheben
         _bpShown = "";
@@ -275,11 +278,14 @@ public partial class Observer
     /// <summary>Teil aus dem Versuch nehmen (zurück in den Baukasten, über den Rand gefallen, „Neu anfangen“).</summary>
     private void RemovePiece(Piece p)
     {
+        if (_span?.Piece == p) CloseSpan();
         if (_held == p) ReleasePiece();
         UnbindPiece(p);
         Unstick(p, false);
         _pieces.Remove(p);
+        _passing.RemoveAll(x => x.A == p || x.B == p);
         _seeThrough.Remove(p);
+        _restAt.Remove(p);
         if (p.Thatch != null) foreach (var s in p.Thatch.Shingles) { s.P.Body.QueueFree(); s.P.View.QueueFree(); }
         if (_hovered == p) _hovered = null;
         foreach (var b in BodiesOf(p)) b.QueueFree();

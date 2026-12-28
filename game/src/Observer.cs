@@ -273,7 +273,9 @@ public partial class Observer : Node
     /// <returns>false, wenn es nichts zurückzunehmen gab.</returns>
     public bool StepBack()
     {
-        if (BauPhysikAktiv) FinishBauPhysik();
+        if (_span != null) CancelSpan(); // erst das Angefangene abbrechen, nicht gleich den Baumodus beenden
+        else if (_row != null) CancelRow();
+        else if (BauPhysikAktiv) FinishBauPhysik();
         else if (Dragging) CancelDrag();
         else if (Tool.Werkzeug != Werkzeug.Beobachten) Tool.Waehle(Werkzeug.Beobachten);
         else if (_selected != null || _field >= 0) AuswahlAufheben();

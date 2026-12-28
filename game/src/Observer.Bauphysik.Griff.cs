@@ -158,6 +158,7 @@ public partial class Observer
     {
         if (_bp == null) return false;
         if (HandleBrush(e)) return true;
+        if (HandleSpan(e)) return true;
         switch (e)
         {
             case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mb:
@@ -278,6 +279,7 @@ public partial class Observer
     /// <summary>Weltpunkt unter einem Bildpunkt im Baumodus: beim Halten auf der Tiefe des Teils, sonst Teil oder Boden.</summary>
     private Vector3 BuildPointAt(Vector2 screen)
     {
+        if (_span != null) return _rig.OnViewPlane(screen, WorldOf(_span.Start.At));
         if (_held != null) return _rig.OnViewPlane(screen, WorldOf(_hand));
         var (o, d) = PhysRay(screen);
         return Cast(o, o + d * 400f) is { } hit ? WorldOf(hit.Position) : _rig.OnViewPlane(screen, _rig.Position);
@@ -296,6 +298,8 @@ public partial class Observer
     private void Grab(Piece p, Vector3 point)
     {
         _held = p;
+        _home = new PieceHome(false, BodiesOf(p).Select(b => b.GlobalTransform).ToList());
+        _grabPointer = Pointer;
         _grabLocal = BodyNear(p, point).GlobalTransform.AffineInverse() * point;
         _handY = point.Y - PhysOrigin.Y + (p.Stuck ? 0f : Griff.StartLift); // einen steckenden Stock nicht gleich herausziehen
         _hand = point with { Y = PhysOrigin.Y + _handY };
@@ -332,7 +336,8 @@ public partial class Observer
     private float RaiseToClear(Piece h, Vector3 shift)
     {
         const float up = 4f, fall = 12f;
-        var own = RidsOf(BodiesOf(h)).ToList();
+        // stehende Hölzer, an denen der Stock einrasten kann, hebt er nicht über sich hinweg: sonst springt er 2 m hoch
+        var own = RidsOf(BodiesOf(h).Concat(_passing.Where(x => x.A == h).SelectMany(x => BodiesOf(x.B)))).ToList();
         var space = _cam.GetWorld3D().DirectSpaceState;
         float need = up - fall;
         foreach (var b in BodiesOf(h))
@@ -420,11 +425,11 @@ public partial class Observer
     {
         _noteLabel.Visible = Now < _noteUntil && _notePiece != null && _pieces.Contains(_notePiece);
         if (_noteLabel.Visible) _noteLabel.Position = _notePiece!.Body.GlobalPosition - PhysOrigin + new Vector3(0, 0.45f, 0);
-        if (_held is not { } h)
+        if (_held is not { } h || _span != null)
         {
             _landing.Visible = _rope.Visible = _plumb.Visible = _handMark.Visible = _crossX.Visible = _crossZ.Visible = false;
             UpdateWaterMark(default, default, false);
-            _heightLabel.Visible = ShowDepth();
+            _heightLabel.Visible = _span == null && ShowDepth();
             return;
         }
         var grab = At(h, _grabLocal) - PhysOrigin;

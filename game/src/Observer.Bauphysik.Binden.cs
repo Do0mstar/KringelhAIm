@@ -65,6 +65,18 @@ public partial class Observer
         public Basis Rel;             // Soll-Drehung von B gegenüber A
         public Vector3 AxisA, AxisB;  // Richtung des Stücks an der Stelle (lokal)
         public double Made;
+        public Lashing? Twin;         // in einer Gabel: die Schnur um die andere Zinke, beide gehören zusammen
+        /// <summary>
+        /// Feste Bindung einer Querverbindung: Abstand der beiden Achsen (Welt, und so, wie er am Holz B sitzt). Gehalten wird
+        /// dieser Abstand selbst, nicht die Stellen auf der Rinde: Die drehen sich mit, während die Kraft an den Achsen
+        /// angreift, und das schaukelt ein Gerüst bei großer Härte auf. Fasst man das Teil an oder rutscht es, wird daraus
+        /// eine gewöhnliche Bindung.
+        /// </summary>
+        public Vector3? Firm;
+        public Vector3 FirmB;
+        public Vector3 Tension;       // so weit (m) ist die Schnur vorgespannt
+        public Vector3 Load;          // wirkliche Kraft (N) der Schnur im letzten Schritt
+        public bool Span;             // gehört zu einer Querverbindung (bleibt wahr, auch wenn sie einmal gerutscht ist)
         public readonly Queue<(double T, float D)> Slips = new();
         public Node3D View = null!;
         public StandardMaterial3D Mat = null!;
@@ -95,7 +107,7 @@ public partial class Observer
 
     private void SpacePressed(Piece h)
     {
-        if (_dig != null) return;
+        if (_dig != null || _span != null) return;
         var a = SpaceAction(h);
         if (a.Action == "binden") Bind(h, a.Other!, a.PointA, a.PointB, a.AxisA, a.AxisB);
         else if (a.Action == "eingraben") DigIn(h);
@@ -186,6 +198,7 @@ public partial class Observer
     private void Unbind(Lashing l, bool snapped)
     {
         _lashings.Remove(l);
+        if (l.Twin is { } twin && _lashings.Contains(twin)) Unbind(twin, false);
         if (!_lashings.Any(o => o.A == l.A && o.B == l.B || o.A == l.B && o.B == l.A) && IsInstanceValid(l.A.Body) && IsInstanceValid(l.B.Body))
         {
             foreach (var x in BodiesOf(l.A)) foreach (var y in BodiesOf(l.B)) { x.RemoveCollisionExceptionWith(y); y.RemoveCollisionExceptionWith(x); }
@@ -244,13 +257,14 @@ public partial class Observer
                 l.DigAt = null;
             }
             bool held = l.A == _held || l.B == _held;
+            if (held) l.Firm = null;
             var ta = A.GlobalTransform; var tb = B.GlobalTransform;
             var wa = ta * l.La; var wb = tb * l.Lb;
 
             // Lage: Feder zieht die beiden Stellen zusammen, bis zur Grenzkraft; darüber rutscht die Stelle auf A mit
             float ma = A.Freeze ? 1e6f : A.Mass, mb = B.Freeze ? 1e6f : B.Mass;
             float m = Mathf.Max(Bast.MinMass, ma * mb / (ma + mb));
-            float w = Bast.Frequency;
+            float w = l.Firm != null ? Quer.Hold : Bast.Frequency;
             float k = m * w * w;
             // beim Binden lag die Stelle bis 10 cm weg: über die Wickelzeit sanft heranziehen
             // losgelassen: was die Hand verzogen hat, sanft zuziehen statt zurückschnappen
@@ -266,12 +280,29 @@ public partial class Observer
             l.WasHeld = held;
             float pull = Mathf.Clamp((float)((Now - l.PullFrom) / (Bast.WrapTime * 2f)), 0f, 1f);
             var err = wb - wa - l.Gap0 * (1f - pull);
+            if (l.Firm is { } apart)
+            {
+                // kippt das Gerüst wirklich, dreht sich der Abstand mit; kleine Neigungen lassen ihn stehen
+                var turned = tb.Basis * l.FirmB;
+                if (apart.AngleTo(turned) > Quer.FirmTurn) l.Firm = apart = apart.Lerp(turned, 1f - Mathf.Exp(-10f * dt));
+                err = wb + (tb.Basis * l.Nb).Normalized() * l.Rb - (wa - (ta.Basis * l.Na).Normalized() * l.Ra) - apart;
+                // Die Schnur wird beim Setzen nachgespannt, bis sie das Gewicht trägt. Später spannt sie sich nur nach, wenn eine
+                // neue Last sie dehnt, höchstens bis sie reißen würde; nicht an Gabel und Strebe: Dort halten zwei Stellen
+                // dagegen und zögen das Gerüst schief.
+                if (Now < _spanCalmUntil) l.Tension = (l.Tension + err * (Quer.Tighten * dt)).LimitLength(Mathf.Max(Quer.MaxTighten, l.Tension.Length()));
+                else if (l.Twin == null && !l.A.Stuck && err.Length() > Quer.Give && l.Load.Length() < Bast.RipForce) l.Tension += err * (Quer.TightenLater * dt);
+                err += l.Tension;
+            }
+            // Kraft gegen Rutschen und Reißen: bei der Querverbindung die wirkliche, sonst aus dem Abstand geschätzt
+            // (sie überschätzt leichte Stöcke: dort rutschten schon 15 kg ab)
+            var pullOf = l.Firm != null ? l.Load : err * k;
             // entlang des Asts A: Reibung bis zur Grenze, darüber rutscht die Stelle an A entlang (die neue Lage gilt)
             var ax = (ta.Basis * l.AxisA).Normalized();
             float along = err.Dot(ax);
             float fric = held ? Bast.HeldForce : Bast.Force;
-            if (k * Mathf.Abs(along) > fric)
+            if (Mathf.Abs(pullOf.Dot(ax)) > fric)
             {
+                if (l.Firm != null) { Loosen(l); continue; }
                 float shift = along - Mathf.Sign(along) * fric / k;
                 var newLa = ta.AffineInverse() * (wa + ax * shift);
                 // vom Ende gerutscht?
@@ -290,8 +321,9 @@ public partial class Observer
             // ebenso entlang B: die Schnur rutscht an beiden Hölzern (ein First lässt sich an angelehnten Ästen entlang schieben)
             var bx = (tb.Basis * l.AxisB).Normalized();
             float alongB = err.Dot(bx);
-            if (k * Mathf.Abs(alongB) > fric)
+            if (Mathf.Abs(pullOf.Dot(bx)) > fric)
             {
+                if (l.Firm != null) { Loosen(l); continue; }
                 float shiftB = alongB - Mathf.Sign(alongB) * fric / k;
                 var newLb = tb.AffineInverse() * (wb - bx * shiftB);
                 var segB = l.B.Segs.OrderBy(s => ClosestOnSegments(newLb, newLb, s.From, s.To).Item2.DistanceTo(newLb)).First();
@@ -308,7 +340,7 @@ public partial class Observer
             while (l.Slips.Count > 0 && Now - l.Slips.Peek().T > Bast.BreakWindow) l.Slips.Dequeue();
             if (l.Slips.Sum(s => s.D) > Bast.BreakSlip) { Unbind(l, true); continue; }
             // quer zum Ast: zu viel Zug reißt den Bast
-            var perp = err - ax * err.Dot(ax);
+            var perp = l.Firm != null ? pullOf / k : err - ax * err.Dot(ax);
             if (held)
             {
                 if (perp.Length() > Bast.HeldRipStretch) { Unbind(l, true); continue; }
@@ -331,8 +363,9 @@ public partial class Observer
             var sa = new Soft(A);
             var sbb = new Soft(B);
             var acc = Vector3.Zero;
-            var sLash = Softness.Of(Bast.Frequency, Bast.Damping, dt);
+            var sLash = Softness.Of(w, Bast.Damping, dt);
             for (int it = 0; it < 2; it++) SolvePoint(sa, sbb, ca, cb, Vector3.Zero, sLash, ref acc, fcap * dt, -err);
+            l.Load = acc / dt;
             sa.Write();
             sbb.Write();
 
@@ -346,7 +379,9 @@ public partial class Observer
             if (l.A.Stuck || l.B.Stuck)
             {
                 var shaft = ((l.A.Stuck ? ta.Basis : tb.Basis) * Vector3.Right).Normalized();
-                rel = shaft * rel.Dot(shaft);
+                var roll = (ta.Basis * l.AxisA).Normalized();
+                roll = l.Firm != null ? (roll - shaft * roll.Dot(shaft)).Normalized() : Vector3.Zero; // fest gebunden rollt der Balken auch nicht um sich selbst
+                rel = shaft * rel.Dot(shaft) + roll * rel.Dot(roll);
             }
             if (rel.LengthSquared() > 1e-8f)
             {
@@ -430,7 +465,7 @@ public partial class Observer
                     side.GetChild<Node3D>(n).Scale = Vector3.One * Mathf.Max(0.001f, g);
                 }
             }
-            if (_held == null && _bpView != null)
+            if (_held == null && _span == null && _bpView != null)
             {
                 var screen = _cam.UnprojectPosition(_bpWorld + mid / Meters);
                 float px = screen.DistanceTo(mouse);
@@ -440,7 +475,7 @@ public partial class Observer
         foreach (var l in _lashings) l.Mat.AlbedoColor = l == _lashHover ? new Color(1f, 0.6f, 0.15f) : Bast.Color;
 
         // Vorschau des Rechtsklicks: Markierung und Wort an der Stelle
-        if (_held is { } h && _dig == null && SpaceAction(h) is { Action.Length: > 0 } a)
+        if (_held is { } h && _dig == null && _span == null && SpaceAction(h) is { Action.Length: > 0 } a)
         {
             _spaceMark.Visible = _spaceLabel.Visible = true;
             _spaceMark.Position = a.At - PhysOrigin;

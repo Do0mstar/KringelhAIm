@@ -632,11 +632,12 @@ public partial class Observer
             if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Alt+Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
             else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Rechtsklick: mit Bast an den anderen Ast binden · Alt+Rad: heben/senken";
             else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Rechtsklick: eingraben";
-            else if (h.IsStick) now = "An einen Ast halten: Rechtsklick bindet · unteres Ende über den Boden: Rechtsklick gräbt ein · Alt+Rad: heben/senken · Umschalt+Rad: drehen";
+            else if (h.IsStick) now = "Auf stehendes Holz zeigen: rastet ein, Loslassen beginnt die Querverbindung · Umschalt: frei bewegen\nAn einen Ast halten: Rechtsklick bindet · unteres Ende über den Boden: Rechtsklick gräbt ein · Alt+Rad: heben/senken · Umschalt+Rad: drehen";
             else now = "Maus: schieben, die Höhe geht mit · Alt+Rad: höher/tiefer · Umschalt+Rad: drehen · Strg+Rad: kippen";
             now += "\nAuf den Baukasten ziehen: weglegen";
         }
         else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. \nSicht: rechte Maustaste ziehen dreht, mittlere verschiebt, Mausrad zoomt zum Zeiger, F zeigt den ganzen Bau." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "") + RowHint();
+        if (_span != null) now = SpanHint();
         if (_row != null) now = "Ziehen: Reihe fortsetzen · Loslassen: setzen · Rechtsklick oder Esc: abbrechen";
         return head + "\n" + now;
     }

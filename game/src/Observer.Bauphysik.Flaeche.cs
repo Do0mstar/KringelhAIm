@@ -326,7 +326,7 @@ public partial class Observer
         _areaHover = null;
         var mouse = Pointer;
         bool overGui = _scriptMouse == null && GetViewport().GuiGetHoveredControl() != null;
-        if (_held == null && _hovered == null && _lashHover == null && !overGui)
+        if (_held == null && _span == null && _hovered == null && _lashHover == null && !overGui)
         {
             var (o, d) = PhysRay(mouse);
             if (d.Y < -1e-4f)
