@@ -35,8 +35,8 @@ public partial class HelpWindow : PanelContainer
             }),
             ("Beim Bauen", new[]
             {
-                ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("F", "ganzen Bau zeigen"),
-                ("Alt+Mausrad", "gehaltenes Teil höher oder tiefer"), ("Strg+Mausrad", "gehaltenes Teil kippen"),
+                ("Ziehen", "Teil aus dem Baukasten nehmen und ablegen"), ("Blätter, Lehm", "Kachel anklicken: Pinsel, mit linker Taste streichen"), ("Umschalt+Rechts", "mit Pinsel: wegnehmen"), ("F", "ganzen Bau zeigen"),
+                ("Mausrad", "gehaltenes Teil höher oder tiefer"), ("Rechte Maustaste + Mausrad", "zoomen, auch mit Teil in der Hand"), ("Strg+Mausrad", "gehaltenes Teil kippen"),
                 ("Umschalt+Mausrad", "gehaltenes Teil drehen"), ("Rechtsklick (kurz)", "Ast eingraben oder festbinden (auch Leertaste)"),
                 ("Stock an stehendes Holz halten", "rastet ein: loslassen, aufs zweite Holz oder den Boden zeigen, Klick setzt"),
                 ("Umschalt halten", "frei bewegen, ohne Einrasten"), ("Strg+Z", "letzte Querverbindung zurück"),

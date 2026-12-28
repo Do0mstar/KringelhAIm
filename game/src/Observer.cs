@@ -45,7 +45,7 @@ public partial class Observer : Node
         _terrain = GetNode<Node3D>(TerrainPath);
         _rig.PointAt = PointAt;
         _rig.ScriptPointer = () => _scriptMouse;
-        _rig.ShiftRightTaken = () => _brush;
+        _rig.ShiftRightTaken = () => _brush || _leafBrush;
         _rig.RightDown += () => (_rightOn, _rightLash) = ((_held, _row), _lashHover);
         _rig.ShortRightClick += click =>
         {
@@ -194,10 +194,10 @@ public partial class Observer : Node
     public override void _UnhandledInput(InputEvent e)
     {
         // Rechte Taste: ziehen dreht die Sicht, ein kurzer Klick kommt beim Loslassen von der Kamera (ShortRightClick);
-        // nur der Lehm-Pinsel kratzt schon beim Drücken
+        // nur ein Pinsel (Lehm, Laub) nimmt schon beim Drücken weg
         if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right } right)
         {
-            if (_scraping || right is { Pressed: true, ShiftPressed: true }) HandleBrush(e);
+            if (_scraping || _raking || right is { Pressed: true, ShiftPressed: true }) HandleBrush(e);
             return;
         }
         Dispatch(e);

@@ -167,6 +167,7 @@ public partial class Observer
         _spansSet.Clear();
         ReleasePiece();
         PutBrushAway();
+        _strokes.Clear();
         _dig = null;
         _finishAt = -1;
         Keep();
@@ -323,6 +324,8 @@ public partial class Observer
         Prof("bindungen");
         ProcessClay(dt);
         Prof("lehm");
+        ProcessLeafBrush();
+        Prof("streuen");
         ProcessThatch();
         Prof("dach");
         ProcessRain(dt);
@@ -426,7 +429,7 @@ public partial class Observer
         UpdateSpotMarks();
         if (_finishAt >= 0 && FinishReady()) { StopBauPhysik(); return; }
 
-        string text = LehmText(_brush) + SchlafplatzText() + SpotText() + KitNote();
+        string text = LehmText(_brush) + (_leafBrush ? LeafBrushText : SchlafplatzText()) + SpotText() + KitNote();
         if (text != _bpShown)
         {
             _bpShown = text;

@@ -10,7 +10,7 @@ namespace Kringelheim.Game;
 /// Versuch „Schlafplatz“, Schritt 1 aus docs/plan-schlafplatz-und-haus.md: Äste eingraben, in Gabeln legen, anlehnen.
 /// Frage: Bekommt man leicht ein stabiles Gerüst hin, und fällt ein schlechtes lustig um?
 /// Eingraben (Adrian, 23.12.2026: „Stöckchen so über den Boden hält und dann Leertaste drückt“; 24.12.2026 auch mit kurzem Rechtsklick): gräbt das untere
-/// Ende des gehaltenen Stocks ein Stück ein, so schräg, wie man ihn hält; Alt+Mausrad stellt die Tiefe nach. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
+/// Ende des gehaltenen Stocks ein Stück ein, so schräg, wie man ihn hält; das Mausrad stellt die Tiefe nach. Der Boden hält ihn wie eine weiche Fassung: eine Feder hält den Eintrittspunkt im Loch und die Richtung, aber
 /// nur bis zu einer Grenze, die mit der Tiefe wächst. Mehr Last drückt ihn schief, kippt er zu weit, fällt er heraus.
 /// Nur Darstellung und Gefühl: Die Simulation kennt den Versuch nicht.
 /// </summary>
@@ -199,7 +199,7 @@ public partial class Observer
         return hp.Y + PhysOrigin.Y;
     }
 
-    /// <summary>Alt+Mausrad an einem steckenden Stock: tiefer oder höher, ganz hoch ist er wieder frei.</summary>
+    /// <summary>Mausrad an einem steckenden Stock (in der Hand): tiefer oder höher, ganz hoch ist er wieder frei.</summary>
     /// <returns>true, wenn das Rad dafür verbraucht wurde.</returns>
     private bool WheelInsert(Piece p, float sign)
     {
@@ -237,7 +237,7 @@ public partial class Observer
     {
         lower = up = Vector3.Zero; sign = 0; ground = 0;
         if (!p.IsStick) return p.IsLeaves ? "Blätter legt man nur ab" : "Nur Stöcke und Äste lassen sich eingraben";
-        if (p.Stuck) return "Steckt schon: Alt+Rad stellt die Tiefe nach";
+        if (p.Stuck) return "Steckt schon: Mausrad stellt die Tiefe nach";
         // eingegraben wird das Ende, das unten ist, auch das mit der Gabel (Adrian, 23.12.2026: keine unnötige Sperre)
         var a = EndAt(p, -1);
         var b = EndAt(p, 1);
@@ -246,7 +246,7 @@ public partial class Observer
         if (Mathf.RadToDeg(Mathf.Asin(Mathf.Clamp(up.Y, -1f, 1f))) < Gerüst.DigMinSlope) return "Liegt zu flach: ein Ende tiefer halten";
         if (GroundBelow(lower) is not { } g) return "Nur auf der Baufläche";
         ground = g;
-        if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit Alt+Rad tiefer halten";
+        if (lower.Y - g > Gerüst.DigReach) return $"Zu hoch ({lower.Y - g:0.0} m): mit dem Mausrad tiefer halten";
         if (_cam.GetWorld3D().DirectSpaceState.Ray(lower + Vector3.Up * 0.02f, new Vector3(lower.X, g - 0.01f, lower.Z), PieceLayer, RidsOf(BodiesOf(p))) != null) return "Da liegt etwas darunter";
         return null;
     }
@@ -529,7 +529,7 @@ public partial class Observer
 
     /// <summary>
     /// Steckender Stock in der Hand: Die Spitze bleibt im Loch, das obere Ende folgt der Maus (die Hand bewegt sich auf einer
-    /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit Alt+Rad.
+    /// Kugel um das Loch). So richtet man ihn aus, ohne ihn versehentlich herauszureißen; heraus geht er mit dem Mausrad.
     /// </summary>
     private void PivotStuck(Piece h, Vector3 grab, Vector3 way)
     {
@@ -629,12 +629,12 @@ public partial class Observer
         string now;
         if (_held is { } h)
         {
-            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Alt+Rad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
-            else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Rechtsklick: mit Bast an den anderen Ast binden · Alt+Rad: heben/senken";
+            if (h.Stuck) now = $"Steckt {h.Depth * 100:0} cm. Maus: ausrichten · Mausrad: tiefer/höher, ganz hoch: heraus · Umschalt+Rad: drehen";
+            else if (h.IsStick && SpaceAction(h).Action == "binden") now = "Rechtsklick: mit Bast an den anderen Ast binden · Mausrad: heben/senken";
             else if (h.IsStick && SpaceAction(h).Action == "eingraben") now = "Rechtsklick: eingraben";
-            else if (h.IsStick) now = "Auf stehendes Holz zeigen: rastet ein, Loslassen beginnt die Querverbindung · Umschalt: frei bewegen\nAn einen Ast halten: Rechtsklick bindet · unteres Ende über den Boden: Rechtsklick gräbt ein · Alt+Rad: heben/senken · Umschalt+Rad: drehen";
-            else now = "Maus: schieben, die Höhe geht mit · Alt+Rad: höher/tiefer · Umschalt+Rad: drehen · Strg+Rad: kippen";
-            now += "\nAuf den Baukasten ziehen: weglegen";
+            else if (h.IsStick) now = "Auf stehendes Holz zeigen: rastet ein, Loslassen beginnt die Querverbindung · Umschalt: frei bewegen\nAn einen Ast halten: Rechtsklick bindet · unteres Ende über den Boden: Rechtsklick gräbt ein · Mausrad: heben/senken · Umschalt+Rad: drehen";
+            else now = "Maus: schieben, die Höhe geht mit · Mausrad: höher/tiefer · Umschalt+Rad: drehen · Strg+Rad: kippen";
+            now += "\nRechte Maustaste + Mausrad: zoomen · Auf den Baukasten ziehen: weglegen";
         }
         else now = "Teil aus dem Baukasten aufs Feld ziehen. Klick neben die Fläche: Feld dazu. \nSicht: rechte Maustaste ziehen dreht, mittlere verschiebt, Mausrad zoomt zum Zeiger, F zeigt den ganzen Bau." + (_lashings.Count > 0 ? "\nRechtsklick auf eine Bindung: lösen" : "") + RowHint();
         if (_span != null) now = SpanHint();

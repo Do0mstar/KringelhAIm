@@ -73,8 +73,13 @@ public partial class CameraRig : Node3D
     /// <summary>Es wird von Hand verschoben.</summary>
     public event Action? PanStarted;
 
-    /// <summary>Im Bau-Versuch wird ein Teil gehalten: Strg+Rad und Alt+Rad gehören dem Teil.</summary>
+    /// <summary>Im Bau-Versuch wird ein Teil gehalten: Das Mausrad gehört dem Teil, gezoomt wird mit gedrückter rechter Taste.</summary>
     public static bool HoldsPiece { get; set; }
+
+    /// <summary>Rechte Taste ist unten: Das Mausrad zoomt immer, auch mit einem Teil in der Hand.</summary>
+    public bool RightHeld => _gesture is Gesture.RightDown or Gesture.Turn;
+
+    private bool _zoomedInPress; // während dieses Drucks der rechten Taste gezoomt: Loslassen ist dann kein Klick
 
     /// <summary>Rechte oder mittlere Taste ist unten: Die Maus bewegt die Sicht, ein gehaltenes Teil bleibt stehen.</summary>
     public bool Busy => _gesture != Gesture.None;
@@ -155,7 +160,7 @@ public partial class CameraRig : Node3D
             case InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: false } when _gesture is Gesture.RightDown or Gesture.Turn:
             {
                 var press = _press;
-                bool click = _gesture == Gesture.RightDown;
+                bool click = _gesture == Gesture.RightDown && !_zoomedInPress;
                 EndGesture();
                 if (click && press != null) ShortRightClick?.Invoke(press);
                 return;
@@ -221,6 +226,7 @@ public partial class CameraRig : Node3D
                 ShiftPressed = mb.ShiftPressed, CtrlPressed = mb.CtrlPressed, AltPressed = mb.AltPressed,
             };
             _gesture = Gesture.RightDown;
+            _zoomedInPress = false;
             RightDown?.Invoke();
         }
         else
@@ -254,10 +260,13 @@ public partial class CameraRig : Node3D
         if (what == NotificationApplicationFocusOut || what == NotificationPaused || what == NotificationExitTree) if (_gesture != Gesture.None) EndGesture();
     }
 
-    /// <summary>Mausrad: zum Zeiger zoomen. Umschalt+Rad gehört den Werkzeugen, Strg und Alt dem gehaltenen Teil.</summary>
+    /// <summary>Mausrad: zum Zeiger zoomen. Umschalt+Rad gehört den Werkzeugen, mit einem Teil in der Hand gehört
+    /// das Rad dem Teil, außer die rechte Taste ist unten (Adrian, 28.12.2026).</summary>
     public void Wheel(InputEventMouseButton mb)
     {
-        if (mb.ShiftPressed || HoldsPiece && (mb.CtrlPressed || mb.AltPressed)) return;
+        if (mb.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)) return;
+        if (RightHeld) _zoomedInPress = true;
+        else if (mb.ShiftPressed || HoldsPiece) return;
         if (mb.ButtonIndex == MouseButton.WheelUp) Zoom(0.9f);
         if (mb.ButtonIndex == MouseButton.WheelDown) Zoom(1.1f);
     }

@@ -137,7 +137,7 @@ public partial class ToolBar : PanelContainer
     }
 
     private string Hinweis() => _observer.BauPhysikAktiv
-        ? "Teil aus dem Baukasten ziehen · Stock an stehendes Holz halten: rastet ein · beim Halten: Rechtsklick gräbt ein oder bindet, Umschalt+Rad dreht, Strg+Rad kippt, Alt+Rad hebt · Rechtsklick auf Bindung: lösen · Sicht: rechts ziehen dreht, Mitte verschiebt, Rad zoomt, F ganzer Bau · Esc: fertig"
+        ? "Teil aus dem Baukasten ziehen, Blätter oder Lehm anklicken: Pinsel · Stock an stehendes Holz halten: rastet ein · beim Halten: Rechtsklick gräbt ein oder bindet, Umschalt+Rad dreht, Strg+Rad kippt, Rad hebt und senkt · Sicht: rechts ziehen dreht, Mitte verschiebt, Rad zoomt (mit Teil in der Hand: rechte Taste + Rad) · Esc: fertig"
         : _tool.Werkzeug switch
     {
         Werkzeug.Lager => "Linksklick macht ein bekanntes Feld zum Lager oder hebt es auf · L oder Esc beendet",

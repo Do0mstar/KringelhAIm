@@ -63,7 +63,7 @@ werden am Klickpunkt gepackt; eine gedämpfte Feder mit begrenzter Kraft zieht i
 die Drehung ist frei, die Schwerkraft wirkt weiter (die Hand trägt 85 %). Ein am Ende gepackter Stock hängt
 (gemessen 82–84°), langsam gezogen pendelt er hängend, schnell gezogen liegt er fast waagrecht in Zugrichtung (3–25°)
 und schwingt danach nach. Große Steine (81 kg) hängen tiefer (17 cm) und pendeln länger als kleine (50 kg, 12 cm).
-Die Höhe stellt sich von selbst knapp über das, was darunter liegt; von Hand: beim Halten Alt+Rad (10 cm je Raste, Höhe
+Die Höhe stellt sich von selbst knapp über das, was darunter liegt; von Hand: beim Halten das Mausrad (10 cm je Raste, Höhe
 in Metern neben dem Teil, Lot). Umschalt+Rad dreht, Strg+Rad kippt (Adrian 22.12.2026: „tauscht das bitte“). Knopf
 „Heben: automatisch / von Hand“, im automatischen Modus (Standard seit 24.12.2026) kommt die Radhöhe dazu. Alle Stellgrößen stehen in `Griff` in
 `game/src/Observer.Bauphysik.Griff.cs`. Steine: Reibung 0,7 statt 0,85, damit ein Stapel bei hartem Rammen fällt.
@@ -82,7 +82,7 @@ blättert. Unbegrenzt, höchstens 80 Teile gleichzeitig. Teilarten stehen als Da
 oben eine V-Gabel, 0–3 Abgänge, jeder aus festem Startwert anders (hübsch bis sperrig), Kollision aus einem Prisma je
 Stück. Eingraben: Ein kurzer Rechtsklick (oder die Leertaste) gräbt das untere Ende des gehaltenen Asts oder Stocks 20 cm ein, wenn es höchstens 40 cm
 über dem Boden ist und mindestens 15° tiefer liegt als das obere; die Neigung bleibt. Sonst steht der Grund kurz am Teil
-(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Alt+Rad stellt die
+(zu flach, zu hoch, Gabel unten, etwas darunter). Die Leertaste pausiert im Versuch nicht. Steckend: Das Mausrad stellt die
 Tiefe nach (5 cm je Raste, ganz hoch: frei), Ziehen mit der Maus richtet das obere Ende aus (die Spitze bleibt im
 Loch, höchstens 75° schräg), Umschalt+Rad dreht um die eigene Achse. Der Boden hält bis zu einem Grenzmoment
 (1,5 Nm + 4200 Nm/m² · Tiefe²), mehr drückt den Ast schief, über 80° fällt er heraus. Ruht alles, schläft der Bau.
@@ -134,8 +134,8 @@ nicht gebundener Ast rutscht jetzt eher ab.
 Neue Kamera (24.12.2026, Adrian nach dem Test: „Zuallererst die Kamera“, „stecken und binden mit rechter maustaste“; Branch
 `claude/project-thread-6yp9ie`, wartet auf Adrians Test): Im Baumodus leichte Perspektive (Sichtfeld 28°,
 `CameraRig.FieldOfView`), außerhalb weiter parallel. Überall: rechte Maustaste ziehen dreht und neigt (12° bis 85°), mittlere
-ziehen verschiebt (der gegriffene Bodenpunkt bleibt unter dem Zeiger), das Rad zoomt immer zum Zeiger, auch mit einem Teil in
-der Hand; WASD und Q/E bleiben. Im Baumodus zeigt F oder der Knopf „Ganzer Bau“ den ganzen Bau. Von selbst bewegt sich die
+ziehen verschiebt (der gegriffene Bodenpunkt bleibt unter dem Zeiger), das Rad zoomt zum Zeiger (mit einem Teil in
+der Hand hebt und senkt es das Teil, gezoomt wird dann mit rechter Taste + Rad, siehe unten); WASD und Q/E bleiben. Im Baumodus zeigt F oder der Knopf „Ganzer Bau“ den ganzen Bau. Von selbst bewegt sich die
 Kamera nie, auch nicht, wenn ein Feld dazukommt. Kurzer Rechtsklick (unter 6 Bildpunkten Weg, zählt beim Loslassen): mit Teil
 in der Hand eingraben oder binden, sonst Reihe abbrechen, Bindung lösen, Feld wegnehmen, Lehm weglegen, außerhalb die
 Spielfigur schicken. Umschalt+Rechts ziehen kratzt Lehm ab. Büsche und Bäume vor der Fläche werden ausgeblendet, Hügel
@@ -146,6 +146,24 @@ Offen:
 - Ganz flach, zum Horizont hin, bleibt ein Teil hinter dem Zeiger zurück (Tiefe höchstens `Griff.DepthGainMax` = 3).
 - Fertige Bauten auf Nachbarfeldern werden nicht ausgeblendet, wenn sie vor der Fläche stehen.
 - Pflanzen werfen im Baumodus keine Schatten (sonst 138 statt 350 Bilder je Sekunde); im Hintergrund fehlen sie dadurch.
+
+Blätter streuen (28.12.2026, Adrian: „könnte man die anders machen? das man die schüttet oder pinselt“; wartet auf Adrians Test):
+Kachel „Blätter“ anklicken gibt einen Pinsel wie beim Lehm, herausziehen weiter ein einzelnes Bündel. Der Ring zeigt, was
+passiert: grün = Stangen tragen, es wird ein Dach; gelb = Boden, verweilen macht die Schicht bis zu dreimal so dick; rot = Lücke,
+das Laub fällt zu Boden. Ein Bündel braucht Auflagen auf beiden Seiten, höchstens 65 cm auseinander. Umschalt + Rechtsklick
+nimmt weg, Strg+Z den letzten Strich. Gestreute Bündel liegen auf den Flächen aus `Observer.Bauphysik.Dach.cs`, ein Körper je
+Fläche; höchstens 160 Bündel. Stellgrößen: `Streuen` in `Observer.Bauphysik.Streuen.cs`. Ablauf `--bauphysik=streuen`.
+Offen:
+- Eine Fläche ist starr: Sie biegt sich nicht über krumme Stangen, einzelne Äste können durch das Laub ragen.
+- Nimmt man einen Streifen aus der Mitte weg, bleiben die beiden Hälften ein Körper.
+- Eine größere Laubfläche am Boden wird als mehrere Betten erkannt.
+- Strg+Z holt Weggenommenes nicht zurück.
+
+Mausrad im Baumodus (28.12.2026, Adrian: „dass mausrad die höhe vom gegenstand änder ausser man drück die rechte maustaste
+dann zoomt man“; wartet auf Adrians Test): Mit Teil in der Hand hebt und senkt das Rad das Teil, 10 cm je Raste, sofort und
+bis zum Loslassen; ganz unten liegt es auf. Rechte Taste + Rad zoomt immer; wurde in einem Druck gezoomt, ist das Loslassen
+kein Rechtsklick. Leere Hand und Querverbindungs-Vorschau: Rad zoomt. Rastet ein Stock gerade ein, tut das Rad nichts.
+Ablauf `--bauphysik=rad`.
 
 Querverbindung mit Stock und Ast (28.12.2026, Adrian: „wenn man mit einem stock eine querverbindung machen möchte die höhe stimmt
 nicht“; wartet auf Adrians Test): Kommt der Zeiger nahe an stehendes oder gebundenes Holz, rastet der Anfang dort ein;
@@ -436,7 +454,7 @@ Je Idee der kleinste sinnvolle Versuch.
 
 ## Maussteuerung beim Halten (claude/m1-maus, 23.12.2026)
 - Die Hand folgt dem Mausweg statt dem Mausstrahl: rechts/links im Bild, hoch/runter weg von der Kamera/zu ihr hin
-  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 3,0, seit 24.12.2026 auch in der Perspektive). Alt+Rad ändert nur die Höhe; 10 Rasten verschieben
+  (Tiefe ×1/sin Neigung, höchstens `Griff.DepthGainMax` = 3,0, seit 24.12.2026 auch in der Perspektive). Das Mausrad ändert nur die Höhe; 10 Rasten verschieben
   die Hand bei 12°/35°/85° um 0,0 cm (vorher 470/143/9 cm). Heben mit der rechten Maustaste entfernt.
 - Lot vom Griffpunkt zum Boden mit Höhenzahl immer beim Halten, am Fuß ein dezentes Kreuz in die beiden Mausrichtungen.
 - Offen: Bei 12° läuft das Teil in die Tiefe nicht mehr unter dem Zeiger (Deckel 3,0 statt 4,8), Zeiger und Teil laufen
