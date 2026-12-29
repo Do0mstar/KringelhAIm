@@ -16,6 +16,9 @@ oder Anglerplattform ins Wasser“). Baut auf [ADR 0026](0026-frei-gebautes-erke
 - **Wasser ändert sich.** Steigt oder fällt es, wird neu gesucht. Eine Brücke über einen trockenen Graben zählt erst, wenn er
   voll ist; vorher geht man unten durch.
 - **Steg weg, Förmling drauf:** Er schwimmt ans Ufer. Von Land aus geht niemand ins tiefe Wasser.
+- **Förmlinge belasten, worauf sie gehen** (Adrian, 29.12.2026): je 25 kg, nach denselben Regeln wie im Baumodus
+  (`FrameMath`). Wird ein Holz dadurch überlastet, bricht es. Was daran hing, fällt mit, und die Chronik nennt den Grund.
+  Was schon leer über der Grenze lag, bricht nicht durch bloßes Dastehen. Lose aufliegende Hölzer stützen einander.
 - **Nur Förmlinge** laufen über Gebautes, dazu ein Tier, das einer führt.
 - **Angelsteg** (`SpotKind.Jetty`): begehbare Fläche ab 0,2 m² über mindestens 30 cm tiefem Wasser, vom Ufer aus erreichbar.
   Fehlt nur der Anschluss, kommt ein Hinweis. Geangelt wird an der Stelle, die am weitesten draußen liegt, einer zur Zeit.

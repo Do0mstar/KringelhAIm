@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace Kringelheim.Game;
+namespace Kringelheim.Sim.Bauen;
 
 /// <summary>
 /// Regeln des Tragwerks, ohne Szene (Tests: FrameMathTests): Was über Bindungen mit dem Boden verbunden ist, steht. Jedes

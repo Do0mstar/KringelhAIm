@@ -24,6 +24,8 @@ public sealed class Foermling : Creature
     /// 1,26). Einzige Stellgröße: Liegefläche eines Betts und Darstellung richten sich danach.
     /// </summary>
     public static float BodyHeight { get; set; } = 0.8f;
+    /// <summary>Gewicht (kg), mit dem er eine Brücke belastet.</summary>
+    public static float BodyWeight { get; set; } = 25f;
 
     public string Name { get; }
     public FormShape Shape { get; }

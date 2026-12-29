@@ -1,7 +1,6 @@
-using Kringelheim.Game;
-using static Kringelheim.Game.FrameMath;
+using static Kringelheim.Sim.Bauen.FrameMath;
 
-namespace Kringelheim.Game.Tests;
+namespace Kringelheim.Sim.Tests;
 
 /// <summary>Regeln des Tragwerks: Halt, freie Strecke, Last, Streben.</summary>
 public class FrameMathTests

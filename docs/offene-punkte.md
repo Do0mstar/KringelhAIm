@@ -600,4 +600,5 @@ Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s brich
   setzen oder ausrichten.
 - Wind und Wasser drücken nicht auf starre Teile; ein Sturm bricht nur noch lose Dächer.
 - Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
-- Förmlinge, die über eine Brücke gehen, zählen nicht als Last.
+- Förmlinge zählen mit 25 kg als Last (`BuildingState.Last.cs`, geschätzt). Getragenes, geführte Tiere, Lehm und die
+  Grenzlast der Bindungen zählen dabei noch nicht. An Land gehen sie weiter unter einer Brücke durch (ADR 0027).
