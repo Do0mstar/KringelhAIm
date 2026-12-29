@@ -235,7 +235,7 @@ public partial class Observer
         foreach (var l in _lashings.ToList())
         {
             var A = BodyAt(l.A, l.La); var B = BodyAt(l.B, l.Lb); // biegsamer Ast: das Glied an der Bindung
-            if (A.Sleeping && B.Sleeping) continue;
+            if (AtRest(A) && AtRest(B)) continue;
             if (_dig is { } dg && (dg.Piece == l.A || dg.Piece == l.B))
             {
                 var ta0 = A.GlobalTransform; var tb0 = B.GlobalTransform;
