@@ -155,9 +155,7 @@ durch. Ein Bündel, das auf Gestreutem landet, geht darin auf. Ablauf `--bauphys
 Im Spielstand steht je Haufen nur Nummer, Platz und Menge (Ablauf `speichern:99:laub`); Gestreutes aus älteren Spielständen
 kommt als gelegte Bündel zurück.
 Offen:
-- Doppelbett (ab etwa 1 m Breite): ein Einzug nur für Paare kommt mit Beziehungsplan 11.2. Bis dahin darf jeder auf
-  den zweiten Platz.
-- Auf gelegte Bündel lässt sich nicht streuen.
+- Eine größere Laubfläche am Boden wird manchmal als zwei Betten erkannt. Auf gelegte Bündel lässt sich nicht streuen.
 - Physik beim Streuen im Mittel 6 bis 7 ms, größter Schritt 14 bis 16 ms (Ziel unter 10). Ein Bett dauert etwa 12 s, ein Dach 20 s.
 - Eine Fläche ist starr, krumme Äste können durchragen. Strg+Z holt Weggenommenes nicht zurück.
 - Im gemischten Bau des Ablaufs `speichern` wird das Trockengestell mal erkannt und mal nicht, auch schon vor dem Speichern.

@@ -48,17 +48,12 @@ public sealed partial class CreatureSystem
         k.Free = s.Kind == SpotKind.Pen ? s.Room : s.Kind == SpotKind.Jetty ? FishAround(world, s.Field) : s.Capacity - s.HangingAmount;
         k.SeenTick = world.Tick;
         if (s.Kind == SpotKind.Pen) (k.Animals, k.Trough) = (s.Herd.Count, s.Trough);
-        k.Taken = s.Kind == SpotKind.Bed && Full(world, s, f);
+        k.Taken = s.Kind == SpotKind.Bed && Sleeper(world, s, f) != null;
         // ob es jemandem gehört, sieht man am Schmuck oder daran, dass der Besitzer darin liegt
-        // im Doppelbett ist neben dem Besitzer noch Platz
-        if (s.OwnerIn(world) is not { } owner || owner == f || s.Places > 1) k.Foreign = false;
+        if (s.OwnerIn(world) is not { } owner || owner == f) k.Foreign = false;
         else if (s.Decor.Count > 0 || Sleeper(world, s, f) == owner) k.Foreign = true;
         k.Decor = s.Decor.Count;
     }
-
-    /// <summary>Ist für <paramref name="f"/> kein Platz mehr in diesem Bett?</summary>
-    private static bool Full(World world, Spot s, Foermling f) =>
-        world.Village.Members.Count(m => m != f && m.Alive && m.Action == ActionKind.Sleep && m.UseSpot == s.Id && m.AtSpot) >= s.Places;
 
     /// <summary>Wer (außer <paramref name="not"/>) in diesem Bett liegt.</summary>
     private static Foermling? Sleeper(World world, Spot s, Foermling not) =>
@@ -173,12 +168,7 @@ public sealed partial class CreatureSystem
     {
         if (f.UseSpot < 0 || f.AtSpot) return false;
         if (ReachSpot(world, f) is not { } bed) return f.UseSpot >= 0;
-        if (!Full(world, bed, f))
-        {
-            // im Doppelbett nimmt er die freie Seite
-            f.BedSide = Sleeper(world, bed, f) is { } other ? 1 - other.BedSide : 0;
-            return false;
-        }
+        if (Sleeper(world, bed, f) == null) return false;
         // besetzt: er legt sich daneben auf den Boden und merkt sich das
         if (f.Spots.Find(k => k.SpotId == bed.Id) is { } known) known.Taken = true;
         f.UseSpot = -1;

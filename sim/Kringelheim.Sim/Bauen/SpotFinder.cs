@@ -18,10 +18,6 @@ public sealed record SpotShape(SpotKind Kind, Vector3 Center, float Angle, float
 {
     /// <summary>Gehege: Stellen im Inneren (x, z), alle halben Meter eine, mit Abstand zum Zaun; sonst leer.</summary>
     public IReadOnlyList<Vector2> Floor { get; init; } = Array.Empty<Vector2>();
-    /// <summary>Bett: breit genug für zwei.</summary>
-    public bool Double { get; init; }
-    /// <summary>Name für Anzeige und Chronik.</summary>
-    public string Name => Double ? "Doppelbett" : Spot.NameOf(Kind);
     /// <summary>Platz in einem oberen Stockwerk: der Weg vom Boden hinauf, sonst leer.</summary>
     public IReadOnlyList<Vector3> Way { get; init; } = Array.Empty<Vector3>();
 }
@@ -159,10 +155,6 @@ public static partial class SpotFinder
     }
 
     private const int BedLong = 9, BedWide = 4, BedAngles = 12;
-    /// <summary>Doppelbett: Abstand (m) zwischen den beiden Liegeflächen. Zusammen ist es damit etwa 1 m breit.</summary>
-    private static readonly float[] DoubleGaps = { 0.2f, 0.28f };
-    /// <summary>Laub so nah (m) am Doppelbett gehört noch dazu und wird kein weiteres Bett.</summary>
-    private const float DoubleMargin = 0.2f;
 
     private static void Beds(List<CraftPart> parts, List<SpotShape> spots, List<SpotHint>? hints)
     {
@@ -171,18 +163,24 @@ public static partial class SpotFinder
         var stones = parts.Where(p => p.Kind == CraftKind.Stone && p.Bottom < 0.6f).ToList();
         int found = spots.Count;
         var around = parts.Except(low).ToList(); // ein Laubhaufen ist keine Wand gegen den Wind
-        // erst die breiten Flächen: Sonst zerfiele eine große in zwei einzelne Betten
         while (low.Count > 0)
         {
             var depth = new LeafDepth(low, stones);
-            var best = BestLying(low, depth, length, width, DoubleGaps);
-            if (best.Soft < MinSoft) break;
-            Add(best.C, best.Angle, Lanes(best.C, best.Angle, width, best.Gap).SelectMany(c => BedPoints(c, best.Angle, length, width)).ToList(), true);
-        }
-        while (low.Count > 0)
-        {
-            var depth = new LeafDepth(low, stones);
-            var best = BestLying(low, depth, length, width, null);
+            (float Soft, Vector2 C, float Angle) best = (0f, default, 0f);
+            foreach (var a in low)
+            foreach (var b in low)
+            {
+                if (b.Id < a.Id || Flat(a.Center - b.Center) > length) continue;
+                var mid = (a.Center + b.Center) / 2f;
+                var c = new Vector2(mid.X, mid.Z);
+                for (int k = 0; k < BedAngles; k++)
+                {
+                    float angle = k * MathF.PI / BedAngles, soft = 0f;
+                    foreach (var q in BedPoints(c, angle, length, width)) soft += MathF.Min(1f, depth.At(q) / SoftDepth);
+                    soft /= BedLong * BedWide;
+                    if (soft > best.Soft + 1e-4f) best = (soft, c, angle);
+                }
+            }
             if (best.Soft < MinSoft)
             {
                 // Reste neben einem fertigen Bett wollen keines werden
@@ -198,77 +196,12 @@ public static partial class SpotFinder
                 }
                 return;
             }
-            Add(best.C, best.Angle, BedPoints(best.C, best.Angle, length, width).ToList(), false);
-        }
-
-        void Add(Vector2 c, float angle, List<Vector2> points, bool two)
-        {
-            var center = new Vector3(c.X, 0, c.Y);
+            var center = new Vector3(best.C.X, 0, best.C.Y);
+            var points = BedPoints(best.C, best.Angle, length, width).ToList();
             var used = low.Where(l => points.Any(q => l.HeightAt(q.X, q.Y) != null)).ToList();
-            spots.Add(new SpotShape(SpotKind.Bed, center, angle, length, CoverOver(parts, points, 0f, 0.4f), ShelterAround(around, center, length / 2f),
-                null, used.Select(l => l.Id).ToList(), Array.Empty<int>()) { Double = two });
+            spots.Add(new SpotShape(SpotKind.Bed, center, best.Angle, length, CoverOver(parts, points, 0f, 0.4f), ShelterAround(around, center, length / 2f),
+                null, used.Select(l => l.Id).ToList(), Array.Empty<int>()));
             foreach (var l in used) low.Remove(l);
-            if (!two) return;
-            var u = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
-            low.RemoveAll(l =>
-            {
-                var d = new Vector2(l.Center.X, l.Center.Z) - c;
-                return MathF.Abs(Vector2.Dot(d, u)) < length / 2f + DoubleMargin && MathF.Abs(d.Y * u.X - d.X * u.Y) < width + DoubleMargin;
-            });
-        }
-    }
-
-    /// <summary>Die Mitten der beiden Liegeflächen eines Doppelbetts, quer zur Liegerichtung nebeneinander.</summary>
-    private static Vector2[] Lanes(Vector2 c, float angle, float width, float gap)
-    {
-        var across = new Vector2(-MathF.Sin(angle), MathF.Cos(angle)) * ((width + gap) / 2f);
-        return new[] { c - across, c + across };
-    }
-
-    /// <summary>
-    /// Die weichste Liegefläche zwischen je zwei Bündeln; mit <paramref name="gaps"/> zwei nebeneinander, die beide weich
-    /// genug sein müssen. Soft ist dann die der schlechteren Seite.
-    /// </summary>
-    private static (float Soft, Vector2 C, float Angle, float Gap) BestLying(List<CraftPart> low, LeafDepth depth, float length, float width, float[]? gaps)
-    {
-        (float Soft, Vector2 C, float Angle, float Gap) best = (0f, default, 0f, 0f);
-        // das Doppelbett liegt möglichst mitten im Laub, damit am Rand nichts übrig bleibt
-        var middle = new Vector2(low.Average(l => l.Center.X), low.Average(l => l.Center.Z));
-        float bestScore = float.MinValue;
-        foreach (var a in low)
-        foreach (var b in low)
-        {
-            if (b.Id < a.Id || Flat(a.Center - b.Center) > length) continue;
-            var mid = (a.Center + b.Center) / 2f;
-            var c = new Vector2(mid.X, mid.Z);
-            for (int k = 0; k < BedAngles; k++)
-            {
-                float angle = k * MathF.PI / BedAngles;
-                if (gaps == null)
-                {
-                    float soft = Softness(c, angle);
-                    if (soft > best.Soft + 1e-4f) best = (soft, c, angle, 0f);
-                    continue;
-                }
-                foreach (float gap in gaps)
-                {
-                    var lanes = Lanes(c, angle, width, gap);
-                    float soft = Softness(lanes[0], angle);
-                    if (soft < MinSoft) continue;
-                    soft = MathF.Min(soft, Softness(lanes[1], angle));
-                    if (soft < MinSoft) continue;
-                    float score = soft - 0.05f * Vector2.Distance(c, middle);
-                    if (score > bestScore + 1e-4f) (bestScore, best) = (score, (soft, c, angle, gap));
-                }
-            }
-        }
-        return best;
-
-        float Softness(Vector2 c, float angle)
-        {
-            float soft = 0f;
-            foreach (var q in BedPoints(c, angle, length, width)) soft += MathF.Min(1f, depth.At(q) / SoftDepth);
-            return soft / (BedLong * BedWide);
         }
     }
 

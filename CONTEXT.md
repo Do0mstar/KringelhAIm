@@ -307,9 +307,6 @@ _Vermeiden_: Station, Arbeitsplatz, Gebäude, Spot
 Ein Platz aus dicht liegenden Blättern, so lang wie ein Förmling; ein Dach darüber hält es trocken, Wände halten den Wind ab.
 _Vermeiden_: Schlafplatz (alter Name des Versuchs), Lager (das ist der Vorrat)
 
-**Doppelbett**:
-Ein Bett, das breit genug für zwei ist; zwei Förmlinge können nebeneinander darin schlafen (`SpotShape.Double`).
-
 **Freude**:
 Wie viel Spaß ein Förmling zuletzt hatte: am Feuer, in einem guten Bett, beim Feuermachen und Fischaufhängen, bei gutem Essen. Wer Freude hat, packt lieber und schneller an und ermüdet langsamer; sie klingt über Tage ab. Wo es ihm gefallen hat, geht er lieber wieder hin.
 _Vermeiden_: Moral, Glück, Mood

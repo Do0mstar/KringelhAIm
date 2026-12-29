@@ -19,7 +19,6 @@ Bauen-Button haben“). Umgesetzt auf einem eigenen Branch, gültig mit Adrians 
   |---|---|---|
   | Feuerstelle | mindestens 5 Steine am Boden rings um eine freie Mitte (Halbmesser 0,3 bis 1,3 m), keine Lücke über 115°, kein Laub daran | machen Feuer, wenn es kalt oder Abend ist, legen nach |
   | Bett | Laub liegt auf einer Liegefläche, so lang wie ein Förmling, im Mittel etwa 12 cm hoch | schlafen darin, erholen sich schneller |
-  | Doppelbett | dasselbe, etwa 1 m breit (oder zwei Lager dicht nebeneinander) | zu zweit darin schlafen |
   | Trockengestell | Stange höchstens 20° schief, 0,4 bis 1,7 m hoch, auf zwei Stützen, darunter frei | hängen rohen Fisch auf, nach einem Tag ist er trocken |
 
 - **Alles andere ist kein Bautyp.** Dach und Wand wirken nur über das, was sie am Platz tun: Überdachung (`Cover`) und

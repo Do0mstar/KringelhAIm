@@ -326,16 +326,7 @@ public partial class VillagerView : Node3D
         if (f.AtSpot && f.Action == ActionKind.Sleep && w.Building.SpotById(f.UseSpot) is { Kind: SpotKind.Bed } bed)
         {
             float soft = bed.Site.Parts.Where(p => bed.Shape.Parts.Contains(p.Id)).Select(p => p.Top).DefaultIfEmpty(0f).Average();
-            var middle = bed.Shape.Center with { Y = Mathf.Lerp(bed.Shape.Center.Y, soft, 0.8f) };
-            if (bed.Shape.Double)
-            {
-                int side = f.BedSide;
-                // nach dem Laden kennen beide noch keine Seite
-                if (w.Village.Members.Exists(m => m != f && m.Alive && m.AtSpot && m.Action == ActionKind.Sleep && m.UseSpot == bed.Id && m.BedSide == side && m.Id < f.Id)) side = 1 - side;
-                var across = new System.Numerics.Vector3(-Mathf.Sin(bed.Shape.Angle), 0, Mathf.Cos(bed.Shape.Angle));
-                middle += across * ((side == 0 ? -0.5f : 0.5f) * Foermling.BodyHeight * 0.55f);
-            }
-            var at = Observer.InWorld(w, bed.Site, middle);
+            var at = Observer.InWorld(w, bed.Site, bed.Shape.Center with { Y = Mathf.Lerp(bed.Shape.Center.Y, soft, 0.8f) });
             return (at, Mathf.Atan2(-Mathf.Cos(bed.Shape.Angle), -Mathf.Sin(bed.Shape.Angle)));
         }
         if (AnglesAt(w, f) is { } jetty)

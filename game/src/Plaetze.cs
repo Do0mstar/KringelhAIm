@@ -9,7 +9,7 @@ namespace Kringelheim.Game;
 public static class Plaetze
 {
     /// <summary>„Bett: ohne Dach, windgeschützt“: was es ist und wie gut es taugt.</summary>
-    public static string Describe(SpotShape s) => $"{s.Name}: {Quality(s)}";
+    public static string Describe(SpotShape s) => $"{Spot.NameOf(s.Kind)}: {Quality(s)}";
 
     public static string Quality(SpotShape s)
     {
@@ -55,8 +55,7 @@ public static class Plaetze
         if (s.Kind == SpotKind.Bed)
         {
             if (s.OwnerIn(w) is { } owner) now.Add($"gehört {owner.Name}" + (s.Decor.Count == 0 ? "" : ", geschmückt mit " + string.Join(", ", s.Decor.Select(DecorName))));
-            var here = w.Village.Members.FindAll(m => m.Alive && m.AtSpot && m.UseSpot == s.Id);
-            if (here.Count > 0) now.Add($"{string.Join(" und ", here.Select(m => m.Name))} {(here.Count == 1 ? "schläft" : "schlafen")} hier");
+            if (w.Village.Members.Find(m => m.Alive && m.AtSpot && m.UseSpot == s.Id) is { } f) now.Add($"{f.Name} schläft hier");
             if (s.Wet(w) > 0.1f) now.Add("gerade nass");
             else if (s.Draft(w) > 0.4f) now.Add("gerade zieht es");
         }

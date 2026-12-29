@@ -166,7 +166,7 @@ public partial class Observer
         var color = s.Problem == null ? Erkennen.Good : Erkennen.Bad;
         var mat = new StandardMaterial3D { ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = color, Transparency = BaseMaterial3D.TransparencyEnum.Alpha };
         var view = new Node3D { Name = "Platz", Position = new Vector3(s.Center.X, s.Kind == SpotKind.Jetty || s.Way.Count > 0 ? s.Center.Y + 0.03f : 0.02f, s.Center.Z) };
-        var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * (s.Double ? 0.8f : 0.45f)), SpotKind.Jetty => (0.4f, 0.3f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
+        var (along, across) = s.Kind switch { SpotKind.Fireplace => (s.Size + 0.3f, s.Size + 0.3f), SpotKind.Bed => (s.Size * 0.7f, s.Size * 0.45f), SpotKind.Jetty => (0.4f, 0.3f), _ => (s.Size * 0.5f + 0.2f, 0.3f) };
         view.AddChild(new MeshInstance3D
         {
             Mesh = s.Kind == SpotKind.Pen ? FloorDots(s) : OvalBand(along, across, 0.05f), MaterialOverride = mat, Rotation = new Vector3(0, -s.Angle, 0),
@@ -177,7 +177,7 @@ public partial class Observer
         {
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 52, OutlineSize = 18, PixelSize = 0.0032f, RenderPriority = 5, OutlineRenderPriority = 4,
             Modulate = color.Lightened(0.35f), OutlineModulate = new Color(0.08f, 0.14f, 0.06f), Position = new Vector3(0, up, 0),
-            Text = (s.Problem == null ? "✓ " : "! ") + s.Name,
+            Text = (s.Problem == null ? "✓ " : "! ") + Spot.NameOf(s.Kind),
         };
         view.AddChild(label);
         _bpView!.AddChild(view);
