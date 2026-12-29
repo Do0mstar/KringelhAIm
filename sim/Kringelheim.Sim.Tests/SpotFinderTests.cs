@@ -124,6 +124,29 @@ public class SpotFinderTests
     }
 
     [Fact]
+    public void GrosseLaubflaeche_IstEinDoppelbett_KeineZweiBetten()
+    {
+        var bed = Assert.Single(SpotFinder.Find(Strewn(1, 0.15f, across: 7, along: 7)), s => s.Kind == SpotKind.Bed);
+        Assert.True(bed.Double);
+        Assert.Equal("Doppelbett", bed.Name);
+    }
+
+    [Fact]
+    public void ZweiLagerNebeneinander_SindEinDoppelbett_AuseinanderZweiBetten()
+    {
+        List<SpotShape> Two(float apart) => SpotFinder.Find(Strewn(1, 0.15f, across: 2, along: 5)
+            .Concat(Strewn(100, 0.15f, across: 2, along: 5).Select(p => p.Moved(new Vector3(0, 0, apart)))).ToList()).Where(s => s.Kind == SpotKind.Bed).ToList();
+        Assert.True(Assert.Single(Two(0.5f)).Double);
+        var far = Two(1f);
+        Assert.Equal(2, far.Count);
+        Assert.DoesNotContain(far, s => s.Double);
+    }
+
+    [Fact]
+    public void SchmalesLager_BleibtEinEinzelbett() =>
+        Assert.False(Assert.Single(SpotFinder.Find(Strewn(1, 0.15f, across: 2, along: 5)), s => s.Kind == SpotKind.Bed).Double);
+
+    [Fact]
     public void LuftUnterDemLaub_MachtEsNichtWeicher()
     {
         // zwei dünne Lagen mit viel Luft dazwischen

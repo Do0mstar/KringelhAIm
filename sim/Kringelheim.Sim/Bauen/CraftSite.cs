@@ -78,7 +78,9 @@ public sealed class Spot
     public static float RainAt(World w) => w.Ecology.Weather.Kind == Oekosystem.WeatherKind.Rain ? Math.Clamp(w.Ecology.Weather.Precipitation, 0f, 1f) : 0f;
 
     /// <summary>Name für Anzeige und Chronik.</summary>
-    public string Name => NameOf(Kind);
+    public string Name => Shape.Name;
+    /// <summary>Bett: So viele können darin liegen.</summary>
+    public int Places => Shape.Double ? 2 : 1;
     public static string NameOf(SpotKind k) => k switch { SpotKind.Fireplace => "Feuerstelle", SpotKind.Bed => "Bett", SpotKind.Pen => "Gehege", SpotKind.Jetty => "Angelsteg", SpotKind.ClayPit => "Lehmplatz", SpotKind.PotteryTable => "Töpfertisch", _ => "Trockengestell" };
 }
 
@@ -173,6 +175,7 @@ public sealed partial class BuildingState
             if (same != null)
             {
                 left.Remove(same);
+                if (shape.Double && !same.Shape.Double) world.Village.Record(world.Tick, "Aus dem Bett ist ein Doppelbett geworden.");
                 (same.Shape, same.Field) = (shape, field);
                 Fence(same);
                 spots.Add(same);

@@ -109,6 +109,8 @@ public sealed class Foermling : Creature
     public int UseSpot { get; internal set; } = -1;
     /// <summary>Liegt oder steht er gerade an <see cref="UseSpot"/>?</summary>
     public bool AtSpot { get; internal set; }
+    /// <summary>Auf welcher Seite eines Doppelbetts er liegt (0 oder 1).</summary>
+    public int BedSide { get; internal set; }
     /// <summary>Gedächtnis: sein eigenes Bett (Platz-Id), sonst -1 (ADR 0028). Darf veraltet sein.</summary>
     public int OwnBed { get; internal set; } = -1;
     /// <summary>Wann er zuletzt gut geschlafen aufgestanden ist (Tick).</summary>
