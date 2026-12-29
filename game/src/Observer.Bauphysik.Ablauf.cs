@@ -50,7 +50,7 @@ public partial class Observer
             if (place == "huegel" && !HexCoord.SpiralOffsets(1).Any(n => w.Terrain.InBounds((start + o + n.Item1).ToOffset().Col, (start + o + n.Item1).ToOffset().Row)
                 && w.Terrain.Layers[(start + o + n.Item1).ToOffset().Row * w.Terrain.Width + (start + o + n.Item1).ToOffset().Col] >= w.Terrain.Layers[f] + 2)) continue;
             if (place != "") GD.Print($"MESSUNG-BAU platz {place}: feld {f}, {start.DistanceTo(start + o)} felder weg");
-            StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : f);
+            StartBauPhysik(parts[0] == "steg" && StegPlace(w) is { } steg ? steg.Shore : parts[0] == "ueber" && CrossingPlace(w) is { } way ? way.From : f);
             break;
         }
         // "--bauphysik=frei": gleich im Baumodus, ohne Ablauf, für den Test von Hand
@@ -75,6 +75,7 @@ public partial class Observer
             "rad" => RadScript(),
             "schaukel" => SchaukelScript(),
             "bruecke" => BrueckeScript(),
+            "ueber" => UeberScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),

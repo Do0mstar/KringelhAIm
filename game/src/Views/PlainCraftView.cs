@@ -53,6 +53,14 @@ public partial class PlainCraftView : Node3D
         foreach (var (id, node) in _parts) node.Visible = !_site.Burnt.Contains(id);
     }
 
+    /// <summary>Gibt die Bilder gebrochener Teile heraus; sie gehören dann nicht mehr hierher.</summary>
+    public List<Node3D> Take(IEnumerable<int> ids)
+    {
+        var taken = new List<Node3D>();
+        foreach (int id in ids) if (_parts.Remove(id, out var node)) taken.Add(node);
+        return taken;
+    }
+
     private static Vector3 V(System.Numerics.Vector3 v) => new(v.X, v.Y, v.Z);
 
     private static Transform3D RodAt(Vector3 a, Vector3 b, float r)

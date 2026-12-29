@@ -46,6 +46,16 @@ public sealed partial class BuildingState
         return (way.Site, points[^1]);
     }
 
+    /// <summary>Auslastung je Holz (Teil-Id), leer oder mit einem Förmling an der Stelle <paramref name="at"/>: zum Vergleich mit dem Baumodus.</summary>
+    public IReadOnlyDictionary<int, float> StrainOf(World world, CraftSite site, Vector3? at = null)
+    {
+        var frame = FrameOf(world, site);
+        var loads = frame.Stones.ToList();
+        if (at is { } p && Under(frame, p) is { } hit) loads.Add(new FrameMath.Load(hit.Wood, hit.At, Foermling.BodyWeight * Gravity));
+        var now = FrameMath.Solve(frame.Members, frame.Ties, loads).Members;
+        return Enumerable.Range(0, now.Length).ToDictionary(i => frame.Wood[i].Id, i => now[i].Use);
+    }
+
     internal void BreakUnderWalkers(World world)
     {
         if (_deckStands.Count == 0) return;
@@ -89,6 +99,24 @@ public sealed partial class BuildingState
         var gone = new HashSet<int> { frame.Wood[broken].Id };
         for (int i = 0; i < after.Length; i++)
             if (frame.Empty[i].Holds && !after[i].Holds) gone.Add(frame.Wood[i].Id);
+        // Lose Aufgelegtes kippt, wenn es nur noch auf einer Seite seiner Mitte aufliegt (Bohle, der ein Balken fehlt)
+        for (bool more = true; more;)
+        {
+            more = false;
+            for (int i = 0; i < frame.Wood.Count; i++)
+            {
+                if (gone.Contains(frame.Wood[i].Id) || !frame.Empty[i].Holds || frame.Members[i].Ground != null) continue;
+                var on = frame.Ties.Where(t => t.A == i || t.B == i).Select(t => t.A == i ? (Other: t.B, At: t.AtA) : (Other: t.A, At: t.AtB)).ToList();
+                if (!on.Any(x => gone.Contains(frame.Wood[x.Other].Id))) continue;
+                var left = on.Where(x => !gone.Contains(frame.Wood[x.Other].Id)).ToList();
+                if (left.Any(x => Bound(site, frame.Wood[i].Id, frame.Wood[x.Other].Id))) continue;
+                // Mitte wie beim Gewicht: Achse zwischen den Enden; Nachbarn auf derselben Höhe tragen nicht
+                float mid = (frame.Members[i].From + frame.Members[i].To) / 2f;
+                left.RemoveAll(x => frame.Empty[x.Other].Gen >= frame.Empty[i].Gen || !LiesOn(frame.Wood[i], frame.Wood[x.Other]));
+                if (left.Any(x => x.At <= mid + 0.05f) && left.Any(x => x.At >= mid - 0.05f)) continue;
+                more |= gone.Add(frame.Wood[i].Id);
+            }
+        }
         // Steine, Laub und Lehm fallen mit, wenn sie nur auf Gefallenem lagen; auch gestapelt
         for (bool more = true; more;)
         {
@@ -112,7 +140,7 @@ public sealed partial class BuildingState
         for (int a = 0; a < wood.Count; a++)
             for (int b = a + 1; b < wood.Count; b++)
             {
-                bool bound = site.Ties?.Exists(t => t == (wood[a].Id, wood[b].Id) || t == (wood[b].Id, wood[a].Id)) == true;
+                bool bound = Bound(site, wood[a].Id, wood[b].Id);
                 if (Nearest(wood[a], wood[b]) is var (pa, pb, gap) && gap <= (bound ? 3f : 1f) * Contact)
                     ties.Add(new FrameMath.Tie(a, Along(wood[a], pa), b, Along(wood[b], pb)));
             }
@@ -127,6 +155,12 @@ public sealed partial class BuildingState
         Frames.AddOrUpdate(site, frame);
         return frame;
     }
+
+    /// <summary>Liegt das eine Holz wirklich auf dem anderen, oder ist es nur daneben?</summary>
+    private static bool LiesOn(CraftPart top, CraftPart below) =>
+        Nearest(top, below) is var (a, b, _) && a.Y - b.Y > 0.5f * Vector3.Distance(a, b);
+
+    private static bool Bound(CraftSite site, int a, int b) => site.Ties?.Exists(t => t == (a, b) || t == (b, a)) == true;
 
     private static Vector3 AxisOf(CraftPart p) => Vector3.Normalize(p.AxisX.LengthSquared() > 1e-8f ? p.AxisX : p.Segments[0].To - p.Segments[0].From);
     private static float Along(CraftPart p, Vector3 at) => Vector3.Dot(at - p.Center, AxisOf(p));

@@ -162,4 +162,13 @@ public class WegeTests
 
         Assert.Null(Cross(0.028f, middle: true).Site.LastBreak);
     }
+
+    [Fact]
+    public void BrichtEinBalken_FallenDieLosenBohlenMit()
+    {
+        // auf dem anderen Balken allein lägen sie nur an einem Ende auf
+        var site = Cross(0.028f, middle: false).Site;
+        Assert.True(site.LastBreak!.Parts.Count > 5);
+        Assert.DoesNotContain(site.Parts, p => p.Segments.Count > 0 && p.HalfHeight == 0.03f && MathF.Abs(p.Center.X) < 1f);
+    }
 }
