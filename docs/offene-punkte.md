@@ -583,3 +583,21 @@ und füllen Schalen von selbst; Durstige trinken daraus. Prüfstand: `--lichtung
   Weitermachen (Commitment 0,2), Förmlinge „trinken“ so noch stundenlang ohne Durst weiter. Ein Fix (kein Bonus unter 0,05)
   verschob das Abendverhalten und brach `PlaetzeTests.Abends_MachtErFeuerImSteinkreis_UndHoltHolzDafuer`; deshalb nur
   das Töpfergewicht auf 0,3 angehoben. Eigener Schritt mit Blick auf alle Tagesabläufe.
+
+## Tragwerk: Bauen, das hält (Prototyp 29.12.2026, wartet auf Adrians Test)
+
+Adrian baute eine Brücke, sie wabbelte, und Querstreben machten es schlimmer. Nachgestellt mit `--bauphysik=bruecke:99:alt`:
+Balken schwankten nach einem Stoß meist um 10 cm oder mehr, zwei von drei Brücken pendelten schon ohne Streben nach. Streben beruhigten zwei
+von drei Brücken; bei der dritten hielt das Nachspannen (`Quer.TightenLater`) den Ring in Bewegung, ohne Nachspannen kam sie
+zur Ruhe. Der Einsturz selbst ließ sich dabei nicht nachstellen.
+
+Jetzt (`FrameMath`, `Observer.Bauphysik.Tragwerk.cs`): Was eingegraben oder über Bindungen mit dem Boden verbunden ist, steht
+starr. Grenzen: 2,8 m frei zwischen zwei Stützen, 1,8 m Überstand (beides waagrecht), Biegung nach Dicke und Last, 1100 N je
+Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s bricht das überlastete Teil. Offen:
+
+- Grenzwerte sind gesetzt, nicht erspielt.
+- Fest Verbautes lässt sich nicht greifen, erst die Bindung lösen. Ein Pfosten mit Bindung lässt sich auch nicht mehr tiefer
+  setzen oder ausrichten.
+- Wind und Wasser drücken nicht auf starre Teile; ein Sturm bricht nur noch lose Dächer.
+- Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
+- Förmlinge, die über eine Brücke gehen, zählen nicht als Last.

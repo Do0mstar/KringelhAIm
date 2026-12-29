@@ -489,7 +489,7 @@ public partial class Observer
             _restless = $"{(bad.IsFork ? "gabel" : bad.IsStick ? $"stock {bad.Length:0.0}" : "stein")} steckt {bad.Stuck} v {bad.Body.LinearVelocity.Length():0.00} w {bad.Body.AngularVelocity.Length():0.00}";
             return;
         }
-        if (_pieces.All(Asleep)) return;
+        if (_pieces.All(Asleep)) { _allStillSince = -1; return; } // was jetzt dazukommt oder sich löst, fängt neu an, sonst schliefe es in der Luft ein
         if (_allStillSince < 0) { _allStillSince = Now; return; }
         if (Now - _allStillSince < Gerüst.AllSleepAfter) return;
         foreach (var p in _pieces) SetSleeping(p, true);

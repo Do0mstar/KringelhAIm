@@ -310,6 +310,7 @@ public partial class Observer
         _hovered = _held ?? (_scriptMouse == null && GetViewport().GuiGetHoveredControl() != null ? null : PieceUnder(mouse));
         Prof("maus");
 
+        ProcessFrame();
         UpdatePassing();
         if (_held != null) DriveHeld(dt);
         Prof("hand");
@@ -407,7 +408,7 @@ public partial class Observer
             p.View.Transform = new Transform3D(tr.Basis, tr.Origin - PhysOrigin);
             PoseChain(p, f);
             ApplySeeThrough(p);
-            var c = p == _held ? new Color(1f, 0.6f, 0.15f) : p == _hovered ? new Color(1f, 0.9f, 0.3f) : new Color(0.1f, 0.08f, 0.06f);
+            var c = p == _held ? new Color(1f, 0.6f, 0.15f) : p == _hovered ? new Color(1f, 0.9f, 0.3f) : FrameTint(p) ?? new Color(0.1f, 0.08f, 0.06f);
             if (p.Line.AlbedoColor != c) p.Line.AlbedoColor = c;
         }
 

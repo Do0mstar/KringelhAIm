@@ -85,7 +85,7 @@ public partial class Observer
     /// <summary>Punkt des Asts (örtlich) in der Welt, am Glied, zu dem er gehört.</summary>
     private static Vector3 At(Piece p, Vector3 local) => BodyAt(p, local).GlobalTransform * local;
 
-    private static bool Asleep(Piece p) => BodiesOf(p).All(b => b.Sleeping);
+    private static bool Asleep(Piece p) => BodiesOf(p).All(AtRest);
 
     private static void SetSleeping(Piece p, bool sleeping) { foreach (var b in BodiesOf(p)) b.Sleeping = sleeping; }
 

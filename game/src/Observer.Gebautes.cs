@@ -105,6 +105,7 @@ public partial class Observer
             foreach (var b in BodiesOf(p)) b.Freeze = false;
             if (stand.Site.Burnt.Contains(p.Id)) RemovePiece(p);
         }
+        _allStillSince = 0; // es stand schon: gleich wieder einschlafen, beim Weiterbauen verrutscht nichts
     }
 
     // ---------------- Was die Förmlinge damit tun ----------------

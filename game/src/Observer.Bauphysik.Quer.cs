@@ -890,6 +890,12 @@ public partial class Observer
         _spanLabel.Visible = true;
         _spanLabel.Text = plan.Why ?? (plan.End?.Wood == null ? "Klick: Strebe eingraben" : plan.Level ? "Klick: setzen (waagrecht)" : "Klick: setzen");
         _spanLabel.Modulate = plan.Bad ? new Color(1f, 0.6f, 0.5f) : new Color(1f, 0.92f, 0.7f);
+        // schon vor dem Klick: Hält es, wird es knapp, oder bräche es?
+        if (RatePlan(s) is { Why: not null } rated)
+        {
+            if (rated.Use > FrameMath.Warn) _spanLabel.Text += rated.Use > 1f ? $"\nbricht: {rated.Why}" : "\nhält gerade so";
+            if (!plan.Bad) _spanLabel.Modulate = FrameColor(rated.Use).Lightened(0.35f);
+        }
         _spanLabel.Position = (s.Fixed ? plan.End != null ? plan.Q1 : plan.Q0 : plan.Q0) - PhysOrigin;
     }
 

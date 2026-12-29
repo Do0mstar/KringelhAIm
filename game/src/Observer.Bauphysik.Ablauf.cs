@@ -32,6 +32,7 @@ public partial class Observer
         if (parts.Length > 1 && int.TryParse(parts[1], out int n)) _bpScriptStop = n;
         else if (parts.Length > 1) _bpScriptUntil = parts[1];
         _bpScriptArg = parts.Length > 2 ? parts[2] : "";
+        _noFrame = _bpScriptArg.Contains("alt"); // zum Vergleich: Federn statt starrem Tragwerk
         var w = _host.Sim.World;
         if (w.Village.Player is not { } player) return;
         var start = w.Terrain.CoordOf(player.Field);
@@ -73,6 +74,7 @@ public partial class Observer
             "querfehler" => QuerFehlerScript(),
             "rad" => RadScript(),
             "schaukel" => SchaukelScript(),
+            "bruecke" => BrueckeScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),
