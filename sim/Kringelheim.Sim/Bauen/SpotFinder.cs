@@ -333,19 +333,24 @@ public static partial class SpotFinder
         var solid = parts.Where(p => p.Kind != CraftKind.Leaves).ToList();
         // was trägt sich ohne wen: Berührungen einmal für alle Paare
         var touch = new Dictionary<(int, int), Vector3>();
+        var box = solid.Select(BoxOf).ToArray();
         for (int i = 0; i < solid.Count; i++)
         for (int j = 0; j < solid.Count; j++)
         {
             if (i == j || solid[i].Kind != CraftKind.Stick) continue;
-            var (at, d) = Contact(solid[i], solid[j]);
             bool tied = ties.Any(t => t.A == solid[i].Id && t.B == solid[j].Id || t.B == solid[i].Id && t.A == solid[j].Id);
+            // weit auseinander: die genaue Suche ist teuer, eine Brücke hat Tausende Paare
+            if (!tied && Apart(box[i], box[j])) continue;
+            var (at, d) = Contact(solid[i], solid[j]);
             if (d > (tied ? 0.15f : Touch)) continue;
             touch[(i, j)] = at;
         }
         for (int i = 0; i < solid.Count; i++)
         for (int j = i + 1; j < solid.Count; j++)
             if (solid[i].Kind == CraftKind.Stone && solid[j].Kind == CraftKind.Stone && StonesTouch(solid[i], solid[j])) touch[(i, j)] = default;
-        bool Touching(int a, int b) => touch.ContainsKey((a, b)) || touch.ContainsKey((b, a));
+        var next = solid.Select(_ => new HashSet<int>()).ToArray();
+        foreach (var (a, b) in touch.Keys) { next[a].Add(b); next[b].Add(a); }
+        var boxes = parts.Select(p => (Part: p, Box: BoxOf(p))).ToList();
 
         for (int i = 0; i < solid.Count; i++)
         {
@@ -357,8 +362,8 @@ public static partial class SpotFinder
             for (int k = 0; k < solid.Count; k++)
                 if (k != i && (solid[k].Buried || solid[k].Bottom < 0.06f) && grounded.Add(k)) todo.Enqueue(k);
             while (todo.TryDequeue(out int g))
-                for (int k = 0; k < solid.Count; k++)
-                    if (k != i && Touching(g, k) && grounded.Add(k)) todo.Enqueue(k);
+                foreach (int k in next[g])
+                    if (k != i && grounded.Add(k)) todo.Enqueue(k);
             var held = Enumerable.Range(0, solid.Count).Where(k => grounded.Contains(k) && touch.ContainsKey((i, k))).Select(k => (Part: k, At: touch[(i, k)])).ToList();
             if (held.Count < 2) continue;
             // die beiden Auflagen, die am weitesten auseinander liegen
@@ -376,6 +381,8 @@ public static partial class SpotFinder
             string? why = slope > MaxSlope ? "die Stange hängt zu schief" : MathF.Min(span.A.Y, span.B.Y) < MinBarHeight ? "die Stange hängt zu niedrig"
                 : center.Y > MaxBarHeight ? "die Stange hängt zu hoch" : null;
             float open = 0f;
+            var under = box[i] with { Min = box[i].Min - new Vector3(0, HangLength, 0) };
+            var close = why != null ? new() : boxes.Where(p => p.Part != bar && !Apart(under, p.Box)).Select(p => p.Part).ToList();
             const int steps = 20;
             for (int k = 0; k < steps && why == null; k++)
             {
@@ -383,7 +390,7 @@ public static partial class SpotFinder
                 at.Y = OnBar(bar, at).Y;
                 bool clear = true;
                 foreach (float down in new[] { 0.12f, 0.21f, HangLength })
-                    clear &= !parts.Any(p => p != bar && p.Distance(at with { Y = at.Y - down }) < 0.03f);
+                    clear &= !close.Any(p => p.Distance(at with { Y = at.Y - down }) < 0.03f);
                 if (clear) open += span.L / steps;
             }
             if (why == null && open < 0.25f) why = "darunter ist kein Platz zum Aufhängen";
@@ -402,6 +409,26 @@ public static partial class SpotFinder
 
     /// <summary>Punkt auf dem Holz, der (waagrecht) am nächsten unter oder über der gedachten Linie liegt: krumme Äste hängen durch.</summary>
     private static Vector3 OnBar(CraftPart bar, Vector3 p) => bar.Segments.Select(s => CraftPart.Closest(s, p)).MinBy(q => Vector3.Distance(q, p));
+
+    /// <summary>Kasten, in dem das Teil sicher liegt.</summary>
+    private static (Vector3 Min, Vector3 Max) BoxOf(CraftPart p)
+    {
+        var half = new Vector3(p.AxisX.Length() + p.AxisZ.Length() + p.HalfHeight);
+        if (p.Segments.Count == 0) return (p.Center - half, p.Center + half);
+        Vector3 min = new(float.MaxValue), max = new(float.MinValue);
+        foreach (var s in p.Segments)
+        {
+            min = Vector3.Min(min, Vector3.Min(s.From, s.To) - new Vector3(s.Radius));
+            max = Vector3.Max(max, Vector3.Max(s.From, s.To) + new Vector3(s.Radius));
+        }
+        return (min, max);
+    }
+
+    private static bool Apart((Vector3 Min, Vector3 Max) a, (Vector3 Min, Vector3 Max) b)
+    {
+        var gap = Vector3.Max(a.Min - b.Max, b.Min - a.Max);
+        return MathF.Max(gap.X, MathF.Max(gap.Y, gap.Z)) > Touch + 0.01f;
+    }
 
     private static (Vector3 At, float Distance) Contact(CraftPart stick, CraftPart other)
     {
@@ -437,6 +464,8 @@ public static partial class SpotFinder
     {
         var shelter = new float[Directions];
         float[] heights = { 0.15f, 0.35f, 0.55f };
+        var around = (center + new Vector3(-2f, heights[0], -2f), center + new Vector3(2f, heights[^1], 2f));
+        var near = parts.Where(p => !Apart(around, BoxOf(p))).ToList();
         for (int k = 0; k < Directions; k++)
         {
             float a = k * 2f * MathF.PI / Directions;
@@ -444,7 +473,7 @@ public static partial class SpotFinder
             int hit = 0;
             foreach (float h in heights)
                 for (float r = from; r <= 2f; r += 0.06f)
-                    if (parts.Any(p => p.Distance(center + dir * r + new Vector3(0, h, 0)) < 0.04f)) { hit++; break; }
+                    if (near.Any(p => p.Distance(center + dir * r + new Vector3(0, h, 0)) < 0.04f)) { hit++; break; }
             shelter[k] = hit / (float)heights.Length;
         }
         return shelter;

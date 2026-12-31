@@ -106,6 +106,7 @@ public partial class Observer
     private void StartBauPhysik(int field)
     {
         StopBauPhysik();
+        ApplyBreaks();
         var stand = StandAt(field);
         if (stand != null) field = stand.Field;
         var w = _host.Sim.World;

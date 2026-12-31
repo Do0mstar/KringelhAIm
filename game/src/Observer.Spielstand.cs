@@ -146,6 +146,7 @@ public partial class Observer
         int building = BauPhysikAktiv ? _bpField : -1;
         var view = ViewNow();
         StopBauPhysik();
+        ApplyBreaks();
         try { SaveGame.Write(_host.Sim, target, now, JsonSerializer.SerializeToUtf8Bytes(PackGame(), SaveFormat)); }
         finally
         {
@@ -299,6 +300,7 @@ public partial class Observer
         {
             if (_host.Sim.World.Building.Crafts.FirstOrDefault(c => c.Id == b.Site) is not { } site) continue;
             PhysOrigin = PhysRaum(_physSlot++);
+            SawBreak(site);
             try { _stands.Add(Unpack(b, site)); }
             catch (Exception e) when (e is IOException or ArgumentException or InvalidOperationException or IndexOutOfRangeException or KeyNotFoundException or NullReferenceException)
             {

@@ -180,8 +180,10 @@ public partial class CreatureView : Node3D
     public Vector3 LocalPositionOf(Creature c)
     {
         bool floats = c.Species.Swims || c is Kringelheim.Sim.Dorf.Foermling { Boat: not null };
-        var a = HexMetrics.Center(_t, c.PreviousField, StandHeight(c.PreviousField, floats));
-        var b = HexMetrics.Center(_t, c.Field, StandHeight(c.Field, floats));
+        // Ein Förmling im tiefen Wasser schwimmt: Der Kopf bleibt oben, statt dass er am Grund geht (Brücke unter ihm gebrochen)
+        bool swims = c is Kringelheim.Sim.Dorf.Foermling { Boat: null };
+        var a = HexMetrics.Center(_t, c.PreviousField, swims ? SwimHeight(c.PreviousField) : StandHeight(c.PreviousField, floats));
+        var b = HexMetrics.Center(_t, c.Field, swims ? SwimHeight(c.Field) : StandHeight(c.Field, floats));
         float k = c.MoveProgressAt(_host.Sim.Alpha); // fein zwischen zwei Ticks: bei rund 2 Ticks/s sonst ruckelig
         var p = a.Lerp(b, k);
         if (c is Kringelheim.Sim.Dorf.Foermling { Boat: null } || c.LedBy != null)
@@ -197,6 +199,10 @@ public partial class CreatureView : Node3D
         p += new Vector3(Mathf.Cos(ang), 0, Mathf.Sin(ang)) * 0.18f;
         return p;
     }
+
+    /// <summary>So tief (Schichten, je 1 m) hängt ein schwimmender Förmling im Wasser.</summary>
+    private const float SwimDepth = 0.5f;
+    private float SwimHeight(int field) => Mathf.Max(_t.Layers[field], StandHeight(field, true) - SwimDepth);
 
     private bool CanWade(int field) => _t.Layers[field] > TerrainGrid.WaterLayer && _host.Sim.World.Ecology.WaterDepth[field] <= 0.05f;
 

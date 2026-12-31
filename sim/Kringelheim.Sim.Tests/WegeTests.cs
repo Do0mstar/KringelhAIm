@@ -111,4 +111,64 @@ public class WegeTests
         Assert.Equal(left, ada.Field);
         Assert.True(over);
     }
+
+    /// <summary>Brücke aus vier Pfosten (2,6 m auseinander, oder mit <paramref name="middle"/> auch in der Mitte), zwei Balken und Bohlen darauf.</summary>
+    private static List<CraftPart> Beams(float radius, bool middle)
+    {
+        var parts = new List<CraftPart>();
+        int id = 1;
+        float y = 0.12f;
+        foreach (float z in new[] { -0.25f, 0.25f })
+        {
+            foreach (float x in middle ? new[] { -1.3f, 0f, 1.3f } : new[] { -1.3f, 1.3f })
+                parts.Add(CraftPart.Stick(id++, new(x, -0.5f, z), new(x, y - radius, z), 0.04f, buried: true));
+            parts.Add(CraftPart.Stick(id++, new(-1.7f, y, z), new(1.7f, y, z), radius));
+        }
+        for (float x = -1.65f; x <= 1.66f; x += 0.11f) parts.Add(CraftPart.Stick(id++, new(x, y + radius + 0.03f, -0.35f), new(x, y + radius + 0.03f, 0.35f), 0.03f));
+        return parts;
+    }
+
+    private static (World World, CraftSite Site, bool Over, int Brook) Cross(float radius, bool middle)
+    {
+        var (sim, left, brook, right) = Stream();
+        var w = sim.World;
+        var site = w.Building.CommitCraft(w, brook, new[] { brook, left, right }, Beams(radius, middle))!;
+        Assert.NotNull(w.Building.DeckBetween(right, brook));
+        var ada = w.Village.Player!;
+        ada.MoveOrder = left;
+        bool over = false;
+        for (int i = 0; i < w.Calendar.TicksPerDay / 2 && ada.Field != left && site.LastBreak == null; i++) { sim.Step(); over |= ada.Field == brook; }
+        return (w, site, over, brook);
+    }
+
+    [Fact]
+    public void FesteBruecke_TraegtDenFoermling()
+    {
+        var (w, site, over, brook) = Cross(0.04f, middle: false);
+        Assert.True(over);
+        Assert.Null(site.LastBreak);
+        Assert.NotNull(w.Building.DeckOn(brook));
+    }
+
+    [Fact]
+    public void DuenneBalken_BrechenUnterIhm_UndDieChronikSagtWarum_EineStuetzeHilft()
+    {
+        var (w, site, _, brook) = Cross(0.028f, middle: false);
+        Assert.NotNull(site.LastBreak);
+        Assert.Contains("Zu schwer beladen", site.LastBreak!.Why);
+        Assert.NotEmpty(site.LastBreak.Parts);
+        Assert.DoesNotContain(site.Parts, p => site.LastBreak.Parts.Contains(p.Id));
+        Assert.Contains(w.Village.Chronicle, e => e.Text.Contains("bricht unter"));
+
+        Assert.Null(Cross(0.028f, middle: true).Site.LastBreak);
+    }
+
+    [Fact]
+    public void BrichtEinBalken_FallenDieLosenBohlenMit()
+    {
+        // auf dem anderen Balken allein lägen sie nur an einem Ende auf
+        var site = Cross(0.028f, middle: false).Site;
+        Assert.True(site.LastBreak!.Parts.Count > 5);
+        Assert.DoesNotContain(site.Parts, p => p.Segments.Count > 0 && p.HalfHeight == 0.03f && MathF.Abs(p.Center.X) < 1f);
+    }
 }

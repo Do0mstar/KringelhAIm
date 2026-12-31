@@ -347,6 +347,7 @@ public partial class Observer : Node
         ProcessFire();
         ProcessBauPhysik();
         ProcessStands();
+        ProcessFalling((float)delta);
 
         if (_selected != null)
         {

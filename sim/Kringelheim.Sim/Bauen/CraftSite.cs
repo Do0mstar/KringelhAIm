@@ -107,6 +107,10 @@ public sealed class CraftSite
     internal readonly HashSet<int> BurntParts = new();
     /// <summary>Felder, die bei der letzten Wegsuche unter Wasser standen.</summary>
     internal HashSet<int> WetFields = new();
+    /// <summary>Bindungen zwischen Teilen (Ids); null in Spielständen von vor dem 29.12.2026.</summary>
+    internal List<(int A, int B)>? Ties;
+    /// <summary>Was zuletzt unter der Last von Förmlingen gebrochen ist, sonst null.</summary>
+    public FrameBreak? LastBreak { get; internal set; }
     /// <summary>Steigt bei jeder Änderung.</summary>
     public int Version { get; internal set; }
 }
@@ -157,6 +161,7 @@ public sealed partial class BuildingState
         else Clear(site);
         site.Fields = fields.ToList();
         site.Parts = parts.OrderBy(p => p.Id).ToList();
+        site.Ties = ties?.ToList();
         site.BurntParts.IntersectWith(site.Parts.Select(p => p.Id));
         site.Version++;
         foreach (int f in fields) _craftAt[f] = site;
@@ -263,6 +268,7 @@ public sealed class CraftSystem : ISimSystem
     {
         float dt = world.Calendar.DayFraction;
         world.Building.RefreshWays(world);
+        world.Building.BreakUnderWalkers(world);
         foreach (var site in world.Building.Crafts)
             foreach (var s in site.Spots)
             {

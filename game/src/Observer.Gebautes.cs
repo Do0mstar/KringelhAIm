@@ -47,6 +47,7 @@ public partial class Observer
             var view = new PlainCraftView(site, HexMetrics.Center(w.Terrain, site.Origin, w.Terrain.Layers[site.Origin]) + _terrain.Position);
             GetNode<Node3D>("../Presentation").AddChild(view);
             _plain.Add((site, view));
+            SawBreak(site);
         }
     }
 
@@ -83,6 +84,7 @@ public partial class Observer
         foreach (var n in ViewsOf(stand)) n.Reparent(stand.View, false);
         _floor?.QueueFree();
         _stands.Add(stand);
+        SawBreak(site);
     }
 
     /// <summary>Alle Knoten, die mit dem Bau zwischen Baumodus und Welt wandern.</summary>
@@ -112,6 +114,7 @@ public partial class Observer
 
     private void ProcessStands()
     {
+        ApplyBreaks();
         var w = _host.Sim.World;
         foreach (var (site, view) in _plain)
             view.Refresh(w.Building.Crafts.Contains(site) && StandAt(site.Origin) == null && !(BauPhysikAktiv && _bpFields.Contains(site.Origin)));
