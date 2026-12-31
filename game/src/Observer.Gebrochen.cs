@@ -21,15 +21,19 @@ public partial class Observer
         /// <summary>So lange (s) liegt Gefallenes noch herum, dann verschwindet es.</summary>
         public static float LieFor = 4f;
         public static float Gravity = 9.8f;
+        /// <summary>Laub im Sturm: Es sinkt höchstens so schnell (m/s) und treibt mit diesem Anteil des Winds davon.</summary>
+        public static float LeafSink = 1f, LeafDrift = 0.25f;
+        public static readonly StringName Leaf = "laub";
     }
 
     private sealed class Falling
     {
         public Node3D Root = null!;
         public Label3D Why = null!;
-        public double Since;
+        public float Age;
         public readonly List<(Node3D View, float Floor, Vector3 Spin)> Parts = new();
         public float Speed;
+        public Vector3 Drift;
     }
 
     private readonly List<Falling> _falling = new();
@@ -99,12 +103,14 @@ public partial class Observer
                         if (t.Strewn) continue; // gestreutes Laub fällt zusammen
                         x.P.View.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - s.Phys) * x.Local;
                         x.P.View.Visible = true;
+                        x.P.View.SetMeta(Bruch.Leaf, true);
                         views.Add(x.P.View);
                         x.P.Body.QueueFree();
                     }
                     if (t.Strewn)
                     {
                         var heaps = LooseHeaps(p, lost);
+                        heaps.SetMeta(Bruch.Leaf, true);
                         heaps.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - s.Phys) * heaps.Transform;
                         s.View.AddChild(heaps); // Drop hängt es um
                         views.Add(heaps);
@@ -126,6 +132,7 @@ public partial class Observer
             if (p.Chain != null) foreach (var j in p.Chain.Pins) j.QueueFree();
             foreach (var b in BodiesOf(p)) b.QueueFree();
             p.View.Visible = true;
+            if (p.IsLeaves) p.View.SetMeta(Bruch.Leaf, true);
             views.Add(p.View);
         }
         return views;
@@ -138,11 +145,13 @@ public partial class Observer
         var root = new Node3D { Name = "Gebrochen", Position = InWorld(w, site, default) + _terrain.Position, Scale = Vector3.One / Meters };
         GetNode<Node3D>("../Presentation").AddChild(root);
         var at = new Vector3(br.At.X, br.At.Y, br.At.Z);
-        var f = new Falling { Root = root, Since = Now };
+        float wind = site.Fields.Max(i => w.Ecology.Wind[i]) * BuildingState.GustFactor, angle = w.Ecology.Weather.WindDirection;
+        var f = new Falling { Root = root };
+        if (wind >= BuildingState.LeafWind) f.Drift = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * (wind * Bruch.LeafDrift);
         f.Why = new Label3D
         {
             Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = true, FontSize = 64, OutlineSize = 22, PixelSize = 0.0045f, RenderPriority = 5, OutlineRenderPriority = 4,
-            Modulate = new Color(1f, 0.82f, 0.6f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Position = at + Vector3.Up * 1.1f, Text = "Gebrochen: " + br.Why,
+            Modulate = new Color(1f, 0.82f, 0.6f), OutlineModulate = new Color(0.12f, 0.08f, 0.04f), Position = at + Vector3.Up * 1.1f, Text = br.Why.StartsWith("Laub") ? br.Why : "Gebrochen: " + br.Why,
         };
         root.AddChild(f.Why);
         // Holz bleibt auf dem Wasser oder am Boden liegen, so hoch, wie es unter der Bruchstelle ist
@@ -166,19 +175,22 @@ public partial class Observer
 
     private void ProcessFalling(float dt)
     {
+        if (_host.Sim.Paused) return; // in der Pause hält auch das Fallende an
         for (int i = _falling.Count - 1; i >= 0; i--)
         {
             var f = _falling[i];
-            float age = (float)(Now - f.Since);
+            float age = f.Age += dt;
             f.Speed += Bruch.Gravity * dt;
             foreach (var (view, floor, spin) in f.Parts)
             {
                 var c = Middle(view);
+                bool leaf = f.Drift != Vector3.Zero && view.HasMeta(Bruch.Leaf);
                 if (c.Y > floor)
                 {
                     // um die eigene Mitte gedreht: Ein Netz kann seinen Nullpunkt anderswo haben
                     var turn = new Basis(Quaternion.FromEuler(spin * dt));
-                    var to = c with { Y = Mathf.Max(floor, c.Y - f.Speed * dt) };
+                    var to = c with { Y = Mathf.Max(floor, c.Y - (leaf ? Mathf.Min(f.Speed, Bruch.LeafSink) : f.Speed) * dt) };
+                    if (leaf) to += f.Drift * dt;
                     view.Transform = new Transform3D(turn * view.Basis, turn * (view.Position - c) + to);
                 }
                 if (age > Bruch.LieFor) view.Visible = false;

@@ -602,8 +602,10 @@ Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s brich
   fest windstill und das Wasser steht. Gemessen auf der Insel (60 Tage, 96 × 96): Wind am Boden im Mittel 4,7, höchstens
   12,3 m/s. Beispieldach (1,4 × 1,4 m, 1,6 m hoch) ohne Streben: 8 cm dicke Pfosten halten Böen bis etwa 18 m/s. Flächen
   hintereinander schützen einander noch nicht. Dachlaub weht ab 13,6 m/s weg, höchstens 10 Bündel je Stunde.
-- Im Sturm weht auch in der Welt zuerst Dachlaub weg und entlastet die Pfosten, wie in der Windprobe. Ob beide jetzt gleich
-  ausgehen (`--bauphysik=sturm`, 5,6 cm dicke Pfosten, zwei Streben, 22 m/s), ist im Spiel noch nicht nachgeprüft.
+- Im Sturm weht auch in der Welt zuerst Dachlaub weg und entlastet die Pfosten, wie in der Windprobe. Nachgeprüft
+  mit `--bauphysik=sturm` (5,6 cm dicke Pfosten, zwei Streben): Steigert sich der Sturm (zwei Stunden 16 m/s, dann 22), hält
+  das Holz und nur Laub geht verloren, wie in der Windprobe. Setzen Böen von 22 m/s sofort ein, brechen in den ersten drei
+  Stunden drei Hölzer, denn je Stunde gehen nur 10 Bündel weg.
 - Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
 - Förmlinge zählen mit 25 kg als Last (`BuildingState.Last.cs`, geschätzt). Getragenes, geführte Tiere, Lehm und die
   Grenzlast der Bindungen zählen dabei noch nicht. An Land gehen sie weiter unter einer Brücke durch (ADR 0027).

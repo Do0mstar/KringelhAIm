@@ -7,7 +7,7 @@ namespace Kringelheim.Game;
 
 /// <summary>
 /// Technischer Ablauf „-- --lichtung --bauphysik=sturm:N[:streben][-dick][-welt]“: ein Laubdach auf vier dünnen Pfosten geht
-/// durch die Windprobe, auf Wunsch mit Streben oder dicken Pfosten. Mit „welt“ weht stattdessen im laufenden Spiel ein Sturm:
+/// durch die Windprobe, auf Wunsch mit Streben oder dicken Pfosten. „streben-welt-stufen“ steigert den Sturm. Mit „welt“ weht stattdessen im laufenden Spiel ein Sturm:
 /// Es bricht, was die Simulation sagt, und Laub ohne Halt fällt mit. 1 gebaut, 2 überlastet oder gebrochen, 3 vorbei,
 /// 4 wieder geöffnet.
 /// </summary>
@@ -112,21 +112,25 @@ public partial class Observer
         _rig.MinSize = 1.2f;
         _rig.SetView(InWorld(w, site, default) + _terrain.Position, 1.8f, _rig.Yaw, _rig.Tilt);
         // Auf der Lichtung rechnet kein Wetter: Der Sturm wird von Hand ins Feld gesetzt, 17 m/s, Böen 22
-        Array.Fill(w.Ecology.Wind, 17f);
-        // bis auch Laub fällt; jede Stunde bricht höchstens ein Holz
+        // „stufen“: wie in der Windprobe erst zwei Stunden mit Böen von 16
+        bool stages = _bpScriptArg.Contains("stufen");
+        long start = w.Tick, hour = Math.Max(1, w.Calendar.TicksPerDay / 24);
+        // neun Stunden; jede bricht höchstens ein Holz
         var gone = new HashSet<int>();
         int Left(bool leaf) => !w.Building.Crafts.Contains(site) ? 0 : site.Parts.Count(p => p.Kind == Sim.Bauen.CraftKind.Leaves == leaf);
         var last = site.LastBreak;
-        for (double t0 = Now; Left(true) == leaves && Now - t0 < 40;)
+        for (double t0 = Now; w.Tick - start < 9 * hour && w.Building.Crafts.Contains(site) && Now - t0 < 40;)
         {
+            Array.Fill(w.Ecology.Wind, (stages && w.Tick - start < 2 * hour ? 16f : 22f) / Sim.Bauen.BuildingState.GustFactor);
             yield return 0.02;
             if (site.LastBreak is not { } br || ReferenceEquals(br, last)) continue;
             last = br;
             gone.UnionWith(br.Parts);
             yield return 0.35;
-            GD.Print($"{name} welt: „{br.Why}“, {br.Parts.Count} teile weg, holz {parts - leaves} → {Left(false)}, laub {leaves} → {Left(true)}, bau zeigt {StandAt(field)?.Pieces.Count ?? 0} stücke, fallende bilder {_falling.Sum(f => f.Parts.Count)}");
+            if (_bpScriptStep + 1 >= _bpScriptStop && br.Why.StartsWith("Laub")) break; // fürs Bild
+            GD.Print($"{name} welt nach {(w.Tick - start) / hour} h: „{br.Why}“, {br.Parts.Count} teile weg, holz {parts - leaves} → {Left(false)}, laub {leaves} → {Left(true)}, bau zeigt {StandAt(field)?.Pieces.Count ?? 0} stücke, fallende bilder {_falling.Sum(f => f.Parts.Count)}");
         }
-        Array.Fill(w.Ecology.Wind, 0f);
+        if (_bpScriptStep + 1 < _bpScriptStop) Array.Fill(w.Ecology.Wind, 0f);
         if (last == null) GD.Print($"{name} welt: nichts gebrochen");
         if (_bpScriptStep + 1 >= _bpScriptStop) _host.Sim.Paused = true;
         StepDone("gebrochen");
