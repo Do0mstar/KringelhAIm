@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using Kringelheim.Sim.Bauen;
 
 namespace Kringelheim.Game;
 
@@ -9,7 +10,7 @@ namespace Kringelheim.Game;
 /// Windprobe (Plan Schlafplatz und Haus, Schritt 2): Knopf in der Tafel. Der Wind bläst in Stufen von einer Brise bis zum
 /// Sturm, quer durchs Bild von links nach rechts. Jedes Teil spürt Luftwiderstand nach seiner Fläche zum Wind; flach
 /// liegende Blätter bekommen dazu Auftrieb und fliegen davon, wenn nichts auf ihnen liegt. Hinter anderen Teilen ist es
-/// windstiller. Am Ende steht in der Tafel, was weggeweht, verschoben oder gekippt ist. Nur Schau: nichts wird gespeichert.
+/// windstiller. Starre Hölzer biegen sich, färben sich und brechen. Am Ende steht in der Tafel, was gebrochen, weggeweht, verschoben oder gekippt ist. Nur Schau: nichts wird gespeichert.
 /// </summary>
 public partial class Observer
 {
@@ -32,6 +33,8 @@ public partial class Observer
         public static float ShelterReach = 2.5f, ShelterShare = 0.35f;
         /// <summary>Windschatten wird alle so viele Physikschritte neu bestimmt.</summary>
         public static int ShelterEvery = 6;
+        /// <summary>Das Tragwerk wird im Wind höchstens so oft (s) neu gerechnet.</summary>
+        public static float RateEvery = 0.3f;
         /// <summary>Gilt als verschoben ab so viel Weg (m), als gekippt ab so viel Neigung (Grad).</summary>
         public static float Moved = 0.3f, Tilted = 10f;
         /// <summary>Ein Teil auf einem Blätterbündel trägt dessen Windlast, wenn es mindestens so viel mal schwerer ist.</summary>
@@ -48,6 +51,14 @@ public partial class Observer
     private readonly Dictionary<RigidBody3D, float> _shelter = new();
     private readonly Dictionary<Piece, (Vector3 At, Vector3 Axis, bool Stuck)> _windStart = new();
     private CpuParticles3D? _windView;
+    /// <summary>Auslastung starrer Hölzer (Teil-Id) bei 1 m/s, und wofür sie gerechnet ist.</summary>
+    private readonly Dictionary<int, float> _windUse = new();
+    private int _windKey;
+    private double _windRatedAt;
+    /// <summary>Was in dieser Windprobe gebrochen ist.</summary>
+    private readonly HashSet<Piece> _windBroken = new();
+    private double _windRateMs;
+    private int _windRates;
     /// <summary>Zeit (ms) des letzten Windschritts, für die Messung.</summary>
     private double _windMs;
 
@@ -78,6 +89,9 @@ public partial class Observer
             _windStart.Clear();
             foreach (var p in _pieces) _windStart[p] = (LocalOf(p), p.Body.GlobalBasis.X.Normalized(), p.Stuck);
             _shelter.Clear();
+            _windUse.Clear();
+            _windBroken.Clear();
+            (_windKey, _windRatedAt, _windRateMs, _windRates) = (0, -1, 0, 0);
             MakeWindView();
             ShowWeather($"Wind: {Wind.Stages[0].Name}, {Wind.Stages[0].Speed:0} m/s (Stufe 1 von {Wind.Stages.Length})");
         }
@@ -95,13 +109,14 @@ public partial class Observer
         int gone = 0, moved = 0, tilted = 0;
         foreach (var (p, s) in _windStart)
         {
+            if (_windBroken.Contains(p)) continue;
             if (!_pieces.Contains(p)) { gone++; continue; }
             bool tipped = s.Stuck && (!p.Stuck || Mathf.RadToDeg(s.Axis.AngleTo(p.Body.GlobalBasis.X.Normalized())) > Wind.Tilted);
             if (tipped) tilted++;
             else if (LocalOf(p).DistanceTo(s.At) > Wind.Moved) moved++;
         }
         string head = finished ? "Windprobe bis zum Sturm vorbei" : "Windprobe abgebrochen";
-        ShowWeather(_windStart.Count == 0 ? head + "." : $"{head}: {gone} weggeweht, {moved} verschoben, {tilted} gekippt von {_windStart.Count} Teilen.");
+        ShowWeather(_windStart.Count == 0 ? head + "." : $"{head}: {_windBroken.Count} gebrochen, {gone} weggeweht, {moved} verschoben, {tilted} gekippt von {_windStart.Count} Teilen.");
         LastWindResult = (gone, moved, tilted, _windStart.Count);
     }
 
@@ -207,6 +222,39 @@ public partial class Observer
         _windMs = sw.Elapsed.TotalMilliseconds;
     }
 
+    // ---------------- Starres ----------------
+
+    /// <summary>
+    /// Wie sehr der Wind das starre Tragwerk biegt, nach den Regeln der Welt (<see cref="BuildingState.WindStrain"/>). Gerechnet
+    /// wird nur, wenn sich der Aufbau ändert; die Stufe geht als v² ein.
+    /// </summary>
+    private void RateWind()
+    {
+        if (!_blowing) return;
+        var h = new HashCode();
+        foreach (var p in _pieces)
+        {
+            h.Add(p.Id); h.Add(p.Stuck); h.Add(_rigid.Contains(p));
+            if (p.Thatch is { } t) h.Add(t.Shingles.Count);
+        }
+        h.Add(_lashings.Count);
+        int key = h.ToHashCode();
+        if (key == _windKey || Now < _windRatedAt + Wind.RateEvery && _windRates > 0) return;
+        (_windKey, _windRatedAt) = (key, Now);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        // was fällt oder fliegt, hält nichts und fängt für den Bau keinen Wind
+        var parts = _pieces.Where(p => p != _held && !_windBroken.Contains(p) && (p.Body.Freeze || Motion(p).V < Tragwerk.LyingSpeed)).SelectMany(PartsOf).ToList();
+        _windUse.Clear();
+        foreach (var (id, use) in BuildingState.WindStrain(_host.Sim.World, _bpField, parts, CraftTies(), N(_windDir))) _windUse[id] = use;
+        _windRateMs = Math.Max(_windRateMs, sw.Elapsed.TotalMilliseconds);
+        _windRates++;
+    }
+
+    private float WindUse(Piece p) => _blowing && _windUse.TryGetValue(p.Id, out float use) ? use * WindSpeed * WindSpeed : 0f;
+
+    /// <summary>Der größere Wert aus eigener Last und Wind.</summary>
+    private float UseOf(Piece p) => Mathf.Max(_frame.GetValueOrDefault(p).Use, WindUse(p));
+
     /// <summary>Kraft des Winds auf ein Glied und wo sie angreift (Welt).</summary>
     private (Vector3 Force, Vector3 At) WindForce(Piece p, RigidBody3D b, Vector3 wind)
     {
@@ -298,6 +346,8 @@ public partial class Observer
         _windView = null;
         _windStart.Clear();
         _shelter.Clear();
+        _windUse.Clear();
+        _windBroken.Clear();
         if (_windBtn != null) { _windBtn.SetPressedNoSignal(false); _windBtn.Text = "Windprobe"; }
         if (_weatherLabel != null) ShowWeather("");
     }

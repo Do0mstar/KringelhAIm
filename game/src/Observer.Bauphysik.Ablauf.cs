@@ -76,6 +76,7 @@ public partial class Observer
             "schaukel" => SchaukelScript(),
             "bruecke" => BrueckeScript(),
             "ueber" => UeberScript(),
+            "sturm" => SturmScript(),
             "blaetter" => BlaetterScript(),
             "wetter" => WetterScript(),
             "beschweren" => BeschwerenScript(),

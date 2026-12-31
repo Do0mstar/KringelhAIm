@@ -73,7 +73,8 @@ public partial class Observer
         if (!_seenBreaks.TryGetValue(site, out var seen)) { SawBreak(site); return null; }
         if (site.LastBreak is not { } br || ReferenceEquals(seen.Break, br)) return null;
         // bei schnellem Zeitlauf bricht zwischen zwei Bildern mehrmals etwas: Weg ist alles, was seit dem letzten Mal fehlt
-        var gone = seen.Parts.Except(site.Parts.Select(p => p.Id)).ToList();
+        // (ist nichts mehr übrig, gibt es den Bau nicht mehr, und er behält seine letzte Teileliste)
+        var gone = (_host.Sim.World.Building.Crafts.Contains(site) ? seen.Parts.Except(site.Parts.Select(p => p.Id)) : seen.Parts).ToList();
         SawBreak(site);
         return br with { Parts = gone };
     }
@@ -95,11 +96,18 @@ public partial class Observer
                     foreach (var x in lost)
                     {
                         t.Shingles.Remove(x);
-                        if (x.P == null) continue; // gestreutes Laub: rieselt ohne eigenes Bild weg
+                        if (t.Strewn) continue; // gestreutes Laub fällt zusammen
                         x.P.View.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - s.Phys) * x.Local;
                         x.P.View.Visible = true;
                         views.Add(x.P.View);
                         x.P.Body.QueueFree();
+                    }
+                    if (t.Strewn)
+                    {
+                        var heaps = LooseHeaps(p, lost);
+                        heaps.Transform = new Transform3D(p.Curr.Basis, p.Curr.Origin - s.Phys) * heaps.Transform;
+                        s.View.AddChild(heaps); // Drop hängt es um
+                        views.Add(heaps);
                     }
                     RebuildThatchShapes(p);
                     if (t.Strewn) { t.MeshDirty = true; FinishLeaves(p); }

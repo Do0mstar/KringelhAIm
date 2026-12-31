@@ -127,21 +127,46 @@ public partial class Observer
         int before = look.Count;
         foreach (var s in t.Shingles)
         {
-            int from = look.Drawn.GetValueOrDefault(s), to = LeavesOf(s);
-            for (int k = from; k < to; k++)
-            {
-                var rng = new Dice(s.Id, k);
-                float off = Streuen.Cell * Blatt.Spill;
-                float x = s.Local.Origin.X + (rng.Next() + rng.Next() - 1f) * off, z = s.Local.Origin.Z + (rng.Next() + rng.Next() - 1f) * off;
-                float level = Mathf.Min((k + 1f) / Blatt.PerFill, LevelAt(fills, x, z));
-                var (basis, c) = LooseLeaf(ref rng);
-                var o = new Vector3(x, Streuen.Under + level * Streuen.Layer + 0.006f + 0.012f * rng.Next(), z);
-                look.Buffer.AddRange(stackalloc[] { basis.X.X, basis.Y.X, basis.Z.X, o.X, basis.X.Y, basis.Y.Y, basis.Z.Y, o.Y, basis.X.Z, basis.Y.Z, basis.Z.Z, o.Z, c.R, c.G, c.B, 1f });
-            }
+            int to = LeavesOf(s);
+            AddLeaves(look.Buffer, s, look.Drawn.GetValueOrDefault(s), to, fills);
             look.Drawn[s] = to;
         }
         FillLeaves(look, before, less);
         roof.View.GetChild<MeshInstance3D>(0).Mesh = MatUnder(t, fills);
+    }
+
+    /// <summary>Blätter <paramref name="from"/> bis <paramref name="to"/> eines Haufens anhängen.</summary>
+    private static void AddLeaves(List<float> buffer, Shingle s, int from, int to, Dictionary<Vector2I, float> fills)
+    {
+        Span<float> one = stackalloc float[16];
+        for (int k = from; k < to; k++)
+        {
+            var rng = new Dice(s.Id, k);
+            float off = Streuen.Cell * Blatt.Spill;
+            float x = s.Local.Origin.X + (rng.Next() + rng.Next() - 1f) * off, z = s.Local.Origin.Z + (rng.Next() + rng.Next() - 1f) * off;
+            float level = Mathf.Min((k + 1f) / Blatt.PerFill, LevelAt(fills, x, z));
+            var (basis, c) = LooseLeaf(ref rng);
+            var o = new Vector3(x, Streuen.Under + level * Streuen.Layer + 0.006f + 0.012f * rng.Next(), z);
+            (one[0], one[1], one[2], one[3]) = (basis.X.X, basis.Y.X, basis.Z.X, o.X);
+            (one[4], one[5], one[6], one[7]) = (basis.X.Y, basis.Y.Y, basis.Z.Y, o.Y);
+            (one[8], one[9], one[10], one[11]) = (basis.X.Z, basis.Y.Z, basis.Z.Z, o.Z);
+            (one[12], one[13], one[14], one[15]) = (c.R, c.G, c.B, 1f);
+            buffer.AddRange(one);
+        }
+    }
+
+    /// <summary>Einige Haufen einer Fläche als eigenes Bild (sie fallen), mit dem Nullpunkt in ihrer Mitte.</summary>
+    private static Node3D LooseHeaps(Piece roof, List<Shingle> heaps)
+    {
+        var fills = roof.Thatch!.Shingles.Concat(heaps).ToDictionary(s => s.Slot, s => s.Fill);
+        var buffer = new List<float>();
+        foreach (var s in heaps) AddLeaves(buffer, s, 0, LeavesOf(s), fills);
+        var mid = heaps.Aggregate(Vector3.Zero, (a, s) => a + s.Local.Origin) / heaps.Count;
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseColors = true, Mesh = LeafMesh(), InstanceCount = buffer.Count / 16 };
+        if (buffer.Count > 0) mm.Buffer = buffer.ToArray();
+        var view = new Node3D { Position = mid };
+        view.AddChild(new MultiMeshInstance3D { Multimesh = mm, MaterialOverride = roof.Mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = -mid });
+        return view;
     }
 
     /// <summary>Das ganze Bild sofort: Außerhalb des Baumodus zieht nichts mehr nach.</summary>

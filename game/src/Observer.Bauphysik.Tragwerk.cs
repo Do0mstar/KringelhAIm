@@ -60,6 +60,7 @@ public partial class Observer
             if (key != _frameKey) _frameShownUntil = Now + Tragwerk.ShowFor;
             _frameKey = key;
         }
+        RateWind();
         BreakOverloaded();
     }
 
@@ -197,19 +198,27 @@ public partial class Observer
     /// <summary>Das am stärksten überlastete Teil steht kurz rot da, mit dem Grund; dann bricht es, und nur es.</summary>
     private void BreakOverloaded()
     {
-        var over = _frame.Where(x => x.Value.Use > 1f && _rigid.Contains(x.Key)).OrderByDescending(x => x.Value.Use).Select(x => x.Key).FirstOrDefault();
+        var over = _rigid.Where(p => UseOf(p) > 1f).OrderByDescending(UseOf).FirstOrDefault();
+        bool windy = over != null && WindUse(over) > 1f && _frame.GetValueOrDefault(over).Use <= 1f;
         var tie = over == null ? _tieUse.Where(x => x.Value > 1f && _rigid.Contains(x.Key.A) && _rigid.Contains(x.Key.B)).OrderByDescending(x => x.Value).Select(x => x.Key).FirstOrDefault() : null;
         // solange man etwas in der Hand hat, wartet der Bruch: Man kann noch eine Stütze setzen
         if (over == null && tie == null || _held != null || _dig != null) { _overSince = -1; return; }
         if (_overSince < 0) _overSince = Now;
-        string why = over != null ? FrameMath.Text(_frame[over].Why, _frame[over].Amount) : FrameMath.Text(FrameMath.Reason.Tie, 0f);
+        string why = windy ? $"Dem Wind nicht gewachsen ({WindSpeed:0} m/s)" : over != null ? FrameMath.Text(_frame[over].Why, _frame[over].Amount) : FrameMath.Text(FrameMath.Reason.Tie, 0f);
         var p = over ?? tie!.A;
         Note(p, why);
         _noteUntil = Now + Tragwerk.WhyFor;
         if (Now - _overSince < Tragwerk.BreakAfter) return;
         _overSince = -1;
         if (_bpScript != null) GD.Print($"MESSUNG-TRAGWERK bruch: {p.Kind} {p.Length:0.0} m, {why}");
+        if (_blowing) _windBroken.Add(p);
         if (tie != null) { Unbind(tie, true); }
+        else if (windy)
+        {
+            // das Holz selbst bricht: Es löst sich überall, auch aus dem Boden
+            foreach (var l in _lashings.Where(l => l.A == p || l.B == p).ToList()) if (_lashings.Contains(l)) Unbind(l, true);
+            Unstick(p, true);
+        }
         else if (p.Stuck && !_lashings.Any(l => l.A == p || l.B == p)) Unstick(p, true);
         else { foreach (var l in _lashings.Where(l => l.A == p || l.B == p).ToList()) if (_lashings.Contains(l)) Unbind(l, true); }
         Note(p, "Gebrochen: " + why);
@@ -239,9 +248,9 @@ public partial class Observer
     private Color? FrameTint(Piece p)
     {
         if (!_rigid.Contains(p) || !_frame.TryGetValue(p, out var r)) return null;
-        float use = r.Use;
+        float use = Mathf.Max(r.Use, WindUse(p));
         foreach (var (l, u) in _tieUse) if (u > use && (l.A == p || l.B == p)) use = u;
-        bool building = _held != null && InFrame(_held) || _span != null || Now < _frameShownUntil;
+        bool building = _held != null && InFrame(_held) || _span != null || Now < _frameShownUntil || _blowing;
         return building || use > 1f ? FrameColor(use) : null;
     }
 

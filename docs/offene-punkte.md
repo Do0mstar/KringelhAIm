@@ -602,6 +602,9 @@ Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s brich
   fest windstill und das Wasser steht. Gemessen auf der Insel (60 Tage, 96 × 96): Wind am Boden im Mittel 4,7, höchstens
   12,3 m/s. Beispieldach (1,4 × 1,4 m, 1,6 m hoch) ohne Streben: 8 cm dicke Pfosten halten Böen bis etwa 18 m/s. Flächen
   hintereinander schützen einander noch nicht, loses Laub weht in der Welt nicht weg.
+- Windprobe und Welt unterscheiden sich deshalb im Sturm: In der Windprobe reißt erst Laub ab und entlastet die Pfosten,
+  in der Welt bleibt die ganze Fläche im Wind. Mit `--bauphysik=sturm` (5,6 cm dicke Pfosten, zwei Streben) hält das Dach
+  die Windprobe bis 22 m/s, in der Welt bricht es bei derselben Böe.
 - Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
 - Förmlinge zählen mit 25 kg als Last (`BuildingState.Last.cs`, geschätzt). Getragenes, geführte Tiere, Lehm und die
   Grenzlast der Bindungen zählen dabei noch nicht. An Land gehen sie weiter unter einer Brücke durch (ADR 0027).
