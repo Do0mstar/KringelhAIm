@@ -59,8 +59,10 @@ public class SturmTests
             w.Ecology.Weather.WindDirection = 0f;
             Array.Fill(w.Ecology.Wind, 17f);
             w.Building.BreakInStorm(w);
-            Assert.Equal(breaks, site.LastBreak != null);
-            if (breaks) Assert.Contains("Wind", site.LastBreak!.Why);
+            // Laub weht in beiden Fällen weg, Holz bricht nur beim dünnen Bau
+            int Wood(IEnumerable<CraftPart> parts) => parts.Count(p => p.Kind == CraftKind.Stick);
+            Assert.Equal(breaks, Wood(site.Parts) < Wood(Roof(radius)));
+            if (breaks) Assert.Contains("Dem Wind nicht gewachsen", site.LastBreak!.Why);
         }
     }
 
@@ -79,5 +81,27 @@ public class SturmTests
             w.Building.BreakInStorm(w);
             Assert.Equal(breaks, site.LastBreak != null);
         }
+    }
+
+    [Fact]
+    public void Sturm_WehtLaubVomDach_UndEntlastetDiePfosten_LaubImBettBleibt()
+    {
+        var (w, f) = Meadow();
+        var bed = SpotFinderTests.LeafBed(500, 0f, 0f);
+        var site = w.Building.CommitCraft(w, f, new[] { f }, Roof(0.05f).Concat(bed).ToList())!;
+        int Leaves() => site.Parts.Count(p => p.Kind == CraftKind.Leaves && p.Id < 500);
+        int before = Leaves();
+        w.Ecology.Weather.WindDirection = 0f;
+        Array.Fill(w.Ecology.Wind, 10f);
+        w.Building.BreakInStorm(w);
+        Assert.Equal(before, Leaves());
+        Array.Fill(w.Ecology.Wind, 12f);
+        w.Building.BreakInStorm(w);
+        Assert.Equal(before - BuildingState.LeavesPerHour, Leaves());
+        Assert.Contains("Laub weggeweht", site.LastBreak!.Why);
+        for (int i = 0; i < 5; i++) w.Building.BreakInStorm(w);
+        Assert.Equal(0, Leaves());
+        Assert.Equal(bed.Count, site.Parts.Count(p => p.Id >= 500));
+        Assert.Equal(Roof(0.05f).Count(p => p.Kind == CraftKind.Stick), site.Parts.Count(p => p.Kind == CraftKind.Stick));
     }
 }

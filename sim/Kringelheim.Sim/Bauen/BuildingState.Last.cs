@@ -84,15 +84,17 @@ public sealed partial class BuildingState
     }
 
     /// <summary>Das Holz bricht, und was ohne es fällt, ist mit weg.</summary>
-    private void Break(World world, CraftSite site, Frame frame, int broken, string why, string text)
+    private void Break(World world, CraftSite site, Frame frame, int broken, string why, string text) =>
+        Lose(world, site, Fallen(world, site, frame, broken), frame.Wood[broken].Center, why, text, true);
+
+    /// <summary>Diese Teile sind weg; das Bild lässt sie fallen und schreibt den Grund an die Stelle.</summary>
+    private void Lose(World world, CraftSite site, HashSet<int> gone, Vector3 place, string why, string text, bool chronicle)
     {
-        var gone = Fallen(world, site, frame, broken);
-        var place = frame.Wood[broken].Center;
         var left = site.Parts.Where(p => !gone.Contains(p.Id)).ToList();
         var ties = site.Ties?.Where(t => !gone.Contains(t.A) && !gone.Contains(t.B)).ToList();
         CommitCraft(world, site.Origin, site.Fields, left, ties);
         site.LastBreak = new FrameBreak(world.Tick, place, why, gone.Order().ToList());
-        world.Village.Record(world.Tick, text);
+        if (chronicle) world.Village.Record(world.Tick, text);
         if (world.Log.On(LogTopic.Bau)) world.Log.Write(world, LogTopic.Bau, $"Bau {site.Id}: {text} {gone.Count} Teile weg");
     }
 

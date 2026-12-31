@@ -48,10 +48,12 @@ public sealed partial class BuildingState
             float wind = site.Fields.Max(f => world.Ecology.Wind[f]) * GustFactor;
             var (flow, stream, depth) = Current(world, site);
             if (wind < 5f && flow < 0.3f) continue;
+            var dir = new Vector3(MathF.Cos(weather.WindDirection), 0, MathF.Sin(weather.WindDirection));
+            // zuerst weht Laub weg, das entlastet die Pfosten (wie in der Windprobe)
+            if (wind >= LeafWind && BlowLeaves(world, site, dir, wind) && !_crafts.Contains(site)) continue;
             var frame = FrameOf(world, site);
             if (wind >= 5f)
             {
-                var dir = new Vector3(MathF.Cos(weather.WindDirection), 0, MathF.Sin(weather.WindDirection));
                 if (Worst(Pressed(frame, WindLoads(world, site, frame, dir), dir), wind * wind) is >= 0 and var i)
                 {
                     Break(world, site, frame, i, $"Dem Wind nicht gewachsen ({wind:0} m/s)", $"Eine Böe mit {wind:0} m/s bricht ein Holz am Bau.");
@@ -68,6 +70,33 @@ public sealed partial class BuildingState
             for (int i = 0; i < use.Length; i++) if (use[i] * times > 1f && (worst < 0 || use[i] > use[worst])) worst = i;
             return worst;
         }
+    }
+
+    /// <summary>
+    /// Ab dieser Böe (m/s) reißt unbeschwertes Laub vom Dach, vom Wind her zuerst; so stark wie in der Windprobe
+    /// (18 N Halt je Bündel). Laub am Boden bleibt liegen, dort ist es windstiller.
+    /// </summary>
+    public const float LeafWind = 13.6f;
+    /// <summary>So viele Bündel nimmt ein Sturm in einer Stunde höchstens mit, so viele wie die Sturmstufe der Windprobe.</summary>
+    public const int LeavesPerHour = 10;
+
+    private bool BlowLeaves(World world, CraftSite site, Vector3 dir, float wind)
+    {
+        var gone = site.Parts.Where(p => p.Kind == CraftKind.Leaves && p.Bottom > GroundAt(world, site, p.Center) + SpotFinder.MaxBedHeight
+                && !site.Parts.Any(o => HoldsDown(o, p)))
+            .OrderBy(p => Vector3.Dot(p.Center, dir)).ThenBy(p => p.Id).Take(LeavesPerHour).ToList();
+        if (gone.Count == 0) return false;
+        // die Chronik nennt es einmal am Tag, nicht jede Stunde
+        bool fresh = site.LastBreak is not { } last || world.Tick - last.Tick > world.Calendar.TicksPerDay;
+        Lose(world, site, gone.Select(p => p.Id).ToHashSet(), gone[0].Center, $"Laub weggeweht ({wind:0} m/s)", $"Eine Böe mit {wind:0} m/s weht Laub vom Bau.", fresh);
+        return true;
+    }
+
+    /// <summary>Liegt ein Stein oder Holz auf dem Bündel?</summary>
+    private static bool HoldsDown(CraftPart o, CraftPart leaf)
+    {
+        bool On(Vector3 at) => at.Y > leaf.Center.Y && Vector3.Distance(at, leaf.Center) < 0.2f;
+        return o.Kind == CraftKind.Stone ? On(o.Center) : o.Kind == CraftKind.Stick && o.Segments.Any(s => On(CraftPart.Closest(s, leaf.Center)));
     }
 
     /// <summary>Biegung je Holz unter seitlichen Kräften in Richtung <paramref name="dir"/>.</summary>

@@ -601,10 +601,9 @@ Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s brich
 - Wind und Strömung brechen starre Teile (`BuildingState.Sturm.cs`), aber nur auf der Insel: Auf der Lichtung ist das Wetter
   fest windstill und das Wasser steht. Gemessen auf der Insel (60 Tage, 96 × 96): Wind am Boden im Mittel 4,7, höchstens
   12,3 m/s. Beispieldach (1,4 × 1,4 m, 1,6 m hoch) ohne Streben: 8 cm dicke Pfosten halten Böen bis etwa 18 m/s. Flächen
-  hintereinander schützen einander noch nicht, loses Laub weht in der Welt nicht weg.
-- Windprobe und Welt unterscheiden sich deshalb im Sturm: In der Windprobe reißt erst Laub ab und entlastet die Pfosten,
-  in der Welt bleibt die ganze Fläche im Wind. Mit `--bauphysik=sturm` (5,6 cm dicke Pfosten, zwei Streben) hält das Dach
-  die Windprobe bis 22 m/s, in der Welt bricht es bei derselben Böe.
+  hintereinander schützen einander noch nicht. Dachlaub weht ab 13,6 m/s weg, höchstens 10 Bündel je Stunde.
+- Im Sturm weht auch in der Welt zuerst Dachlaub weg und entlastet die Pfosten, wie in der Windprobe. Ob beide jetzt gleich
+  ausgehen (`--bauphysik=sturm`, 5,6 cm dicke Pfosten, zwei Streben, 22 m/s), ist im Spiel noch nicht nachgeprüft.
 - Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
 - Förmlinge zählen mit 25 kg als Last (`BuildingState.Last.cs`, geschätzt). Getragenes, geführte Tiere, Lehm und die
   Grenzlast der Bindungen zählen dabei noch nicht. An Land gehen sie weiter unter einer Brücke durch (ADR 0027).
