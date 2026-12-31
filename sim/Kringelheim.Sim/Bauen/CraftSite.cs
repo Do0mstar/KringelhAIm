@@ -109,7 +109,7 @@ public sealed class CraftSite
     internal HashSet<int> WetFields = new();
     /// <summary>Bindungen zwischen Teilen (Ids); null in Spielständen von vor dem 29.12.2026.</summary>
     internal List<(int A, int B)>? Ties;
-    /// <summary>Was zuletzt unter der Last von Förmlingen gebrochen ist, sonst null.</summary>
+    /// <summary>Was zuletzt gebrochen ist (unter Förmlingen, im Wind, in der Strömung), sonst null.</summary>
     public FrameBreak? LastBreak { get; internal set; }
     /// <summary>Steigt bei jeder Änderung.</summary>
     public int Version { get; internal set; }
@@ -269,6 +269,7 @@ public sealed class CraftSystem : ISimSystem
         float dt = world.Calendar.DayFraction;
         world.Building.RefreshWays(world);
         world.Building.BreakUnderWalkers(world);
+        if (world.Tick % Math.Max(1, world.Calendar.TicksPerDay / 24) == 0) world.Building.BreakInStorm(world);
         foreach (var site in world.Building.Crafts)
             foreach (var s in site.Spots)
             {

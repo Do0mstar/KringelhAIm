@@ -598,7 +598,10 @@ Bindung. Umriss grün, ab 80 % gelb, über 100 % rot mit Grund; nach 1,5 s brich
 - Grenzwerte sind gesetzt, nicht erspielt.
 - Fest Verbautes lässt sich nicht greifen, erst die Bindung lösen. Ein Pfosten mit Bindung lässt sich auch nicht mehr tiefer
   setzen oder ausrichten.
-- Wind und Wasser drücken nicht auf starre Teile; ein Sturm bricht nur noch lose Dächer.
+- Wind und Strömung brechen starre Teile (`BuildingState.Sturm.cs`), aber nur auf der Insel: Auf der Lichtung ist das Wetter
+  fest windstill und das Wasser steht. Gemessen auf der Insel (60 Tage, 96 × 96): Wind am Boden im Mittel 4,7, höchstens
+  12,3 m/s. Beispieldach (1,4 × 1,4 m, 1,6 m hoch) ohne Streben: 8 cm dicke Pfosten halten Böen bis etwa 18 m/s. Flächen
+  hintereinander schützen einander noch nicht, loses Laub weht in der Welt nicht weg.
 - Verbundenes ohne Halt am Boden (Rahmen im Liegen, Floß) hängt weiter an den weichen Federn.
 - Förmlinge zählen mit 25 kg als Last (`BuildingState.Last.cs`, geschätzt). Getragenes, geführte Tiere, Lehm und die
   Grenzlast der Bindungen zählen dabei noch nicht. An Land gehen sie weiter unter einer Brücke durch (ADR 0027).

@@ -6,7 +6,7 @@ using Kringelheim.Sim.Dorf;
 
 namespace Kringelheim.Sim.Bauen;
 
-/// <summary>Unter Förmlingen gebrochen: wann, wo (m, relativ zum Startfeld), der Grund in Worten und welche Teile weg sind.</summary>
+/// <summary>Gebrochen (unter Förmlingen, im Wind, in der Strömung): wann, wo (m, relativ zum Startfeld), der Grund in Worten und welche Teile weg sind.</summary>
 public sealed record FrameBreak(long Tick, Vector3 At, string Why, IReadOnlyList<int> Parts);
 
 /// <summary>
@@ -78,15 +78,20 @@ public sealed partial class BuildingState
             if (now[i].Use > 1f && now[i].Use > frame.Empty[i].Use + 0.01f && (worst < 0 || now[i].Use > now[worst].Use)) worst = i;
         if (worst < 0) return;
 
-        var gone = Fallen(world, site, frame, worst);
         string why = FrameMath.Text(now[worst].Why, now[worst].Amount);
-        var place = frame.Wood[worst].Center;
+        Break(world, site, frame, worst, why, $"Ein Holz bricht unter {string.Join(" und ", on.Select(x => x.F.Name))}: {why}.");
+        foreach (var (f, _) in on) f.DecisionCooldown = 0; // er merkt es sofort und entscheidet neu
+    }
+
+    /// <summary>Das Holz bricht, und was ohne es fällt, ist mit weg.</summary>
+    private void Break(World world, CraftSite site, Frame frame, int broken, string why, string text)
+    {
+        var gone = Fallen(world, site, frame, broken);
+        var place = frame.Wood[broken].Center;
         var left = site.Parts.Where(p => !gone.Contains(p.Id)).ToList();
         var ties = site.Ties?.Where(t => !gone.Contains(t.A) && !gone.Contains(t.B)).ToList();
         CommitCraft(world, site.Origin, site.Fields, left, ties);
         site.LastBreak = new FrameBreak(world.Tick, place, why, gone.Order().ToList());
-        foreach (var (f, _) in on) f.DecisionCooldown = 0; // er merkt es sofort und entscheidet neu
-        string text = $"Ein Holz bricht unter {string.Join(" und ", on.Select(x => x.F.Name))}: {why}.";
         world.Village.Record(world.Tick, text);
         if (world.Log.On(LogTopic.Bau)) world.Log.Write(world, LogTopic.Bau, $"Bau {site.Id}: {text} {gone.Count} Teile weg");
     }
@@ -174,7 +179,15 @@ public sealed partial class BuildingState
         var low = ends.Where(e => p.Buried ? e == ends.MinBy(x => x.Y) : e.Y - radius < GroundAt(world, site, e) + 0.05f).ToList();
         bool flat = !p.Buried && low.Count > 0 && ends.All(low.Contains);
         return new FrameMath.Member(ends.Min(e => Along(p, e)), ends.Max(e => Along(p, e)), MathF.Sqrt(MathF.Max(0f, 1f - axis.Y * axis.Y)), radius, weight,
-            low.Count > 0 ? Along(p, low.MinBy(e => e.Y)) : null, flat);
+            low.Count > 0 ? Along(p, p.Buried ? Rim(low[0]) : low.MinBy(e => e.Y)) : null, flat);
+
+        // eingegraben hält es ab der Bodenhöhe, nicht erst an der Spitze im Loch
+        Vector3 Rim(Vector3 tip)
+        {
+            var up = axis.Y < 0f ? -axis : axis;
+            float rise = GroundAt(world, site, tip) - tip.Y;
+            return up.Y < 0.1f || rise <= 0f ? tip : tip + up * MathF.Min(rise / up.Y, ends.Max(e => Vector3.Distance(e, tip)));
+        }
     }
 
     private static float GroundAt(World world, CraftSite site, Vector3 at) =>

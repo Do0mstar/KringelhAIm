@@ -19,6 +19,10 @@ oder Anglerplattform ins Wasser“). Baut auf [ADR 0026](0026-frei-gebautes-erke
 - **Förmlinge belasten, worauf sie gehen** (Adrian, 29.12.2026): je 25 kg, nach denselben Regeln wie im Baumodus
   (`FrameMath`). Wird ein Holz dadurch überlastet, bricht es. Was daran hing, fällt mit, und die Chronik nennt den Grund.
   Was schon leer über der Grenze lag, bricht nicht durch bloßes Dastehen. Lose aufliegende Hölzer stützen einander.
+- **Wind und Strömung drücken von der Seite** (`BuildingState.Sturm.cs`, 31.12.2026): Laub und Lehm fangen den Wind, die
+  Kraft läuft über die Bindungen in die Pfosten, Streben verkürzen deren Hebel. Einmal je Stunde bricht höchstens ein Holz
+  je Bau, mit Grund in der Chronik. Böen sind 1,3-mal so schnell wie der Wind am Feld. Strömung aus Tiefe und Gefälle,
+  höchstens 3 m/s; stehendes Wasser drückt nicht.
 - **Nur Förmlinge** laufen über Gebautes, dazu ein Tier, das einer führt.
 - **Angelsteg** (`SpotKind.Jetty`): begehbare Fläche ab 0,2 m² über mindestens 30 cm tiefem Wasser, vom Ufer aus erreichbar.
   Fehlt nur der Anschluss, kommt ein Hinweis. Geangelt wird an der Stelle, die am weitesten draußen liegt, einer zur Zeit.

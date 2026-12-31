@@ -33,7 +33,9 @@ public static class FrameMath
 
     public static float Strength(float radius) => Bending * MathF.Pow(radius / 0.04f, 3f);
 
-    public static (Rating[] Members, float[] TieUse) Solve(IReadOnlyList<Member> members, IReadOnlyList<Tie> ties, IReadOnlyList<Load> loads)
+    /// <param name="side">Die Kräfte drücken von der Seite (Wind, Strömung): Dann zählt nur die Biegung, nicht freie Strecke und
+    /// Überstand, und <see cref="Member.Flat"/> ist der Anteil der Länge quer zur Kraft.</param>
+    public static (Rating[] Members, float[] TieUse) Solve(IReadOnlyList<Member> members, IReadOnlyList<Tie> ties, IReadOnlyList<Load> loads, bool side = false)
     {
         int n = members.Count;
         var at = new List<(int Tie, int Other, float At)>[n];
@@ -91,7 +93,7 @@ public static class FrameMath
             var props = carry.Select(c => c.At).Concat(at[i].Where(x => gen[x.Other] == gen[i]).Select(x => x.At)).OrderBy(x => x).ToList();
             var spots = new List<float>();
             foreach (float s in props) if (spots.Count == 0 || s - spots[^1] > SameSpot) spots.Add(s);
-            ratings[i] = Rate(m, gen[i], spots, forces[i]);
+            ratings[i] = Rate(m, gen[i], spots, forces[i], side);
 
             void Give((float At, int Tie) to, float f)
             {
@@ -105,25 +107,25 @@ public static class FrameMath
         return (ratings, tieLoad.Select(f => f / TieForce).ToArray());
     }
 
-    private static Rating Rate(Member m, int gen, List<float> spots, List<(float At, float F)> forces)
+    private static Rating Rate(Member m, int gen, List<float> spots, List<(float At, float F)> forces, bool side)
     {
         var best = new Rating(gen, 0f, Reason.None, 0f);
         void Worse(float use, Reason why, float amount) { if (use > best.Use) best = new Rating(gen, use, why, amount); }
         float strength = Strength(m.Radius);
         // Überstand links und rechts
-        foreach (int side in new[] { -1, 1 })
+        foreach (int end in new[] { -1, 1 })
         {
-            float s = side < 0 ? spots[0] : spots[^1];
-            float over = (side < 0 ? s - m.From : m.To - s) * m.Flat;
-            Worse(over / MaxOverhang, Reason.Overhang, over);
-            var beyond = forces.Where(f => (f.At - s) * side > 0f).ToList();
+            float s = end < 0 ? spots[0] : spots[^1];
+            float over = (end < 0 ? s - m.From : m.To - s) * m.Flat;
+            if (!side) Worse(over / MaxOverhang, Reason.Overhang, over);
+            var beyond = forces.Where(f => (f.At - s) * end > 0f).ToList();
             Worse(beyond.Sum(f => f.F * MathF.Abs(f.At - s)) * m.Flat / strength, Reason.Load, beyond.Sum(f => f.F) / 9.8f);
         }
         for (int i = 1; i < spots.Count; i++)
         {
             var (a, b) = (spots[i - 1], spots[i]);
             float len = b - a;
-            Worse(len * m.Flat / MaxSpan, Reason.Span, len * m.Flat);
+            if (!side) Worse(len * m.Flat / MaxSpan, Reason.Span, len * m.Flat);
             var on = forces.Where(f => f.At > a && f.At < b).ToList();
             float left = on.Sum(f => f.F * (b - f.At) / len);
             float most = on.Select(x => left * (x.At - a) - on.Where(f => f.At < x.At).Sum(f => f.F * (x.At - f.At))).DefaultIfEmpty(0f).Max();
