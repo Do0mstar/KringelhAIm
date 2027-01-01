@@ -1,4 +1,5 @@
 using Kringelheim.Sim.Auswertung;
+using Kringelheim.Sim.Core;
 using Kringelheim.Sim.Dorf;
 
 namespace Kringelheim.Sim.Tests;
@@ -49,6 +50,22 @@ public class LichtungTests
             sim.Step();
             Assert.Equal(-1, player.WorkGoal);
         }
+    }
+
+    [Fact]
+    public void FesteJahreszeit_GiltAuchFuerChronikTicks()
+    {
+        var sim = Lichtung.Create(1);
+        var w = sim.World;
+        // Der normale Kalender steht am Tick 0 im Frühling; die Lichtung hält Sommer fest.
+        Assert.Equal(Season.Spring, w.Calendar.DateAt(0).Season);
+        var shown = w.DateAt(0);
+        Assert.Equal(Season.Summer, shown.Season);
+        Assert.Equal(w.Calendar.DaysPerSeason / 2, shown.DayOfSeason);
+        Assert.Equal(shown, w.Date); // Tick 0: Kopfleiste und Chronik zeigen dasselbe
+        // Eine Chronik-Zeile von Tick 0 bekommt dieselbe feste Jahreszeit wie die Kopfleiste
+        w.Village.Record(0, "Test");
+        Assert.Equal(shown.Season, w.DateAt(w.Village.Chronicle[^1].Tick).Season);
     }
 
     [Fact]
