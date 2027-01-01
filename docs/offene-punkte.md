@@ -601,10 +601,11 @@ und füllen Schalen von selbst; Durstige trinken daraus. Prüfstand: `--lichtung
 - [ ] Runner `toepfern` (3 Seeds, 60 Tage, 96×96): Durst in der Chronik 30 → 25, Tage mit großem Durst 201 → 196, verdurstet
   0 → 0; Seed 2 stirbt in beiden Läufen fast aus (Hunger/Kälte, nicht Durst). Der Effekt ist klein, weil nur ein Förmling
   töpfert und 1 Gefäß je Kopf vorgesehen ist; Menge und Fassung nach Adrians Spieltest einstellen.
-- [ ] Vorgefundener Fehler, nicht behoben: Trinken und Essen behalten auch bei gestilltem Bedürfnis den Bonus fürs
-  Weitermachen (Commitment 0,2), Förmlinge „trinken“ so noch stundenlang ohne Durst weiter. Ein Fix (kein Bonus unter 0,05)
-  verschob das Abendverhalten und brach `PlaetzeTests.Abends_MachtErFeuerImSteinkreis_UndHoltHolzDafuer`; deshalb nur
-  das Töpfergewicht auf 0,3 angehoben. Eigener Schritt mit Blick auf alle Tagesabläufe.
+- [x] Behoben (01.01.2027): Trinken und Essen behielten auch bei gestilltem Bedürfnis den Bonus fürs Weitermachen
+  (Commitment 0,2), Förmlinge „tranken“ so noch ohne Durst weiter. Jetzt gibt es den Bonus für Trinken/Essen nur,
+  solange Durst bzw. Hunger über `NeedForCommit` (0,02, dieselbe Schwelle, bei der die Handlung endet) liegt. Ein erster
+  Versuch mit 0,05 verschob das Abendverhalten und brach `PlaetzeTests.Abends_MachtErFeuerImSteinkreis_UndHoltHolzDafuer`;
+  mit 0,02 bleibt der Tagesablauf gleich. Tests `CommitmentTests`; `toepfern`-Wirkung folgt im Spieltest.
 
 ## Tragwerk: Bauen, das hält (Prototyp 29.12.2026, wartet auf Adrians Test)
 

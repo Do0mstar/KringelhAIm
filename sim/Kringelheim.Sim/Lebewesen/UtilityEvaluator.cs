@@ -71,8 +71,11 @@ public sealed class UtilityEvaluator : IActionEvaluator
             if (action is ActionKind.Sleep) raw = 0f;
             else if (action is ActionKind.Eat or ActionKind.Drink) raw *= AlertDamp;
         }
-        // Förmlinge bleiben bei einer angefangenen Handlung, statt zwischen zwei gleich dringenden hin und her zu pendeln
-        if (f != null && raw > 0f && action == c.Action && action is not (ActionKind.Wander or ActionKind.Idle)) raw += Commitment;
+        // Förmlinge bleiben bei einer angefangenen Handlung, statt zwischen zwei gleich dringenden hin und her zu pendeln;
+        // Trinken und Essen nur, solange das Bedürfnis noch da ist (sonst trinken sie ohne Durst stundenlang weiter)
+        if (f != null && raw > 0f && action == c.Action && action is not (ActionKind.Wander or ActionKind.Idle)
+            && !(action == ActionKind.Drink && c.Thirst <= NeedForCommit || action == ActionKind.Eat && c.Hunger <= NeedForCommit))
+            raw += Commitment;
         return raw * s.Weight(action);
     }
 
@@ -167,6 +170,9 @@ public sealed class UtilityEvaluator : IActionEvaluator
 
     /// <summary>Bonus für die laufende Handlung eines Förmlings.</summary>
     public float Commitment { get; set; } = 0.2f;
+
+    /// <summary>Bis zu diesem Durst/Hunger gilt das Bedürfnis als gestillt (wie die Schwelle, bei der die Handlung endet): kein Bonus fürs Weitertrinken/-essen.</summary>
+    public float NeedForCommit { get; set; } = 0.02f;
 
     /// <summary>So viele Einheiten Essbares je Förmling soll im Lager liegen; darunter wird gesammelt.</summary>
     public float StorageFoodTarget { get; set; } = 100f;
