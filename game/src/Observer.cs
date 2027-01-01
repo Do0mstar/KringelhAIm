@@ -378,7 +378,7 @@ public partial class Observer : Node
         for (int i = Math.Max(0, entries.Count - 11); i < entries.Count; i++)
         {
             var e = entries[i];
-            var d = w.Calendar.DateAt(e.Tick);
+            var d = w.DateAt(e.Tick);
             sb.AppendLine($"J{d.Year + 1} {SeasonShort[(int)d.Season]} T{d.DayOfSeason + 1}: {e.Text}");
         }
         _chronicleText.Text = sb.ToString().TrimEnd();

@@ -218,10 +218,11 @@ Offen:
   Adrian sagen.
 - Förmlinge laufen weiter über die Baufläche und verdecken sie.
 
-**Beobachtungen aus dem Teststand (22.12.2026, noch nicht behoben):**
+**Beobachtungen aus dem Teststand (22.12.2026):**
 - Das Infofenster rechts verdeckt einen Teil der Chronik.
-- Die Kopfleiste zeigt „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“; Ursache ungeprüft (vielleicht die feste
-  Jahreszeit der Lichtung).
+- Behoben (01.01.2027): Die Kopfleiste zeigte „Sommer, Tag 8“, die Chronik gleichzeitig „Frühling T3“. Ursache war die
+  feste Jahreszeit der Lichtung: `World.Date` beachtete `FixedSeason`, die Chronik las aber `Calendar.DateAt`. Jetzt
+  liefert `World.DateAt(tick)` das Datum für jeden Tick mit fester Jahreszeit (Test `FesteJahreszeit_GiltAuchFuerChronikTicks`).
 
 **M1 Schritt 4, Feuer (21.12.2026, Branch `claude/m1-feuer-fix`, Ausgangsstand vom lokalen Qwen):** `FireSystem` mit
 Brennstoff in Ast-Einheiten, Stärke als Wärmequelle (`EcologyState.HeatSources`) am Feld. Wird eine Feuerstelle fertig,

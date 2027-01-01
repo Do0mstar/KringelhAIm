@@ -41,15 +41,15 @@ public sealed class World
     [field: NotInSnapshot] public EventLog Log { get; } = new();
 
     /// <summary>Datum zum aktuellen Tick.</summary>
-    public CalendarDate Date
+    public CalendarDate Date => DateAt(Tick);
+
+    /// <summary>Datum zu einem beliebigen Tick; im Teststand mit fester Jahreszeit gilt diese auch rückwirkend (z. B. für die Chronik).</summary>
+    public CalendarDate DateAt(long tick)
     {
-        get
-        {
-            var d = Calendar.DateAt(Tick);
-            if (FixedSeason is not { } s) return d;
-            int day = Calendar.DaysPerSeason / 2;
-            return d with { Season = s, DayOfSeason = day, DayOfYear = (int)s * Calendar.DaysPerSeason + day, YearFraction = ((int)s + 0.5f) / 4f };
-        }
+        var d = Calendar.DateAt(tick);
+        if (FixedSeason is not { } s) return d;
+        int day = Calendar.DaysPerSeason / 2;
+        return d with { Season = s, DayOfSeason = day, DayOfYear = (int)s * Calendar.DaysPerSeason + day, YearFraction = ((int)s + 0.5f) / 4f };
     }
 
     /// <summary>Nur für den Teststand: hält die Jahreszeit in ihrer Mitte fest (null = normaler Jahreslauf).</summary>
