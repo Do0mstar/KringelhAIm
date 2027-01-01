@@ -64,8 +64,9 @@ public sealed partial class CreatureSystem
 
     private void Step(World world, Creature c, int target, bool run)
     {
-        if (c is Dorf.Foermling f) { StepOnPath(world, f, target, run); return; } // Förmlinge planen ihren Weg
-        if (c.StepCooldown > 0) return;
+        var mark = CreatureProbe.Begin();
+        if (c is Dorf.Foermling f) { StepOnPath(world, f, target, run); CreatureProbe.End(CreaturePart.Step, mark); return; } // Förmlinge planen ihren Weg
+        if (c.StepCooldown > 0) { CreatureProbe.End(CreaturePart.Step, mark); return; }
         var t = world.Terrain;
         var goal = t.CoordOf(target);
         int best = -1, bestDist = int.MaxValue;
@@ -80,6 +81,7 @@ public sealed partial class CreatureSystem
         }
         if (best >= 0 && bestDist <= t.CoordOf(c.Field).DistanceTo(goal)) MoveTo(c, best, run);
         else Wander(world, c); // Hindernis: seitlich ausweichen
+        CreatureProbe.End(CreaturePart.Step, mark);
     }
 
     /// <param name="run">rennen (Räuber gesehen oder eben aus dem Blick) oder gehen (nur gerochen: ausweichen)</param>

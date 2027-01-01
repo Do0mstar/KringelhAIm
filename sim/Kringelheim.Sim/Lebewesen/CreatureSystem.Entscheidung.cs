@@ -45,26 +45,36 @@ public sealed partial class CreatureSystem
         // Umschauen: Ein stehendes Tier dreht den Blick ab und zu in eine andere Richtung (Sichern)
         if (c is not Dorf.Foermling && c.MoveProgress >= 1f && _rng.NextDouble() < LookAroundChance)
             c.Facing = AngleDiff(c.Facing + MathF.PI * (0.5f + (float)_rng.NextDouble()), 0f);
-        var p = Perceive(world, c, tod);
+        var mark = CreatureProbe.Begin();
+        // Snapshot (P1a): zu Tickbeginn vorausberechnete Wahrnehmung. Ohne Snapshot (Förmling, im Tick
+        // aufgeweckt) wird live wahrgenommen wie im seriellen Pfad.
+        var p = c.HasSnapshot ? c.Snapshot : Perceive(world, c, tod);
+        c.HasSnapshot = false;
+        CreatureProbe.End(CreaturePart.Perceive, mark);
         var villager = c as Dorf.Foermling;
         if (villager != null) PerceiveVillage(world, villager, ref p);
         // Annäherung vor UpdateMemory bestimmen: dort steht LastThreat schon auf die aktuelle Räuberstelle (ADR 0024, Punkt 3)
         if (p.Threat != null) p.ThreatApproaching = ThreatApproaching(world, c, p);
         else c.AlertUntilTick = 0; // Räuber außer Wahrnehmung: die Wachsamkeits-Periode ist vorbei
+        mark = CreatureProbe.Begin();
         UpdateMemory(world, c, ref p);
+        CreatureProbe.End(CreaturePart.MemoryUpdate, mark);
         if (c.Hunger >= ForageStart) c.Foraging = true;
         else if (c.Hunger <= ForageStop) c.Foraging = false;
         var best = ActionKind.Wander;
         float bestScore = float.MinValue;
         bool logIt = villager != null && world.Log.On(LogTopic.Entscheidung);
+        mark = CreatureProbe.Begin();
         foreach (var a in Actions)
         {
             // abgelaufene Wachsamkeit wird nicht mehr gewählt (ADR 0024, Punkt 3)
             if (a == ActionKind.Alert && c.AlertUntilTick > 0 && c.AlertUntilTick <= world.Tick) continue;
+            CreatureProbe.Count(CreatureCounter.ScoreCalls);
             float score = Evaluator.Score(c, a, p);
             if (logIt) _scores[(int)a] = score;
             if (score > bestScore) { bestScore = score; best = a; }
         }
+        CreatureProbe.End(CreaturePart.ScoreLoop, mark);
         if (logIt && best != c.Action) LogDecision(world, villager!, best, p);
         bool wasFlee = c.Action == ActionKind.Flee;
         bool wasAlert = c.Action == ActionKind.Alert;
@@ -182,7 +192,13 @@ public sealed partial class CreatureSystem
 
             case ActionKind.Eat:
                 if (s.Diet.Hunts && world.Creatures.Carcasses.Food[c.Field] >= Carcasses.Scraps) EatCarcass(world, c, dt);
-                else if (FoodOn(world, s, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
+                else if (FoodOn(world, s, c.Field) > MinFoodFor(c))
+                {
+                    var grazeMark = CreatureProbe.Begin();
+                    Graze(world, c, dt);
+                    CreatureProbe.End(CreaturePart.Graze, grazeMark);
+                    CreatureProbe.Count(CreatureCounter.GrazeCalls);
+                }
                 else if (c.TargetField >= 0 && c.TargetField != c.Field) { c.Heading = -1; Step(world, c, c.TargetField, false); }
                 else Forage(world, c);
                 break;

@@ -1,0 +1,4 @@
+﻿Runner: F:\Games\AI-ddy\Kringelheim-perf\tools\Kringelheim.Runner\bin\Release\net8.0\Kringelheim.Runner.exe
+Datum: 2026-12-28T01:17:56.9483467+01:00
+Prozessoren: 16; wirksame Limits: 1, 2, 4, 8, 16; ausgelassen (ueber Prozessorenzahl): keine
+Geplant: 30; neu gerechnet: 11; vorhanden und gueltig uebersprungen: 19; fehlgeschlagen: 0

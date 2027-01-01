@@ -393,6 +393,24 @@ unverschlüsselt durchs Netz); für echten Internetbetrieb ein Vermittlungsserve
   etwa x45–50 statt x23; Verhalten bitgleich. Budget für x100 ist 0,6 ms. Größter Posten sind die Tiere (die Hälfte),
   sie rechnen nacheinander. Weiter nur mit kleinen Verhaltensänderungen, Ansätze in [leistung.md](leistung.md).
   Vor den Förmlingen angehen.
+- **P0-Baseline und Thread-Matrix (27./28.12.2026, Branch `perf/p0-baseline`,
+  [Bericht](messungen/2026-12-27-p0-leistung.md)):** 150 Läufe über fünf Karten (64×64 bis 512×512) und
+  fünf Threadlimits, bei ruhiger Maschine; dazu die Lebewesen-Analyse (P0d, 10 Läufe). Befund:
+  `CreatureSystem` ist der größte Hebel (44 % der Tickzeit bei 64×64 bis 81 % bei 512×512) und skaliert
+  mit den Threads kaum (0,99–1,52×), weil `Decide`/`Perceive` je Tier seriell laufen; die Feldsysteme
+  (Hydrology/Vegetation/Scent/Moisture) skalieren gut (bis ~4–4,9×), sind aber schon klein. 8 Kerne ist
+  der Sweet spot (Limit 16 ist langsamer). Nächster Versuch mit Widerlegungskriterium: die Tier-Schleife
+  über `FieldParallel` parallelisieren; Rohdaten in `messungen/p0c/` und `messungen/p0d/`.
+- **P1a Snapshot-Wahrnehmung (28.12.2026, Branch `perf/p1a-snapshot`,
+   [Bericht](messungen/2026-12-28-p1a-snapshot-wahrnehmung.md)):** bitgleiche Parallelisierung der
+   Wahrnehmung ist unmöglich (Tick-Innen-Abhängigkeiten,
+   [Analyse](messungen/2026-12-28-p1a-wahrnehmung-parallelisierbar.md)); Option A freigegeben:
+   Wahrnehmung zu Tickbeginn parallel (`SnapshotPerception`-Schalter, alter Pfad bleibt Default).
+   Nachweis ohne Diagnose: CreatureSystem −23,9 % (1,101 → 0,838 ms), Gesamttick −14,5 %
+   (1,770 → 1,514 ms); Determinismus bitgleich bei Threadlimit 1 vs 8 über vier Welten, Ökosystem
+   über drei Seeds stabil. Im Spiel Default an (`SimulationHost`), Vergleichsschalter
+   `--wahrnehmung=seriell`; Godot-Spielstart geprüft (Simulation −24 %, Bildzeit 8,55 → 7,95 ms bei
+   Tempo x20). Förmlinge bleiben seriell; PR nach `main` gestellt.
 
 ## Dorf und Äcker (Meilenstein 2)
 

@@ -65,6 +65,15 @@ public class Creature
     // Entscheidung
     public ActionKind Action { get; internal set; } = ActionKind.Wander;
     public int TargetField { get; internal set; } = -1;
+
+    // Snapshot-Wahrnehmung (P1a, Option A): zu Tickbeginn parallel vorausbereitet, in Decide consumed.
+    // Nur für Tiere; Förmlinge wahrnehmen weiterhin live im Entscheidungsmoment.
+    /// <summary>Vorausberechnete Wahrnehmung; gilt nur, wenn <see cref="HasSnapshot"/> gesetzt ist.</summary>
+    internal Perception Snapshot;
+    /// <summary>Ob <see cref="Snapshot"/> für diesen Tick gültig ist (wird in <c>Decide</c> verbraucht).</summary>
+    internal bool HasSnapshot;
+    /// <summary>Puffer für <c>SeenPlaces</c>, je Lebewesen wiederverwendet (keine Allokation im ruhenden Zustand).</summary>
+    internal bool[]? SeenBuffer;
     /// <summary>Trinkstelle, zu der es geht, wenn gerade keine in Sicht ist: die nächste gemerkte, -1 = keine bekannt.</summary>
     public int KnownWater { get; internal set; } = -1;
     /// <summary>

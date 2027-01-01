@@ -1,0 +1,719 @@
+{
+  "schema": "kringelheim.leistung/1",
+  "timestamp_utc": "2026-12-27T20:02:11.8472249Z",
+  "config": {
+    "mode": "leistung",
+    "width": 64,
+    "depth": 64,
+    "fields": 4096,
+    "seed": 1337,
+    "days": 4,
+    "warmup_days": 1,
+    "warmup_ticks": 500,
+    "ticks": 2000,
+    "speed": 100,
+    "budget_share": 0.6,
+    "budget_ms_per_tick": 0.6,
+    "ticks_per_second_needed": 1000,
+    "thread_limit_requested": 16,
+    "thread_limit_effective": 16,
+    "diagnostic": true,
+    "os": "Microsoft Windows 10.0.26300",
+    "framework": ".NET 9.0.10",
+    "process_architecture": "X64",
+    "processor_count": 16
+  },
+  "world": {
+    "population_start": 353,
+    "population_end": 339,
+    "checksum_after_warmup": "0x0CE3272D60CD4131",
+    "checksum_end": "0xF0590F772D3894B7",
+    "setup_ms": 252.7055,
+    "warmup_ms": 1014.8734,
+    "peak_working_set_after_setup_bytes": 48586752,
+    "peak_working_set_after_warmup_bytes": 52367360,
+    "peak_working_set_includes_world_build": true
+  },
+  "measurement": {
+    "elapsed_ms": 1980.8296,
+    "ms_per_tick": 0.9904148,
+    "measured_ticks": 2000,
+    "measured_ticks_per_second": 1009.6779652323451,
+    "budget_ratio": 1.6506913333333335,
+    "max_smooth_speed": 60.580677913940704,
+    "system_time_sum_ms_per_tick": 0.98925525,
+    "tick_ms": {
+      "samples": 2000,
+      "mean": 0.9904108499999996,
+      "min": 0.2825,
+      "median": 0.81365,
+      "p95": 2.1604,
+      "p99": 3.4242,
+      "max": 7.975,
+      "percentile_method": "nearest-rank",
+      "unit": "ms"
+    }
+  },
+  "systems": [
+    {
+      "name": "CreatureSystem",
+      "ms_per_tick": 0.3935038,
+      "share_of_system_sum": 0.3977778232665432,
+      "share_of_tick_time": 0.3973121160951957
+    },
+    {
+      "name": "HydrologySystem",
+      "ms_per_tick": 0.28169535,
+      "share_of_system_sum": 0.28475497097437696,
+      "share_of_tick_time": 0.28442158780341326
+    },
+    {
+      "name": "ScentSystem",
+      "ms_per_tick": 0.0684204,
+      "share_of_system_sum": 0.06916354500014026,
+      "share_of_tick_time": 0.06908257025238315
+    },
+    {
+      "name": "MoistureSystem",
+      "ms_per_tick": 0.0666635,
+      "share_of_system_sum": 0.06738756251230407,
+      "share_of_tick_time": 0.06730866703526643
+    },
+    {
+      "name": "VegetationSystem",
+      "ms_per_tick": 0.0599775,
+      "share_of_system_sum": 0.06062894283351036,
+      "share_of_tick_time": 0.06055796015972298
+    },
+    {
+      "name": "TemperatureSystem",
+      "ms_per_tick": 0.04382665,
+      "share_of_system_sum": 0.04430267112557654,
+      "share_of_tick_time": 0.04425080279495015
+    },
+    {
+      "name": "ErosionSystem",
+      "ms_per_tick": 0.029874400000000002,
+      "share_of_system_sum": 0.030198879409535608,
+      "share_of_tick_time": 0.030163523404537172
+    },
+    {
+      "name": "FishSystem",
+      "ms_per_tick": 0.029852550000000002,
+      "share_of_system_sum": 0.03017679208677437,
+      "share_of_tick_time": 0.030141461940996844
+    },
+    {
+      "name": "WindSystem",
+      "ms_per_tick": 0.00503945,
+      "share_of_system_sum": 0.005094185752362699,
+      "share_of_tick_time": 0.005088221621890141
+    },
+    {
+      "name": "Statistics",
+      "ms_per_tick": 0.0036410500000000003,
+      "share_of_system_sum": 0.003680597095643415,
+      "share_of_tick_time": 0.00367628795530923
+    },
+    {
+      "name": "FireSystem",
+      "ms_per_tick": 0.0034733500000000005,
+      "share_of_system_sum": 0.00351107562987409,
+      "share_of_tick_time": 0.0035069649605397662
+    },
+    {
+      "name": "WeatherSystem",
+      "ms_per_tick": 0.0009598000000000001,
+      "share_of_system_sum": 0.0009702248231687425,
+      "share_of_tick_time": 0.0009690889110300049
+    },
+    {
+      "name": "CraftSystem",
+      "ms_per_tick": 0.0006098,
+      "share_of_system_sum": 0.0006164233144074797,
+      "share_of_tick_time": 0.0006157016231986839
+    },
+    {
+      "name": "MigrationSystem",
+      "ms_per_tick": 0.00040490000000000003,
+      "share_of_system_sum": 0.00040929780256410066,
+      "share_of_tick_time": 0.0004088186081225765
+    },
+    {
+      "name": "SocialSystem",
+      "ms_per_tick": 0.00040390000000000006,
+      "share_of_system_sum": 0.00040828694111049704,
+      "share_of_tick_time": 0.0004078089301573442
+    },
+    {
+      "name": "VillageSystem",
+      "ms_per_tick": 0.00021530000000000003,
+      "share_of_system_sum": 0.0002176384709608567,
+      "share_of_tick_time": 0.0002173836659145239
+    },
+    {
+      "name": "CampSystem",
+      "ms_per_tick": 0.0002088,
+      "share_of_system_sum": 0.00021106787151243321,
+      "share_of_tick_time": 0.00021082075914051365
+    },
+    {
+      "name": "FarmSystem",
+      "ms_per_tick": 0.00019415000000000003,
+      "share_of_system_sum": 0.0001962587512171404,
+      "share_of_tick_time": 0.00019602897694985982
+    },
+    {
+      "name": "PotterySystem",
+      "ms_per_tick": 0.0001843,
+      "share_of_system_sum": 0.00018630176589914485,
+      "share_of_tick_time": 0.0001860836489923212
+    },
+    {
+      "name": "LogSystem",
+      "ms_per_tick": 0.00010630000000000001,
+      "share_of_system_sum": 0.00010745457251806347,
+      "share_of_tick_time": 0.00010732876770419828
+    }
+  ],
+  "memory": {
+    "allocated_bytes_total": 12541200,
+    "allocated_bytes_per_tick": 6270.6,
+    "gc_gen0": 2,
+    "gc_gen1": 1,
+    "gc_gen2": 1,
+    "working_set_start_bytes": 52396032,
+    "working_set_end_bytes": 57958400,
+    "peak_working_set_bytes": 57958400,
+    "peak_working_set_at_measurement_start_bytes": 52396032,
+    "peak_working_set_includes_world_build": true,
+    "peak_working_set_is_process_wide": true,
+    "managed_heap_start_bytes": 8792912,
+    "managed_heap_end_bytes": 7833848,
+    "diagnostic_allocation_overhead_included": true
+  },
+  "participation": {
+    "window": "measurement ticks only",
+    "note": "Thread-IDs belegen Beteiligung, nicht gleichzeitige Auslastung.",
+    "unit": "Ein Arbeitspaket ist ein Stück einer For- oder ein Index einer ForEach-Runde.",
+    "rounds_total": 8294,
+    "packages_total": 49764,
+    "caller_packages_total": 25003,
+    "helper_packages_total": 24761,
+    "distinct_threads_total": 14,
+    "loops": [
+      {
+        "system": "HydrologySystem",
+        "operation": "Tick",
+        "rounds": 4000,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 24000,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 806,
+            "2": 3194
+          }
+        },
+        "caller_packages": 13578,
+        "helper_packages": 10422,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 13578,
+            "rounds": 3904
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 10422,
+            "rounds": 3290
+          }
+        ]
+      },
+      {
+        "system": "VegetationSystem",
+        "operation": "Tick",
+        "rounds": 800,
+        "requested_threads_min": 2,
+        "requested_threads_max": 7,
+        "packages_total": 5200,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6.5,
+          "max": 7
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 7,
+          "histogram": {
+            "1": 67,
+            "2": 335,
+            "3": 6,
+            "4": 37,
+            "5": 85,
+            "6": 110,
+            "7": 160
+          }
+        },
+        "caller_packages": 1720,
+        "helper_packages": 3480,
+        "distinct_threads": 7,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 1720,
+            "rounds": 781
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 1504,
+            "rounds": 678
+          },
+          {
+            "id": 12,
+            "role": "helper",
+            "packages": 408,
+            "rounds": 333
+          },
+          {
+            "id": 13,
+            "role": "helper",
+            "packages": 409,
+            "rounds": 336
+          },
+          {
+            "id": 14,
+            "role": "helper",
+            "packages": 392,
+            "rounds": 321
+          },
+          {
+            "id": 15,
+            "role": "helper",
+            "packages": 365,
+            "rounds": 316
+          },
+          {
+            "id": 16,
+            "role": "helper",
+            "packages": 402,
+            "rounds": 343
+          }
+        ]
+      },
+      {
+        "system": "MoistureSystem",
+        "operation": "Tick",
+        "rounds": 800,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 4800,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 76,
+            "2": 724
+          }
+        },
+        "caller_packages": 2437,
+        "helper_packages": 2363,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 2437,
+            "rounds": 791
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 2363,
+            "rounds": 733
+          }
+        ]
+      },
+      {
+        "system": "CreatureSystem.Wahrnehmung",
+        "operation": "FoodMap",
+        "rounds": 794,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 4764,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 144,
+            "2": 650
+          }
+        },
+        "caller_packages": 2475,
+        "helper_packages": 2289,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 2475,
+            "rounds": 754
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 2289,
+            "rounds": 690
+          }
+        ]
+      },
+      {
+        "system": "FishSystem",
+        "operation": "Tick",
+        "rounds": 800,
+        "requested_threads_min": 2,
+        "requested_threads_max": 3,
+        "packages_total": 3600,
+        "packages_per_round": {
+          "min": 3,
+          "median": 4.5,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 3,
+          "histogram": {
+            "1": 81,
+            "2": 473,
+            "3": 246
+          }
+        },
+        "caller_packages": 1697,
+        "helper_packages": 1903,
+        "distinct_threads": 3,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 1697,
+            "rounds": 753
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 1603,
+            "rounds": 726
+          },
+          {
+            "id": 12,
+            "role": "helper",
+            "packages": 300,
+            "rounds": 286
+          }
+        ]
+      },
+      {
+        "system": "ScentSystem",
+        "operation": "Update",
+        "rounds": 400,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 2400,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 10,
+            "2": 390
+          }
+        },
+        "caller_packages": 1092,
+        "helper_packages": 1308,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 1092,
+            "rounds": 393
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 1308,
+            "rounds": 397
+          }
+        ]
+      },
+      {
+        "system": "CreatureSystem.Wahrnehmung",
+        "operation": "AddFishFood",
+        "rounds": 320,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 1920,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 34,
+            "2": 286
+          }
+        },
+        "caller_packages": 988,
+        "helper_packages": 932,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 988,
+            "rounds": 314
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 932,
+            "rounds": 292
+          }
+        ]
+      },
+      {
+        "system": "ScentSystem",
+        "operation": "Emit",
+        "rounds": 100,
+        "requested_threads_min": 14,
+        "requested_threads_max": 14,
+        "packages_total": 1400,
+        "packages_per_round": {
+          "min": 14,
+          "median": 14,
+          "max": 14
+        },
+        "participants_per_round": {
+          "min": 4,
+          "median": 11,
+          "max": 14,
+          "histogram": {
+            "4": 1,
+            "6": 1,
+            "7": 4,
+            "8": 20,
+            "9": 14,
+            "10": 7,
+            "11": 10,
+            "12": 8,
+            "13": 14,
+            "14": 21
+          }
+        },
+        "caller_packages": 133,
+        "helper_packages": 1267,
+        "distinct_threads": 14,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 133,
+            "rounds": 99
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 132,
+            "rounds": 100
+          },
+          {
+            "id": 12,
+            "role": "helper",
+            "packages": 91,
+            "rounds": 70
+          },
+          {
+            "id": 13,
+            "role": "helper",
+            "packages": 93,
+            "rounds": 73
+          },
+          {
+            "id": 14,
+            "role": "helper",
+            "packages": 99,
+            "rounds": 73
+          },
+          {
+            "id": 15,
+            "role": "helper",
+            "packages": 86,
+            "rounds": 70
+          },
+          {
+            "id": 16,
+            "role": "helper",
+            "packages": 92,
+            "rounds": 73
+          },
+          {
+            "id": 17,
+            "role": "helper",
+            "packages": 93,
+            "rounds": 71
+          },
+          {
+            "id": 18,
+            "role": "helper",
+            "packages": 93,
+            "rounds": 75
+          },
+          {
+            "id": 19,
+            "role": "helper",
+            "packages": 109,
+            "rounds": 81
+          },
+          {
+            "id": 20,
+            "role": "helper",
+            "packages": 87,
+            "rounds": 70
+          },
+          {
+            "id": 21,
+            "role": "helper",
+            "packages": 100,
+            "rounds": 76
+          },
+          {
+            "id": 22,
+            "role": "helper",
+            "packages": 103,
+            "rounds": 76
+          },
+          {
+            "id": 23,
+            "role": "helper",
+            "packages": 89,
+            "rounds": 69
+          }
+        ]
+      },
+      {
+        "system": "CreatureSystem.Stoffwechsel",
+        "operation": "UpdateDrinkable",
+        "rounds": 200,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 1200,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 31,
+            "2": 169
+          }
+        },
+        "caller_packages": 638,
+        "helper_packages": 562,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 638,
+            "rounds": 196
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 562,
+            "rounds": 173
+          }
+        ]
+      },
+      {
+        "system": "CreatureSystem.Wahrnehmung",
+        "operation": "CoverMap",
+        "rounds": 80,
+        "requested_threads_min": 2,
+        "requested_threads_max": 2,
+        "packages_total": 480,
+        "packages_per_round": {
+          "min": 6,
+          "median": 6,
+          "max": 6
+        },
+        "participants_per_round": {
+          "min": 1,
+          "median": 2,
+          "max": 2,
+          "histogram": {
+            "1": 9,
+            "2": 71
+          }
+        },
+        "caller_packages": 245,
+        "helper_packages": 235,
+        "distinct_threads": 2,
+        "threads": [
+          {
+            "id": 2,
+            "role": "caller",
+            "packages": 245,
+            "rounds": 77
+          },
+          {
+            "id": 11,
+            "role": "helper",
+            "packages": 235,
+            "rounds": 74
+          }
+        ]
+      }
+    ]
+  }
+}

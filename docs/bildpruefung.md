@@ -38,6 +38,7 @@ Hinter `--` an `Main.tscn` (8 Tage Vorlauf) oder `Boot.tscn` (Ladebildschirm, 2 
 | Schalter | Wirkung |
 |---|---|
 | **Welt und Vorlauf** | |
+| `--wahrnehmung=seriell` | alte serielle Wahrnehmung statt der parallelen Snapshot-Wahrnehmung (Vergleichsmessung, P1a) |
 | `--uhr=H` | Start zur Stunde H (Standard 9) |
 | `--tag=N` | N Tage mehr Vorlauf: 30 = Herbst, 45 = Winter |
 | `--schnell` | über den Ladebildschirm nur 8 Tage statt 2 Jahre Vorlauf |

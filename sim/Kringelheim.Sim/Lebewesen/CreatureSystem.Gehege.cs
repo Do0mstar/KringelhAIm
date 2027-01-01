@@ -189,7 +189,13 @@ public sealed partial class CreatureSystem
             c.Thirst = MathF.Max(0f, c.Thirst - 5f * dt);
             c.Hunger = MathF.Max(0f, c.Hunger - 5f * dt);
         }
-        else if (c.Hunger > ForageStart && FoodOn(world, c.Species, c.Field) > MinFoodFor(c)) Graze(world, c, dt);
+        else if (c.Hunger > ForageStart && FoodOn(world, c.Species, c.Field) > MinFoodFor(c))
+        {
+            var grazeMark = CreatureProbe.Begin();
+            Graze(world, c, dt);
+            CreatureProbe.End(CreaturePart.Graze, grazeMark);
+            CreatureProbe.Count(CreatureCounter.GrazeCalls);
+        }
         if (CanDrinkAt(world, c.Field)) c.Thirst = MathF.Max(0f, c.Thirst - 5f * dt);
         bool tired = c.Action == ActionKind.Sleep ? c.Tiredness > 0.05f : c.Tiredness > 0.5f && c.Species.Wakefulness(world.TimeOfDay) < 0.5f || c.Tiredness > 0.9f;
         c.Action = tired ? ActionKind.Sleep : c.Hunger > ForageStart ? ActionKind.Eat : ActionKind.Wander;

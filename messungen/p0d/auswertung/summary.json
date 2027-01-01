@@ -1,0 +1,115 @@
+{
+  "schema": "kringelheim.creaturen-auswertung/1",
+  "runs": 10,
+  "tags": [
+    "192x128-p0.25-k1",
+    "192x128-p0.25-k8",
+    "192x128-p0.5-k1",
+    "192x128-p0.5-k8",
+    "192x128-p1-k1",
+    "192x128-p1-k1-ohne-probe",
+    "192x128-p1-k8",
+    "192x128-p1-k8-ohne-probe",
+    "192x128-p2-k1",
+    "192x128-p2-k8"
+  ],
+  "probe_checks": [
+    {
+      "kerne": 1,
+      "ms_per_tick_probe": 3.4263263499999996,
+      "ms_per_tick_ohne": 2.91919765,
+      "overhead": 0.17372194719326362,
+      "checksum_probe": "0x179E4B74B7B17895",
+      "checksum_ohne": "0x179E4B74B7B17895",
+      "checksum_gleich": true
+    },
+    {
+      "kerne": 8,
+      "ms_per_tick_probe": 2.2828603,
+      "ms_per_tick_ohne": 1.8732760499999999,
+      "overhead": 0.21864596517955803,
+      "checksum_probe": "0x179E4B74B7B17895",
+      "checksum_ohne": "0x179E4B74B7B17895",
+      "checksum_gleich": true
+    }
+  ],
+  "scaling": {
+    "1": {
+      "0.25": {
+        "ms_per_tick": 2.6824015500000002,
+        "creature_ms_per_tick": 0.65309515,
+        "creature_share": 0.24347404287773391,
+        "alloc_bytes_per_tick": 6039.76,
+        "population_start": 522,
+        "population_end": 576,
+        "skaliert_gegen_p1": 0.7828797598337358
+      },
+      "0.5": {
+        "ms_per_tick": 2.9900160500000004,
+        "creature_ms_per_tick": 1.0097042,
+        "creature_share": 0.33769189968060537,
+        "alloc_bytes_per_tick": 9745.496,
+        "population_start": 1040,
+        "population_end": 1018,
+        "skaliert_gegen_p1": 0.8726594447140158
+      },
+      "1": {
+        "ms_per_tick": 3.4263263499999996,
+        "creature_ms_per_tick": 1.60090705,
+        "creature_share": 0.46723717663380204,
+        "alloc_bytes_per_tick": 17650.984,
+        "population_start": 2080,
+        "population_end": 2004,
+        "skaliert_gegen_p1": 1.0
+      },
+      "2": {
+        "ms_per_tick": 5.5602906,
+        "creature_ms_per_tick": 3.7760410500000003,
+        "creature_share": 0.6791085793249727,
+        "alloc_bytes_per_tick": 34696.3,
+        "population_start": 4161,
+        "population_end": 3929,
+        "skaliert_gegen_p1": 1.6228140673173181
+      }
+    },
+    "8": {
+      "0.25": {
+        "ms_per_tick": 1.0974214500000001,
+        "creature_ms_per_tick": 0.39296110000000006,
+        "creature_share": 0.35807674435377584,
+        "alloc_bytes_per_tick": 18037.896,
+        "population_start": 522,
+        "population_end": 576,
+        "skaliert_gegen_p1": 0.48072212303135686
+      },
+      "0.5": {
+        "ms_per_tick": 1.49792905,
+        "creature_ms_per_tick": 0.7759306,
+        "creature_share": 0.5180022378229463,
+        "alloc_bytes_per_tick": 21777.932,
+        "population_start": 1040,
+        "population_end": 1018,
+        "skaliert_gegen_p1": 0.6561632571209023
+      },
+      "1": {
+        "ms_per_tick": 2.2828603,
+        "creature_ms_per_tick": 1.58262995,
+        "creature_share": 0.6932662283364427,
+        "alloc_bytes_per_tick": 29616.272,
+        "population_start": 2080,
+        "population_end": 2004,
+        "skaliert_gegen_p1": 1.0
+      },
+      "2": {
+        "ms_per_tick": 4.401776549999999,
+        "creature_ms_per_tick": 3.6665335,
+        "creature_share": 0.832966748391624,
+        "alloc_bytes_per_tick": 46632.844,
+        "population_start": 4161,
+        "population_end": 3929,
+        "skaliert_gegen_p1": 1.928184808330146
+      }
+    }
+  },
+  "problems": []
+}
