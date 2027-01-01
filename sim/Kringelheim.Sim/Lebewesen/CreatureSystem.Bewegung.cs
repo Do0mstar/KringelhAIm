@@ -25,14 +25,15 @@ public sealed partial class CreatureSystem
         bool swimsOut = villager && OverWater(world, c, from) && b.DeckOn(from) == null;
         if (swimsOut && OverWater(world, c, to)) return true;
         if (t.Layers[to] <= TerrainGrid.WaterLayer) return false;
-        if (!villager && (b.IsBlocked(t, to) || b.FenceBlocks(from, to))) return false; // Tiere: um Häuser und Zäune herum
+        bool walledIn = b.WalledIn(from); // Eingemauert: wer hinaus will, darf auch durch eine Feldmitte-Wand
+        if (!villager && ((b.IsBlocked(t, to) && !walledIn) || b.FenceBlocks(from, to))) return false; // Tiere: um Häuser und Zäune herum
         if (b.Sites.Count > 0)
             for (int d = 0; d < 6; d++)
             {
                 if (t.NeighborIndices[from * 6 + d] != to) continue;
                 byte cross = b.Crossing(from, d);
-                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht. Wer eingemauert ist, klettert hinaus
-                if (cross != 0 && !(villager && ((cross & Bauen.BuildingState.DoorBit) != 0 || b.WalledIn(from)))) return false;
+                // Wände versperren; Förmlinge gehen durch Türen, Tiere nicht. Wer eingemauert ist, klettert hinaus — auch Tiere
+                if (cross != 0 && !(walledIn || (villager && (cross & Bauen.BuildingState.DoorBit) != 0))) return false;
                 break;
             }
         if (!c.Species.Swims && world.Ecology.WaterDepth[to] > WadeDepth) return false;

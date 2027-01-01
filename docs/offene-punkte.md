@@ -582,8 +582,11 @@ Je Idee der kleinste sinnvolle Versuch.
 - Behoben: Lief eine Wand genau durch die Feldmitte (schon beim 2×2-Haus) oder schlossen sich Wände um einen Förmling,
   kam er nicht mehr heraus und verdurstete. Jetzt klettert er hinaus (`BuildingState.WalledIn`). Gemessen mit einem
   2×2-Haus in zehn Testwelten: vorher lebten am Ende 2 bis 6 von 6, jetzt überall alle sechs.
-- Offen: Tiere, die beim Bauen eingeschlossen werden, kommen weiterhin nicht heraus.
-- Offen: Das Hinausklettern ist nicht zu sehen; der Förmling geht einfach durch die Wand.
+- Behoben (27.12.): Tiere, die beim Bauen eingeschlossen werden, kommen jetzt auch hinaus (`CreatureSystem.CanEnter`:
+  wer `WalledIn` steht, darf Wand und Feldmitte auch als Tier passieren); vorher kletterten nur die Förmlinge.
+  Test `Eingemauert_TierKommtHinaus_AberNichtWiederRein`; `lauf` (2 Jahre, Seed 1) vorher und nachher identisch,
+  denn ohne Gebäude ist die Änderung ein No-op.
+- Offen: Das Hinausklettern ist nicht zu sehen; Förmlinge und Tiere gehen einfach durch die Wand.
 
 ## Töpfern (claude/m1-toepfern, 24.12.2026)
 
